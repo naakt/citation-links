@@ -92,3 +92,15 @@ button,select,input{touch-action:manipulation}
   .mobile-objective strong{-webkit-line-clamp:1}
   .race-active .race-grid,.race-active .route-graph-panel,.race-active #filter,.race-active .link-button{scroll-margin-top:145px}
 }
+
+/* Compact two-part cost report; same static, responsive layout as other panels. */
+.cost-panel{margin-bottom:18px}
+.cost-total{font-size:clamp(1.25rem,3vw,2rem);font-variant-numeric:tabular-nums;color:var(--teal);white-space:nowrap}
+.cost-breakdown{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.cost-component{padding:12px;background:#17283b;border:1px solid var(--line);border-radius:8px;min-width:0}
+.cost-component span{display:block;color:var(--muted);font-size:.77rem}
+.cost-component strong{display:block;color:var(--text);font-size:1.2rem;font-variant-numeric:tabular-nums;margin:4px 0}
+.cost-explanation{margin-top:10px;color:var(--muted);font-size:.85rem}
+.cost-explanation summary{color:var(--teal);cursor:pointer;padding:7px 0}
+.cost-explanation p{margin:5px 0}
+@media(max-width:520px){.cost-panel .section-head{flex-wrap:wrap}.cost-breakdown{grid-template-columns:1fr}}

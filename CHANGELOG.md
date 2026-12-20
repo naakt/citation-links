@@ -2,11 +2,15 @@
 
 ## Unreleased
 
+- Make Pages artifact names unique to each workflow attempt and verify the exact uploaded artifact before deployment, preventing stale or ambiguous retry artifacts.
+
 - Batch read-only SQLite metadata and opt-in abstract reads in groups of 128, and bound neighbor-query memoization.
 
 - Add mobile sticky race context, minimum 44px action targets, touch-aware focus, restoration of pre-walkthrough setup, accessible focus and reduced timer DOM updates.
 
 - Cache citation neighbors/search, validate hops directly, bound and cancel dataset downloads, avoid repeated graph rendering, and offer a retry when a directed detour makes the target unreachable.
+
+- Add Race Cost v1: lower-is-better 60% path-efficiency / 40% elapsed-time scoring, explicit component breakdown, shared cost/version and lowest retained local cost. Preserve legacy finishes, exclude expired/quit runs and keep fictional practice unranked. Add scoring unit and browser regression coverage.
 
 - Require all-PR validation of the merge revision, add tracked-file and redacted secret scanning, pin workflow dependencies, and align dashboard and game browser policies.
 
