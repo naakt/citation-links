@@ -7,10 +7,6 @@ on:
       - tools/lite/**
       - .github/workflows/pages.yml
   pull_request:
-    paths:
-      - public-dashboard/**
-      - tools/lite/**
-      - .github/workflows/pages.yml
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,11 +14,13 @@ jobs:
   validate:
     runs-on: ubuntu-24.04
     steps:
-      - name: Fetch and verify the proposed revision
+      - name: Fetch and verify the proposed merge revision
         env:
-          REPOSITORY: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
-          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          REPOSITORY: ${{ github.repository }}
+          FETCH_REF: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
+          EXPECTED_SHA: ${{ github.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           case "${#EXPECTED_SHA}" in
             64) git init --object-format=sha256 ;;
@@ -30,10 +28,40 @@ jobs:
             *) echo "Unsupported Git object format"; exit 1 ;;
           esac
           git remote add origin "${GITHUB_SERVER_URL}/${REPOSITORY}.git"
-          git fetch --no-tags --depth=1 origin "refs/heads/${BRANCH}"
+          git fetch --no-tags --depth=1 origin "$FETCH_REF"
           git checkout --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
-      - uses: actions/setup-node@v4
+          if [ -n "$HEAD_SHA" ]; then
+            # Inspect the actual commit object: shallow history hides parents from rev-list.
+            parents=$(git cat-file -p HEAD | sed -n 's/^parent //p')
+            test "$parents" = "$(printf '%s\n%s' "$BASE_SHA" "$HEAD_SHA")"
+          fi
+      - name: Reject private paths and unexpected tracked file types
+        run: python3 tools/lite/repo_guard.py
+      - name: Scan tracked checkout with pinned Gitleaks
+        shell: bash
+        run: |
+          set -euo pipefail
+          scanner="$(mktemp -d)"
+          trap 'rm -rf "$scanner"' EXIT
+          url='https://github.com/gitleaks/gitleaks/releases/download/v8.28.0/gitleaks_8.28.0_linux_x64.tar.gz'
+          curl --fail --silent --show-error --location "$url" -o "$scanner/tool.tgz"
+          printf '%s  %s\n' 'a65b5253807a68ac0cafa4414031fd740aeb55f54fb7e55f386acb52e6a840eb' "$scanner/tool.tgz" | sha256sum --check --status
+          tar -xzf "$scanner/tool.tgz" -C "$scanner" gitleaks
+          # Never publish match values, paths or reports, even with scanner errors.
+          if ! "$scanner/gitleaks" dir --redact=100 --no-banner --log-level error . >"$scanner/scan.log" 2>&1; then
+            echo "Secret scanner rejected the checkout or failed; investigate privately."
+            exit 1
+          fi
+          # Deliberately artificial token assembled only inside temporary fixture.
+          mkdir "$scanner/fixture"
+          printf '%s%s\n' 'ghp_' 'Ab3dE5gH7jK9mN2pQ4sT6vW8xY0zB1cD3fG5' >"$scanner/fixture/synthetic.txt"
+          set +e
+          "$scanner/gitleaks" dir --redact=100 --no-banner --log-level error "$scanner/fixture" >"$scanner/test.log" 2>&1
+          result=$?
+          set -e
+          test "$result" = 1 || { echo "Synthetic secret-scanner negative test failed."; exit 1; }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
       - name: Validate privacy field allowlists, dataset hashes, connectivity and shortest paths
@@ -84,9 +112,9 @@ jobs:
           git fetch --no-tags --depth=1 origin "refs/heads/${BRANCH}"
           git checkout --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
           path: public-dashboard
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
