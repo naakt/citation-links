@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {graphModel,linked,shortest,newRace,move,expire,report,dailyChallenge,shareFragment,parseFragment,recordScore,readScores,bestScore,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks} from '../../../public-dashboard/play/core.mjs';
+import {routeGraph,layoutRouteGraph} from '../../../public-dashboard/play/route-graph.mjs';
 const root=new URL('../../../public-dashboard/play/',import.meta.url);
 const manifest=JSON.parse(readFileSync(new URL('manifest.json',root),'utf8'));
 const records=manifest.datasets.filter(e=>e.active);
@@ -16,3 +17,29 @@ test('daily challenge deterministic for UTC date and snapshot; share link round 
 test('only completed real races are recorded locally and personal best is scoped',()=>{const store=new Map();const storage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};let r=newRace(practice,c,300,0);assert.equal(recordScore(storage,demo.id,r,practice),false);const [real,m]=models.find(([e])=>e.corpus==='arxiv');const ch=[...m.challenges.values()][0];r=newRace(m,ch,300,0);const queue=[[ch.start]],seen=new Set([ch.start]);let path;while(queue.length){const p=queue.shift(),u=p.at(-1);if(u===ch.target){path=p;break;}for(const x of linked(m,u,ch.direction)){const v=x.paper.id;if(!seen.has(v)){seen.add(v);queue.push([...p,v]);}}}path.slice(1).forEach((v,i)=>{r=move(m,r,v,1000*(i+1));});assert.equal(recordScore(storage,real.id,r,m),true);assert.equal(readScores(storage).length,1);assert.equal(bestScore(readScores(storage),real.id,ch.id,300).hops,ch.minHops);assert.equal(bestScore(readScores(storage),real.id,ch.id,180),null);});
 
 test('guided actions are real adjacent hops; filtering accepts partial and complete titles',()=>{assert.deepEqual(PRACTICE_STEPS.map(s=>s.value),PRACTICE_ROUTE.slice(1));for(let i=0;i<PRACTICE_STEPS.length;i++){const items=linked(practice,PRACTICE_ROUTE[i],c.direction),next=PRACTICE_STEPS[i].value;assert.ok(items.some(x=>x.paper.id===next));assert.ok(filterLinks(items,practice.papers.get(next).title).some(x=>x.paper.id===next));}const bees=linked(practice,'DEMO_0','both');assert.equal(bees.length,2);assert.ok(filterLinks(bees,'  NAVIGATION ').some(x=>x.paper.id==='DEMO_2'));assert.ok(filterLinks(bees,'demo: navigation algorithms').some(x=>x.paper.id==='DEMO_2'));assert.equal(filterLinks(bees,'missing paper').length,0);});
+
+test('route graph deduplicates cycle nodes, counts reciprocal hops, and preserves outgoing branches',()=>{
+  const start='DEMO_9',dna='DEMO_10',branch='DEMO_5';
+  const race={challenge:{start,target:'DEMO_13',direction:'both'},current:start,moves:[
+    {from:start,to:dna},{from:dna,to:start},{from:start,to:dna},{from:dna,to:start}
+  ]};
+  const choices=linked(practice,race.current,'both');
+  assert.ok(choices.some(x=>x.paper.id===branch));
+  let g=routeGraph(practice,race,choices),layout=layoutRouteGraph(g);
+  assert.equal(g.visitedCount,2);
+  assert.equal(g.nodes.filter(n=>n.id===start).length,1);
+  assert.equal(g.nodes.filter(n=>n.id===dna).length,1);
+  assert.equal(g.edges.find(e=>e.from===start&&e.to===dna).count,2);
+  assert.equal(g.edges.find(e=>e.from===dna&&e.to===start).count,2);
+  assert.ok(g.edges.find(e=>e.from===start&&e.to===branch&&e.count===0));
+  const f=layout.edges.find(e=>e.from===start&&e.to===dna),r=layout.edges.find(e=>e.from===dna&&e.to===start);
+  assert.ok(f.reciprocal&&r.reciprocal);assert.notEqual(f.d,r.d);assert.notEqual(f.label.y,r.label.y);
+  race.moves.push({from:start,to:branch});race.current=branch;
+  g=routeGraph(practice,race,linked(practice,branch,'both'));
+  assert.equal(g.visitedCount,3);
+  assert.equal(g.edges.find(e=>e.from===start&&e.to===branch).count,1);
+  assert.equal(g.edges.find(e=>e.from===start&&e.to===dna).count,2);
+  assert.equal(g.edges.find(e=>e.from===dna&&e.to===start).count,2);
+  assert.equal(g.nodes.filter(n=>n.current).length,1);
+  assert.equal(g.nodes.find(n=>n.current).id,branch);
+});

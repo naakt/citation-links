@@ -19,3 +19,31 @@
 .tour-popup p{font-size:.85rem;line-height:1.5;color:#e3eaf3;overflow-wrap:anywhere}
 .tour-popup .tour-feedback{font-size:.78rem;color:var(--teal);font-weight:750;margin-top:8px}
 @media(max-width:520px){.tour-popup{width:calc(100vw - 24px);padding:12px 14px}.tour-hat{width:38px;height:31px}}
+
+.route-graph-panel{margin-top:18px}
+.graph-toggle{font-size:.77rem;min-height:36px;padding:8px 10px;flex-shrink:0}
+.graph-head{align-items:flex-start}
+.graph-back{font-size:.78rem;min-height:36px;padding:8px 10px}
+.graph-legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:.78rem;color:var(--muted);margin:14px 0 8px}
+.graph-legend span{display:inline-flex;align-items:center;gap:7px}
+.graph-swatch{display:inline-block;width:28px;height:0;border-top:2px solid var(--teal);position:relative}
+.graph-swatch:after{content:'';position:absolute;right:0;top:-4px;width:5px;height:5px;border-right:2px solid var(--teal);border-top:2px solid var(--teal);transform:rotate(45deg)}
+.graph-swatch.option{border-top:2px dashed #8da3b8}
+.graph-swatch.option:after{border-color:#8da3b8}
+.graph-node-swatch{width:16px;height:12px;border:2px solid var(--teal);border-radius:3px;background:#1a3b3a}
+.graph-scroll{width:100%;margin-top:14px;max-height:590px;overflow:auto;overscroll-behavior:contain;border:1px solid #344d63;border-radius:12px;background:#0d1927}
+.graph-scroll:focus-visible{outline:2px solid var(--yellow);outline-offset:3px}
+.route-network{display:block;max-width:none;flex:none}
+.network-arrow{stroke:#81dfc1;stroke-width:2.4;fill:none;stroke-linecap:round}
+.network-edge.option .network-arrow{stroke:#8da3b8;stroke-dasharray:7 5;stroke-width:1.75}
+.network-count{font-size:13px;font-weight:800;fill:#d7ffec;paint-order:stroke;stroke:#0d1927;stroke-width:5px;stroke-linejoin:round}
+.network-card{fill:#17283b;stroke:#557087;stroke-width:1.3}
+.network-node.adjacent .network-card{fill:#132435;stroke:#8da3b8;stroke-dasharray:5 4}
+.network-node.current .network-card{fill:#1a3b3a;stroke:#81dfc1;stroke-width:2.5}
+.network-node.target-node .network-card{stroke:#e8bc78;stroke-width:2.2}
+.network-node.current.target-node .network-card{stroke:#81dfc1;stroke-width:2.5}
+.network-status{fill:#a9bacd;font-size:10px;font-weight:800;letter-spacing:.055em}
+.network-node.current .network-status{fill:#81dfc1}
+.network-node.target-node:not(.current) .network-status{fill:#f3c878}
+.network-title{fill:#eef3f8;font-size:13px;font-weight:700}
+@media(max-width:520px){.graph-head{flex-wrap:wrap}.graph-toggle{white-space:normal}.graph-scroll{max-height:445px}}
