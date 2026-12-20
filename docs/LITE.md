@@ -166,3 +166,28 @@ If a suspected leak is found: stop publication, privately notify the owner,
 revoke/rotate exposed credentials, review history and generated artifacts, and
 coordinate appropriate removal/republication. Do not print the value in CI or
 public issues. A deletion commit alone does not erase historical exposure.
+
+### Release safeguards (S-02–S-05)
+
+All pull requests, including documentation-only proposals, run the `validate`
+job. It checks the exact proposed merge revision and verifies both parent SHAs.
+Main pushes only deploy on relevant paths; the production job refuses a moved
+ref. GitHub's settings must independently enforce the required check on a current
+base, review policy, no force-push/deletion and controlled bypass. The repository
+owner must configure and verify these controls, push protection, secret scanning
+and author-email privacy; workflows alone cannot enforce branch protection.
+
+The checkout is scanned before installing dependencies: a text-only tracked-file
+policy and Gitleaks 8.28.0 (official Linux x64 release asset pinned by SHA-256).
+Reports are withheld from public logs; privately investigate failures. This
+covers the proposed tree, not historical intermediate commits, and is not proof
+of absence of secrets. Review commits before pushing and arrange a private
+history scan. Keep all private sources outside the checkout. The four Actions
+are pinned to upstream commit SHAs; review updates deliberately and rerun CI.
+The existing Playwright version is pinned. Review scanner and workflow
+dependency versions and hashes alongside dependency updates.
+
+Both Pages documents use same-origin CSP meta policies and no-referrer. Paper
+links must match canonical DOI/arXiv/OpenAlex destinations. A meta CSP cannot
+enforce frame-ancestors; actual anti-framing headers would require separate
+hosting or proxy review. No new tracking or external runtime dependencies.

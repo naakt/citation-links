@@ -290,7 +290,13 @@ function resultText(){
 }
 function safeLink(p){
   if(typeof p.url!=='string')return null;
-  try{const u=new URL(p.url);if(u.protocol==='https:'&&['doi.org','arxiv.org','openalex.org'].includes(u.hostname)&&!u.username&&!u.password)return u.href;}catch{}
+  try{
+    const u=new URL(p.url);
+    if(u.protocol!=='https:'||u.port||u.username||u.password||u.search||u.hash)return null;
+    const doi=/^\/10\.[0-9]{4,9}\/[A-Za-z0-9._;()/:+\-]+$/;
+    const arxiv=/^\/abs\/(?:[0-9]{4}\.[0-9]{4,5}|[a-z-]+(?:\.[a-z-]+)?\/[0-9]{7})$/i;
+    if((u.hostname==='doi.org'&&doi.test(u.pathname))||(u.hostname==='arxiv.org'&&arxiv.test(u.pathname))||(u.hostname==='openalex.org'&&/^\/W[0-9]+$/.test(u.pathname)))return u.href;
+  }catch{}
   return null;
 }
 function renderReport(){
