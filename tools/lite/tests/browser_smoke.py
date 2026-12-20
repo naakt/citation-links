@@ -77,16 +77,40 @@ def main():
                     page.locator(f'[data-paper-id="{hop}"]').click()
                 expect(page.locator("#results")).to_be_visible()
                 expect(page.locator("#result-hops")).to_have_text(str(len(route)))
+                expect(page.locator("#result-cost")).to_have_text(re.compile(r"^\d+ / 1000$"))
+                expect(page.locator("#cost-path")).to_have_text("0 / 600")
+                expect(page.locator("#cost-time")).to_have_text(re.compile(r"^\d+ / 400$"))
+                total=int(page.locator("#result-cost").inner_text().split(" / ")[0])
+                time_cost=int(page.locator("#cost-time").inner_text().split(" / ")[0])
+                assert total==time_cost and 0<=total<=400
+                expect(page.locator("#cost-route-detail")).to_contain_text(f"{challenge['minHops']} shortest")
                 expect(page.locator("#timeline tr")).to_have_count(len(route))
                 expect(page.locator("#reading-list .reading-paper")).to_have_count(len(route)+1)
                 expect(page.locator("#reading-list a").first).to_have_attribute("href", re.compile(r"^https://"))
                 page.locator("#result-copy").click()
                 expect(page.locator("#notice")).to_contain_text("Result and pinned challenge link copied")
                 result=page.evaluate("navigator.clipboard.readText()")
-                assert shared in result and "unverified" in result
+                assert shared in result and "unverified" in result and "Race cost v1:" in result and "path 0/600" in result
                 page.reload()
                 expect(page.locator("#start-button")).to_be_enabled()
                 expect(page.locator("#score-list .score")).to_have_count(1)
+                expect(page.locator("#score-list .score").first).to_contain_text("Cost ")
+                page.locator("#challenge-select").select_option(challenge["id"])
+                page.locator("#duration-select").select_option("180")
+                expect(page.locator("#personal-best")).to_contain_text(f"Lowest local cost: {total} / 1000")
+                # A timed-out race must not show a numeric cost or enter local finishes.
+                timed=browser.new_context().new_page()
+                timed.clock.install()
+                timed.goto(shared)
+                expect(timed.locator("#start-button")).to_be_enabled()
+                timed.locator("#start-button").click()
+                timed.clock.fast_forward(180000)
+                expect(timed.locator("#results")).to_be_visible()
+                expect(timed.locator("#result-cost")).to_have_text("Not scored")
+                expect(timed.locator("#cost-breakdown")).to_be_hidden()
+                timed.locator("#home-button").click()
+                expect(timed.locator("#score-list .score")).to_have_count(0)
+                timed.context.close()
                 def assert_tour(progress, target):
                     expect(page.locator("#tour-popup")).to_be_visible()
                     expect(page.locator("#tour-progress")).to_have_text(progress)
@@ -138,6 +162,8 @@ def main():
                 expect(page.locator("#tour-hat")).to_be_hidden()
                 expect(page.locator("#report-content")).to_be_visible()
                 expect(page.locator("#result-hops")).to_have_text("4")
+                expect(page.locator("#cost-path")).to_have_text("0 / 600")
+                expect(page.locator("#cost-note")).to_contain_text("Practice cost")
                 expect(page.locator("#reading-list .reading-paper")).to_have_count(5)
                 page.locator("#home-button").click()
                 expect(page.locator("#score-list .score")).to_have_count(1)
@@ -211,11 +237,15 @@ def main():
                 expect(page.locator("#results-graph-panel")).to_be_visible()
                 expect(page.locator('#results-graph [data-from="DEMO_9"][data-to="DEMO_10"]')).to_have_attribute("data-count","2")
                 expect(page.locator('#results-graph [data-count="0"]')).to_have_count(0)
+                # Repeated/cyclic hops contribute to cost; practice remains unranked.
+                path_cost=int(page.locator("#cost-path").inner_text().split(" / ")[0])
+                assert path_cost>0
+                expect(page.locator("#cost-note")).to_contain_text("Practice cost")
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 assert not errors,errors
                 browser.close()
         finally:
             server.shutdown()
-    print("PASS: nested Pages path, pinned challenge, directed race, report, local score, guided practice, full-title search, direct clicks, overlay positioning, mobile layout, exit, reciprocal route graph and outgoing branches")
+    print("PASS: nested Pages path, pinned challenge, directed race, report, local score, guided practice, full-title search, direct clicks, overlay positioning, mobile layout, exit, reciprocal route graph, outgoing branches and race cost scoring")
 if __name__=="__main__":
     main()
