@@ -18,6 +18,7 @@
 - Fix the Bee Navigation tutorial: select the intended citation immediately, or filter by any matching title text (including the full title); recover from empty searches.
 - Keep controls accessible with keyboard navigation and a clear exit option; validate desktop search and mobile direct-click routes in browser CI.
 - Add a toggleable citation-route graph below the race and results: unique paper nodes, current/target cues, separate curved reciprocal arrows, traversal counts, and dashed available citation options.
+- Number every travelled edge and paper arrival in the route graph and timeline; route non-neighbor edges through empty gutters to avoid false visual connections through unrelated cards.
 
 ## 0.1.0 — 2026-12-20
 

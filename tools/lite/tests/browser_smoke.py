@@ -189,12 +189,17 @@ def main():
                 expect(forward).to_have_attribute("data-count","2")
                 expect(reverse).to_have_attribute("data-count","2")
                 assert forward.locator("path").get_attribute("d")!=reverse.locator("path").get_attribute("d")
-                expect(forward.locator("text")).to_have_text("×2")
+                expect(forward.locator("text")).to_have_text("#1, #3 · ×2")
+                expect(forward).to_have_attribute("data-steps","1,3")
+                expect(reverse).to_have_attribute("data-steps","2,4")
+                expect(page.locator('#race-graph [data-graph-paper="DEMO_9"]')).to_have_attribute("data-visits","0,2,4")
+                expect(page.locator('#race-graph [data-graph-paper="DEMO_10"]')).to_have_attribute("data-visits","1,3")
                 page.locator('[data-paper-id="DEMO_5"]').click()
                 expect(page.locator('#race-graph [data-from="DEMO_9"][data-to="DEMO_5"]')).to_have_attribute("data-count","1")
                 expect(forward).to_have_attribute("data-count","2")
                 expect(reverse).to_have_attribute("data-count","2")
                 expect(page.locator("#route-list li")).to_have_count(6)
+                expect(page.locator("#route-list")).to_have_attribute("start","0")
                 expect(page.locator('#race-graph [data-graph-paper="DEMO_5"]')).to_have_class(re.compile("current"))
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 page.locator("#race-graph-toggle").click()
@@ -281,6 +286,38 @@ def main():
                 expect(mobile.locator("#results")).to_be_visible()
                 expect(mobile.locator("#result-hops")).to_have_text(str(len(route)))
                 mobile.context.close()
+                assert not errors,errors
+                expect(page.locator("#timeline tr").first.locator("td").first).to_contain_text("#1 ·")
+                # Reproduce the reported visual ambiguity in the original screenshot.
+                page.locator("#home-button").click()
+                reported=next(c for c in demo_graph["challenges"] if c["start"]=="DEMO_8" and c["target"]=="DEMO_12" and c["direction"]=="both")
+                page.locator("#challenge-select").select_option(reported["id"])
+                page.locator("#start-button").click()
+                for hop in ["DEMO_4","DEMO_8","DEMO_13"]:
+                    page.locator(f'[data-paper-id="{hop}"]').click()
+                page.locator("#race-graph-toggle").click()
+                long_edge=page.locator('#race-graph [data-from="DEMO_8"][data-to="DEMO_13"]')
+                expect(long_edge).to_have_attribute("data-steps","3")
+                expect(long_edge).to_have_attribute("data-route","gutter")
+                expect(long_edge.locator("text")).to_have_text("#3")
+                expect(page.locator('#race-graph [data-from="DEMO_4"][data-to="DEMO_13"]')).to_have_count(0)
+                expect(page.locator('#race-graph [data-graph-paper="DEMO_8"]')).to_have_attribute("data-visits","0,2")
+                # Check the rendered path never crosses the intermediate Neural Networks card.
+                assert long_edge.locator("path").evaluate("""path => {
+                  const card=path.ownerSVGElement.querySelector('[data-graph-paper="DEMO_4"] rect');
+                  const bounds=card.getBoundingClientRect(), matrix=path.getScreenCTM();
+                  const len=path.getTotalLength();
+                  for(let i=0;i<=200;i++){
+                    const pt=path.getPointAtLength(len*i/200).matrixTransform(matrix);
+                    if(pt.x>=bounds.left&&pt.x<=bounds.right&&pt.y>=bounds.top&&pt.y<=bounds.bottom)return false;
+                  }
+                  return true;
+                }"""), "Hop 3 crosses Neural Networks"
+                page.locator('[data-paper-id="DEMO_12"]').click()
+                expect(page.locator("#results")).to_be_visible()
+                expect(page.locator("#timeline tr").nth(2).locator("td").first).to_contain_text("#3 · Demo: Neural Representation → Demo: Graph Theory")
+
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 assert not errors,errors
                 browser.close()
         finally:

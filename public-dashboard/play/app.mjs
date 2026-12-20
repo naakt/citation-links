@@ -224,8 +224,10 @@ function renderRace(){
   $('current-excerpt').textContent=p.excerpt?p.excerpt+' — '+p.excerptSource:'';
   $('hop-count').textContent=race.moves.length;
   const route=$('route-list');route.replaceChildren();
-  for(const id of [selected.start,...race.moves.map(m=>m.to)].slice(-30))route.append(node('li',model.papers.get(id).title));
-  if(race.moves.length>=30)route.prepend(node('li','Earlier hops shown in results','muted'));
+  const sequence=[selected.start,...race.moves.map(m=>m.to)];
+  const first=Math.max(0,sequence.length-30);
+  route.start=first;$('route-omitted').hidden=first===0;
+  for(const id of sequence.slice(first))route.append(node('li',model.papers.get(id).title));
   const deadEnd=!canReach(model,race.current,selected.target,selected.direction);
   $('unreachable-warning').hidden=!deadEnd;
   renderClock();renderLinks();
@@ -320,7 +322,7 @@ function renderReport(){
   $('result-time').textContent=formatTime(r.elapsedMs,true);$('result-hops').textContent=r.hops;$('result-average').textContent=formatTime(r.average,true);
   $('timing-details').textContent=r.hops?'Fastest: '+formatTime(r.fastest,true)+' · Slowest: '+formatTime(r.slowest,true):'No citation transitions were recorded.';
   const tbody=$('timeline');tbody.replaceChildren();
-  for(const m of r.moves){const tr=node('tr');tr.append(node('td',model.papers.get(m.from).title+' → '+model.papers.get(m.to).title),node('td',formatTime(m.ms,true)),node('td',formatTime(m.totalMs,true)));tbody.append(tr);}
+  for(const [i,m] of r.moves.entries()){const tr=node('tr');tr.append(node('td','#'+(i+1)+' · '+model.papers.get(m.from).title+' → '+model.papers.get(m.to).title),node('td',formatTime(m.ms,true)),node('td',formatTime(m.totalMs,true)));tbody.append(tr);}
   if(!r.moves.length){const tr=node('tr'),td=node('td','No hops before time expired.');td.colSpan=3;tr.append(td);tbody.append(tr);}
   $('reading-list').replaceChildren();
   for(const p of r.papers){

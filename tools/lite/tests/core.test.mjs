@@ -18,6 +18,51 @@ test('only completed real races are recorded locally and personal best is scoped
 
 test('guided actions are real adjacent hops; filtering accepts partial and complete titles',()=>{assert.deepEqual(PRACTICE_STEPS.map(s=>s.value),PRACTICE_ROUTE.slice(1));for(let i=0;i<PRACTICE_STEPS.length;i++){const items=linked(practice,PRACTICE_ROUTE[i],c.direction),next=PRACTICE_STEPS[i].value;assert.ok(items.some(x=>x.paper.id===next));assert.ok(filterLinks(items,practice.papers.get(next).title).some(x=>x.paper.id===next));}const bees=linked(practice,'DEMO_0','both');assert.equal(bees.length,2);assert.ok(filterLinks(bees,'  NAVIGATION ').some(x=>x.paper.id==='DEMO_2'));assert.ok(filterLinks(bees,'demo: navigation algorithms').some(x=>x.paper.id==='DEMO_2'));assert.equal(filterLinks(bees,'missing paper').length,0);});
 
+// Test path geometry against unrelated card rectangles, not just endpoint IDs.
+function intersectsCard(a,b,n){
+  let lo=0,hi=1;
+  for(const [origin,delta,min,max] of [[a.x,b.x-a.x,n.x,n.x+n.w],[a.y,b.y-a.y,n.y,n.y+n.h]]){
+    if(delta===0){if(origin<min||origin>max)return false;continue;}
+    const t1=(min-origin)/delta,t2=(max-origin)/delta;
+    lo=Math.max(lo,Math.min(t1,t2));hi=Math.min(hi,Math.max(t1,t2));
+    if(lo>hi)return false;
+  }
+  return true;
+}
+function assertClearEdges(layout){
+  for(const edge of layout.edges)for(const card of layout.nodes){
+    if(card.id===edge.from||card.id===edge.to)continue;
+    for(let i=1;i<edge.points.length;i++)
+      assert.equal(intersectsCard(edge.points[i-1],edge.points[i],card),false,edge.from+' → '+edge.to+' crosses '+card.id);
+  }
+}
+test('reported Neural Representation to Graph Theory edge bypasses intermediate Neural Networks card',()=>{
+  const challenge=[...practice.challenges.values()].find(c=>c.start==='DEMO_8'&&c.target==='DEMO_12'&&c.direction==='both');
+  let race=newRace(practice,challenge,300,0);
+  ['DEMO_4','DEMO_8','DEMO_13'].forEach((id,i)=>{race=move(practice,race,id,(i+1)*1000);});
+  const g=routeGraph(practice,race,linked(practice,race.current,challenge.direction));
+  const l=layoutRouteGraph(g);
+  assert.deepEqual(g.nodes.find(n=>n.id==='DEMO_8').visits,[0,2]);
+  assert.deepEqual(g.nodes.find(n=>n.id==='DEMO_4').visits,[1]);
+  assert.deepEqual(g.nodes.find(n=>n.id==='DEMO_13').visits,[3]);
+  assert.deepEqual(g.edges.find(e=>e.from==='DEMO_8'&&e.to==='DEMO_4').steps,[1]);
+  assert.deepEqual(g.edges.find(e=>e.from==='DEMO_4'&&e.to==='DEMO_8').steps,[2]);
+  const edge=l.edges.find(e=>e.from==='DEMO_8'&&e.to==='DEMO_13');
+  assert.deepEqual(edge.steps,[3]);assert.equal(edge.kind,'gutter');
+  assert.ok(!g.edges.some(e=>e.from==='DEMO_4'&&e.to==='DEMO_13'));
+  assertClearEdges(l);
+});
+test('all representative serpentine-grid links avoid unrelated card bounds',()=>{
+  // Exercise every directed pair over several rows (including reciprocal and row turns).
+  const nodes=Array.from({length:15},(_,i)=>({id:String(i),title:'Paper '+i,visits:[i]}));
+  const edges=nodes.flatMap(a=>nodes.filter(b=>a.id!==b.id).map(b=>({from:a.id,to:b.id,count:1,steps:[1],reciprocal:true})));
+  const l=layoutRouteGraph({nodes,edges});
+  assertClearEdges(l);
+  for(const e of l.edges)for(const p of e.points){
+    assert.ok(p.x>=0&&p.x<=l.width&&p.y>=0&&p.y<=l.height,'edge remains within viewbox');
+  }
+});
+
 test('route graph deduplicates cycle nodes, counts reciprocal hops, and preserves outgoing branches',()=>{
   const start='DEMO_9',dna='DEMO_10',branch='DEMO_5';
   const race={challenge:{start,target:'DEMO_13',direction:'both'},current:start,moves:[
@@ -31,6 +76,11 @@ test('route graph deduplicates cycle nodes, counts reciprocal hops, and preserve
   assert.equal(g.nodes.filter(n=>n.id===dna).length,1);
   assert.equal(g.edges.find(e=>e.from===start&&e.to===dna).count,2);
   assert.equal(g.edges.find(e=>e.from===dna&&e.to===start).count,2);
+  assert.deepEqual(g.edges.find(e=>e.from===start&&e.to===dna).steps,[1,3]);
+  assert.deepEqual(g.edges.find(e=>e.from===dna&&e.to===start).steps,[2,4]);
+  assert.deepEqual(g.nodes.find(n=>n.id===start).visits,[0,2,4]);
+  assert.deepEqual(g.nodes.find(n=>n.id===dna).visits,[1,3]);
+  assert.deepEqual(g.nodes.find(n=>n.id===branch).visits,[]);
   assert.ok(g.edges.find(e=>e.from===start&&e.to===branch&&e.count===0));
   const f=layout.edges.find(e=>e.from===start&&e.to===dna),r=layout.edges.find(e=>e.from===dna&&e.to===start);
   assert.ok(f.reciprocal&&r.reciprocal);assert.notEqual(f.d,r.d);assert.notEqual(f.label.y,r.label.y);
