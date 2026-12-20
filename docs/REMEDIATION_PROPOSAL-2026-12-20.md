@@ -4,7 +4,8 @@
 **Status:** Proposed; owner review required before implementation.  
 **Scope:** Public GitHub Pages Lite application and its dataset, dashboard and release pipeline.  
 **Audited baseline:** `dc8d6e81965366d95ffa77956ad212e65c37248d82671621af2b01171f8205e1` (main, after PR #2).  
-**Related:** [PR #1 — initial release](https://github.com/naakt/citation-links/pull/1), [PR #2 — SHA-256 checkout fix](https://github.com/naakt/citation-links/pull/2).
+**Related:** [PR #1 — initial release](https://github.com/naakt/citation-links/pull/1), [PR #2 — SHA-256 checkout fix](https://github.com/naakt/citation-links/pull/2), [PR #3 — guided practice fix and Santa-hat cues](https://github.com/naakt/citation-links/pull/3).  
+**Concurrent-update reconciliation:** PR #3 merged during proposal preparation; latest reviewed main is `513814267ad2890d735c6eb2c4fadb96390f68e5b15ac36b32545008d97011eb`. The original audit baseline is retained for historical evidence, with U-04, P-02, U-03, U-05 and U-07 reconciled against the new implementation.
 
 ## 1. Executive summary
 
@@ -13,6 +14,8 @@ The static architecture is appropriate for the game. Keep the Lite application b
 The release contained 24 added files, two immutable starter snapshots (21 real papers, 31 real citation edges, 120 real challenges; plus 14 fictional papers), and an empty public statistics snapshot. The audit scanned those files, seven available commit diffs and available Actions logs for common token/private-key/email patterns; none matched. This is a limited pattern-based review, not a proof that every secret or personal identifier is absent. Raw commit author email metadata was not independently available. Public academic bibliographic metadata is intentionally included; private player identity, account details, credentials and raw ingestion data are not.
 
 PR #1 was merged despite a failed checkout; its automated validation did not run. PR #2 corrected the SHA-1/SHA-256 object-format mismatch. Its PR checks, production validation, Chromium smoke test and Pages deployment succeeded. The deployed page was not independently retrieved by the audit; the local Chromium executable could not launch, so UI observations are based on source analysis, graph analysis and the recorded CI smoke test rather than a full visual audit.
+
+PR #3 removed the exact-keyword and delayed-disable gating, added a six-step pop-up with dimming, actionable highlighted controls, Santa-hat marker, Escape/Exit walkthrough, keyboard traversal and additional mobile/filter tests. Its PR checks and production deployment succeeded. The refreshed unchanged application copy passed 7/7 JS tests, 6/6 Python tests, graph/public-tree checks and JS syntax checks. The new source copy also yielded no common credential/email-pattern hits in the 24 reviewed text files. Existing tutorial fixes must be preserved, not reimplemented. The remaining U-04 work is prior-configuration restoration on exit and regression coverage.
 
 No implementation is included in this proposal. No production settings, data, workflow or application code is changed.
 
@@ -34,14 +37,14 @@ Severity is based on impact, exposure and likelihood; it is not a CVSS score. Wi
 | 10 | U-01 | Medium | Directed-route dead-end handling and restart | Irreversible detours in all 24 real directed challenges |
 | 11 | U-02 | Medium | Sticky mobile race header and responsive layout | Potential scrolling issue; visual retest required |
 | 12 | U-03 | Medium | Touch-aware focus and search behavior | Forced focus after moves; keyboard may reopen |
-| 13 | U-04 | Medium | Cancellable, reliable guided practice | No explicit pre-start cancel; regression risk |
+| 13 | U-04 | Medium | Restore pre-tutorial setup on exit; preserve guided practice regression fixes | Partially addressed in #3; exit exists, prior configuration restoration remains |
 | 14 | U-05 | Medium | Screen transitions and accessible race feedback | Inconsistent keyboard focus management |
 | 15 | S-06 | Low | Optional/limited browser-local score persistence | Scores retained by origin, not isolated by path |
 | 16 | P-05 | Low | Reduce redundant timer updates | 200 ms interval updates second-resolution clock |
 | 17 | P-06 | Low | Avoid quadratic move-history copying | Full history cloned on each hop |
 | 18 | P-07 | Low | Paginate lengthy result histories | All result rows/cards rendered together |
 | 19 | U-06 | Low | Durable personal bests independent of recent history | Best can be evicted with 50-entry cap |
-| 20 | U-07 | Low | Expand functional/browser regression coverage | Existing Chromium smoke test is a foundation |
+| 20 | U-07 | Low | Expand functional/browser regression coverage | #3 expanded guided overlay, search, mobile and exit coverage; remaining gaps below |
 | 21 | M-01 | Low | Formatting, linting and maintainability | Dense files and inconsistent readability |
 
 No critical finding was confirmed. **Do not publish populated VPS statistics or activate unattended dataset publication until the two high findings and publication-related controls S-03–S-05 have been completed and verified.** Existing intentionally public starter data and empty statistics can remain unchanged.
@@ -123,7 +126,7 @@ The game has a restrictive meta CSP; the dashboard lacks an equivalent policy. M
 
 ## 5. Medium severity — game engine and data performance
 
-Current shipped site is approximately 83 KiB uncompressed; snapshots total 32,732 bytes. A synthetic Node.js benchmark at 10,000 papers and 91,989 edges measured graph setup at 93.43 ms, median hub lookup plus filtering at 7.10 ms, and current move validation at 6.22 ms. A direct adjacency membership check was under 0.001 ms median. These are measurements from one local engine environment, not production mobile rendering metrics or service-level guarantees.
+The audited release site was approximately 83 KiB uncompressed; after PR #3 the unchanged site copy is 90,349 bytes (approximately 88 KiB). The immutable snapshots still total 32,732 bytes. A synthetic Node.js benchmark at 10,000 papers and 91,989 edges measured graph setup at 93.43 ms, median hub lookup plus filtering at 7.10 ms, and current move validation at 6.22 ms. A direct adjacency membership check was under 0.001 ms median. These are measurements from one local engine environment, not production mobile rendering metrics or service-level guarantees.
 
 ### P-01 — Direct adjacency validation and memoized neighbor ordering
 
@@ -137,7 +140,7 @@ Use the existing outgoing/incoming sets to determine legal moves directly, respe
 
 **Affected:** `public-dashboard/play/app.mjs` (`renderLinks`, input and Show more handlers), `core.mjs`.
 
-Precompute normalized title/author/year search strings per paper, reuse sorted neighbors, debounce user input minimally (do not impede time-sensitive racing), append bounded pages of new results rather than rebuilding all previously visible buttons, delegate click events where safe. Cancel stale filter work on a hop/version/view change. Preserve keyboard access, tutorial gating, deterministic ordering, search counts and target styling.
+PR #3 introduced a centralized filterLinks helper and tests for partial/full-title matching; preserve and build on that helper. Precompute normalized title/author/year search strings per paper, reuse sorted neighbors, debounce user input minimally (do not impede time-sensitive racing), append bounded pages of new results rather than rebuilding all previously visible buttons, delegate click events where safe. Cancel stale filter work on a hop/version/view change. Preserve keyboard access, tutorial gating, deterministic ordering, search counts and target styling.
 
 **Acceptance:** [ ] Filtering is correct for title, author and year; clearing a search restores the list. [ ] Show more adds results without duplicates or losing keyboard focus. [ ] High-degree nodes remain responsive on representative mobile/desktop tests; capture p50/p95 input-to-render latency and DOM count. [ ] No race timer or tutorial regressions.
 
@@ -181,15 +184,15 @@ On narrow layouts, users may scroll away from the clock, destination and hop cou
 
 **Affected:** `app.mjs` (`startRace`, `follow`, `renderLinks`).
 
-The game currently focuses its filter after normal hops. On touch browsers this may reopen the virtual keyboard and obscure the list; this behavior requires device-level confirmation. Keep intentional search and accessible keyboard flow, but do not force focus onto text fields after touch interaction. Choose a stable next focus target for keyboard users, such as the current-paper heading or citation list controls, without unexpectedly scrolling.
+The game still focuses its filter after normal hops following PR #3. The tutorial now intentionally manages focus for guided steps; preserve those specific cues. On touch browsers this may reopen the virtual keyboard and obscure the list; this behavior requires device-level confirmation. Keep intentional search and accessible keyboard flow, but do not force focus onto text fields after touch interaction. Choose a stable next focus target for keyboard users, such as the current-paper heading or citation list controls, without unexpectedly scrolling.
 
 **Acceptance:** [ ] Touch navigation does not repeatedly trigger the keyboard. [ ] Keyboard and assistive-technology navigation remains predictable. [ ] Intentional filter focus in guided instructions still works. [ ] Focus stays within the visible current view after moves.
 
-### U-04 — Guided practice cancellation and actionable steps
+### U-04 — Restore pre-tutorial configuration and preserve the fixed guided steps
 
 **Affected:** `app.mjs` (practice/tutorial state), `play/index.html`, `style.css`, browser tests.
 
-The pre-start tutorial locks setup controls with no explicit cancellation. Add Exit guided practice / cancel before starting and a consistent exit during practice, restoring the prior dataset, challenge and time limit, clearing timers/feedback/highlights and restoring focus. Provide clear step instructions and ensure any tutorial overlay/highlight leaves the intended control interactive by pointer and keyboard. Coordinate with concurrent tutorial presentation work; preserve intentional step gating, fictional labeling and no score recording. A disabled next step must explain the action required to unlock it.
+**Progress since original audit:** PR #3 implements Exit walkthrough and Escape, actionable highlighted cards, partial/full-title filter matching, step pop-up, dimmed backdrop, Santa-hat marker, direct clicks and keyboard traversal. The updated browser tests check highlighted-control hit targets, invalid/corrected search, full direct-click mobile route, exit and result review. Do not duplicate these changes. The remaining gap is that practiceStart selects the fictional demo and 900-second duration, while returnHome clears the walkthrough without restoring the previous dataset, selected challenge and duration. Save prior configuration on entering practice, restore it on exit (including mid-race) with race-safe asynchronous loading and appropriate focus, and verify state cleanup on failures or cancellation. Preserve all intentionally public fictional labeling, no score recording, existing overlay design, and the requirement that the intended step remains interactive by pointer and keyboard.
 
 **Acceptance:** [ ] Enter/cancel from setup restores original configuration. [ ] Cancel mid-practice clears pending feedback/timers without creating a score. [ ] The intended filter and citation controls can be activated in the expected guided sequence, including the first Demo Bee Navigation filter-and-hop. [ ] Full practice route completes and results can be reviewed. [ ] Touch/keyboard work, non-target controls remain appropriately gated, and a user can restart practice.
 
@@ -197,7 +200,7 @@ The pre-start tutorial locks setup controls with no explicit cancellation. Add E
 
 **Affected:** `play/index.html`, `app.mjs` (`display`, `finish`), CSS and accessibility tests.
 
-Move focus to the appropriate visible heading/control when transitioning between setup, race and result views, announce meaningful events (race started/completed/expired/dead end and tutorial step changes) with non-disruptive live regions, and ensure the countdown is understandable without continuous announcements. Make manual-copy fallback, errors and cancellation accessible; avoid relying on color alone for warnings/highlights. Maintain visible focus indicators and reduced-motion behavior.
+Preserve PR #3's guided focus traversal, Escape exit and target descriptions. Move focus to the appropriate visible heading/control when transitioning between setup, race and result views, announce meaningful events (race started/completed/expired/dead end and tutorial step changes) with non-disruptive live regions, and ensure the countdown is understandable without continuous announcements. Make manual-copy fallback, errors and cancellation accessible; avoid relying on color alone for warnings/highlights. Maintain visible focus indicators and reduced-motion behavior.
 
 **Acceptance:** [ ] Complete setup, race, results, sharing and tutorial with keyboard only. [ ] A screen-reader check confirms heading/focus changes and important status messages. [ ] Timer urgency does not produce an announcement flood. [ ] Automated accessibility checks and manual focus/contrast review pass; verify at narrow viewport and zoom.
 
@@ -237,7 +240,7 @@ Persist the best result per dataset version, challenge and duration independentl
 
 ### U-07 — Cross-browser and regression test coverage
 
-Extend the current Playwright and unit tests into a balanced suite: Chromium, Firefox/WebKit where supported, narrow race/results views, keyboard-only, reduced motion, disabled storage, clipboard denial/manual fallback, failed or delayed network, corrupted/oversized manifests, malformed/archived shared links, directed dead ends, timer suspension, tutorial state and synthetic high-degree/large graphs. Run fast deterministic tests for each PR; use a separately controlled scheduled browser matrix when broad cross-browser execution is expensive. Do not make external live research services a CI dependency.
+PR #3 added full-title query, wrong-query recovery, overlay hit-target checks, narrow-screen direct clicks, review and exit tests. Preserve these regressions, and extend the current Playwright and unit tests into a balanced suite: Chromium, Firefox/WebKit where supported, narrow race/results views, keyboard-only, reduced motion, disabled storage, clipboard denial/manual fallback, failed or delayed network, corrupted/oversized manifests, malformed/archived shared links, directed dead ends, timer suspension, tutorial state and synthetic high-degree/large graphs. Run fast deterministic tests for each PR; use a separately controlled scheduled browser matrix when broad cross-browser execution is expensive. Do not make external live research services a CI dependency.
 
 **Acceptance:** [ ] Defects reproduce in a failing regression test before each fix where feasible, then pass. [ ] CI artifacts/logs do not include private data. [ ] Browser and network fixtures are deterministic. [ ] Record unsupported environments honestly rather than mark skipped tests as passed.
 
