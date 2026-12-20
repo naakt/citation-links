@@ -36,7 +36,15 @@
 .graph-node-swatch{width:16px;height:12px;border:2px solid var(--graph-travel);border-radius:3px;background:var(--graph-current)}
 .graph-scroll{width:100%;margin-top:14px;max-height:590px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px;background:var(--graph-bg)}
 .graph-scroll:focus-visible{outline:2px solid var(--yellow);outline-offset:3px}
-.route-network{display:block;max-width:none;flex:none}
+/* A fitted overview has no internal scrollbars; zooming enables native panning. */
+.graph-scroll[data-fitted="true"]{overflow:hidden;overscroll-behavior:auto}
+.route-network{display:block;max-width:none;flex:none;margin-inline:auto;cursor:zoom-in}
+.graph-zoom{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.graph-zoom[hidden]{display:none}
+.graph-zoom-btn{min-width:44px;min-height:44px;padding:8px 12px;font-size:.95rem}
+.graph-zoom-level{min-width:48px;text-align:center;font-size:.82rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--muted)}
+.graph-zoom-hint{flex:1;min-width:130px}
+@media(max-width:900px){.graph-scroll{max-height:min(65dvh,445px)}}
 .network-arrow{stroke:var(--graph-travel);stroke-width:2.4;fill:none;stroke-linecap:round}
 .network-edge.option .network-arrow{stroke:var(--graph-option);stroke-dasharray:7 5;stroke-width:1.75}
 .network-count{font-size:13px;font-weight:800;fill:var(--graph-label);paint-order:stroke;stroke:var(--graph-bg);stroke-width:5px;stroke-linejoin:round}

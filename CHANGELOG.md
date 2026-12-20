@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fit the live and completed citation graphs to the mobile viewport on open, with tap-to-zoom, accessible +/− and Fit controls, and local panning only after enlargement.
+
 - Introduce the Reading Room and Dark Walnut and Candlelight After Hours library themes with System/manual browser-local preference, consistent graph and tutorial styling, and desktop/mobile theme regression coverage.
 
 - Add snapshot-scoped outgoing reference and incoming citing-paper counts to the win/timeout research dossier, distinguish fictional practice and an unreached target.

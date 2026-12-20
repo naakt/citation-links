@@ -384,6 +384,19 @@ def main():
                 expect(oversized.locator("#notice")).to_contain_text("exceeds allowed size")
                 expect(oversized.locator("#start-button")).to_be_disabled()
                 oversized.context.close()
+                # The fitted overview must display the entire SVG with zero initial panning,
+                # not just hide scrollbars around an oversized graph.
+                def assert_graph_fit(p, name):
+                    viewport=p.locator(f"#{name}-graph")
+                    expect(viewport).to_have_attribute("data-fitted","true")
+                    assert viewport.evaluate("""el => {
+                      const svg=el.querySelector('svg'),r=svg.getBoundingClientRect();
+                      return r.width<=el.clientWidth+1&&r.height<=el.clientHeight+1
+                        &&el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1
+                        &&el.scrollLeft===0&&el.scrollTop===0;
+                    }"""), "Fitted graph exceeds viewport"
+                    assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                    return viewport.locator("svg")
                 # Mobile layout, real emulated touch and sticky context across baseline widths.
                 mobile=browser.new_context(is_mobile=True,has_touch=True,viewport={"width":390,"height":844}).new_page()
                 mobile.goto(url)
@@ -408,6 +421,33 @@ def main():
                 expect(mobile.locator("#mobile-target")).to_be_visible()
                 assert mobile.locator("#leave-button").bounding_box()["height"]>=44
                 assert mobile.evaluate("document.activeElement.id !== 'filter'")
+                mobile.locator("#race-graph-toggle").tap()
+                live_svg=assert_graph_fit(mobile,"race")
+                fitted_width=live_svg.bounding_box()["width"]
+                assert mobile.locator("#race-zoom-in").bounding_box()["height"]>=44
+                # A direct tap enlarges the actual graph; the overflow stays local.
+                live_svg.tap()
+                expect(mobile.locator("#race-graph")).to_have_attribute("data-fitted","false")
+                assert live_svg.bounding_box()["width"]>fitted_width
+                assert mobile.locator("#race-graph").evaluate("el=>el.scrollWidth>el.clientWidth||el.scrollHeight>el.clientHeight")
+                assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                mobile.locator("#race-zoom-in").tap()
+                larger=live_svg.bounding_box()["width"]
+                mobile.locator("#race-zoom-out").tap()
+                assert live_svg.bounding_box()["width"]<larger
+                mobile.locator("#race-zoom-fit").tap()
+                assert_graph_fit(mobile,"race")
+                for width,height in [(320,640),(844,390),(390,844)]:
+                    mobile.set_viewport_size({"width":width,"height":height})
+                    expect(mobile.locator("#race-graph")).to_have_attribute("data-fitted","true")
+                    mobile.wait_for_function("""() => {
+                      const el=document.querySelector('#race-graph'),r=el.querySelector('svg').getBoundingClientRect();
+                      return r.width<=el.clientWidth+1&&r.height<=el.clientHeight+1;
+                    }""")
+                    assert_graph_fit(mobile,"race")
+                # Zooming is only presentational; opening/closing does not add hops.
+                expect(mobile.locator("#hop-count")).to_have_text("0")
+                mobile.locator("#graph-back").tap()
                 for index,hop in enumerate(route):
                     mobile.locator(f'[data-paper-id="{hop}"]').tap()
                     if index<len(route)-1:
@@ -418,6 +458,17 @@ def main():
                         assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 expect(mobile.locator("#results")).to_be_visible()
                 expect(mobile.locator("#result-hops")).to_have_text(str(len(route)))
+                expect(mobile.locator("#results-graph-panel")).to_be_visible()
+                result_svg=assert_graph_fit(mobile,"results")
+                result_width=result_svg.bounding_box()["width"]
+                mobile.locator("#results-zoom-in").tap()
+                assert result_svg.bounding_box()["width"]>result_width
+                mobile.locator("#results-zoom-fit").tap()
+                assert_graph_fit(mobile,"results")
+                mobile.locator("#results-zoom-in").tap()
+                mobile.locator("#results-graph-toggle").tap()
+                mobile.locator("#results-graph-toggle").tap()
+                assert_graph_fit(mobile,"results")
                 mobile.context.close()
                 assert not errors,errors
                 expect(page.locator("#timeline tr").first.locator("td").first).to_contain_text("#1 ·")
