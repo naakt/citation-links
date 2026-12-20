@@ -1,0 +1,118 @@
+# Research Race — GitHub Pages Lite
+
+The static edition lives at `public-dashboard/play/`. It requires no server, accounts or API keys. Share a challenge URL with friends; everyone plays the same immutable dataset version, directed citation rule, start, target and time limit independently. Results and scores are client-measured and can be modified; do not use them to award competitive prizes. The full Debian/SQLite version remains independent.
+
+## 1. Deploy
+
+1. Clone the authoritative repository, `https://github.com/naakt/citation-links`, and create a feature branch for changes. Do not copy private databases, logs or credentials into the clone.
+2. Install Git, Python 3 and Node.js 22. Use GitHub's authorized connector, CLI, SSH or a credential manager; never put tokens in source code.
+3. From the repository root, validate and preview:
+
+   ```bash
+   python3 tools/lite/validate_pages.py
+   node --test tools/lite/tests/core.test.mjs
+   python3 -m unittest discover -s tools/lite/tests -p 'test_*.py'
+   python3 -m http.server 8085 --directory public-dashboard
+   ```
+
+   Open http://localhost:8085/play/ in a browser. Use localhost or HTTPS: snapshot integrity verification uses Web Crypto. Opening index.html directly via a file URL is unsupported.
+4. Review the allowlisted files, push your tested branch, and open a pull request targeting main. Check ongoing changes from other sessions and merge only after required checks pass.
+5. The repository owner must set **Settings → Pages → Build and deployment → Source → GitHub Actions**. Enable Actions if disabled. Open Actions → **Publish Research Race Lite and public statistics** → **Run workflow**, choose main, if initial deployment needs to be rerun.
+6. Confirm the deployment job succeeded and verify the actual Pages URL. The expected game URL is https://naakt.github.io/citation-links/play/. The dashboard has a Play button.
+7. Play a race; copy its challenge URL; open it in a different browser. Use guided practice, then inspect the race's transition timeline and reading list.
+
+GitHub docs: [Configure a publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site), [Custom Pages workflows](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
+
+### Access and security
+
+- Repository owner can configure Pages manually. An authorized GitHub connection or secure local Git authentication is enough to push source. Do not send access tokens in chat or store them in any committed file.
+- If you choose a fine-grained personal access token for **local Git HTTPS**, select only the target repository and permit Contents read/write and Workflows read/write to push the included workflow. Use expiration and a credential manager. If organizational approval/SSO is required, follow the organization's policy.
+- Creating the remote repository and enabling Pages in its settings is separate from uploading files. The deployed workflow uses ephemeral `GITHUB_TOKEN` permissions (contents read, pages write and id-token write only in the deploy job); no long-lived deployment token, OAuth client secret, or API key is needed.
+- Workflows deploy only trusted main branch commits, never pull requests. Validate the output; do not include private DBs, credentials, ingest caches or entire research provider responses. Public artifacts and Git history persist. Review redistribution rights before publishing.
+- The Lite site uses DOM text rendering, relative same-origin assets, a restrictive meta CSP, and HTTPS paper-link allowlists. It does not collect player identities, send gameplay data to a backend, or claim to be secure against browser manipulation. Browser-local stats may disappear if storage is cleared, disabled or a different device is used.
+
+## 2. Dataset updates
+
+Use the full application's documented OpenAlex/arXiv/Semantic Scholar/OpenCitations ingestion and licensing gates. Do not scrape Google Scholar, run mass arXiv requests in Actions, or make gameplay depend on a live provider. Export from a consistent **private** SQLite backup on your VPS or workstation (consult the separate VPS edition’s deployment documentation). Keep the backup outside the public Git checkout. The exporter is offline, dependency-free Python 3, read-only and selects only paper fields, citations and optional reviewed excerpts.
+
+```bash
+# Use a private, existing SQLite backup. Computer and arXiv are separate.
+python3 tools/lite/dataset.py export --db /private/path/verified-backup.db \
+  --corpus computer --max-papers 5000 --max-edges 35000 --challenges 500
+
+python3 tools/lite/dataset.py export --db /private/path/verified-backup.db \
+  --corpus arxiv --max-papers 5000 --max-edges 35000 --challenges 500
+
+# Optional: set --seed to a verified existing ID such as ARXIV:1706.03762.
+# Omit --seed for automatic root selection.
+python3 tools/lite/dataset.py export --help
+python3 tools/lite/validate_pages.py
+node --test tools/lite/tests/core.test.mjs
+python3 -m unittest discover -s tools/lite/tests -p 'test_*.py'
+git status --short
+git add public-dashboard/play/manifest.json public-dashboard/play/datasets/
+git diff --cached --stat
+# Inspect all new research metadata, links, sources and any optional excerpts.
+git commit -m "Update public Lite research graph"
+git push -u origin HEAD
+```
+
+Open a pull request targeting main; do not push directly to main. The validation and Pages workflow starts automatically for these changes. No scheduled ingestion is included. This deliberately separates private data collection from static hosting. The exporter does not write to the database or alter full-game challenges.
+
+| Option | Default / policy |
+|---|---|
+| `--corpus` | Required: computer or arxiv |
+| `--seed` | Optional existing paper identifier in that corpus |
+| `--max-papers` | 5,000; maximum 10,000 |
+| `--max-edges` | 35,000; maximum 100,000 |
+| `--max-neighbors` | 250; limit neighbor discovery per direction |
+| `--challenges` | 500; maximum 500 |
+| `--include-abstracts` | Off; only for rights-approved cached abstracts |
+| `--keep-versions` | Retain all by default; explicitly prune older versions of the selected corpus |
+
+The exporter takes a weakly connected bounded slice with actual directed citation links. The validator verifies all challenge endpoints, path rules, shortest distances, graph connectivity, allowed fields, SHA-256 and exact publication files. Weak connectivity is not strong directed reachability; reference-only challenges must have a valid directed path, while two-way challenges may traverse either references or citing papers. All challenges are generated from reachable pairs.
+
+Each file is at most 10 MiB, total retained payloads at most 50 MiB; exporter limits bound size in addition to the caps. If the cap is exceeded, reduce papers/edges/challenges or prune with `--keep-versions 2` during export. Larger snapshots cost browser bandwidth and memory; aim for smaller versions on mobile. No large bulk dataset or database is bundled. This is compatible with the 40 GB VPS policy: export from a verified backup and account for backup disk use separately. Git history continues growing even after file removal.
+
+## 3. Dataset provenance
+
+The initial real research collection is a manually curated subset: 21 arXiv records, 31 directed citations and 120 generated solvable challenges. Bibliographic metadata and links identify the arXiv records; the four optional curator notes are original descriptions, **not copied abstracts**. This starter is deliberately small, not a complete citation network. A separate fictional practice graph contains 14 papers, 18 edges and 80 generated challenges (including a four-hop canned tutorial). Its papers have no fabricated academic DOIs.
+
+Reference verification sources grouped by citing paper:
+
+- [Attention Is All You Need](https://arxiv.org/html/1706.03762#bib): reference list for Layer Normalization, Bahdanau, Cho, Xception, Gehring, Graves, ResNet, Jozefowicz, Adam, Luong, Sennrich, MoE, Sutskever.
+- [BERT (ACL)](https://aclanthology.org/N19-1423.pdf): Transformer, ELMo.
+- [Effective Approaches to Attention-based Neural Machine Translation](https://aclanthology.org/D15-1166.pdf): Bahdanau, Cho, Sutskever.
+- [Convolutional Sequence to Sequence Learning](https://proceedings.mlr.press/v70/gehring17a/gehring17a.pdf): Ba, Bahdanau, Cho, Sutskever.
+- [LLaMA](https://arxiv.org/html/2302.13971): Transformer, BERT, GPT-3, FlashAttention, Graves, Jozefowicz.
+- [Mistral 7B](https://arxiv.org/html/2310.06825): Transformer, LLaMA, Llama 2.
+
+Starter source: `tools/lite/starter_arxiv.json`. The paper list gives canonical arXiv landing pages. Use bibliographic facts and authorized excerpts only; MIT licensing of the code does not relicense third-party paper text or datasets. In exported collections all upstream sources may have differing publication restrictions. Missing excerpts remain missing rather than being invented. Check upstream data terms before any public publication.
+
+## 4. Versioned links, rollback and troubleshooting
+
+- Each immutable dataset filename/version is content-addressed. The manifest chooses one active version for each available corpus. Shared URL hashes encode the snapshot, challenge and time limit. Archived versions can still be played from their original links while retained.
+- Daily challenges use the UTC date and snapshot. Two visitors using different versions may see different daily challenges. For a fair independent race, share a pinned challenge link.
+- To roll back, restore a known-good public manifest and corresponding payload files from Git, validate, and commit the rollback. Revert via a reviewed commit; avoid rewriting shared history. Never edit a snapshot in place. If you drop a version, its old links explicitly report that it is unavailable.
+- The `starter` command regenerates the bundled collections and selects them as active. Do not rerun it on a customized production site unless you intentionally want to restore the starter versions.
+- If Pages shows 404: check source GitHub Actions, repository visibility/plan, successful deployment, and actual output URL. The game is under `play/`, not the repository root.
+- If the page cannot load a dataset: verify HTTPS/localhost, the manifest and payload hash, and that all referenced files are deployed. Use the supplied validator before committing. A browser cache may need a reload.
+- If an export has too few reachable pairs: use a different verified seed or ingest a larger connected slice. Do not manufacture references. Start with the bundled starter while the private corpus grows.
+- If a public-source update accidentally includes private information, stop publication, rotate exposed secrets, and investigate history, deployed artifacts and mirrors. A normal deletion commit does not erase the public record.
+
+The existing dashboard remains a separately sanitized **VPS** statistics export. Lite gameplay never adds records to it. For authoritative scores and synchronized competitions of up to eight people, use the separate full Debian/VPS edition, which is not part of this repository.
+
+## 5. Release validation and browser smoke test
+
+The initial import passed the 6 JavaScript engine tests and 6 Python exporter tests, strict public-tree/graph validation, and JavaScript syntax checks. The included browser smoke test requires a working Chromium browser (not available in the import environment). Run it in CI or on a machine with Chromium:
+
+```bash
+python3 -m venv .lite-test-env
+. .lite-test-env/bin/activate
+pip install playwright
+python -m playwright install chromium
+python tools/lite/tests/browser_smoke.py
+deactivate
+```
+
+Keep the virtual environment local; it is ignored by Git. The test serves a nested project path, verifies a pinned link in a second browser context, follows an allowed reference-only race, checks timing and reading list, completes the guided practice, verifies local scores and checks narrow-screen overflow. The Pages workflow runs validation, unit tests, JavaScript syntax checks, and the Chromium smoke test before deployment. The full Docker/VPS service is not included in this repository.

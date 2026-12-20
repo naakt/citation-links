@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-11-17T00:00:00.000Z",
+  "minimumRooms": 5,
+  "definition": {
+    "popular": "Most frequently selected target papers across started races",
+    "hardest": "Lowest completion rate across participants in completed races; a minimum of 5 completed rooms and 10 participant attempts",
+    "leaderboard": "Registered players who explicitly opted into public rankings; real-paper races only"
+  },
+  "leaderboard": [],
+  "popularTargets": [],
+  "hardestTargets": []
+}
