@@ -85,22 +85,58 @@ export function parseFragment(fragment) {
   if([...p.keys()].length!==3||!VERSION_RE.test(p.get('dataset')||'')||!CHALLENGE_RE.test(p.get('challenge')||'')||!DURATIONS.includes(Number(p.get('seconds'))))throw Error('Malformed share link');
   return {version:p.get('dataset'),challenge:p.get('challenge'),duration:Number(p.get('seconds'))};
 }
+// Race cost v1: lower is better. Compare only the same snapshot/challenge/time limit.
+export const COST_VERSION=1;
+export const COST_LIMIT=1000;
+export function raceCost({optimalHops,hops,elapsedMs,duration}={}){
+  if(!Number.isSafeInteger(optimalHops)||optimalHops<=0||!Number.isSafeInteger(hops)||hops<optimalHops||
+     !DURATIONS.includes(duration)||!Number.isSafeInteger(elapsedMs)||elapsedMs<0||elapsedMs>duration*1000)return null;
+  const pathCost=Math.round(600*(1-optimalHops/hops));
+  const timeCost=Math.round(400*elapsedMs/(duration*1000));
+  return {version:COST_VERSION,pathCost,timeCost,total:pathCost+timeCost};
+}
+export function completedRaceCost(race){
+  if(race?.status!=='complete'||!Number.isFinite(race.startAt)||!Number.isFinite(race.endAt)||!Number.isFinite(race.deadline)||race.endAt<race.startAt||race.endAt>=race.deadline)return null;
+  return raceCost({optimalHops:race.challenge.minHops,hops:race.moves.length,
+    elapsedMs:Math.round(race.endAt-race.startAt),duration:race.duration});
+}
 export const SCORE_KEY='research-race-lite-scores-v1';
 export function readScores(storage) {
   try {
     const rows=JSON.parse(storage.getItem(SCORE_KEY)||'[]');
     if(!Array.isArray(rows))return [];
-    return rows.filter(r=>r&&VERSION_RE.test(r.version)&&CHALLENGE_RE.test(r.challenge)&&DURATIONS.includes(r.duration)&&Number.isSafeInteger(r.elapsedMs)&&r.elapsedMs>=0&&r.elapsedMs<=r.duration*1000&&Number.isSafeInteger(r.hops)&&r.hops>0&&typeof r.date==='string'&&r.date.length<=30&&typeof r.target==='string'&&r.target.length<=400).slice(0,50);
+    const valid=[];
+    for(const r of rows){
+      if(!r||!VERSION_RE.test(r.version)||!CHALLENGE_RE.test(r.challenge)||!DURATIONS.includes(r.duration)||
+         !Number.isSafeInteger(r.elapsedMs)||r.elapsedMs<0||r.elapsedMs>r.duration*1000||
+         !Number.isSafeInteger(r.hops)||r.hops<=0||typeof r.date!=='string'||r.date.length>30||
+         typeof r.target!=='string'||r.target.length>400)continue;
+      // Preserve older records. Recompute cost from known shortest hops instead of trusting a stored total.
+      const item={version:r.version,challenge:r.challenge,duration:r.duration,elapsedMs:r.elapsedMs,
+        hops:r.hops,target:r.target,date:r.date};
+      if(r.costVersion===COST_VERSION&&raceCost(r)){
+        item.costVersion=COST_VERSION;item.optimalHops=r.optimalHops;
+      }else if(r.costVersion!==undefined||r.optimalHops!==undefined)continue;
+      valid.push(item);
+      if(valid.length===50)break;
+    }
+    return valid;
   }catch{return [];}
 }
 export function recordScore(storage,version,race,model,date=new Date()) {
-  if(race.status!=='complete'||model.data.corpus==='demo')return false;
+  const cost=completedRaceCost(race);
+  if(!cost||model.data.corpus==='demo'||!VERSION_RE.test(version))return false;
   const r=report(model,race);
-  const item={version,challenge:race.challenge.id,duration:race.duration,elapsedMs:r.elapsedMs,hops:r.hops,target:model.papers.get(race.challenge.target).title,date:date.toISOString()};
+  const item={version,challenge:race.challenge.id,duration:race.duration,elapsedMs:r.elapsedMs,hops:r.hops,
+    target:model.papers.get(race.challenge.target).title,date:date.toISOString(),
+    costVersion:COST_VERSION,optimalHops:race.challenge.minHops};
   try{storage.setItem(SCORE_KEY,JSON.stringify([item,...readScores(storage)].slice(0,50)));return true;}catch{return false;}
 }
-export function bestScore(scores,version,id,duration) {
-  return scores.filter(s=>s.version===version&&s.challenge===id&&s.duration===duration).sort((a,b)=>a.elapsedMs-b.elapsedMs||a.hops-b.hops)[0]||null;
+export function bestScore(scores,version,id,duration,optimalHops) {
+  return scores.filter(s=>s.version===version&&s.challenge===id&&s.duration===duration)
+    .map(s=>({...s,cost:raceCost({...s,optimalHops:optimalHops??s.optimalHops})}))
+    .filter(s=>s.cost)
+    .sort((a,b)=>a.cost.total-b.cost.total||a.hops-b.hops||a.elapsedMs-b.elapsedMs)[0]||null;
 }
 export const PRACTICE_ROUTE=['DEMO_0','DEMO_2','DEMO_4','DEMO_6','DEMO_7'];
 // Each guided action is a real citation hop. Filtering is optional, never a gate.
