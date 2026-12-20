@@ -1,0 +1,63 @@
+name: Publish Research Race Lite and public statistics
+on:
+  push:
+    branches: [main]
+    paths:
+      - public-dashboard/**
+      - tools/lite/**
+      - .github/workflows/pages.yml
+  pull_request:
+    paths:
+      - public-dashboard/**
+      - tools/lite/**
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate privacy field allowlists, dataset hashes, connectivity and shortest paths
+        run: python3 tools/lite/validate_pages.py
+      - name: Test browser-only game engine
+        run: node --test tools/lite/tests/core.test.mjs
+      - name: Test read-only dataset export and versioned publication
+        run: python3 -m unittest discover -s tools/lite/tests -p 'test_*.py'
+      - name: Validate browser module syntax
+        run: |
+          node --check public-dashboard/play/app.mjs
+          node --check public-dashboard/dashboard.js
+      - name: Install browser smoke test dependencies
+        run: |
+          python3 -m venv .lite-test-env
+          .lite-test-env/bin/pip install playwright==1.52.0
+          .lite-test-env/bin/python -m playwright install --with-deps chromium
+      - name: Run browser integration smoke test
+        run: .lite-test-env/bin/python tools/lite/tests/browser_smoke.py
+  deploy:
+    needs: validate
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: public-dashboard
+      - id: deployment
+        uses: actions/deploy-pages@v4

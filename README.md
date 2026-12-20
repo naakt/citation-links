@@ -1,0 +1,33 @@
+# Academic Citation · Research Race Lite
+
+A static, browser-based academic citation racing game for GitHub Pages. Navigate from a starting paper to a target by following citation links before time runs out.
+
+**Play:** [Research Race Lite](https://naakt.github.io/citation-links/play/) (available once GitHub Pages deployment succeeds).
+
+## How to play
+
+1. Open the game and choose the arXiv starter collection or the clearly labeled fictional practice.
+2. Select a daily, random, or specific challenge and a time limit.
+3. Start the race, follow reference links (or references and citing papers, depending on the challenge), and use the filter to narrow your choices.
+4. Reach the target to see your route, transition timings, and reading list. Copy a pinned challenge link to race independently with friends.
+
+The guided tutorial uses fictional records. The arXiv starter has 21 papers, 31 curated citation edges, and 120 solvable challenges. The practice graph is separate. Scores are browser-local and unverified, not suitable for prizes. Lite has no live multiplayer, accounts, API, or server.
+
+## Run locally
+
+Requires Python 3 and Node.js 22 for validation; gameplay requires only a current browser with JavaScript and Web Crypto.
+
+```bash
+python3 tools/lite/validate_pages.py
+node --test tools/lite/tests/core.test.mjs
+python3 -m unittest discover -s tools/lite/tests -p 'test_*.py'
+python3 -m http.server 8085 --directory public-dashboard
+```
+
+Open http://localhost:8085/play/. Do not open the HTML via a file URL.
+
+The Pages workflow also runs the Chromium integration smoke test before deployment.
+
+See [deployment, dataset provenance, exports, rollback, and browser testing](docs/LITE.md), [changelog](CHANGELOG.md), and [repository instructions](AGENTS.md).
+
+This repository contains the Lite static edition and its dataset tools only. The separate full VPS edition is not included. The dashboard starts with an empty public statistics snapshot; Lite does not submit scores to it.
