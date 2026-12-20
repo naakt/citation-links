@@ -99,6 +99,35 @@ class DatasetTest(unittest.TestCase):
         self.assertEqual(graph,d.from_db(self.db,'computer','W1',260,1000,20,20,True))
     def test_bundled_snapshots(self):
         d.starter(self.play)
-        self.assertEqual(len(d.validate_site(self.play)['datasets']),2)
-        self.assertEqual({e['corpus'] for e in d.validate_site(self.play)['datasets']},{'arxiv','demo'})
+        manifest=d.validate_site(self.play)
+        self.assertEqual(len(manifest['datasets']),3)
+        self.assertEqual({e['corpus'] for e in manifest['datasets']},{'arxiv','demo'})
+        old=next(e for e in manifest['datasets'] if e['corpus']=='arxiv' and not e['active'])
+        new=next(e for e in manifest['datasets'] if e['corpus']=='arxiv' and e['active'])
+        demo=next(e for e in manifest['datasets'] if e['corpus']=='demo')
+        # Shared old challenge links and the practice tutorial remain byte-for-byte compatible.
+        self.assertEqual(old['id'],'arxiv-9b1cb583b264c6b4295c7c42')
+        self.assertEqual(demo['id'],'demo-e9d087e5016b81e68d1943b7')
+        self.assertTrue(demo['active'])
+        first=json.loads((self.play/old['file']).read_bytes())
+        expanded=json.loads((self.play/new['file']).read_bytes())
+        self.assertEqual((new['paperCount'],new['edgeCount'],new['challengeCount']),(121,155,500))
+        original={p['id']:p for p in first['papers']}
+        actual={p['id']:p for p in expanded['papers']}
+        self.assertEqual({k:actual[k] for k in original},original)
+        self.assertTrue(set(map(tuple,first['edges']))<=set(map(tuple,expanded['edges'])))
+        added=set(actual)-set(original)
+        self.assertEqual(len(added),100)
+        source=json.loads((Path(d.__file__).parent/'starter_arxiv_expansion.json').read_text())
+        self.assertEqual({k:len(v) for k,v in source['fields'].items()},
+                         {'biology':34,'neuroscience':33,'mathematics':33})
+        self.assertEqual(added,{'ARXIV:'+p[0] for rows in source['fields'].values() for p in rows})
+        self.assertTrue(all(actual[k]['excerpt'] is None for k in added))
+        evidenced={('ARXIV:'+b['paper'],'ARXIV:'+c) for b in source['bibliographies'] for c in b['cites']}
+        self.assertEqual(set(map(tuple,expanded['edges']))-set(map(tuple,first['edges'])),evidenced)
+        self.assertEqual({c[k] for c in expanded['challenges'] for k in ('start','target')},set(actual))
+        self.assertEqual({c['direction'] for c in expanded['challenges']},{'both','references'})
+        self.assertEqual({c['minHops'] for c in expanded['challenges']},{2,3,4})
+        d.starter(self.play)
+        self.assertEqual(d.validate_site(self.play),manifest)
 if __name__=='__main__':unittest.main()

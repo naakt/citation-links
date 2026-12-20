@@ -117,7 +117,7 @@ Each file is at most 10 MiB, total retained payloads at most 50 MiB; exporter li
 
 ## 3. Dataset provenance
 
-The initial real research collection is a manually curated subset: 21 arXiv records, 31 directed citations and 120 generated solvable challenges. Bibliographic metadata and links identify the arXiv records; the four optional curator notes are original descriptions, **not copied abstracts**. This starter is deliberately small, not a complete citation network. A separate fictional practice graph contains 14 papers, 18 edges and 80 generated challenges (including a four-hop canned tutorial). Its papers have no fabricated academic DOIs.
+The archived original research collection is a manually curated subset: 21 arXiv records, 31 directed citations and 120 generated solvable challenges. Bibliographic metadata and links identify the arXiv records; the four optional curator notes are original descriptions, **not copied abstracts**. The original snapshot remains immutable and accessible via its pinned challenge links, but is no longer the default collection. A separate fictional practice graph contains 14 papers, 18 edges and 80 generated challenges (including a four-hop canned tutorial). Its papers have no fabricated academic DOIs.
 
 Reference verification sources grouped by citing paper:
 
@@ -128,7 +128,23 @@ Reference verification sources grouped by citing paper:
 - [LLaMA](https://arxiv.org/html/2302.13971): Transformer, BERT, GPT-3, FlashAttention, Graves, Jozefowicz.
 - [Mistral 7B](https://arxiv.org/html/2310.06825): Transformer, LLaMA, Llama 2.
 
-Starter source: `tools/lite/starter_arxiv.json`. The paper list gives canonical arXiv landing pages. Use bibliographic facts and authorized excerpts only; MIT licensing of the code does not relicense third-party paper text or datasets. In exported collections all upstream sources may have differing publication restrictions. Missing excerpts remain missing rather than being invented. Check upstream data terms before any public publication.
+Original starter source: `tools/lite/starter_arxiv.json`.
+
+### Interdisciplinary expansion (active arXiv collection)
+
+The active release includes all 21 original papers plus **100 additional papers**: 34 biology (protein science, genomics, RNA and bioinformatics), 33 neuroscience (neural representations, cognition, EEG, neuroimaging and network neuroscience), and 33 mathematics (graph theory, spectral graph methods, mathematical reasoning and formal theorem proving). These are deliberately computationally focused so that the added papers share real citation connections with the initial collection. The graph contains 121 papers and 155 directed links, 124 of which were added based on the following published reference lists. All 121 papers appear as a start or destination among 500 solvable challenges (154 reference-only and 346 two-way). The active snapshot is about 95 KiB uncompressed.
+
+Expansion source: `tools/lite/starter_arxiv_expansion.json`. Each field contains arXiv ID, title, public author metadata and first submission year; every added directed edge is listed under a citing paper and its bibliography URL. The category labels describe curated topics rather than official arXiv subject classifications. The existing display-length limits on titles and authors still apply. The collection is metadata-only for the added papers: no abstracts or private research data are bundled.
+
+Citation evidence for the expansion:
+
+- Biology: [Protein Large Language Models: A Comprehensive Survey](https://aclanthology.org/2025.findings-emnlp.1255.pdf) (27 links); [Large Language Models for Bioinformatics](https://arxiv.org/pdf/2501.06271) (22 links); [DNABERT-2](https://arxiv.org/pdf/2306.15006) (2 links).
+- Neuroscience: [Large-Scale AI and Foundation Models for Neuroscience](https://arxiv.org/pdf/2510.16658) (30 links); [Graph Neural Networks in Network Neuroscience](https://arxiv.org/pdf/2106.03535) (2 links); [CBraMod](https://arxiv.org/pdf/2412.07236) (1 link).
+- Mathematics: [A Survey on Deep Learning for Theorem Proving](https://arxiv.org/pdf/2404.09939) (23 links); [A Survey on Spectral Graph Neural Networks](https://arxiv.org/pdf/2302.05631) (14 links); [PutnamBench](https://arxiv.org/pdf/2407.11214) (3 links).
+
+The expansion records bibliographic facts and explicitly selected references, not all references of each paper. The network is relatively survey-centered; a link between two papers is included only when backed by the listed bibliography, not merely because the papers share a topic. Reference/citing-paper counts in the dossier remain snapshot-local and must not be interpreted as worldwide counts. Run `python3 tools/lite/dataset.py starter` from the repository root to reproduce the snapshots and manifest offline; the original and practice payloads retain their content hashes. Deploy via the existing GitHub Pages workflow; no server or API change is required.
+
+The paper lists give canonical arXiv landing pages. Use bibliographic facts and authorized excerpts only; MIT licensing of the code does not relicense third-party paper text or datasets. In exported collections all upstream sources may have differing publication restrictions. Missing excerpts remain missing rather than being invented. Check upstream data terms before any public publication.
 
 ## Balanced Shuffle and maximum shortest-route length
 
@@ -136,7 +152,7 @@ Shuffle operates on the validated challenges in the loaded, versioned snapshot. 
 
 The setup's **Maximum shuffle hops** offers the actual published hop lengths and an unrestricted option. With a cap, only groups at or below it enter the draw. Missing lengths are excluded and a single eligible length has 100% probability. The cap resets when changing collections and is restored after guided practice. Daily, direct, and pinned challenge selection, share links and race move limits are unchanged.
 
-Current starter distribution: arXiv 2: 91, 3: 28, 4: 1 (120 total). Fictional demo 2: 33, 3: 25, 4: 13, 5: 7, 6: 2 (80 total). Each available group receives equal odds, not a weighting proportional to its size.
+Current active arXiv distribution: 2: 223, 3: 123, 4: 154 (500 total). Archived original arXiv: 2: 91, 3: 28, 4: 1 (120 total). Fictional demo 2: 33, 3: 25, 4: 13, 5: 7, 6: 2 (80 total). Each available group receives equal odds, not a weighting proportional to its size.
 
 ## Numbered citation route graphs
 

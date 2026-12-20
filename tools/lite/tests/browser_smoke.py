@@ -121,6 +121,16 @@ def main():
                 expect(second.locator("#challenge-select")).to_have_value(challenge["id"])
                 expect(second.locator("#duration-select")).to_have_value("180")
                 second.context.close()
+                # Archived pinned challenges still load and resolve after pool expansion.
+                archived=next(e for e in manifest["datasets"] if not e["active"] and e["corpus"]=="arxiv")
+                old_graph=json.loads((dest/"play"/archived["file"]).read_text())
+                old_challenge=old_graph["challenges"][0]
+                old_page=browser.new_context().new_page()
+                old_page.goto(url+f"#dataset={archived['id']}&challenge={old_challenge['id']}&seconds=180")
+                expect(old_page.locator("#start-button")).to_be_enabled()
+                expect(old_page.locator("#dataset-select")).to_have_value(archived["id"])
+                expect(old_page.locator("#challenge-select")).to_have_value(old_challenge["id"])
+                old_page.context.close()
                 page.locator("#start-button").click()
                 original_paper=page.locator("#current-title").inner_text()
                 page.locator("#race-graph-toggle").click()

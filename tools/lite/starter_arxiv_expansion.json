@@ -1,0 +1,790 @@
+{
+  "fields": {
+    "biology": [
+      [
+        "2502.17504",
+        "Protein Large Language Models: A Comprehensive Survey",
+        "Yijia Xiao et al.",
+        2025
+      ],
+      [
+        "2501.06271",
+        "Large Language Models for Bioinformatics",
+        "Wei Ruan et al.",
+        2025
+      ],
+      [
+        "2401.06199",
+        "xTrimoPGLM: Unified 100B-Scale Pre-trained Transformer for Deciphering the Language of Protein",
+        "Bo Chen et al.",
+        2024
+      ],
+      [
+        "2401.14819",
+        "Endowing Protein Language Models with Structural Knowledge",
+        "Dexiong Chen et al.",
+        2024
+      ],
+      [
+        "2301.06568",
+        "Ankh: Optimized Protein Language Model Unlocks General-Purpose Modelling",
+        "Ahmed Elnaggar et al.",
+        2023
+      ],
+      [
+        "2207.13921",
+        "HelixFold-Single: MSA-free Protein Structure Prediction by Using Protein Language Model as an Alternative",
+        "Xiaomin Fang et al.",
+        2022
+      ],
+      [
+        "2205.05789",
+        "RITA: a Study on Scaling Up Generative Protein Sequence Models",
+        "Daniel Hesslow et al.",
+        2022
+      ],
+      [
+        "2402.17810",
+        "BioT5+: Towards Generalized Biological Understanding with IUPAC Integration and Multi-task Tuning",
+        "Qizhi Pei et al.",
+        2024
+      ],
+      [
+        "2204.01168",
+        "Few Shot Protein Generation",
+        "Soumya Ram, Tristan Bepler",
+        2022
+      ],
+      [
+        "2409.17726",
+        "Recent advances in interpretable machine learning using structure-based protein representations",
+        "Luiz Felipe Vecchietti et al.",
+        2024
+      ],
+      [
+        "2402.09649",
+        "ProtChatGPT: Towards Understanding Proteins with Large Language Models",
+        "Chao Wang et al.",
+        2024
+      ],
+      [
+        "2411.08909",
+        "Long-context Protein Language Modeling Using Bidirectional Mamba with Shared Projection Layers",
+        "Yingheng Wang et al.",
+        2024
+      ],
+      [
+        "2310.03269",
+        "InstructProtein: Aligning Human and Protein Language via Knowledge Instruction",
+        "Zeyuan Wang et al.",
+        2023
+      ],
+      [
+        "2301.00813",
+        "A Survey on Protein Representation Learning: Retrospect and Prospect",
+        "Lirong Wu et al.",
+        2023
+      ],
+      [
+        "2410.03553",
+        "Structure-Enhanced Protein Instruction Tuning: Towards General-Purpose Protein Understanding with LLMs",
+        "Wei Wu et al.",
+        2024
+      ],
+      [
+        "2403.08167",
+        "MolBind: Multimodal Alignment of Language, Molecules, and Proteins",
+        "Teng Xiao et al.",
+        2024
+      ],
+      [
+        "2108.07435",
+        "Modeling Protein Using Large-scale Pretrain Language Model",
+        "Yijia Xiao et al.",
+        2021
+      ],
+      [
+        "2408.11363",
+        "ProteinGPT: Multimodal LLM for Protein Property Prediction and Structure Understanding",
+        "Yijia Xiao et al.",
+        2024
+      ],
+      [
+        "2404.16866",
+        "Annotation-guided Protein Design with Multi-Level Domain Alignment",
+        "Chaohao Yuan et al.",
+        2024
+      ],
+      [
+        "2401.14656",
+        "Scientific Large Language Models: A Survey on Biological & Chemical Domains",
+        "Qiang Zhang et al.",
+        2024
+      ],
+      [
+        "2402.05856",
+        "Structure-Informed Protein Language Model",
+        "Zuobai Zhang et al.",
+        2024
+      ],
+      [
+        "2303.06275",
+        "A Systematic Study of Joint Representation Learning on Protein Sequences and Structures",
+        "Zuobai Zhang et al.",
+        2023
+      ],
+      [
+        "2301.13154",
+        "Protein Representation Learning via Knowledge Enhanced Primary Structure Modeling",
+        "Hong-Yu Zhou et al.",
+        2023
+      ],
+      [
+        "2403.07920",
+        "ProtLLM: An Interleaved Protein-Language LLM with Protein-as-Word Pre-Training",
+        "Le Zhuo et al.",
+        2024
+      ],
+      [
+        "2409.09825",
+        "GP-GPT: Large Language Model for Gene-Phenotype Mapping",
+        "Yanjun Lyu et al.",
+        2024
+      ],
+      [
+        "2204.00300",
+        "Interpretable RNA Foundation Model from Unannotated Data for Highly Accurate RNA Structure and Function Predictions",
+        "Jiayang Chen et al.",
+        2022
+      ],
+      [
+        "2007.06225",
+        "ProtTrans: Towards Cracking the Language of Life's Code Through Self-Supervised Deep Learning and High Performance Computing",
+        "Ahmed Elnaggar et al.",
+        2020
+      ],
+      [
+        "2306.15006",
+        "DNABERT-2: Efficient Foundation Model and Benchmark For Multi-Species Genome",
+        "Zhihan Zhou et al.",
+        2023
+      ],
+      [
+        "2411.03743",
+        "Automating Exploratory Proteomics Research via Language Models",
+        "Ning Ding et al.",
+        2024
+      ],
+      [
+        "2004.03497",
+        "ProGen: Language Modeling for Protein Generation",
+        "Ali Madani et al.",
+        2020
+      ],
+      [
+        "2306.01824",
+        "Enhancing the Protein Tertiary Structure Prediction by Multiple Sequence Alignment Generation",
+        "Le Zhang et al.",
+        2023
+      ],
+      [
+        "2304.02198",
+        "EigenFold: Generative Protein Structure Prediction with Diffusion Models",
+        "Bowen Jing et al.",
+        2023
+      ],
+      [
+        "2310.04017",
+        "PGraphDTA: Improving Drug Target Interaction Prediction using Protein Language Models and Contact Maps",
+        "Rakesh Bal, Yijia Xiao, Wei Wang",
+        2023
+      ],
+      [
+        "2401.04155",
+        "Advancing bioinformatics with large language models: components, applications and perspectives",
+        "Jiajia Liu et al.",
+        2024
+      ]
+    ],
+    "neuroscience": [
+      [
+        "2510.16658",
+        "Large-Scale AI and Foundation Models for Neuroscience: A Comprehensive Review",
+        "Shihao Yang et al.",
+        2025
+      ],
+      [
+        "2402.10251",
+        "BrainWave: A Brain Signal Foundation Model for Clinical Applications",
+        "Zhizhang Yuan et al.",
+        2024
+      ],
+      [
+        "2401.10278",
+        "EEGFormer: Towards Transferable and Interpretable Large-Scale EEG Foundation Model",
+        "Yuqi Chen et al.",
+        2024
+      ],
+      [
+        "2412.07236",
+        "CBraMod: A Criss-Cross Brain Foundation Model for EEG Decoding",
+        "Jiquan Wang et al.",
+        2024
+      ],
+      [
+        "2403.11207",
+        "MindEye2: Shared-Subject Models Enable fMRI-To-Image With 1 Hour of Data",
+        "Paul S. Scotti et al.",
+        2024
+      ],
+      [
+        "2311.03764",
+        "Neuro-GPT: Towards A Foundation Model for EEG",
+        "Wenhui Cui et al.",
+        2023
+      ],
+      [
+        "2408.07079",
+        "Anatomical Foundation Models for Brain MRIs",
+        "Carlo Alberto Barbano et al.",
+        2024
+      ],
+      [
+        "2506.02044",
+        "A Brain Graph Foundation Model: Pre-Training and Prompt-Tuning across Broad Atlases and Disorders",
+        "Xinxu Wei et al.",
+        2025
+      ],
+      [
+        "2502.04394",
+        "DECT: Harnessing LLM-assisted Fine-Grained Linguistic Knowledge and Label-Switched and Label-Preserved Data Generation for Diagnosis of Alzheimer's Disease",
+        "Tingyu Mo et al.",
+        2025
+      ],
+      [
+        "2410.20268",
+        "Centaur: a foundation model of human cognition",
+        "Marcel Binz et al.",
+        2024
+      ],
+      [
+        "2502.02779",
+        "3D Foundation Model for Generalizable Disease Detection in Head Computed Tomography",
+        "Weicheng Zhu et al.",
+        2025
+      ],
+      [
+        "2502.21106",
+        "A Non-contrast Head CT Foundation Model for Comprehensive Neuro-Trauma Triage",
+        "Youngjin Yoo et al.",
+        2025
+      ],
+      [
+        "2409.12454",
+        "FoME: A Foundation Model for EEG using Adaptive Temporal-Lateral Attention Scaling",
+        "Enze Shi et al.",
+        2024
+      ],
+      [
+        "2506.23075",
+        "CSBrain: A Cross-scale Spatiotemporal Brain Foundation Model for EEG Decoding",
+        "Yuchen Zhou et al.",
+        2025
+      ],
+      [
+        "2506.09110",
+        "CodeBrain: Bridging Decoupled Tokenizer and Multi-Scale Architecture for EEG Foundation Model",
+        "Jingying Ma et al.",
+        2025
+      ],
+      [
+        "2505.18185",
+        "BrainOmni: A Brain Foundation Model for Unified EEG and MEG Signals",
+        "Qinfan Xiao et al.",
+        2025
+      ],
+      [
+        "2506.16056",
+        "CRIA: A Cross-View Interaction and Instance-Adapted Pre-training Framework for Generalizable EEG Representations",
+        "Puchun Liu et al.",
+        2025
+      ],
+      [
+        "2505.20480",
+        "BrainStratify: Coarse-to-Fine Disentanglement of Intracranial Neural Dynamics",
+        "Hui Zheng et al.",
+        2025
+      ],
+      [
+        "2505.06291",
+        "ALFEE: Adaptive Large Foundation Model for EEG Representation",
+        "Wei Xiong et al.",
+        2025
+      ],
+      [
+        "2405.18765",
+        "Large Brain Model for Learning Generic Representations with Tremendous EEG Data in BCI",
+        "Wei-Bang Jiang, Li-Ming Zhao, Bao-Liang Lu",
+        2024
+      ],
+      [
+        "2502.01678",
+        "LEAD: An EEG Foundation Model for Alzheimer's Disease Detection",
+        "Yihe Wang et al.",
+        2025
+      ],
+      [
+        "2208.08263",
+        "Multimodal foundation models are better simulators of the human brain",
+        "Haoyu Lu et al.",
+        2022
+      ],
+      [
+        "2409.01867",
+        "ASD-Chat: An Innovative Dialogue Intervention System for Children with Autism based on LLM and VB-MAPP",
+        "Chengyun Deng et al.",
+        2024
+      ],
+      [
+        "2410.19779",
+        "BrainGPT: Unleashing the Potential of EEG Generalist Foundation Model by Autoregressive Pre-training",
+        "Tongtian Yue et al.",
+        2024
+      ],
+      [
+        "2503.06479",
+        "ExKG-LLM: Leveraging Large Language Models for Automated Expansion of Cognitive Neuroscience Knowledge Graphs",
+        "Ali Sarabadani, Kheirolah Rahsepar Fard, Hamid Dalvand",
+        2025
+      ],
+      [
+        "2401.05908",
+        "EpilepsyLLM: Domain-Specific Large Language Model Fine-tuned with Epilepsy Medical Knowledge",
+        "Xuyang Zhao, Qibin Zhao, Toshihisa Tanaka",
+        2024
+      ],
+      [
+        "1811.02629",
+        "Identifying the Best Machine Learning Algorithms for Brain Tumor Segmentation, Progression Assessment, and Overall Survival Prediction in the BRATS Challenge",
+        "Spyridon Bakas et al.",
+        2018
+      ],
+      [
+        "2107.02314",
+        "The RSNA-ASNR-MICCAI BraTS 2021 Benchmark on Brain Tumor Segmentation and Radiogenomic Classification",
+        "Ujjwal Baid et al.",
+        2021
+      ],
+      [
+        "2104.09356",
+        "Detecting cognitive decline using speech only: The ADReSSo Challenge",
+        "Saturnino Luz et al.",
+        2021
+      ],
+      [
+        "2303.15935",
+        "When Brain-inspired AI Meets AGI",
+        "Lin Zhao et al.",
+        2023
+      ],
+      [
+        "2307.02514",
+        "Exploring Multimodal Approaches for Alzheimer's Disease Detection Using Patient Speech Transcript and Audio Data",
+        "Hongmin Cai et al.",
+        2023
+      ],
+      [
+        "2401.18006",
+        "EEG-GPT: Exploring Capabilities of Large Language Models for EEG Classification and Interpretation",
+        "Jonathan W. Kim, Ahmed Alaa, Danilo Bernardo",
+        2024
+      ],
+      [
+        "2106.03535",
+        "Graph Neural Networks in Network Neuroscience",
+        "Alaa Bessadok, Mohamed Ali Mahjoub, Islem Rekik",
+        2021
+      ]
+    ],
+    "mathematics": [
+      [
+        "2404.09939",
+        "A Survey on Deep Learning for Theorem Proving",
+        "Zhaoyu Li et al.",
+        2024
+      ],
+      [
+        "2302.05631",
+        "A Survey on Spectral Graph Neural Networks",
+        "Deyu Bo et al.",
+        2023
+      ],
+      [
+        "2002.00423",
+        "An Experimental Study of Formula Embeddings for Automated Theorem Proving in First-Order Logic",
+        "Ibrahim Abdelaziz et al.",
+        2020
+      ],
+      [
+        "2211.07524",
+        "Towards a Mathematics Formalisation Assistant using Large Language Models",
+        "Ayush Agrawal et al.",
+        2022
+      ],
+      [
+        "2404.07382",
+        "Learn from Failure: Fine-Tuning LLMs with Trial-and-Error Data for Intuitionistic Propositional Logic Proving",
+        "Chenyang An et al.",
+        2024
+      ],
+      [
+        "2006.11259",
+        "Learning to Prove from Synthetic Theorems",
+        "Eser Aygün et al.",
+        2020
+      ],
+      [
+        "2302.12433",
+        "ProofNet: Autoformalizing and Formally Proving Undergraduate-Level Mathematics",
+        "Zhangir Azerbayev et al.",
+        2023
+      ],
+      [
+        "2306.01694",
+        "Evaluating Language Models for Mathematics through Interactions",
+        "Katherine M. Collins et al.",
+        2023
+      ],
+      [
+        "2312.04556",
+        "Large Language Models for Mathematicians",
+        "Simon Frieder et al.",
+        2023
+      ],
+      [
+        "2311.03755",
+        "Multilingual Mathematical Autoformalization",
+        "Albert Q. Jiang, Wenda Li, Mateja Jamnik",
+        2023
+      ],
+      [
+        "1807.10268",
+        "Premise selection with neural networks and distributed representation of features",
+        "Andrzej Stanisław Kucik, Konstantin Korovin",
+        2018
+      ],
+      [
+        "1811.00796",
+        "Automated Theorem Proving in Intuitionistic Propositional Logic by Deep Reinforcement Learning",
+        "Mitsuru Kusumoto, Keisuke Yahata, Masahiro Sakai",
+        2018
+      ],
+      [
+        "2407.10040",
+        "Lean-STaR: Learning to Interleave Thinking and Proving",
+        "Haohan Lin et al.",
+        2024
+      ],
+      [
+        "2309.04295",
+        "FIMO: A Challenge Formal Dataset for Automated Theorem Proving",
+        "Chengwu Liu et al.",
+        2023
+      ],
+      [
+        "2207.06679",
+        "Learning to Prove Trigonometric Identities",
+        "Zhou Liu et al.",
+        2022
+      ],
+      [
+        "2406.01940",
+        "Process-Driven Autoformalization in Lean 4",
+        "Jianqiao Lu et al.",
+        2024
+      ],
+      [
+        "2407.00695",
+        "Learning Formal Mathematics From Intrinsic Motivation",
+        "Gabriel Poesia et al.",
+        2024
+      ],
+      [
+        "2009.03393",
+        "Generative Language Modeling for Automated Theorem Proving",
+        "Stanislas Polu, Ilya Sutskever",
+        2020
+      ],
+      [
+        "2407.11214",
+        "PutnamBench: Evaluating Neural Theorem-Provers on the Putnam Mathematical Competition",
+        "George Tsoukalas et al.",
+        2024
+      ],
+      [
+        "2406.14219",
+        "Proving Olympiad Algebraic Inequalities without Human Demonstrations",
+        "Chenrui Wei, Mengzhou Sun, Wei Wang",
+        2024
+      ],
+      [
+        "1608.02644",
+        "Holophrasm: a neural Automated Theorem Prover for higher-order logic",
+        "Daniel Whalen",
+        2016
+      ],
+      [
+        "1710.10903",
+        "Graph Attention Networks",
+        "Petar Veličković et al.",
+        2017
+      ],
+      [
+        "0912.3848",
+        "Wavelets on Graphs via Spectral Graph Theory",
+        "David K Hammond, Pierre Vandergheynst, Rémi Gribonval",
+        2009
+      ],
+      [
+        "1907.12972",
+        "Transferability of Spectral Graph Convolutional Neural Networks",
+        "Ron Levie et al.",
+        2019
+      ],
+      [
+        "2102.09587",
+        "Interpretable Stability Bounds for Spectral Graph Filters",
+        "Henry Kenlay, Dorina Thanou, Xiaowen Dong",
+        2021
+      ],
+      [
+        "2205.11172",
+        "How Powerful are Spectral Graph Neural Networks",
+        "Xiyuan Wang, Muhan Zhang",
+        2022
+      ],
+      [
+        "2008.01918",
+        "Graph Signal Processing for Geometric Data and Beyond: Theory and Applications",
+        "Wei Hu et al.",
+        2020
+      ],
+      [
+        "2202.13013",
+        "Sign and Basis Invariant Networks for Spectral Graph Representation Learning",
+        "Derek Lim et al.",
+        2022
+      ],
+      [
+        "2007.11202",
+        "MathNet: Haar-Like Wavelet Multiresolution-Analysis for Graph Representation and Learning",
+        "Xuebin Zheng et al.",
+        2020
+      ],
+      [
+        "1606.09375",
+        "Convolutional Neural Networks on Graphs with Fast Localized Spectral Filtering",
+        "Michaël Defferrard, Xavier Bresson, Pierre Vandergheynst",
+        2016
+      ],
+      [
+        "1609.02907",
+        "Semi-Supervised Classification with Graph Convolutional Networks",
+        "Thomas N. Kipf, Max Welling",
+        2016
+      ],
+      [
+        "2205.12454",
+        "Recipe for a General, Powerful, Scalable Graph Transformer",
+        "Ladislav Rampášek et al.",
+        2022
+      ],
+      [
+        "2205.13892",
+        "EvenNet: Ignoring Odd-Hop Neighbors Improves Robustness of Graph Neural Networks",
+        "Runlin Lei et al.",
+        2022
+      ]
+    ]
+  },
+  "bibliographies": [
+    {
+      "paper": "2502.17504",
+      "source": "https://aclanthology.org/2025.findings-emnlp.1255.pdf",
+      "cites": [
+        "1706.03762",
+        "1810.04805",
+        "2007.06225",
+        "2108.07435",
+        "2204.01168",
+        "2205.05789",
+        "2207.13921",
+        "2301.00813",
+        "2301.06568",
+        "2301.13154",
+        "2302.13971",
+        "2303.06275",
+        "2310.03269",
+        "2401.06199",
+        "2401.14656",
+        "2401.14819",
+        "2402.05856",
+        "2402.09649",
+        "2402.17810",
+        "2403.07920",
+        "2403.08167",
+        "2404.16866",
+        "2408.11363",
+        "2409.17726",
+        "2410.03553",
+        "2411.08909",
+        "2501.06271"
+      ]
+    },
+    {
+      "paper": "2501.06271",
+      "source": "https://arxiv.org/pdf/2501.06271",
+      "cites": [
+        "1409.3215",
+        "1508.07909",
+        "1706.03762",
+        "1810.04805",
+        "2004.03497",
+        "2005.14165",
+        "2007.06225",
+        "2204.00300",
+        "2204.01168",
+        "2205.05789",
+        "2303.15935",
+        "2304.02198",
+        "2306.01824",
+        "2306.15006",
+        "2307.02514",
+        "2310.04017",
+        "2401.04155",
+        "2401.06199",
+        "2401.14656",
+        "2401.18006",
+        "2409.09825",
+        "2411.03743"
+      ]
+    },
+    {
+      "paper": "2510.16658",
+      "source": "https://arxiv.org/pdf/2510.16658",
+      "cites": [
+        "1706.03762",
+        "1811.02629",
+        "2005.14165",
+        "2104.09356",
+        "2107.02314",
+        "2208.08263",
+        "2311.03764",
+        "2401.05908",
+        "2401.10278",
+        "2402.10251",
+        "2403.11207",
+        "2405.18765",
+        "2408.07079",
+        "2409.01867",
+        "2409.12454",
+        "2410.19779",
+        "2410.20268",
+        "2412.07236",
+        "2502.01678",
+        "2502.02779",
+        "2502.04394",
+        "2502.21106",
+        "2503.06479",
+        "2505.06291",
+        "2505.18185",
+        "2505.20480",
+        "2506.02044",
+        "2506.09110",
+        "2506.16056",
+        "2506.23075"
+      ]
+    },
+    {
+      "paper": "2404.09939",
+      "source": "https://arxiv.org/pdf/2404.09939",
+      "cites": [
+        "1608.02644",
+        "1706.03762",
+        "1710.10903",
+        "1807.10268",
+        "1810.04805",
+        "1811.00796",
+        "2002.00423",
+        "2005.14165",
+        "2006.11259",
+        "2009.03393",
+        "2207.06679",
+        "2211.07524",
+        "2302.12433",
+        "2306.01694",
+        "2309.04295",
+        "2311.03755",
+        "2312.04556",
+        "2404.07382",
+        "2406.01940",
+        "2406.14219",
+        "2407.00695",
+        "2407.10040",
+        "2407.11214"
+      ]
+    },
+    {
+      "paper": "2302.05631",
+      "source": "https://arxiv.org/pdf/2302.05631",
+      "cites": [
+        "0912.3848",
+        "1606.09375",
+        "1609.02907",
+        "1706.03762",
+        "1710.10903",
+        "1907.12972",
+        "2007.11202",
+        "2008.01918",
+        "2102.09587",
+        "2106.03535",
+        "2202.13013",
+        "2205.11172",
+        "2205.12454",
+        "2205.13892"
+      ]
+    },
+    {
+      "paper": "2306.15006",
+      "source": "https://arxiv.org/pdf/2306.15006",
+      "cites": [
+        "1706.03762",
+        "1810.04805"
+      ]
+    },
+    {
+      "paper": "2106.03535",
+      "source": "https://arxiv.org/pdf/2106.03535",
+      "cites": [
+        "1710.10903",
+        "1609.02907"
+      ]
+    },
+    {
+      "paper": "2412.07236",
+      "source": "https://arxiv.org/pdf/2412.07236",
+      "cites": [
+        "2405.18765"
+      ]
+    },
+    {
+      "paper": "2407.11214",
+      "source": "https://arxiv.org/pdf/2407.11214",
+      "cites": [
+        "2302.12433",
+        "2309.04295",
+        "2404.09939"
+      ]
+    }
+  ]
+}
