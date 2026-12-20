@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add My bibliography to Settings: save DOI/arXiv paper metadata and explicit citation directions in browser storage, remove records, generate a separate playable local collection and isolate local scores. No public dataset changes, external lookup, or shareable private challenge URLs.
+
 - Document the independent primary-bibliography audit of all 155 unique academic citation links and exact minimum-hop verification of all 700 published challenges, including the immutable archive and fictional practice. No dataset or gameplay changes were required.
 
 - Add an original academic-library splash menu with separate Play setup, How to play/tutorial, and Settings screens. Move race launch to a prominent bottom Play action, preserve pinned challenge links, theme preferences, leaderboard and guided-practice restoration, and test desktop/mobile navigation.

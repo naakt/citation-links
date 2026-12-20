@@ -41,9 +41,20 @@
       </div>
     </section>
     <section id="settings" class="menu-subscreen" aria-labelledby="settings-title" hidden>
-      <div class="screen-heading"><div><h1 id="settings-title" tabindex="-1">Settings</h1><p class="intro">Choose the appearance of your library.</p></div><button type="button" class="ghost" id="settings-back">← Main menu</button></div>
+      <div class="screen-heading"><div><h1 id="settings-title" tabindex="-1">Settings</h1><p class="intro">Customize your library and manage your own papers.</p></div><button type="button" class="ghost" id="settings-back">← Main menu</button></div>
       <div class="settings-grid"><article class="panel"><h2>Appearance</h2><label for="settings-theme-select">Visual theme</label><select id="settings-theme-select"><option value="system">System (follow device)</option><option value="light">Reading Room</option><option value="dark">After Hours — Dark Walnut</option></select><p class="small muted">Your visual preference is saved in this browser. Challenge difficulty, time limit and final-paper hint are selected before each race.</p><button type="button" class="primary wide" id="settings-done">Done <span aria-hidden="true">→</span></button></article>
       <article class="panel theme-preview"><h2>Reading room preview</h2><div class="theme-preview-paper"><p class="route-label"><span class="dot start-dot"></span> START PAPER</p><h3>Follow the research trail</h3><p class="muted">Citations and papers in your selected palette.</p></div><div class="theme-preview-link"><span aria-hidden="true">↓</span> Citation path</div><div class="theme-preview-paper target"><p class="route-label"><span class="dot target-dot"></span> DESTINATION</p><h3>Find the connection</h3></div></article></div>
+      <article class="panel bibliography-panel" aria-labelledby="bibliography-title">
+        <div class="section-head"><div><h2 id="bibliography-title">My bibliography</h2><p class="muted small">Add up to 100 papers and 500 citation links, saved only in this browser.</p></div><button type="button" class="secondary" id="bib-clear" disabled>Clear bibliography</button></div>
+        <p id="bib-status" class="muted small" role="status" aria-live="polite">Loading your bibliography…</p>
+        <div class="bibliography-grid">
+          <form id="bib-paper-form"><h3>Add a paper</h3><label for="bib-url">DOI or arXiv identifier / link</label><input id="bib-url" type="text" maxlength="300" required placeholder="DOI or arXiv ID" autocomplete="off"><label for="bib-title">Paper title</label><input id="bib-title" type="text" maxlength="400" required><label for="bib-authors">Authors (optional)</label><input id="bib-authors" type="text" maxlength="300"><label for="bib-year">Year (optional)</label><input id="bib-year" type="number" min="1000" max="2100" step="1"><button type="submit" class="primary wide" id="bib-add-paper" disabled>Save paper</button></form>
+          <form id="bib-link-form"><h3>Record a citation</h3><p class="muted small">Choose the paper that cites another, then the paper it cites. Enter only citation relationships you can verify. At least one paper must be your own.</p><label for="bib-citing">Citing paper</label><select id="bib-citing" required disabled></select><label for="bib-cited">Cited paper</label><select id="bib-cited" required disabled></select><button type="submit" class="secondary wide" id="bib-add-link" disabled>Add citation</button></form>
+        </div>
+        <div class="bibliography-grid bib-lists"><section><h3>Saved papers</h3><div id="bib-papers" class="bib-list"></div></section><section><h3>Saved citations</h3><div id="bib-citations" class="bib-list"></div></section></div>
+        <p class="muted small">Papers without a playable route remain saved for later. The local collection combines your papers with the active public academic collection. Citation relationships are user-entered, not independently verified. Public challenges are unchanged.</p>
+        <button type="button" class="primary wide" id="bib-play" disabled>Play my bibliography →</button>
+      </article>
     </section>
     <section id="setup" aria-labelledby="setup-title" hidden>
       <div class="hero setup-hero"><div><h1 id="setup-title" tabindex="-1">Prepare your race</h1><p class="intro">Choose your papers and race settings, then start when you are ready.</p></div><div class="hero-mark library-spines" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>
@@ -62,7 +73,7 @@
           
           <label for="hint-select">Final-paper hint</label><select id="hint-select" aria-describedby="hint-help" disabled><option value="on">On — highlight and pin to top</option><option value="off">Off — unassisted (20% time-penalty credit)</option></select>
           <p id="hint-help" class="muted small">Turn off the hint to find the destination yourself. The choice is fixed for the race; only successful finishes earn the credit.</p>
-          <button type="button" class="secondary wide" id="share-button" disabled>Copy challenge link</button>
+          <button type="button" class="secondary wide" id="share-button" disabled>Copy challenge link</button><p class="muted small" id="local-share-note" hidden>Personal bibliography challenges are local only and cannot be shared as challenge links.</p>
           <p class="small muted">Lower race cost wins: 60% route efficiency, 40% elapsed time, plus any link-assistance penalties. Only completed races score.</p>
           <p class="small muted" id="personal-best"></p>
         </article>
