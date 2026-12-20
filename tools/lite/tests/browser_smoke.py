@@ -110,6 +110,13 @@ def main():
                 expect(page.locator("#cost-route-detail")).to_contain_text(f"{challenge['minHops']} shortest")
                 expect(page.locator("#timeline tr")).to_have_count(len(route))
                 expect(page.locator("#reading-list .reading-paper")).to_have_count(len(route)+1)
+                expect(page.locator("#dossier-scope")).to_contain_text("not total worldwide")
+                expect(page.locator("#dossier-unreached")).to_be_hidden()
+                for pid in [challenge["start"]]+route:
+                    card=page.locator(f'[data-reading-paper="{pid}"]')
+                    expect(card.locator(".paper-references")).to_have_text(str(len({b for a,b in graph["edges"] if a==pid})))
+                    expect(card.locator(".paper-cited-by")).to_have_text(str(len({a for a,b in graph["edges"] if b==pid})))
+
                 expect(page.locator("#reading-list a").first).to_have_attribute("href", re.compile(r"^https://"))
                 page.locator("#result-copy").click()
                 expect(page.locator("#notice")).to_contain_text("Result and pinned challenge link copied")
@@ -146,6 +153,11 @@ def main():
                 expect(timed.locator("#results")).to_be_visible()
                 expect(timed.locator("#result-cost")).to_have_text("Not scored")
                 expect(timed.locator("#cost-breakdown")).to_be_hidden()
+                expect(timed.locator("#reading-list .reading-paper")).to_have_count(1)
+                expect(timed.locator(f'[data-reading-paper="{challenge["start"]}"] .paper-references')).to_be_visible()
+                expect(timed.locator(f'[data-reading-paper="{challenge["target"]}"]')).to_have_count(0)
+                expect(timed.locator("#dossier-unreached")).to_be_visible()
+
                 timed.locator("#home-button").click()
                 expect(timed.locator("#score-list .score")).to_have_count(0)
                 expect(timed.locator("#leader-finishes")).to_have_text("0")
@@ -392,6 +404,9 @@ def main():
                 page.locator('[data-paper-id="DEMO_12"]').click()
                 expect(page.locator("#results")).to_be_visible()
                 expect(page.locator("#timeline tr").nth(2).locator("td").first).to_contain_text("#3 · Demo: Neural Representation → Demo: Graph Theory")
+                expect(page.locator("#dossier-scope")).to_contain_text("Fictional practice")
+                expect(page.locator("#reading-list .paper-citation-counts")).to_have_count(0)
+
 
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 # A fragment-only navigation can leave the same document/game state alive.

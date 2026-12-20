@@ -1,4 +1,4 @@
-import {DURATIONS,VERSION_RE,graphModel,linked,shortest,newRace,expire,move,report,formatTime,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,readLeaderboard,recordScore,personalRecords,favoritePaper,clearLeaderboard,raceCost,completedRaceCost,COST_LIMIT,SCORE_KEY,LEADERBOARD_KEY,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks,canReach,readBounded} from './core.mjs';
+import {DURATIONS,VERSION_RE,graphModel,paperCitationCounts,linked,shortest,newRace,expire,move,report,formatTime,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,readLeaderboard,recordScore,personalRecords,favoritePaper,clearLeaderboard,raceCost,completedRaceCost,COST_LIMIT,SCORE_KEY,LEADERBOARD_KEY,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks,canReach,readBounded} from './core.mjs';
 import {routeGraph,renderRouteGraph} from './route-graph.mjs';
 const $=id=>document.getElementById(id);
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -370,9 +370,23 @@ function renderReport(){
   const tbody=$('timeline');tbody.replaceChildren();
   for(const [i,m] of r.moves.entries()){const tr=node('tr');tr.append(node('td','#'+(i+1)+' · '+model.papers.get(m.from).title+' → '+model.papers.get(m.to).title),node('td',formatTime(m.ms,true)),node('td',formatTime(m.totalMs,true)));tbody.append(tr);}
   if(!r.moves.length){const tr=node('tr'),td=node('td','No hops before time expired.');td.colSpan=3;tr.append(td);tbody.append(tr);}
+  const isAcademic=['arxiv','computer'].includes(model.data.corpus);
+  $('dossier-source').textContent=entry.title+' · '+entry.id;
+  $('dossier-scope').textContent=isAcademic?'Counts reflect links captured in this dataset version, not total worldwide references or citations.':'Fictional practice: these papers and links are synthetic, not academic citation statistics.';
+  $('dossier-last').textContent=model.papers.get(race.current).title;
+  $('dossier-target').textContent=model.papers.get(race.challenge.target).title;
+  $('dossier-unreached').hidden=race.status==='complete';
   $('reading-list').replaceChildren();
   for(const p of r.papers){
-    const card=node('div',undefined,'reading-paper');card.append(node('h3',p.title),node('p',metadata(p),'muted'));
+    const card=node('div',undefined,'reading-paper');card.dataset.readingPaper=p.id;
+    card.append(node('h3',p.title),node('p',metadata(p),'muted'));
+    if(isAcademic){
+      const counts=paperCitationCounts(model,p.id),dl=node('dl',undefined,'paper-citation-counts');
+      for(const [label,value,cls] of [['References in dataset',counts?.references,'paper-references'],['Citing papers in dataset',counts?.citedBy,'paper-cited-by']]){
+        const item=node('div');item.append(node('dt',label),node('dd',value===undefined?'Not available':value.toLocaleString(),cls));dl.append(item);
+      }
+      card.append(dl);
+    }
     if(p.excerpt)card.append(node('p',(p.excerptKind==='abstract'?'Abstract excerpt':p.excerptKind==='practice'?'Fictional practice description':'Curator summary (not abstract)')+': '+p.excerpt),node('p','Source: '+p.excerptSource,'muted small'));
     else card.append(node('p','No abstract excerpt included in this public snapshot.','muted'));
     const link=safeLink(p);if(link){const a=node('a','Open paper ↗');a.href=link;a.target='_blank';a.rel='noopener noreferrer';card.append(a);}

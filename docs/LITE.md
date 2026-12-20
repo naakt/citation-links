@@ -24,6 +24,10 @@ Let H be actual hops, S the verified minimum hops, T elapsed milliseconds and L 
 
 This deliberately rewards an efficient route while allowing a faster moderate detour to win. Race setup displays the persistent lowest cost among retained personal records for that pinned challenge and duration, results expose both components and the formula, and copied results include the cost/version, hops, time and pinned link. A URL share still contains only challenge parameters, not identity or the score.
 
+### Research dossier
+
+The win/timeout report provides unique consulted papers in first-visit order, last paper, and a separate unreached target when applicable. Real-paper cards display the distinct outgoing and incoming counts from the pinned snapshot adjacency sets; these counts do not represent total references or citations worldwide. Zero is valid for an empty set; invalid/missing adjacency is unavailable. Fictional data shows no academic counts. No schema, network or scoring change. See [library UI requirements](LIBRARY_UI_REQUIREMENTS.md).
+
 ### Browser-local leaderboard
 
 The setup sidebar shows fastest and slowest completed finish, lowest Race Cost (including the existing tie-break), and completed-race count for the selected immutable dataset version, challenge (including direction) and race duration. Times/costs from unlike races are not mixed. All values are browser-measured and unverified, not public rankings. A favorite linking paper is the most frequently selected **intermediate** destination of a legal move in completed academic races in the selected dataset version. Count legitimate revisits, but not the automatically assigned start or required final target; ties use canonical paper ID. Practice, timeouts and abandoned races never contribute. Older history lacked linking-paper data and is not retroactively estimated.

@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {graphModel,linked,shortest,newRace,move,expire,report,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,recordScore,readScores,bestScore,raceCost,completedRaceCost,COST_VERSION,SCORE_KEY,LEADERBOARD_KEY,readLeaderboard,personalRecords,favoritePaper,clearLeaderboard,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks,canReach,readBounded} from '../../../public-dashboard/play/core.mjs';
+import {graphModel,paperCitationCounts,linked,shortest,newRace,move,expire,report,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,recordScore,readScores,bestScore,raceCost,completedRaceCost,COST_VERSION,SCORE_KEY,LEADERBOARD_KEY,readLeaderboard,personalRecords,favoritePaper,clearLeaderboard,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks,canReach,readBounded} from '../../../public-dashboard/play/core.mjs';
 import {routeGraph,layoutRouteGraph} from '../../../public-dashboard/play/route-graph.mjs';
 const root=new URL('../../../public-dashboard/play/',import.meta.url);
 const manifest=JSON.parse(readFileSync(new URL('manifest.json',root),'utf8'));
@@ -280,4 +280,20 @@ test('favorite only counts selected intermediate links, including legitimate rev
   assert.deepEqual(readLeaderboard(failing).history,[]);
   assert.equal(recordScore(failing,lbVersion,loop,lbModel),false);assert.equal(clearLeaderboard(failing),false);
   storage.setItem(LEADERBOARD_KEY,'{broken');assert.deepEqual(readLeaderboard(storage).history,[]);
+});
+
+test('paper citation counts are directed snapshot degrees, not visits, with real zero and missing distinguished',()=>{
+  const m=graphModel({schemaVersion:1,corpus:'arxiv',papers:['A','B','C','D'].map(id=>({id,title:id})),
+    edges:[['A','B'],['A','C'],['D','A']],challenges:[{id:'one',start:'A',target:'B',direction:'both',minHops:1}]});
+  assert.deepEqual(paperCitationCounts(m,'A'),{references:2,citedBy:1});
+  assert.deepEqual(paperCitationCounts(m,'B'),{references:0,citedBy:1});
+  assert.deepEqual(paperCitationCounts(m,'D'),{references:1,citedBy:0});
+  assert.equal(paperCitationCounts(m,'unknown'),null);
+  assert.equal(paperCitationCounts(null,'A'),null);
+  assert.equal(paperCitationCounts(practice,PRACTICE_ROUTE[0]),null);
+  const [,real]=models.find(([e])=>e.corpus==='arxiv');
+  for(const [title,expected] of [['Attention Is All You Need',{references:13,citedBy:3}],['BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding',{references:2,citedBy:1}]]){
+    const p=[...real.papers.values()].find(p=>p.title===title);
+    assert.deepEqual(paperCitationCounts(real,p.id),expected);
+  }
 });

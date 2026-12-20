@@ -17,6 +17,13 @@ export function graphModel(data) {
   for(const c of challenges.values()) if(!papers.has(c.start)||!papers.has(c.target)||c.start===c.target||!['both','references'].includes(c.direction))throw Error('Invalid challenge endpoints');
   return {data,papers,outgoing,incoming,challenges,neighbors:new Map(),reachability:new Map()};
 }
+/** Snapshot-local citation degrees, independent of route traversal or race direction. */
+export function paperCitationCounts(model,id){
+  if(!model||!['arxiv','computer'].includes(model.data?.corpus)||!model.papers?.has(id))return null;
+  const outgoing=model.outgoing?.get(id),incoming=model.incoming?.get(id);
+  if(!(outgoing instanceof Set)||!(incoming instanceof Set))return null;
+  return {references:outgoing.size,citedBy:incoming.size};
+}
 export function linked(model,id,direction='both') {
   if(!model.papers.has(id))return [];
   const key=direction+'|'+id;

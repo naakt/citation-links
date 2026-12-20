@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add snapshot-scoped outgoing reference and incoming citing-paper counts to the win/timeout research dossier, distinguish fictional practice and an unreached target.
+
 - Add a browser-local leaderboard with durable scoped fastest/slowest finish times, lowest Race Cost, completed-race counts, favorite intermediate linking paper, bounded history migration and clear-all controls. No cookies or server submission.
 
 - Balance Shuffle by shortest-route hop count rather than the number of challenges at each length; add a snapshot-aware maximum shuffle hops control, eligible pool feedback and deterministic regression tests.
