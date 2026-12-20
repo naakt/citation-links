@@ -48,6 +48,6 @@ Open http://localhost:8085/play/. Do not open the HTML via a file URL.
 
 The Pages workflow also runs the Chromium integration smoke test before deployment.
 
-See [deployment, dataset provenance, exports, rollback, and browser testing](docs/LITE.md), [changelog](CHANGELOG.md), and [repository instructions](AGENTS.md).
+See [deployment, dataset provenance, exports, rollback, and browser testing](docs/LITE.md), [bibliography and shortest-route audit](docs/BIBLIOGRAPHY_AUDIT.md), [changelog](CHANGELOG.md), and [repository instructions](AGENTS.md).
 
 This repository contains the Lite static edition and its dataset tools only. The separate full VPS edition is not included. The validator rejects nonempty public statistics pending owner review of private export and release safeguards. The dashboard starts with an empty public statistics snapshot; Lite does not submit scores to it.
