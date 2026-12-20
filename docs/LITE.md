@@ -113,6 +113,10 @@ Reference verification sources grouped by citing paper:
 
 Starter source: `tools/lite/starter_arxiv.json`. The paper list gives canonical arXiv landing pages. Use bibliographic facts and authorized excerpts only; MIT licensing of the code does not relicense third-party paper text or datasets. In exported collections all upstream sources may have differing publication restrictions. Missing excerpts remain missing rather than being invented. Check upstream data terms before any public publication.
 
+## Numbered citation route graphs
+
+The route graph remains a unique-paper network (not an assertion that the underlying citation direction matches the travelled direction). The start is visit #0. Each actual hop has a chronological number matching its transition timeline row, and each card shows arrival/visit numbers. Revisited papers remain one node; repeated arrows give hop numbers and traversal count. Long lists of visits/hops display an initial subset plus an additional count, with full numbers in SVG descriptions and the ordered text timeline. Dashed options are not assigned a hop number until travelled. Non-neighbor connections use row/column gutters so they cannot run behind unrelated paper cards; adjacent reciprocal travel keeps separate curved arrows. For example, Neural Representation → Neural Networks (#1), Neural Networks → Neural Representation (#2), then Neural Representation → Graph Theory (#3) routes #3 around the Neural Networks card instead of through it. Graph scroll and the ordered text equivalent remain available.
+
 ## 4. Versioned links, rollback and troubleshooting
 
 - Each immutable dataset filename/version is content-addressed. The manifest chooses one active version for each available corpus. Shared URL hashes encode the snapshot, challenge and time limit. Archived versions can still be played from their original links while retained.
