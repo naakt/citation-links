@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {graphModel,linked,shortest,newRace,move,expire,report,dailyChallenge,shareFragment,parseFragment,recordScore,readScores,bestScore,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks} from '../../../public-dashboard/play/core.mjs';
+import {graphModel,linked,shortest,newRace,move,expire,report,dailyChallenge,shareFragment,parseFragment,recordScore,readScores,bestScore,raceCost,completedRaceCost,COST_VERSION,SCORE_KEY,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks} from '../../../public-dashboard/play/core.mjs';
 import {routeGraph,layoutRouteGraph} from '../../../public-dashboard/play/route-graph.mjs';
 const root=new URL('../../../public-dashboard/play/',import.meta.url);
 const manifest=JSON.parse(readFileSync(new URL('manifest.json',root),'utf8'));
@@ -42,4 +42,71 @@ test('route graph deduplicates cycle nodes, counts reciprocal hops, and preserve
   assert.equal(g.edges.find(e=>e.from===dna&&e.to===start).count,2);
   assert.equal(g.nodes.filter(n=>n.current).length,1);
   assert.equal(g.nodes.find(n=>n.current).id,branch);
+});
+
+test('race cost v1 rewards both shortest paths and faster finishes',()=>{
+  const cost=(hops,elapsedMs)=>raceCost({optimalHops:4,hops,elapsedMs,duration:300});
+  assert.deepEqual(cost(4,90000),{version:1,pathCost:0,timeCost:120,total:120});
+  assert.deepEqual(cost(6,30000),{version:1,pathCost:200,timeCost:40,total:240});
+  assert.equal(cost(5,30000).total,160);
+  assert.equal(cost(4,150000).total,200);
+  assert.ok(cost(5,30000).total<cost(4,150000).total,'substantially faster detour may win');
+  assert.ok(cost(4,30000).total<cost(5,30000).total,'same time rewards fewer hops');
+  assert.ok(cost(4,30000).total<cost(4,90000).total,'same route rewards faster arrival');
+  assert.equal(cost(4,0).total,0);
+  assert.equal(cost(4,300000).timeCost,400);
+  assert.ok(cost(1000,300000).total<=1000);
+  for(const [h,t] of [[3,100],[4,-1],[4,300001],[NaN,100],[4,Infinity]])assert.equal(cost(h,t),null);
+  assert.equal(raceCost({optimalHops:0,hops:4,elapsedMs:1,duration:300}),null);
+  assert.equal(raceCost({optimalHops:4,hops:4,elapsedMs:1,duration:0}),null);
+});
+
+test('completed races score every hop, including revisits; incomplete runs do not score',()=>{
+  let r=newRace(practice,c,300,0);
+  assert.equal(completedRaceCost(r),null);
+  assert.equal(completedRaceCost(expire(r,300000)),null);
+  const route=['DEMO_2','DEMO_0',...PRACTICE_ROUTE.slice(1)];
+  route.forEach((v,i)=>{r=move(practice,r,v,(i+1)*5000);});
+  assert.equal(r.status,'complete');assert.equal(r.moves.length,6);
+  assert.deepEqual(completedRaceCost(r),{version:COST_VERSION,pathCost:200,timeCost:40,total:240});
+  assert.equal(completedRaceCost({...r,endAt:r.deadline}),null);
+});
+
+test('lowest-cost local best is scoped to the pinned snapshot, challenge and time limit, with deterministic ties',()=>{
+  const [real,m]=models.find(([e])=>e.corpus==='arxiv');
+  const ch=[...m.challenges.values()][0];
+  const base={version:real.id,challenge:ch.id,duration:300,date:'2026-01-01',target:'Test paper',optimalHops:4,costVersion:1};
+  const rows=[
+    {...base,hops:4,elapsedMs:150000},
+    {...base,hops:5,elapsedMs:30000},
+    {...base,hops:4,elapsedMs:1,duration:180},
+    {...base,hops:4,elapsedMs:1,version:demo.id},
+    {...base,hops:4,elapsedMs:1,challenge:'c-'+'0'.repeat(20)},
+  ];
+  let b=bestScore(rows,base.version,base.challenge,300,4);
+  assert.equal(b.hops,5);assert.equal(b.cost.total,160);
+  rows.push({...base,hops:4,elapsedMs:120000}); // tie at 160 points; shortest route wins
+  b=bestScore(rows,base.version,base.challenge,300,4);
+  assert.equal(b.hops,4);assert.equal(b.elapsedMs,120000);
+  rows.push({...base,hops:4,elapsedMs:119999}); // same rounded cost; faster finish wins
+  assert.equal(bestScore(rows,base.version,base.challenge,300,4).elapsedMs,119999);
+  assert.equal(bestScore(rows,base.version,base.challenge,900,4),null);
+});
+
+test('legacy finishes remain readable and obtain cost when the pinned shortest route is known',()=>{
+  const [real,m]=models.find(([e])=>e.corpus==='arxiv');
+  const ch=[...m.challenges.values()][0];
+  const legacy={version:real.id,challenge:ch.id,duration:300,elapsedMs:90000,hops:ch.minHops,target:'Test paper',date:'2026-01-01'};
+  const rows=[legacy,{...legacy,costVersion:1,optimalHops:ch.minHops,cost:{total:-999}},
+    {...legacy,costVersion:1,optimalHops:ch.minHops+1},{...legacy,costVersion:999,optimalHops:ch.minHops}];
+  const store=new Map([[SCORE_KEY,JSON.stringify(rows)]]),storage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
+  const read=readScores(storage);
+  assert.equal(read.length,2);
+  assert.equal(read[0].optimalHops,undefined);
+  assert.equal(read[1].cost,undefined);
+  assert.equal(bestScore(read,real.id,ch.id,300,ch.minHops).cost.total,120);
+  assert.equal(bestScore([read[0]],real.id,ch.id,300,ch.minHops).cost.total,120);
+  assert.equal(raceCost(read[0]),null);
+  assert.equal(recordScore(storage,real.id,newRace(m,ch,300,0),m),false);
+  assert.equal(recordScore(storage,real.id,expire(newRace(m,ch,300,0),300000),m),false);
 });
