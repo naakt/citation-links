@@ -24,6 +24,10 @@ Let H be actual hops, S the verified minimum hops, T elapsed milliseconds and L 
 
 This deliberately rewards an efficient route while allowing a faster moderate detour to win. Race setup displays the persistent lowest cost among retained personal records for that pinned challenge and duration, results expose both components and the formula, and copied results include the cost/version, hops, time and pinned link. A URL share still contains only challenge parameters, not identity or the score.
 
+### Library themes
+
+The Appearance control selects Reading Room (green library surroundings and parchment cards), After Hours (espresso/walnut/leather, candlelight amber and warm parchment), or System (device colour preference). Only the semantic CSS tokens change; the same controls, graph geometry, score and race state are retained. The non-identifying preference is stored separately in localStorage; blocked storage falls back to System on reload, but manual selection works for the document. No external fonts/images, tracking or new requests. Both modes are tested at desktop and mobile widths, and theme changes during a race and results are covered by browser regression. See [the approved design specification](LIBRARY_UI_REQUIREMENTS.md).
+
 ### Research dossier
 
 The win/timeout report provides unique consulted papers in first-visit order, last paper, and a separate unreached target when applicable. Real-paper cards display the distinct outgoing and incoming counts from the pinned snapshot adjacency sets; these counts do not represent total references or citations worldwide. Zero is valid for an empty set; invalid/missing adjacency is unavailable. Fictional data shows no academic counts. No schema, network or scoring change. See [library UI requirements](LIBRARY_UI_REQUIREMENTS.md).

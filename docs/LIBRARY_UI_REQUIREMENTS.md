@@ -1,6 +1,6 @@
 # Research Race Lite — university library / archive design proposal
 
-**Status:** Owner-selected After Hours palette: option 2, Dark Walnut and Candlelight. Design direction ready for implementation handoff; documentation only.  
+**Status:** Implementation follows this owner-selected design: Dark Walnut and Candlelight. Reference the implementation PR and its CI for verification and deployment status.  
 **Baseline:** `main` at `dfd5bb2ab7f12d1398531a0dcac1ffa2870bda32010d1a5aafb51d97814ece25` (numbered route graph #10, mobile #12, performance #13).  
 **Related:** [mobile requirements](MOBILE_REQUIREMENTS.md), [Lite deployment and dataset documentation](LITE.md), and [Race Cost #7](https://github.com/naakt/citation-links/pull/7).
 
@@ -121,4 +121,4 @@ Do not alter the public dashboard/statistics release gate or dataset publisher f
 - [ ] Verify desktop and phone 320/360/390/430px, landscape and tablet; accessible keyboard focus, 44px touch targets, responsive citation filters/cards, sticky metrics, no page-level horizontal overflow, accessible graph/timeline scrolling, works with zoom and reduced motion.
 - [ ] Run the repository guard, strict static Pages validation, Node and Python tests, syntax checks, and Playwright smoke on the exact merge revision. Manually playtest both outcome paths and guided practice; confirm no external loads. Verify deployed Pages only after the implementation PRs merge and checks pass.
 
-This proposal contains no deployed implementation or assets. The owner selected the Dark Walnut and Candlelight After Hours direction; use this specification for the implementation handoff and require the stated validation before publishing.
+The owner selected the Dark Walnut and Candlelight After Hours direction. The implementation uses CSS-only decoration and the stated validation gates; consult implementation PR checks and Pages deployment for actual release status.

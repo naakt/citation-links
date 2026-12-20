@@ -1,5 +1,14 @@
 /** Browser-only game rules. No network, accounts, or server score authority. */
 export const DURATIONS = Object.freeze([180,300,600,900]);
+export const THEME_KEY='research-race-lite-theme-v1';
+export function normalizeTheme(value){return ['light','dark','system'].includes(value)?value:'system';}
+export function readThemePreference(storage){
+  try{return normalizeTheme(storage.getItem(THEME_KEY));}catch{return 'system';}
+}
+export function saveThemePreference(storage,value){
+  try{storage.setItem(THEME_KEY,normalizeTheme(value));return true;}catch{return false;}
+}
+
 export const VERSION_RE = /^(computer|arxiv|demo)-[0-9a-f]{24}$/;
 const CHALLENGE_RE = /^c-[0-9a-f]{20}$/;
 export function graphModel(data) {
