@@ -6,12 +6,33 @@ A static, browser-based academic citation racing game for GitHub Pages. Navigate
 
 ## How to play
 
-1. Open the game at its library-themed main menu. Choose **Play**, **How to play** (rules and guided tutorial), or **Settings** (Reading Room, After Hours or System appearance).
-2. On the Play setup screen choose the arXiv interdisciplinary research collection or fictional practice, a daily or specific challenge, or balanced **Shuffle**. Set **Maximum shuffle hops**, time limit and final-paper hint, and review your local leaderboard.
-3. Select the prominent **Play — Start race** action at the bottom of setup. The timer starts only then. Follow reference links (or references and citing papers, depending on the challenge), and use the filter to narrow your choices.
-4. Toggle **Show route graph** alongside the text route to see visited papers, arrows for your travel direction, chronological hop numbers and visit numbers, repeated-hop counts, unobstructed routed edges, and dashed available next hops. On phones and small tablets the entire graph initially fits the viewport; tap the graph or use +/− to zoom, then Fit to reset. Reach the target to see your route, transition timings, graph, and reading list. Copy a pinned challenge link to race independently with friends.
+The goal is to reach the destination paper by following genuine citation links before the timer expires. The shortest route is the minimum number of hops in the selected dataset, not a limit on how many moves you can make.
 
-The guided tutorial uses fictional records and is available from How to play or directly from race setup. A dimmed backdrop, instruction pop-up and Santa-hat marker point to the next action. Use the highlighted citation directly or filter by any matching title text; exit the walkthrough at any time. The arXiv interdisciplinary collection has 121 papers, 155 curated citation edges, and 500 solvable challenges. It adds 34 biology, 33 neuroscience and 33 mathematics papers to the original 21-paper neural-network collection. The old snapshot remains available for pinned challenge links. Shared links bypass the splash and open the exact challenge setup without starting the race. The practice graph is separate. Scores are browser-local and unverified, not suitable for prizes. Lite has no live multiplayer, accounts, API, or server.
+### Learn with the guided tutorial
+
+1. On the main menu choose **How to play → Start guided tutorial** (also available from race setup). The fictional four-hop Bee Navigation challenge is loaded. A dimmed backdrop, instruction pop-up and Santa-hat marker point to the control to use.
+2. Select **Play — Start race** to start the timer. Your current paper is **Demo: Bee Navigation**.
+3. In **Browse citations**, type *Navigation Algorithms* into **Filter reachable papers**, or select its outlined card directly. Each selection is one hop, even if you revisit a paper.
+4. Choose **Demo: Neural Networks**, then **Demo: Attention Mechanisms** (search for *attention* if desired). Finally, select **Demo: Transformer Architectures** to reach the destination.
+5. Select **Review my route**. The report shows four hops, elapsed and per-hop timings, Race Cost, the reading list and optional graphical route. Use **New challenge** to return to your prior setup, or exit the walkthrough at any point with its exit control.
+
+The fictional tutorial is assisted, disables paid link hints, rescue and attempt predictions, and never modifies ranked local results.
+
+### Start a normal race
+
+1. On the library-themed main menu select **Play**. Choose the active academic collection, fictional practice, or a playable personal bibliography if you have created one. Select a specific challenge, **Daily challenge** (same UTC-day challenge for that snapshot), or **Shuffle**. The preview shows the start, destination, allowed citation direction and shortest route. Adjust **Maximum shuffle hops** if desired.
+2. Select a 3-, 5-, 10- or 15-minute time limit, the final-paper hint, and optionally an **Attempt prediction**. Review the local leaderboard. Select **Play — Start race** at the bottom to start the timer. Copying a challenge link or navigating settings never starts a race.
+3. Look at the current paper and destination. The citation list contains only reachable papers: **Reference** means the current paper cites that paper; **Citing paper** means it cites the current paper and is permitted only in two-way challenges. Search by title, author or year and choose any legal citation. The search filters adjacent links, not the entire catalogue. Clear a filter if it hides your desired option.
+4. Check the time remaining, actual hops, shortest route and text route list. Use **Show route graph** to view your journey: solid arrows show actual travel (including cycles), dashed arrows are available next hops. On mobile the entire graph initially fits; tap or use +/− to zoom and **Fit** to reset. If a directed detour becomes unreachable, restart the challenge. Paid assistance can narrow links but increases Race Cost.
+5. Reach the target before expiry to obtain a scored result. Review your Race Cost, route, transition timings, graph and reading list. **Race this challenge again** restarts with a fresh timer; **New challenge** returns to setup. Timeouts and quits are not scored. Copy a result or pinned challenge link to race independently with friends.
+
+**Settings** changes the Reading Room, After Hours or System appearance. The active academic collection contains 121 papers, 155 independently audited citation links and 500 solvable challenges across two to four hops. The original academic snapshot remains available through its pinned URLs. Shared links open the exact setup without starting the race. Practice is separate and unranked. Scores are browser-local and unverified, not suitable for prizes. Lite has no live multiplayer, accounts, API or backend.
+
+### Optional attempt prediction
+
+Before pressing Play, enter a guess from **1 to 99** for how many full race starts will be needed to reach the destination. Leave the field blank for a normal race. An attempt is a race start (not a citation hop); the first start counts as one, and quits, timeouts, dead-end restarts and reloads after starting do not erase it. The guess is locked to the dataset version, challenge (including direction), time limit and final-paper hint. Retry the same setup to continue the count. The results show whether the prediction remains pending, was exceeded, was exactly correct, or the solution was earlier/later than guessed. A completed run closes the prediction; a new one must be entered before another race.
+
+One unfinished prediction is retained in the current browser tab's session storage across reloads. If you choose a different setup, use **Resume predicted challenge** to restore the original settings or **End prediction** to discard it. Personal bibliography races work too, but editing the collection changes its version; the old prediction cannot increment on a changed graph. Unrelated races and guided tutorial runs never count; closing the tab normally ends the session (storage failure falls back to in-page tracking). This is a just-for-fun forecast, with no currency, stakes, Race Cost or leaderboard effect.
 
 ## Balanced Shuffle
 
@@ -37,20 +58,55 @@ After a win or timeout, the reading list shows each real paper’s references an
 
 Your browser retains fastest and slowest completed times, lowest Race Cost and completed-race counts for each comparable challenge (both hint modes, with adjusted cost and mode labels), independently of the 50-entry recent history. Your favorite linking paper is the most frequently chosen intermediate paper in completed real-paper races in the selected snapshot. Practice, expired and quit races do not contribute. Records are bounded, stored locally without cookies, not verified or shared, and can be cleared together. See [retention and migration details](docs/LITE.md#browser-local-leaderboard).
 
-## Run locally
+## Deploy and play locally
 
-Requires Python 3 and Node.js 22 for validation; gameplay requires only a current browser with JavaScript and Web Crypto.
+### 1. Get the code
+
+Install Git, Python 3 and a current browser. Node.js 22 is required for JavaScript validation, but not gameplay. The static game has no build step, npm dependencies, database, API keys or server configuration.
+
+```bash
+git clone https://github.com/naakt/citation-links.git
+cd citation-links
+git switch main
+git pull --ff-only
+```
+
+### 2. Run the validation checks
+
+From the repository root:
 
 ```bash
 python3 tools/lite/validate_pages.py
 node --test tools/lite/tests/core.test.mjs
 python3 -m unittest discover -s tools/lite/tests -p 'test_*.py'
-python3 -m http.server 8085 --directory public-dashboard
+node --check public-dashboard/play/app.mjs
+node --check public-dashboard/play/route-graph.mjs
+node --check public-dashboard/play/bibliography.mjs
+node --check public-dashboard/dashboard.js
 ```
 
-Open http://localhost:8085/play/. Do not open the HTML via a file URL.
+Optional browser integration (the GitHub Pages workflow requires it):
 
-The Pages workflow also runs the Chromium integration smoke test before deployment.
+```bash
+python3 -m venv .lite-test-env
+.lite-test-env/bin/python -m pip install playwright==1.52.0
+.lite-test-env/bin/python -m playwright install chromium
+.lite-test-env/bin/python tools/lite/tests/browser_smoke.py
+```
+
+On Windows, use `py -3` if `python3` is unavailable and `.lite-test-env\Scripts\python.exe` in place of the virtual-environment Python shown above. On a Linux host with missing browser libraries, use Playwright's `install --with-deps chromium` as appropriate.
+
+### 3. Serve the static application
+
+```bash
+python3 -m http.server 8085 --bind 127.0.0.1 --directory public-dashboard
+```
+
+Open [http://localhost:8085/play/](http://localhost:8085/play/) in the browser (or [http://localhost:8085/](http://localhost:8085/) for the public statistics dashboard). If port 8085 is occupied, choose a free port and update the URL. Stop the server with Ctrl+C. Do not double-click the HTML via a `file://` URL; the game fetches its datasets and checks their hashes with Web Crypto, so it requires localhost or HTTPS. Local browser records are separate from the GitHub Pages origin, and records are not sent to a server.
+
+### 4. Deploy to GitHub Pages
+
+In the repository's Pages configuration, use **GitHub Actions** as the deployment source. The existing `.github/workflows/pages.yml` validates the proposed merge, tests the browser engine and integration, then uploads the contents of `public-dashboard/` as the Pages artifact after qualifying changes land on `main`. Its `index.html` becomes the site root and `play/index.html` becomes the game entry point; no move to the repository root is necessary. Confirm both the validation and deploy jobs succeeded in the Actions tab before using the public URL above. The workflow can also be started manually. Do not upload private bibliographies, credentials or VPS data.
 
 See [deployment, dataset provenance, exports, rollback, and browser testing](docs/LITE.md), [bibliography and shortest-route audit](docs/BIBLIOGRAPHY_AUDIT.md), [changelog](CHANGELOG.md), and [repository instructions](AGENTS.md).
 

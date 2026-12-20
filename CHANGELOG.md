@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add an optional, non-monetary attempt prediction before Play. Count complete race starts across timeouts, quits, retries and reloads in a single tab, lock the guess to the exact challenge settings, show prediction progress/outcome, and keep Race Cost, the leaderboard and guided practice unchanged. Expand the README with the full guided tutorial and local/Pages deployment instructions.
+
 - Add My bibliography to Settings: save DOI/arXiv paper metadata and explicit citation directions in browser storage, remove records, generate a separate playable local collection and isolate local scores. No public dataset changes, external lookup, or shareable private challenge URLs.
 
 - Document the independent primary-bibliography audit of all 155 unique academic citation links and exact minimum-hop verification of all 700 published challenges, including the immutable archive and fictional practice. No dataset or gameplay changes were required.
