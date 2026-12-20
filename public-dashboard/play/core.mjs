@@ -15,15 +15,51 @@ export function graphModel(data) {
   const challenges=new Map(data.challenges.map(c=>[c.id,c]));
   if(!challenges.size||challenges.size!==data.challenges.length) throw Error('Invalid challenges');
   for(const c of challenges.values()) if(!papers.has(c.start)||!papers.has(c.target)||c.start===c.target||!['both','references'].includes(c.direction))throw Error('Invalid challenge endpoints');
-  return {data,papers,outgoing,incoming,challenges};
+  return {data,papers,outgoing,incoming,challenges,neighbors:new Map(),reachability:new Map()};
 }
 export function linked(model,id,direction='both') {
   if(!model.papers.has(id))return [];
+  const key=direction+'|'+id;
+  if(model.neighbors.has(key))return model.neighbors.get(key);
   const out=model.outgoing.get(id), inc=model.incoming.get(id);
   const ids=new Set(out);
   if(direction==='both')for(const v of inc)ids.add(v);
-  return [...ids].map(v=>({paper:model.papers.get(v),relation:out.has(v)&&inc.has(v)?'Both directions':out.has(v)?'Reference':'Citing paper'}))
-    .sort((a,b)=>a.paper.title.localeCompare(b.paper.title)||a.paper.id.localeCompare(b.paper.id));
+  const items=Object.freeze([...ids].map(v=>Object.freeze({paper:model.papers.get(v),relation:out.has(v)&&inc.has(v)?'Both directions':out.has(v)?'Reference':'Citing paper'}))
+    .sort((a,b)=>a.paper.title.localeCompare(b.paper.title)||a.paper.id.localeCompare(b.paper.id)));
+  // Bound cached lists; a move itself never needs this ordering.
+  if(model.neighbors.size>=256)model.neighbors.delete(model.neighbors.keys().next().value);
+  model.neighbors.set(key,items);return items;
+}
+export function canReach(model,current,target,direction) {
+  const key=direction+'|'+target;
+  if(!model.papers.has(current)||!model.papers.has(target))return false;
+  let reachable=model.reachability.get(key);
+  if(!reachable){
+    reachable=new Set([target]);const queue=[target];
+    for(let i=0;i<queue.length;i++){
+      const id=queue[i];
+      for(const from of model.incoming.get(id))if(!reachable.has(from)){reachable.add(from);queue.push(from);}
+      if(direction==='both')for(const from of model.outgoing.get(id))if(!reachable.has(from)){reachable.add(from);queue.push(from);}
+    }
+    if(model.reachability.size>=8)model.reachability.delete(model.reachability.keys().next().value);
+    model.reachability.set(key,reachable);
+  }
+  return reachable.has(current);
+}
+/** Bounded streaming read; never allocate a complete unchecked network response. */
+export async function readBounded(response,limit) {
+  if(!Number.isSafeInteger(limit)||limit<=0||!response.body?.getReader)throw Error('Bounded download unavailable');
+  const reader=response.body.getReader(),buffer=new Uint8Array(limit);let size=0;
+  try{
+    while(true){
+      const {done,value}=await reader.read();
+      if(done)break;
+      if(size+value.byteLength>limit)throw Error('Downloaded data exceeds allowed size');
+      buffer.set(value,size);size+=value.byteLength;
+    }
+    return buffer.subarray(0,size);
+  }catch(error){try{await reader.cancel();}catch{}throw error;}
+  finally{reader.releaseLock();}
 }
 export function shortest(model,start,target,direction) {
   const d=new Map([[start,0]]), q=[start];
@@ -46,7 +82,7 @@ export function move(model,race,destination,now) {
   const r=expire(race,now);
   if(r.status!=='running')return r;
   const from=r.current;
-  if(!linked(model,from,r.challenge.direction).some(item=>item.paper.id===destination))throw Error('Only adjacent citation links are legal');
+  if(!model.outgoing.get(from).has(destination)&&!(r.challenge.direction==='both'&&model.incoming.get(from).has(destination)))throw Error('Only adjacent citation links are legal');
   const previous=r.moves.at(-1)?.at??r.startAt;
   if(!Number.isFinite(now)||now<previous)throw Error('Invalid transition time');
   const finished=destination===r.challenge.target;
@@ -146,7 +182,11 @@ export const PRACTICE_STEPS=[
   {value:'DEMO_6',search:true},
   {value:'DEMO_7',search:false}
 ];
+const SEARCH_TEXT=new WeakMap();
 export function filterLinks(items,query){
-  const q=query.trim().toLowerCase();
-  return items.filter(({paper:p})=>[p.title,p.authors,p.year].join(' ').toLowerCase().includes(q));
+  const q=query.trim().toLowerCase();if(!q)return items;
+  return items.filter(({paper:p})=>{
+    if(!SEARCH_TEXT.has(p))SEARCH_TEXT.set(p,[p.title,p.authors,p.year].join(' ').toLowerCase());
+    return SEARCH_TEXT.get(p).includes(q);
+  });
 }

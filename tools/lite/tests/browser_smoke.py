@@ -242,6 +242,44 @@ def main():
                 assert path_cost>0
                 expect(page.locator("#cost-note")).to_contain_text("Practice cost")
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                # Directed detour warning must not reveal a route or change the rules.
+                adj=defaultdict(list)
+                for a,b in graph["edges"]: adj[a].append(b)
+                for candidate in graph["challenges"]:
+                    if candidate["direction"]!="references": continue
+                    q=deque([(candidate["start"],[])])
+                    visited={candidate["start"],candidate["target"]}
+                    detour=None
+                    while q:
+                        current,hops=q.popleft()
+                        try: path_for(graph,{**candidate,"start":current})
+                        except AssertionError:
+                            detour=hops;break
+                        for other in adj[current]:
+                            if other not in visited:
+                                visited.add(other);q.append((other,hops+[other]))
+                    if detour:break
+                assert detour
+                check=browser.new_context().new_page()
+                check.goto(url)
+                expect(check.locator("#start-button")).to_be_enabled()
+                check.locator("#challenge-select").select_option(candidate["id"])
+                check.locator("#start-button").click()
+                for hop in detour:
+                    check.locator(f'[data-paper-id="{hop}"]').click()
+                expect(check.locator("#unreachable-warning")).to_be_visible()
+                check.once("dialog",lambda d:d.accept())
+                check.locator("#restart-dead-end").click()
+                expect(check.locator("#hop-count")).to_have_text("0")
+                expect(check.locator("#unreachable-warning")).to_be_hidden()
+                check.context.close()
+                # Extra bytes must fail closed even when the response is valid JSON prefix.
+                oversized=browser.new_context().new_page()
+                oversized.route("**/"+entry["file"],lambda r:r.fulfill(status=200,body=(dest/"play"/entry["file"]).read_bytes()+b" "))
+                oversized.goto(url)
+                expect(oversized.locator("#notice")).to_contain_text("exceeds allowed size")
+                expect(oversized.locator("#start-button")).to_be_disabled()
+                oversized.context.close()
                 assert not errors,errors
                 browser.close()
         finally:

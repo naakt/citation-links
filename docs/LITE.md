@@ -191,3 +191,20 @@ Both Pages documents use same-origin CSP meta policies and no-referrer. Paper
 links must match canonical DOI/arXiv/OpenAlex destinations. A meta CSP cannot
 enforce frame-ancestors; actual anti-framing headers would require separate
 hosting or proxy review. No new tracking or external runtime dependencies.
+
+### Engine optimization and directed-route recovery (P-01–P-03/U-01)
+
+Legal moves use existing adjacency sets; sorted neighbors and normalized paper
+search text are cached per graph/model. Visible links render in bounded pages;
+show-more appends instead of replacing existing buttons. Normal filters schedule
+one paint-frame update; guided practice remains immediate. Identical route graph
+renders are reused. Very large diagrams (over 250 nodes or 1,000 edges) show a
+clear fallback to the full result timeline instead of creating an oversized SVG.
+Bounded streaming enforces manifest and snapshot limits, cancels excessive and
+superseded downloads, and preserves SHA-256 integrity verification. A reverse
+reachability check warns of irreversible directed detours without revealing the
+optimal next step; restarting is an explicit new race with a fresh timer.
+
+Run `node tools/lite/tests/benchmark_engine.mjs` for descriptive synthetic hub
+latency. Real-device DOM/network profiling is still required for the mobile
+milestone; no hard CI milliseconds threshold is assumed.
