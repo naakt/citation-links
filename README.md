@@ -11,7 +11,7 @@ A static, browser-based academic citation racing game for GitHub Pages. Navigate
 3. Start the race, follow reference links (or references and citing papers, depending on the challenge), and use the filter to narrow your choices.
 4. Reach the target to see your route, transition timings, and reading list. Copy a pinned challenge link to race independently with friends.
 
-The guided tutorial uses fictional records. The arXiv starter has 21 papers, 31 curated citation edges, and 120 solvable challenges. The practice graph is separate. Scores are browser-local and unverified, not suitable for prizes. Lite has no live multiplayer, accounts, API, or server.
+The guided tutorial uses fictional records. A dimmed backdrop, instruction pop-up and Santa-hat marker point to the next action. Use the highlighted citation directly or filter by any matching title text; exit the walkthrough at any time. The arXiv starter has 21 papers, 31 curated citation edges, and 120 solvable challenges. The practice graph is separate. Scores are browser-local and unverified, not suitable for prizes. Lite has no live multiplayer, accounts, API, or server.
 
 ## Run locally
 

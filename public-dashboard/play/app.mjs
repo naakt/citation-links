@@ -1,21 +1,83 @@
-import {DURATIONS,VERSION_RE,graphModel,linked,shortest,newRace,expire,move,report,formatTime,dailyChallenge,randomChallenge,shareFragment,parseFragment,readScores,recordScore,bestScore,SCORE_KEY,PRACTICE_ROUTE,PRACTICE_STEPS} from './core.mjs';
+import {DURATIONS,VERSION_RE,graphModel,linked,shortest,newRace,expire,move,report,formatTime,dailyChallenge,randomChallenge,shareFragment,parseFragment,readScores,recordScore,bestScore,SCORE_KEY,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks} from './core.mjs';
 const $=id=>document.getElementById(id);
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const storage={getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v),removeItem:k=>localStorage.removeItem(k)};
 let entries=[],entry=null,model=null,selected=null,race=null,view='setup',loading=false,loadGeneration=0;
-let practice=false,step=-1,pending=false,feedbackTimer=null,visibleLimit=60,savedResult=false,noticeTimer=null;
+let practice=false,step=-1,visibleLimit=60,savedResult=false,noticeTimer=null;
+let tourTargets=[],tourPrimary=null,tourFrame=0,tourFeedback='';
 const controls=['dataset-select','challenge-select','daily-button','random-button','duration-select','start-button','share-button'];
 function notice(message,error=false){
   clearTimeout(noticeTimer);$('notice').hidden=!message;$('notice').textContent=message||'';$('notice').classList.toggle('error',error);
   if(message&&!error)noticeTimer=setTimeout(()=>{$('notice').hidden=true;},5000);
 }
 function display(next){view=next;for(const name of ['setup','race','results'])$(name).hidden=name!==next;window.scrollTo(0,0);}
-function cancelFeedback(){clearTimeout(feedbackTimer);pending=false;for(const e of document.querySelectorAll('.highlight'))e.classList.remove('highlight');}
+function clearTourTargets(){
+  for(const target of tourTargets){target.classList.remove('tour-target');target.removeAttribute('aria-describedby');}
+  tourTargets=[];tourPrimary=null;
+}
+function clearTour(){
+  clearTourTargets();cancelAnimationFrame(tourFrame);tourFrame=0;tourFeedback='';
+  for(const id of ['tour-shade','tour-hat','tour-popup'])$(id).hidden=true;
+}
+function positionTour(){
+  tourFrame=0;
+  if(!tourPrimary?.isConnected||$('tour-popup').hidden)return;
+  const popup=$('tour-popup'),hat=$('tour-hat');
+  const vv=window.visualViewport;
+  const left=vv?.offsetLeft||0,top=vv?.offsetTop||0,right=left+(vv?.width||innerWidth),bottom=top+(vv?.height||innerHeight);
+  const primary=tourPrimary.getBoundingClientRect();
+  const rects=tourTargets.filter(t=>t.isConnected).map(t=>t.getBoundingClientRect());
+  const group={left:Math.min(...rects.map(r=>r.left)),right:Math.max(...rects.map(r=>r.right)),top:Math.min(...rects.map(r=>r.top)),bottom:Math.max(...rects.map(r=>r.bottom))};
+  const pad=12,gap=18,w=popup.offsetWidth,h=popup.offsetHeight;
+  const clamp=(n,min,max)=>Math.max(min,Math.min(n,Math.max(min,max)));
+  let x,y;
+  if(right-group.right>=w+gap+pad){x=group.right+gap;y=primary.top;}
+  else if(group.left-left>=w+gap+pad){x=group.left-w-gap;y=primary.top;}
+  else if(group.bottom+h+gap+pad<=bottom){x=group.right-w;y=group.bottom+gap;}
+  else if(group.top-h-gap-pad>=top){x=group.right-w;y=group.top-h-gap;}
+  else if(group.top-top>bottom-group.bottom){x=group.right-w;y=top+pad;}
+  else{x=group.right-w;y=bottom-h-pad;}
+  popup.style.left=clamp(x,left+pad,right-w-pad)+'px';
+  popup.style.top=clamp(y,top+pad,bottom-h-pad)+'px';
+  hat.hidden=primary.bottom<=top||primary.top>=bottom||primary.right<=left||primary.left>=right;
+  if(!hat.hidden){
+    hat.style.left=clamp(primary.right-hat.offsetWidth*.7,left+3,right-hat.offsetWidth-3)+'px';
+    hat.style.top=clamp(primary.top-hat.offsetHeight*.73,top+3,bottom-hat.offsetHeight-3)+'px';
+  }
+}
+function queueTourPosition(){if(!tourFrame)tourFrame=requestAnimationFrame(positionTour);}
+function showTour({progress,title,message,primary,secondary=[],focus=null,feedback}){
+  if(!primary?.isConnected)return;
+  clearTourTargets();tourPrimary=primary;tourTargets=[...new Set([primary,...secondary.filter(Boolean)])];
+  for(const target of tourTargets){target.classList.add('tour-target');target.setAttribute('aria-describedby','tour-instruction');}
+  $('tour-progress').textContent=progress;$('tour-title').textContent=title;$('tour-instruction').textContent=message;
+  if(feedback!==undefined)tourFeedback=feedback;
+  $('tour-feedback').textContent=tourFeedback;$('tour-feedback').hidden=!tourFeedback;
+  $('tour-shade').hidden=false;$('tour-popup').hidden=false;
+  if(focus){
+    primary.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+    focus.focus({preventScroll:true});
+  }
+  positionTour();
+}
+window.addEventListener('scroll',queueTourPosition,{passive:true});
+window.addEventListener('resize',queueTourPosition,{passive:true});
+window.visualViewport?.addEventListener('resize',queueTourPosition,{passive:true});
+window.visualViewport?.addEventListener('scroll',queueTourPosition,{passive:true});
+document.addEventListener('keydown',event=>{
+  if($('tour-popup').hidden)return;
+  if(event.key==='Escape'){event.preventDefault();returnHome();return;}
+  if(event.key!=='Tab')return;
+  const targets=[...tourTargets.filter(t=>t.isConnected&&!t.disabled),$('tour-exit')];
+  const index=targets.indexOf(document.activeElement);
+  const next=event.shiftKey?(index<=0?targets.length-1:index-1):(index+1)%targets.length;
+  event.preventDefault();targets[next]?.focus();
+});
 function lockSetup(){
   const blocked=loading||!model||!selected;
   for(const id of controls)$(id).disabled=blocked||(practice&&!['start-button'].includes(id));
   $('dataset-select').disabled=loading||!entries.length||practice;
-  $('tutorial-button').disabled=loading||view==='race'||(practice&&view==='results');
+  $('tutorial-button').disabled=loading||practice||view==='race';
   $('practice-button').disabled=loading||practice;
 }
 function currentDuration(){return Number($('duration-select').value);}
@@ -102,39 +164,41 @@ async function copyText(text,message){
     $('copy-fallback').hidden=false;$('copy-text').value=text;$('copy-text').focus();$('copy-text').select();notice('Clipboard permission unavailable. Select and copy the displayed text.');
   }
 }
-function updateGuide(target,text,success=false){
-  const e=$(target);e.hidden=!text;e.textContent=text||'';e.classList.toggle('success',success);
-}
-function guidePhase(){
-  for(const e of document.querySelectorAll('.highlight'))e.classList.remove('highlight');
-  if(!practice){updateGuide('race-guide','');return;}
-  if(pending)return;
-  const s=PRACTICE_STEPS[step];
-  if(s){updateGuide('race-guide',s.hint);if(s.kind==='filter'){$('filter').classList.add('highlight');$('filter').focus();}}
-}
-function affirmative(next,actionDone,guideId='race-guide'){
-  pending=true;updateGuide(guideId,'✓ NOICE! '+actionDone,true);
-  renderLinks();
-  feedbackTimer=setTimeout(()=>{pending=false;next();},850);
+function raceTour(focus=false,feedback){
+  if(!practice||view!=='race')return;
+  const action=PRACTICE_STEPS[step];
+  if(!action)return;
+  const title=model.papers.get(action.value).title;
+  const input=$('filter');
+  const card=[...$('links').querySelectorAll('[data-paper-id]')].find(el=>el.dataset.paperId===action.value);
+  const hasQuery=Boolean(input.value.trim());
+  let message;
+  if(!card)message='The search does not show '+title+'. Clear the filter or search for another part of its title.';
+  else if(action.search&&!hasQuery)message='Try searching for any part of '+title+' in the outlined search field, or select the highlighted paper directly.';
+  else if(hasQuery)message='Select the highlighted '+title+' citation to move to that paper. You can still edit or clear your search.';
+  else message='Select the highlighted citation, '+title+', to make your next hop.';
+  const primary=card||input;
+  showTour({progress:'Step '+(step+2)+' of 6',title:card?'Choose '+title.replace(/^Demo: /,''):'Find '+title.replace(/^Demo: /,''),message,primary,
+    secondary:card?[input]:[],focus:focus?(action.search?input:primary):null,feedback});
 }
 async function practiceStart(){
-  if(view==='race'||loading)return;
-  cancelFeedback();practice=true;step=-1;display('setup');const demo=entries.find(e=>e.corpus==='demo'&&e.active);
+  if(view==='race'||loading||practice)return;
+  clearTour();practice=true;step=-1;display('setup');const demo=entries.find(e=>e.corpus==='demo'&&e.active);
   if(!demo){practice=false;notice('No practice snapshot is published.',true);lockSetup();return;}
   if(!await loadVersion(demo.id)){practice=false;lockSetup();return;}
   const canned=[...model.challenges.values()].find(c=>c.start===PRACTICE_ROUTE[0]&&c.target===PRACTICE_ROUTE.at(-1)&&c.direction==='both');
   if(!canned){practice=false;notice('The canned practice route is missing.',true);lockSetup();return;}
-  pick(canned);$('duration-select').value='900';updateBest();
-  updateGuide('practice-guide','Practice race: select Start race to begin the guided 4-hop challenge.');$('start-button').classList.add('highlight');$('start-button').focus();lockSetup();
+  pick(canned);$('duration-select').value='900';updateBest();lockSetup();
+  showTour({progress:'Step 1 of 6',title:'Start the practice race',message:'You will navigate from Bee Navigation to Transformer Architectures in four citation hops. Select Start race to begin.',primary:$('start-button'),focus:$('start-button'),feedback:''});
 }
 function startRace(){
   if(!selected||!model||loading)return;
   if(shortest(model,selected.start,selected.target,selected.direction)!==selected.minHops){notice('This challenge failed its path check. Choose a different one.',true);return;}
-  race=newRace(model,selected,currentDuration(),performance.now());savedResult=false;visibleLimit=60;$('filter').value='';$('start-button').classList.remove('highlight');
+  race=newRace(model,selected,currentDuration(),performance.now());savedResult=false;visibleLimit=60;$('filter').value='';clearTour();
   if(practice)step=0;display('race');$('race-title').textContent=practice?'Guided practice':'Race in progress';$('race-corpus').textContent=entry.title+(practice?' · fictional':'');
   $('race-target').textContent=model.papers.get(selected.target).title;$('race-target-meta').textContent=metadata(model.papers.get(selected.target));$('race-min').textContent=selected.minHops;
   renderRace();lockSetup();
-  if(practice)affirmative(()=>{guidePhase();renderLinks();},'You started the race.');else $('filter').focus();
+  if(practice)raceTour(true,'✓ NOICE! You started the race.');else $('filter').focus();
 }
 function renderClock(){
   if(!race||view!=='race')return;
@@ -153,18 +217,16 @@ function renderRace(){
 function renderLinks(){
   if(view!=='race'||!race)return;
   const all=linked(model,race.current,selected.direction);
-  const query=$('filter').value.trim().toLowerCase();
-  const filtered=all.filter(x=>[x.paper.title,x.paper.authors,x.paper.year].join(' ').toLowerCase().includes(query));
+  const filtered=filterLinks(all,$('filter').value);
   $('link-count').textContent=filtered.length+' of '+all.length+' links';$('links').replaceChildren();
   const s=practice?PRACTICE_STEPS[step]:null;
-  $('filter').disabled=practice&&(pending||s?.kind!=='filter');
+  $('filter').disabled=false;
   for(const item of filtered.slice(0,visibleLimit)){
     const {paper:p,relation}=item;const b=node('button',undefined,'link-button'+(p.id===selected.target?' is-target':''));
     b.type='button';b.dataset.paperId=p.id;
     b.append(node('strong',p.title),node('small',metadata(p)),node('small',relation+(p.id===selected.target?' · TARGET':'') ,'relation'));
     if(practice){
-      b.disabled=pending||s?.kind!=='hop'||s.value!==p.id;
-      if(!b.disabled)b.classList.add('highlight');
+      b.disabled=s?.value!==p.id;
     }
     b.addEventListener('click',()=>follow(p.id));$('links').append(b);
   }
@@ -172,15 +234,19 @@ function renderLinks(){
   $('more-links').hidden=filtered.length<=visibleLimit||practice;
 }
 function follow(id){
-  if(view!=='race'||pending||!race||race.status!=='running')return;
-  if(practice&&(PRACTICE_STEPS[step]?.kind!=='hop'||PRACTICE_STEPS[step].value!==id))return;
+  if(view!=='race'||!race||race.status!=='running')return;
+  if(practice&&PRACTICE_STEPS[step]?.value!==id)return;
   try{
-    race=move(model,race,id,performance.now());$('filter').value='';visibleLimit=60;renderRace();
+    race=move(model,race,id,performance.now());$('filter').value='';visibleLimit=60;
     if(race.status==='timeout'){finish();return;}
     if(practice){
-      affirmative(()=>{step++;if(race.status==='complete'){finish(true);return;}guidePhase();renderLinks();if(PRACTICE_STEPS[step]?.kind==='hop')document.querySelector('.link-button.highlight')?.focus();},race.status==='complete'?'Destination reached!':'Valid citation hop.');
-    }else if(race.status!=='running')finish();
-    else $('filter').focus();
+      step++;
+      if(race.status==='complete'){finish(true);return;}
+      renderRace();raceTour(true,'✓ NOICE! Valid citation hop.');
+    }else{
+      renderRace();
+      if(race.status!=='running')finish();else $('filter').focus();
+    }
   }catch(error){notice(error.message,true);}
 }
 function resultText(){
@@ -211,18 +277,20 @@ function renderReport(){
   refreshScores();updateBest();$('report-content').hidden=false;$('review-button').hidden=true;
 }
 function finish(guided=false){
-  if(view!=='race')return;cancelFeedback();display('results');
+  if(view!=='race')return;clearTour();display('results');
   $('results-title').textContent=race.status==='complete'?'You reached the target!':'Time’s up';
   $('result-caption').textContent=race.status==='complete'?'Route recorded. Review how you navigated the citation graph.':'Your visited papers and recorded transitions are still available.';
   $('review-button').disabled=false;
   if(practice&&guided&&race.status==='complete'){
-    $('report-content').hidden=true;$('review-button').hidden=false;updateGuide('review-guide','Select Review my route to learn where your timing and reading list appear.');$('review-button').classList.add('highlight');$('review-button').focus();
-  }else{updateGuide('review-guide','');renderReport();}
+    $('report-content').hidden=true;$('review-button').hidden=false;
+    showTour({progress:'Step 6 of 6',title:'Review your route',message:'Select Review my route to see your hop-by-hop timing and reading list.',primary:$('review-button'),focus:$('review-button'),feedback:'✓ NOICE! Destination reached!'});
+  }else{practice=false;step=-1;renderReport();}
   lockSetup();
 }
 function returnHome(){
-  $('review-button').disabled=false;cancelFeedback();practice=false;step=-1;race=null;updateGuide('practice-guide','');updateGuide('race-guide','');updateGuide('review-guide','');display('setup');refreshScores();lockSetup();
+  $('review-button').disabled=false;clearTour();practice=false;step=-1;race=null;display('setup');refreshScores();lockSetup();
 }
+$('tour-exit').addEventListener('click',returnHome);
 $('dataset-select').addEventListener('change',()=>loadVersion($('dataset-select').value));
 $('daily-button').addEventListener('click',()=>{pick(dailyChallenge(entry.id,[...model.challenges.values()]));notice('Today’s UTC challenge for this dataset version is selected.');});
 $('random-button').addEventListener('click',()=>pick(randomChallenge([...model.challenges.values()],selected.id)));
@@ -233,12 +301,12 @@ $('share-button').addEventListener('click',()=>copyText(urlFor(),'Challenge link
 $('practice-button').addEventListener('click',practiceStart);$('tutorial-button').addEventListener('click',practiceStart);
 $('filter').addEventListener('input',()=>{
   visibleLimit=60;renderLinks();
-  if(practice&&!pending){const s=PRACTICE_STEPS[step];if(s?.kind==='filter'&&$('filter').value.trim().toLowerCase()===s.value)affirmative(()=>{step++;guidePhase();renderLinks();document.querySelector('.link-button.highlight')?.focus();},'You filtered the reachable citations.');}
+  if(practice)raceTour(false);
 });
 $('more-links').addEventListener('click',()=>{visibleLimit+=60;renderLinks();});
 $('leave-button').addEventListener('click',()=>{if(confirm('Quit this race? It will not be added to your scores.'))returnHome();});
 $('home-button').addEventListener('click',returnHome);
-$('review-button').addEventListener('click',()=>{if(pending)return;pending=true;$('review-button').disabled=true;updateGuide('review-guide','✓ NOICE! Practice complete.',true);feedbackTimer=setTimeout(()=>{pending=false;$('review-button').disabled=false;renderReport();practice=false;lockSetup();},850);});
+$('review-button').addEventListener('click',()=>{if(!practice||view!=='results')return;clearTour();practice=false;step=-1;renderReport();lockSetup();notice('✓ NOICE! Practice complete.');$('home-button').focus();});
 $('result-copy').addEventListener('click',()=>copyText(resultText(),'Result and pinned challenge link copied.'));
 $('replay-button').addEventListener('click',()=>{returnHome();startRace();});
 $('clear-scores').addEventListener('click',()=>{if(confirm('Clear the local Research Race Lite scores on this browser?')){try{storage.removeItem(SCORE_KEY);refreshScores();updateBest();}catch{notice('Local storage could not be cleared.',true);}}});
