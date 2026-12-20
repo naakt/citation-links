@@ -7,18 +7,18 @@ function applyTheme(preference){
   const value=normalizeTheme(preference);
   if(value==='system')delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme=value;
-  $('theme-select').value=value;
+  $('theme-select').value=value;$('settings-theme-select').value=value;
 }
 applyTheme(readThemePreference(storage));
-$('theme-select').addEventListener('change',()=>{
-  const value=normalizeTheme($('theme-select').value);
+for(const id of ['theme-select','settings-theme-select'])$(id).addEventListener('change',()=>{
+  const value=normalizeTheme($(id).value);
   applyTheme(value);saveThemePreference(storage,value);
 });
 window.addEventListener('storage',event=>{
   if(event.key===null||event.key===THEME_KEY)applyTheme(readThemePreference(storage));
 });
 
-let entries=[],entry=null,model=null,selected=null,race=null,view='setup',loading=false,loadGeneration=0;
+let entries=[],entry=null,model=null,selected=null,race=null,view='menu',loading=false,loadGeneration=0;
 let practice=false,step=-1,visibleLimit=60,savedResult=false,noticeTimer=null;
 let tourTargets=[],tourPrimary=null,tourFrame=0,tourFeedback='';
 let prePractice=null,interaction='keyboard',copyReturn=null;
@@ -31,7 +31,34 @@ function notice(message,error=false){
   clearTimeout(noticeTimer);$('notice').hidden=!message;$('notice').textContent=message||'';$('notice').classList.toggle('error',error);
   if(message&&!error)noticeTimer=setTimeout(()=>{$('notice').hidden=true;},5000);
 }
-function display(next){view=next;document.body.classList.toggle('race-active',next==='race');for(const name of ['setup','race','results'])$(name).hidden=name!==next;window.scrollTo(0,0);}
+const screens=['menu','help','settings','setup','race','results'];
+const idleHashes={menu:'',help:'#how-to-play',settings:'#settings',setup:'#play'};
+function display(next){
+  view=next;document.body.dataset.view=next;document.body.classList.toggle('race-active',next==='race');
+  for(const name of screens)$(name).hidden=name!==next;
+  window.scrollTo(0,0);
+}
+function navigateIdle(next){
+  if(!Object.hasOwn(idleHashes,next)||view==='race'||practice)return;
+  // Keep the static application at one Pages URL; named fragments restore idle screens
+  // on reload, while existing pinned dataset/challenge fragments remain supported.
+  const url=new URL(location.href);url.hash=idleHashes[next];history.replaceState(null,'',url);
+  display(next);lockSetup();$(next+'-title').focus({preventScroll:true});
+}
+async function goMenu(){
+  if(practice)return;
+  if(view==='race'){
+    if(!confirm('Quit this race and return to the main menu? It will not be added to your scores.'))return;
+    await returnHome();
+  }else if(view==='results')await returnHome();
+  navigateIdle('menu');
+}
+$('menu-play').addEventListener('click',()=>navigateIdle('setup'));
+$('menu-help').addEventListener('click',()=>navigateIdle('help'));
+$('menu-settings').addEventListener('click',()=>navigateIdle('settings'));
+$('help-play').addEventListener('click',()=>navigateIdle('setup'));
+for(const id of ['main-menu-button','help-back','settings-back','settings-done'])$(id).addEventListener('click',goMenu);
+$('brand-menu').addEventListener('click',event=>{event.preventDefault();goMenu();});
 function clearTourTargets(){
   for(const target of tourTargets){target.classList.remove('tour-target');target.removeAttribute('aria-describedby');}
   tourTargets=[];tourPrimary=null;
@@ -99,8 +126,10 @@ function lockSetup(){
   const blocked=loading||!model||!selected;
   for(const id of controls)$(id).disabled=blocked||(practice&&!['start-button'].includes(id));
   $('dataset-select').disabled=loading||!entries.length||practice;
-  $('tutorial-button').disabled=loading||practice||view==='race';
-  $('practice-button').disabled=loading||practice;
+  $('tutorial-button').disabled=practice||view==='race';
+  $('practice-button').disabled=blocked||practice;
+  $('guided-start').disabled=blocked||practice;
+  $('main-menu-button').disabled=practice;
 }
 function currentDuration(){return Number($('duration-select').value);}
 function currentHint(){return $('hint-select').value!=='off';}
@@ -246,7 +275,7 @@ function raceTour(focus=false,feedback){
 }
 async function practiceStart(){
   if(view==='race'||loading||practice)return;
-  if(!prePractice&&entry&&selected)prePractice={version:entry.id,challenge:selected.id,duration:currentDuration(),targetHint:currentHint(),shuffleCap:$('shuffle-max').value};
+  if(!prePractice&&entry&&selected)prePractice={version:entry.id,challenge:selected.id,duration:currentDuration(),targetHint:currentHint(),shuffleCap:$('shuffle-max').value,returnView:view==='help'?'help':'setup'};
   clearTour();practice=true;step=-1;display('setup');const demo=entries.find(e=>e.corpus==='demo'&&e.active);
   if(!demo){practice=false;notice('No practice snapshot is published.',true);lockSetup();return;}
   if(!await loadVersion(demo.id)){practice=false;returnHome();return;}
@@ -435,7 +464,10 @@ function finish(guided=false){
 async function returnHome(restore=true){
   cancelAnimationFrame(linkFrame);linkFrame=0;lastLinkRender=null;lastGraphRender=null;
   $('review-button').disabled=false;clearTour();practice=false;step=-1;race=null;graphOpen=false;display('setup');for(const viewport of Object.values(graphViewports))viewport.reset();refreshRouteGraph();refreshScores();lockSetup();
-  if(restore!==false&&prePractice){const saved=prePractice;prePractice=null;$('duration-select').value=String(saved.duration);$('hint-select').value=saved.targetHint?'on':'off';await loadVersion(saved.version,saved.challenge,saved.shuffleCap);updateBest();}
+  if(restore!==false&&prePractice){
+    const saved=prePractice;prePractice=null;$('duration-select').value=String(saved.duration);$('hint-select').value=saved.targetHint?'on':'off';await loadVersion(saved.version,saved.challenge,saved.shuffleCap);updateBest();
+    if(saved.returnView==='help'){navigateIdle('help');return;}
+  }
   if(restore!==false)$('setup-title').focus({preventScroll:true});
 }
 $('tour-exit').addEventListener('click',returnHome);
@@ -447,7 +479,8 @@ $('challenge-select').addEventListener('change',()=>pick(model.challenges.get($(
 $('duration-select').addEventListener('change',updateBest);
 $('start-button').addEventListener('click',startRace);
 $('share-button').addEventListener('click',()=>copyText(urlFor(),'Challenge link copied. Friends will open the same dataset version, path, time limit and final-paper hint setting.'));
-$('practice-button').addEventListener('click',practiceStart);$('tutorial-button').addEventListener('click',practiceStart);
+$('practice-button').addEventListener('click',practiceStart);$('guided-start').addEventListener('click',practiceStart);
+$('tutorial-button').addEventListener('click',async()=>{if(view==='race'||practice)return;if(view==='results')await returnHome();navigateIdle('help');});
 $('filter').addEventListener('input',()=>{
   visibleLimit=60;
   if(practice){renderLinks();raceTour(false);}
@@ -472,13 +505,15 @@ setInterval(()=>{
 },200);
 
 async function init(){
-  loading=true;lockSetup();refreshScores();
+  const initialHash=location.hash;
+  const initialScreen=Object.keys(idleHashes).find(name=>idleHashes[name]===initialHash);
+  display(initialScreen||'setup');loading=true;lockSetup();refreshScores();
   try{
     const r=await fetch('./manifest.json',{cache:'no-cache'});if(!r.ok)throw Error('Could not load the public manifest');
     entries=validateManifest(JSON.parse(new TextDecoder().decode(await readBounded(r,65536))));
     const defaultEntry=entries.find(e=>e.active&&e.corpus==='arxiv')||entries.find(e=>e.active&&e.corpus!=='demo')||entries.find(e=>e.active);
     let pinned=null;
-    try{pinned=parseFragment(location.hash);}catch(e){notice(e.message+' — choose a fresh challenge.',true);}
+    if(!initialScreen)try{pinned=parseFragment(initialHash);}catch(e){notice(e.message+' — choose a fresh challenge.',true);}
     const record=pinned&&entries.find(e=>e.id===pinned.version);
     if(pinned&&!record){notice('Shared snapshot no longer available. A current dataset is selected instead; choose a fresh challenge.',true);pinned=null;}
     if(pinned){$('duration-select').value=String(pinned.duration);$('hint-select').value=pinned.targetHint?'on':'off';}

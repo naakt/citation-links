@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add an original academic-library splash menu with separate Play setup, How to play/tutorial, and Settings screens. Move race launch to a prominent bottom Play action, preserve pinned challenge links, theme preferences, leaderboard and guided-practice restoration, and test desktop/mobile navigation.
+
 - Expand the active arXiv Lite collection by 100 public bibliographic records (34 biology, 33 neuroscience, 33 mathematics), with 124 sourced citation links and 500 verified challenges. Archive the original 21-paper snapshot unchanged to preserve shared URLs; preserve fictional practice and document the bibliography evidence.
 
 - Add selectable final-paper hints: assisted mode highlights and pins legal matching targets first; unassisted mode removes live target cues and earns a 20% time-penalty credit on completion (Race Cost v2). Preserve existing assisted scores, carry mode in shares and local records, and keep the guided tutorial assisted.
