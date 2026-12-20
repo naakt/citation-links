@@ -10,12 +10,43 @@
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.mjs"></script>
 </head>
-<body>
-  <header class="topbar"><div class="shell topinner"><a class="wordmark" href="./">RESEARCH<span>RACE</span> <small>LITE</small></a><nav aria-label="Main"><a href="../">Public rankings</a><button type="button" class="ghost" id="tutorial-button">Guided practice</button><div class="theme-control"><label for="theme-select">Appearance</label><select id="theme-select"><option value="system">System</option><option value="light">Reading Room</option><option value="dark">After Hours</option></select></div></nav></div></header>
+<body data-view="menu">
+  <header class="topbar"><div class="shell topinner"><a class="wordmark" id="brand-menu" href="./">RESEARCH<span>RACE</span> <small>LITE</small></a><nav aria-label="Main"><button type="button" class="ghost" id="main-menu-button">Main menu</button><button type="button" class="ghost" id="tutorial-button">How to play</button><div class="theme-control"><label for="theme-select">Appearance</label><select id="theme-select"><option value="system">System</option><option value="light">Reading Room</option><option value="dark">After Hours</option></select></div></nav></div></header>
   <main class="shell">
     <div id="notice" role="status" aria-live="polite" class="notice" hidden></div>
-    <section id="setup" aria-labelledby="setup-title">
-      <div class="hero"><div><p class="eyebrow">RESEARCH RACE</p><h1 id="setup-title" tabindex="-1">Follow the research trail.</h1><p class="intro">Explore a library of academic papers, follow their citations to your destination, and race the clock. Share a challenge with a friend.</p></div><div class="hero-mark library-spines" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>
+    <section id="menu" class="splash" aria-labelledby="menu-title">
+      <div class="splash-identity"><span class="splash-edition">ACADEMIC CITATION · LITE</span></div>
+      <div class="splash-stage">
+        <div class="splash-content">
+          <h1 id="menu-title" tabindex="-1">Research<br>Race<span>.</span></h1>
+          <p class="splash-lead">Follow the citations. Find the connection.</p>
+          <nav class="menu-options" aria-label="Game menu">
+            <button type="button" class="menu-choice menu-primary" id="menu-play"><span><strong>Play</strong><small>Choose a research challenge</small></span><span class="menu-arrow" aria-hidden="true">→</span></button>
+            <button type="button" class="menu-choice" id="menu-help"><span><strong>How to play</strong><small>Learn the rules or take the guided tour</small></span><span class="menu-arrow" aria-hidden="true">→</span></button>
+            <button type="button" class="menu-choice" id="menu-settings"><span><strong>Settings</strong><small>Customize your reading room</small></span><span class="menu-arrow" aria-hidden="true">→</span></button>
+          </nav>
+        </div>
+        <div class="archive-illustration" aria-hidden="true">
+          <div class="archive-arch"><div class="archive-window"></div><div class="archive-shelf"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="archive-shelf"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="archive-shelf"><i></i><i></i><i></i><i></i><i></i></div></div>
+          <div class="archive-desk"><div class="archive-folio"><i></i><i></i><i></i><i></i></div><div class="archive-lamp"><i></i></div></div>
+        </div>
+      </div>
+      <noscript><p>Enable JavaScript to play Research Race.</p></noscript>
+    </section>
+    <section id="help" class="menu-subscreen" aria-labelledby="help-title" hidden>
+      <div class="screen-heading"><div><h1 id="help-title" tabindex="-1">How to play</h1><p class="intro">Find a path between two academic papers before the timer expires.</p></div><button type="button" class="ghost" id="help-back">← Main menu</button></div>
+      <div class="help-grid">
+        <article class="panel"><h2>Find the connection</h2><ol class="steps help-steps"><li><strong>Choose a challenge.</strong> Select a collection, start and destination, time limit and final-paper hint.</li><li><strong>Follow citations.</strong> Search the reachable references and citing papers. Every selection counts as one hop.</li><li><strong>Reach the destination.</strong> Lower race cost wins: 60% route efficiency, 40% elapsed time. Unassisted finishes earn a time-penalty credit.</li><li><strong>Review your trail.</strong> See the route graph, hop timings, reading list and local records.</li></ol><button type="button" class="secondary wide" id="help-play">Choose a challenge →</button></article>
+        <article class="panel tutorial-panel"><h2>Guided practice</h2><p class="muted">Try a four-hop walkthrough using fictional papers. The Santa hat highlights the next step. Practice does not affect your leaderboard.</p><button type="button" class="primary wide" id="guided-start" disabled>Start guided tutorial <span aria-hidden="true">→</span></button></article>
+      </div>
+    </section>
+    <section id="settings" class="menu-subscreen" aria-labelledby="settings-title" hidden>
+      <div class="screen-heading"><div><h1 id="settings-title" tabindex="-1">Settings</h1><p class="intro">Choose the appearance of your library.</p></div><button type="button" class="ghost" id="settings-back">← Main menu</button></div>
+      <div class="settings-grid"><article class="panel"><h2>Appearance</h2><label for="settings-theme-select">Visual theme</label><select id="settings-theme-select"><option value="system">System (follow device)</option><option value="light">Reading Room</option><option value="dark">After Hours — Dark Walnut</option></select><p class="small muted">Your visual preference is saved in this browser. Challenge difficulty, time limit and final-paper hint are selected before each race.</p><button type="button" class="primary wide" id="settings-done">Done <span aria-hidden="true">→</span></button></article>
+      <article class="panel theme-preview"><h2>Reading room preview</h2><div class="theme-preview-paper"><p class="route-label"><span class="dot start-dot"></span> START PAPER</p><h3>Follow the research trail</h3><p class="muted">Citations and papers in your selected palette.</p></div><div class="theme-preview-link"><span aria-hidden="true">↓</span> Citation path</div><div class="theme-preview-paper target"><p class="route-label"><span class="dot target-dot"></span> DESTINATION</p><h3>Find the connection</h3></div></article></div>
+    </section>
+    <section id="setup" aria-labelledby="setup-title" hidden>
+      <div class="hero setup-hero"><div><h1 id="setup-title" tabindex="-1">Prepare your race</h1><p class="intro">Choose your papers and race settings, then start when you are ready.</p></div><div class="hero-mark library-spines" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>
       <div class="setup-grid">
         <article class="panel challenge-panel">
           <div class="section-head"><h2>Research catalogue</h2><span class="tag" id="dataset-kind">Loading…</span></div>
@@ -31,22 +62,21 @@
           
           <label for="hint-select">Final-paper hint</label><select id="hint-select" aria-describedby="hint-help" disabled><option value="on">On — highlight and pin to top</option><option value="off">Off — unassisted (20% time-penalty credit)</option></select>
           <p id="hint-help" class="muted small">Turn off the hint to find the destination yourself. The choice is fixed for the race; only successful finishes earn the credit.</p>
-          <button type="button" class="primary wide" id="start-button" disabled>Start race <span>→</span></button>
           <button type="button" class="secondary wide" id="share-button" disabled>Copy challenge link</button>
           <p class="small muted">Lower race cost wins: 60% route efficiency, 40% elapsed time. Only completed races score.</p>
           <p class="small muted" id="personal-best"></p>
         </article>
         <aside class="sidebar">
-          <article class="panel"><h2>How to play</h2><ol class="steps"><li>Start on a research paper.</li><li>Follow references or citing papers, depending on the challenge.</li><li>Reach the target before the timer expires.</li></ol><button type="button" class="secondary wide" id="practice-button">Walk me through a race</button></article>
           <article class="panel"><div class="section-head"><h2>Local leaderboard</h2><button class="text-btn" type="button" id="clear-scores">Clear</button></div>
           <p class="muted small">Private to this browser. Not verified rankings.</p>
           <p class="muted small" id="leader-scope">Select a challenge to view records.</p>
           <dl class="leader-records"><div><dt>Fastest finish</dt><dd id="leader-fastest">—</dd></div><div><dt>Slowest finish</dt><dd id="leader-slowest">—</dd></div><div><dt>Best race cost</dt><dd id="leader-cost">—</dd></div><div><dt>Completed races</dt><dd id="leader-finishes">0</dd></div></dl>
           <h3 class="leader-subhead">Favorite linking paper</h3><p class="leader-favorite" id="favorite-paper">No linking-paper selections recorded yet.</p><p class="muted small" id="favorite-count">Counts intermediate papers chosen in completed real-paper races; not the required destination.</p>
           <h3 class="leader-subhead">Recent finishes</h3><div id="score-list" class="score-list"></div></article>
-          <article class="panel subtle"><h2>Race a friend</h2><p>Share a challenge link, agree on a starting time, and compare your results afterward. Your races run independently.</p></article>
+          <article class="panel"><h2>Need practice?</h2><p class="muted small">Try the fictional walkthrough before your race.</p><button type="button" class="secondary wide" id="practice-button">Start guided tutorial</button></article>
         </aside>
       </div>
+      <div class="play-footer"><p>Ready to race? The timer starts only when you select Play.</p><button type="button" class="primary" id="start-button" disabled><span><strong>Play</strong><small>Start race</small></span><span aria-hidden="true">→</span></button></div>
     </section>
     <section id="race" hidden aria-labelledby="race-title">
       <div class="race-sticky" id="race-sticky"><div class="race-head"><div><p class="eyebrow" id="race-corpus"></p><h1 id="race-title" tabindex="-1">Race in progress</h1></div><button id="leave-button" type="button" class="secondary">Quit race</button></div>

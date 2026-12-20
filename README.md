@@ -6,12 +6,12 @@ A static, browser-based academic citation racing game for GitHub Pages. Navigate
 
 ## How to play
 
-1. Open the game and choose the arXiv interdisciplinary research collection or the clearly labeled fictional practice.
-2. Select a daily or specific challenge, or use **Shuffle** to draw uniformly from the available shortest-route lengths. Set **Maximum shuffle hops** to restrict Shuffle to solvable challenges at or below that length, then pick a time limit.
-3. Start the race, follow reference links (or references and citing papers, depending on the challenge), and use the filter to narrow your choices.
+1. Open the game at its library-themed main menu. Choose **Play**, **How to play** (rules and guided tutorial), or **Settings** (Reading Room, After Hours or System appearance).
+2. On the Play setup screen choose the arXiv interdisciplinary research collection or fictional practice, a daily or specific challenge, or balanced **Shuffle**. Set **Maximum shuffle hops**, time limit and final-paper hint, and review your local leaderboard.
+3. Select the prominent **Play — Start race** action at the bottom of setup. The timer starts only then. Follow reference links (or references and citing papers, depending on the challenge), and use the filter to narrow your choices.
 4. Toggle **Show route graph** alongside the text route to see visited papers, arrows for your travel direction, chronological hop numbers and visit numbers, repeated-hop counts, unobstructed routed edges, and dashed available next hops. On phones and small tablets the entire graph initially fits the viewport; tap the graph or use +/− to zoom, then Fit to reset. Reach the target to see your route, transition timings, graph, and reading list. Copy a pinned challenge link to race independently with friends.
 
-The guided tutorial uses fictional records. A dimmed backdrop, instruction pop-up and Santa-hat marker point to the next action. Use the highlighted citation directly or filter by any matching title text; exit the walkthrough at any time. The arXiv interdisciplinary collection has 121 papers, 155 curated citation edges, and 500 solvable challenges. It adds 34 biology, 33 neuroscience and 33 mathematics papers to the original 21-paper neural-network collection. The old snapshot remains available for pinned challenge links. The practice graph is separate. Scores are browser-local and unverified, not suitable for prizes. Lite has no live multiplayer, accounts, API, or server.
+The guided tutorial uses fictional records and is available from How to play or directly from race setup. A dimmed backdrop, instruction pop-up and Santa-hat marker point to the next action. Use the highlighted citation directly or filter by any matching title text; exit the walkthrough at any time. The arXiv interdisciplinary collection has 121 papers, 155 curated citation edges, and 500 solvable challenges. It adds 34 biology, 33 neuroscience and 33 mathematics papers to the original 21-paper neural-network collection. The old snapshot remains available for pinned challenge links. Shared links bypass the splash and open the exact challenge setup without starting the race. The practice graph is separate. Scores are browser-local and unverified, not suitable for prizes. Lite has no live multiplayer, accounts, API, or server.
 
 ## Balanced Shuffle
 

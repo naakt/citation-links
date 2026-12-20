@@ -62,6 +62,10 @@ PR #3 already provides a guided pop-up, partially dimmed background, original Sa
 
 **Acceptance:** [ ] All six guided steps work at 320/390 px and landscape including direct clicks, partial/full-title matching, wrong query recovery and result review. [ ] Every target hit test succeeds and remains clickable with overlay/Santa hat visible. [ ] Exit before/mid-race and after completion restores usable normal navigation; no fictional score is stored. [ ] Keyboard/screen-reader traversal is usable and reduced motion respected.
 
+## Main menu and pre-race navigation
+
+The splash defaults to three large touch-friendly actions (Play, How to play, Settings). On smaller portrait screens the decorative library illustration is omitted to prioritize navigation; the three controls remain keyboard and touch accessible without horizontal overflow. Play opens a separate setup screen with race options and local leaderboard, followed by a prominent bottom Play button. The timer begins only after this explicit activation. Named screen fragments restore idle views on reload; pinned challenges bypass the splash and still require explicit Play. Menu navigation while racing prompts for quit confirmation, and guided practice restores its originating screen and settings.
+
 ## 6. Route graph, results and sharing (M06)
 
 PR #5 adds optional toggleable route graphs with direction, repeated edges and reciprocal cycles. Mobile presentation must preserve those graphs AND the text route/timeline as the accessible alternative.
