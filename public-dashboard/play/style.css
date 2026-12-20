@@ -262,3 +262,5 @@ body[data-view="settings"] .topinner nav,body[data-view="help"] .topinner nav{di
 }
 @media(max-height:500px) and (max-width:900px){.splash{padding:10px 0 24px}.splash-identity{margin-bottom:18px}.splash h1{font-size:clamp(3.2rem,8vw,5rem)}.splash-lead{margin:12px 0 14px}.menu-choice{min-height:56px;padding:9px 14px}.archive-illustration{max-height:320px}}
 @media(prefers-reduced-motion:reduce){.menu-choice{transition:none}}
+
+.link-assistance{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 12px}.link-assistance button{min-height:44px;max-width:100%;white-space:normal}.link-assistance p{flex:1 1 200px;overflow-wrap:anywhere}

@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {THEME_KEY,normalizeTheme,readThemePreference,saveThemePreference,graphModel,paperCitationCounts,linked,shortest,newRace,move,expire,report,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,recordScore,readScores,bestScore,raceCost,completedRaceCost,COST_VERSION,SCORE_KEY,LEADERBOARD_KEY,readLeaderboard,personalRecords,favoritePaper,clearLeaderboard,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks,raceLinks,canReach,readBounded} from '../../../public-dashboard/play/core.mjs';
+import {THEME_KEY,normalizeTheme,readThemePreference,saveThemePreference,graphModel,paperCitationCounts,linked,shortest,newRace,move,expire,report,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,recordScore,readScores,bestScore,raceCost,completedRaceCost,COST_VERSION,SCORE_KEY,LEADERBOARD_KEY,readLeaderboard,personalRecords,favoritePaper,clearLeaderboard,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks,raceLinks,canReach,readBounded,legalRaceLinks,manualHintRemovalCount,useLinkHint,rescueActive,rescueThreshold,assistancePenalty} from '../../../public-dashboard/play/core.mjs';
 import {routeGraph,layoutRouteGraph,graphFitScale} from '../../../public-dashboard/play/route-graph.mjs';
 const root=new URL('../../../public-dashboard/play/',import.meta.url);
 const manifest=JSON.parse(readFileSync(new URL('manifest.json',root),'utf8'));
@@ -135,8 +135,8 @@ test('route graph deduplicates cycle nodes, counts reciprocal hops, and preserve
 
 test('race cost v2 assisted mode preserves v1 and rewards both shortest paths and faster finishes',()=>{
   const cost=(hops,elapsedMs)=>raceCost({optimalHops:4,hops,elapsedMs,duration:300});
-  assert.deepEqual(cost(4,90000),{version:COST_VERSION,pathCost:0,timeCost:120,hintCredit:0,total:120});
-  assert.deepEqual(cost(6,30000),{version:COST_VERSION,pathCost:200,timeCost:40,hintCredit:0,total:240});
+  assert.deepEqual(cost(4,90000),{version:COST_VERSION,pathCost:0,timeCost:120,hintCredit:0,assistCost:0,total:120});
+  assert.deepEqual(cost(6,30000),{version:COST_VERSION,pathCost:200,timeCost:40,hintCredit:0,assistCost:0,total:240});
   assert.equal(cost(5,30000).total,160);
   assert.equal(cost(4,150000).total,200);
   assert.ok(cost(5,30000).total<cost(4,150000).total,'substantially faster detour may win');
@@ -157,7 +157,7 @@ test('completed races score every hop, including revisits; incomplete runs do no
   const route=['DEMO_2','DEMO_0',...PRACTICE_ROUTE.slice(1)];
   route.forEach((v,i)=>{r=move(practice,r,v,(i+1)*5000);});
   assert.equal(r.status,'complete');assert.equal(r.moves.length,6);
-  assert.deepEqual(completedRaceCost(r),{version:COST_VERSION,pathCost:200,timeCost:40,hintCredit:0,total:240});
+  assert.deepEqual(completedRaceCost(r),{version:COST_VERSION,pathCost:200,timeCost:40,hintCredit:0,assistCost:0,total:240});
   assert.equal(completedRaceCost({...r,endAt:r.deadline}),null);
 });
 
@@ -342,7 +342,7 @@ test('shared URLs retain hint setting; old URLs default assisted; reject invalid
 });
 test('unassisted credit is rounded 20% of time penalty only, not hops; completed races only',()=>{
   const cost=raceCost({optimalHops:4,hops:5,elapsedMs:90000,duration:300,targetHint:false});
-  assert.deepEqual(cost,{version:2,pathCost:120,timeCost:120,hintCredit:24,total:216});
+  assert.deepEqual(cost,{version:3,pathCost:120,timeCost:120,hintCredit:24,assistCost:0,total:216});
   assert.equal(raceCost({optimalHops:4,hops:4,elapsedMs:0,duration:300,targetHint:false}).total,0);
   assert.equal(raceCost({optimalHops:4,hops:4,elapsedMs:300000,duration:300,targetHint:false}).hintCredit,80);
   assert.equal(raceCost({optimalHops:4,hops:4,elapsedMs:90000,duration:300,targetHint:'off'}),null);
@@ -379,4 +379,83 @@ test('graph overview fits both axes without enlarging small graphs',()=>{
     assert.ok(Math.floor(layout.width*scale)<=w);
     assert.ok(Math.floor(layout.height*scale)<=h);
   }
+});
+
+
+const aidId='c-'+'2'.repeat(20);
+const aidModel=graphModel({schemaVersion:1,corpus:'arxiv',
+  papers:['start','middle','target',...Array.from({length:9},(_,i)=>'leaf'+i)].map(id=>({id,title:id})),
+  edges:[['start','middle'],['middle','target'],...Array.from({length:9},(_,i)=>['start','leaf'+i])],
+  challenges:[{id:aidId,start:'start',target:'target',direction:'both',minHops:2},
+    {id:'directed',start:'start',target:'target',direction:'references',minHops:2}]});
+const aidChallenge=aidModel.challenges.get(aidId);
+test('manual hint floors 30% of full legal links, keeps a shortest hop and cannot re-roll or bypass hidden options',()=>{
+  let r=newRace(aidModel,aidChallenge,300,0,false);
+  assert.equal(manualHintRemovalCount(aidModel,r),3);
+  const old=linked(aidModel,'start','both');
+  r=useLinkHint(aidModel,r,100);
+  assert.equal(r.hiddenLinks.length,3);assert.equal(r.manualHints,1);
+  assert.equal(legalRaceLinks(aidModel,r).length,7);
+  assert.equal(linked(aidModel,'start','both'),old);
+  assert.ok(legalRaceLinks(aidModel,r).some(x=>x.paper.id==='middle'));
+  assert.equal(useLinkHint(aidModel,r,200),r);
+  assert.equal(assistancePenalty(r),50);
+  assert.equal(raceLinks(legalRaceLinks(aidModel,r),r.hiddenLinks[0],r.challenge.target,false).length,0);
+  assert.throws(()=>move(aidModel,r,r.hiddenLinks[0],200),/removed/);
+  r=move(aidModel,r,'middle',1000);
+  assert.equal(r.hiddenLinks.length,0);
+  assert.equal(manualHintRemovalCount(aidModel,r),0);
+  assert.equal(useLinkHint(aidModel,r,1100),r);
+  r=move(aidModel,r,'target',90000);
+  assert.equal(completedRaceCost(r).total,146);
+  assert.equal(completedRaceCost(r).assistCost,50);
+  const store=lbStorage();assert.ok(recordScore(store,lbVersion,r,aidModel));
+  const history=readScores(store);
+  assert.equal(history[0].manualHints,1);
+  assert.equal(history[0].rescueUsed,false);
+  assert.equal(personalRecords(readLeaderboard(store),lbVersion,aidId,300,2).best.cost.total,146);
+});
+test('automatic rescue starts at exactly 3x shortest hops, floors 80%, retains route and charges once',()=>{
+  let r=newRace(aidModel,aidChallenge,300,0);
+  assert.equal(rescueThreshold(r),6);
+  for(let i=1;i<=5;i++)r=move(aidModel,r,i%2?'leaf0':'start',i*1000);
+  assert.equal(rescueActive(r),false);assert.equal(assistancePenalty(r),0);
+  r=move(aidModel,r,'start',6000);assert.equal(rescueActive(r),true);
+  assert.equal(r.hiddenLinks.length,8);assert.equal(legalRaceLinks(aidModel,r).length,2);
+  assert.equal(r.rescueUsed,true);assert.equal(assistancePenalty(r),150);
+  assert.equal(manualHintRemovalCount(aidModel,r),0);
+  assert.equal(useLinkHint(aidModel,r,6100),r);
+  assert.ok(legalRaceLinks(aidModel,r).some(x=>x.paper.id==='middle'));
+  r=move(aidModel,r,'middle',7000);assert.equal(legalRaceLinks(aidModel,r).length,1);
+  assert.equal(legalRaceLinks(aidModel,r)[0].paper.id,'target');
+  assert.equal(assistancePenalty(r),150);
+  r=move(aidModel,r,'target',90000);assert.equal(completedRaceCost(r).assistCost,150);
+  assert.equal(completedRaceCost(r).total,720);
+  const storage=lbStorage();assert.ok(recordScore(storage,lbVersion,r,aidModel));
+  assert.equal(readScores(storage)[0].rescueUsed,true);
+  assert.equal(personalRecords(readLeaderboard(storage),lbVersion,aidId,300,2).best.cost.total,720);
+});
+test('assistance respects direction, no fee on an unreachable paper or disabled guided practice, and no scoring on expiry',()=>{
+  let r=newRace(aidModel,aidModel.challenges.get('directed'),300,0,true);
+  r=useLinkHint(aidModel,r,100);
+  assert.equal(r.hiddenLinks.length,3);assert.ok(legalRaceLinks(aidModel,r).some(x=>x.paper.id==='middle'));
+  const leaf=legalRaceLinks(aidModel,r).find(x=>x.paper.id!=='middle').paper.id;
+  r=move(aidModel,r,leaf,200);
+  assert.equal(manualHintRemovalCount(aidModel,r),0);
+  assert.equal(useLinkHint(aidModel,r,300),r);
+  assert.equal(completedRaceCost(useLinkHint(aidModel,r,r.deadline)),null);
+  let guided=newRace(aidModel,aidChallenge,300,0,true,false);
+  assert.equal(useLinkHint(aidModel,guided,100),guided);
+  for(let i=1;i<=6;i++)guided=move(aidModel,guided,i%2?'leaf0':'start',i*1000);
+  assert.equal(rescueActive(guided),false);assert.equal(guided.hiddenLinks.length,0);
+});
+test('v2 storage migrates unchanged and v3 assistance penalties cannot disappear or overflow the base cap',()=>{
+  const storage=lbStorage(),base={version:lbVersion,challenge:lbId,duration:300,target:'target',date:'2026-01-01',hops:2,optimalHops:2,costVersion:2,targetHint:false,elapsedMs:90000};
+  storage.setItem(SCORE_KEY,JSON.stringify([base,{...base,costVersion:3,manualHints:-1,rescueUsed:false}]));
+  const rows=readScores(storage);assert.equal(rows.length,1);assert.equal(rows[0].manualHints,0);
+  assert.equal(bestScore(rows,lbVersion,lbId,300,2).cost.total,96);
+  const input={optimalHops:2,hops:12,elapsedMs:299999,duration:300,manualHints:3,rescueUsed:true};
+  assert.equal(raceCost(input).total,1200);
+  assert.equal(raceCost({...input,manualHints:7}),null);
+  assert.equal(raceCost({...input,hops:6,rescueUsed:true}),null);
 });

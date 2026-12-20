@@ -1,4 +1,4 @@
-import {DURATIONS,THEME_KEY,normalizeTheme,readThemePreference,saveThemePreference,VERSION_RE,graphModel,paperCitationCounts,linked,shortest,newRace,expire,move,report,formatTime,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,readLeaderboard,recordScore,personalRecords,favoritePaper,clearLeaderboard,raceCost,completedRaceCost,COST_LIMIT,SCORE_KEY,LEADERBOARD_KEY,PRACTICE_ROUTE,PRACTICE_STEPS,raceLinks,canReach,readBounded} from './core.mjs';
+import {DURATIONS,THEME_KEY,normalizeTheme,readThemePreference,saveThemePreference,VERSION_RE,graphModel,paperCitationCounts,linked,shortest,newRace,expire,move,report,formatTime,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,readLeaderboard,recordScore,personalRecords,favoritePaper,clearLeaderboard,raceCost,completedRaceCost,COST_LIMIT,SCORE_KEY,LEADERBOARD_KEY,PRACTICE_ROUTE,PRACTICE_STEPS,raceLinks,canReach,readBounded,legalRaceLinks,manualHintRemovalCount,useLinkHint,rescueActive,rescueThreshold,assistancePenalty,MANUAL_HINT_COST,RESCUE_COST} from './core.mjs';
 import {routeGraph,renderRouteGraph,createGraphViewport} from './route-graph.mjs';
 const $=id=>document.getElementById(id);
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -134,6 +134,8 @@ function lockSetup(){
 function currentDuration(){return Number($('duration-select').value);}
 function currentHint(){return $('hint-select').value!=='off';}
 const hintLabel=enabled=>enabled===false?'Unassisted':'Assisted';
+const costLabel=cost=>cost.assistCost?cost.total+' points':cost.total+' / '+COST_LIMIT;
+const helpLabel=r=>[(r.manualHints||0)+' link hint'+(r.manualHints===1?'':'s'),r.rescueUsed?'rescue used':null].filter(Boolean).join(' · ');
 function shuffleMax(){return $('shuffle-max').value===''?Infinity:Number($('shuffle-max').value);}
 function updateShuffleSummary(){
   const challenges=model?[...model.challenges.values()]:[];
@@ -167,10 +169,10 @@ function updateBest(){
   const board=readLeaderboard(storage);
   const scope=selected&&entry&&entry.corpus!=='demo'?personalRecords(board,entry.id,selected.id,currentDuration(),selected.minHops):null;
   const b=scope?.best;
-  $('personal-best').textContent=b?'Lowest local cost: '+b.cost.total+' / '+COST_LIMIT+' · '+formatTime(b.elapsedMs,true)+' · '+b.hops+' hops · '+hintLabel(b.targetHint):entry?.corpus==='demo'?'Practice races are not added to local scores.':'No local finish yet for this challenge and time limit.';
+  $('personal-best').textContent=b?'Lowest local cost: '+costLabel(b.cost)+' · '+formatTime(b.elapsedMs,true)+' · '+b.hops+' hops · '+hintLabel(b.targetHint)+' · '+helpLabel(b):entry?.corpus==='demo'?'Practice races are not added to local scores.':'No local finish yet for this challenge and time limit.';
   $('leader-fastest').textContent=scope?formatTime(scope.fastestMs,true):'—';
   $('leader-slowest').textContent=scope?formatTime(scope.slowestMs,true):'—';
-  $('leader-cost').textContent=b?b.cost.total+' / '+COST_LIMIT:'—';
+  $('leader-cost').textContent=b?costLabel(b.cost):'—';
   $('leader-finishes').textContent=scope?scope.finishes.toLocaleString():'0';
   $('leader-scope').textContent=entry?.corpus==='demo'?'Fictional practice is unranked.':'Records for this challenge, collection version and '+currentDuration()/60+'-minute limit · both hint settings.';
   const favorite=entry&&model?favoritePaper(board,entry.id,model):null;
@@ -185,7 +187,7 @@ function refreshScores(){
     const el=node('div',undefined,'score');
     const knownOptimal=r.version===entry?.id?model?.challenges.get(r.challenge)?.minHops:undefined;
     const cost=raceCost({...r,optimalHops:knownOptimal??r.optimalHops});
-    el.append(node('strong',r.target),node('small',(cost?'Cost '+cost.total+' / '+COST_LIMIT:'Legacy finish · cost unavailable')+' · '+formatTime(r.elapsedMs,true)+' · '+r.hops+' hops · '+hintLabel(r.targetHint)+' · '+r.date.slice(0,10)));
+    el.append(node('strong',r.target),node('small',(cost?'Cost '+costLabel(cost):'Legacy finish · cost unavailable')+' · '+formatTime(r.elapsedMs,true)+' · '+r.hops+' hops · '+hintLabel(r.targetHint)+' · '+helpLabel(r)+' · '+r.date.slice(0,10)));
     parent.append(el);
   }
 }
@@ -287,7 +289,7 @@ async function practiceStart(){
 function startRace(){
   if(!selected||!model||loading)return;
   if(shortest(model,selected.start,selected.target,selected.direction)!==selected.minHops){notice('This challenge failed its path check. Choose a different one.',true);return;}
-  race=newRace(model,selected,currentDuration(),performance.now(),practice||currentHint());savedResult=false;visibleLimit=60;$('filter').value='';clearTour();
+  race=newRace(model,selected,currentDuration(),performance.now(),practice||currentHint(),!practice);savedResult=false;visibleLimit=60;$('filter').value='';clearTour();
   if(practice)step=0;display('race');$('race-title').textContent=practice?'Guided practice':'Race in progress';$('race-corpus').textContent=entry.title+(practice?' · fictional':' · '+hintLabel(race.targetHint));
   $('mobile-target').textContent=model.papers.get(selected.target).title;
   $('race-target').textContent=model.papers.get(selected.target).title;$('race-target-meta').textContent=metadata(model.papers.get(selected.target));$('race-min').textContent=selected.minHops;
@@ -326,7 +328,7 @@ function refreshRouteGraph(){
   }
   if(!graphOpen||!race||!['race','results'].includes(view))return;
   const live=view==='race';
-  const all=live?linked(model,race.current,selected.direction):[];
+  const all=live?legalRaceLinks(model,race):[];
   const choices=live?raceLinks(all,$('filter').value,race.challenge.target,race.targetHint).slice(0,visibleLimit):[];
   const choiceKey=choices.map(x=>x.paper.id).join('|');
   if(lastGraphRender?.race===race&&lastGraphRender?.view===view&&lastGraphRender?.key===choiceKey)return;
@@ -347,10 +349,23 @@ function toggleRouteGraph(){
 $('race-graph-toggle').addEventListener('click',toggleRouteGraph);
 $('results-graph-toggle').addEventListener('click',toggleRouteGraph);
 $('graph-back').addEventListener('click',()=>{$('filter').scrollIntoView({block:'center',behavior:'instant'});if(!touch())$('filter').focus({preventScroll:true});});
+function renderLinkAssist(available){
+  const panel=$('link-assistance'),button=$('link-hint-button'),status=$('link-hint-status');
+  panel.hidden=!race.linkHints;
+  if(panel.hidden)return;
+  const rescue=rescueActive(race),removed=race.hiddenLinks.length,n=manualHintRemovalCount(model,race);
+  button.hidden=rescue;
+  button.disabled=!n;
+  button.textContent=n?'Remove '+n+' link'+(n===1?'':'s')+' (+'+MANUAL_HINT_COST+' cost)':'Link hint (+50 cost)';
+  const label=rescue?'Rescue mode: '+removed+' removed, '+available+' remain. '+(race.rescueUsed?'One-time +'+RESCUE_COST+' cost applied.':'No rescue penalty unless links are removed.'):
+    removed?'Link hint: '+removed+' removed, '+available+' remain.':n?'Remove 30% of choices (rounded down), once per paper visit.':'Not enough eligible links to use a hint.';
+  status.textContent=label+' · Rescue at '+rescueThreshold(race)+' hops · Assistance cost: +'+assistancePenalty(race);
+}
 function renderLinks(){
   cancelAnimationFrame(linkFrame);linkFrame=0;
   if(view!=='race'||!race)return;
-  const all=linked(model,race.current,selected.direction);
+  const all=legalRaceLinks(model,race);
+  renderLinkAssist(all.length);
   const filtered=raceLinks(all,$('filter').value,race.challenge.target,race.targetHint);
   $('link-count').textContent=filtered.length+' of '+all.length+' links';
   const query=$('filter').value,append=lastLinkRender?.race===race&&lastLinkRender.query===query&&lastLinkRender.limit<visibleLimit;
@@ -392,8 +407,8 @@ function follow(id){
 function resultText(){
   const r=report(model,race);
   const cost=completedRaceCost(race);
-  const costText=cost?'Race cost v'+cost.version+': '+cost.total+' / '+COST_LIMIT+' (lower is better; path '+cost.pathCost+'/600, time '+cost.timeCost+'/400, unassisted credit −'+cost.hintCredit+'; shortest '+race.challenge.minHops+' hops)\n':'Race cost: not scored (target not reached before expiry).\n';
-  return 'Research Race Lite — '+entry.title+'\n'+model.papers.get(selected.start).title+' → '+model.papers.get(selected.target).title+'\n'+(race.status==='complete'?'Finished':'Time expired')+': '+formatTime(r.elapsedMs,true)+' · '+r.hops+' hops · limit '+race.duration/60+' min\n'+'Final-paper hint: '+hintLabel(race.targetHint)+'\n'+costText+(entry.corpus==='demo'?'Fictional practice; unranked.\n':'')+'Browser-measured, unverified. Compare identical pinned challenges and time limits.\n'+urlFor();
+  const costText=cost?'Race cost v'+cost.version+': '+costLabel(cost)+' (lower is better; path '+cost.pathCost+'/600, time '+cost.timeCost+'/400, unassisted credit −'+cost.hintCredit+', assistance +'+cost.assistCost+'; shortest '+race.challenge.minHops+' hops)\n':'Race cost: not scored (target not reached before expiry).\n';
+  return 'Research Race Lite — '+entry.title+'\n'+model.papers.get(selected.start).title+' → '+model.papers.get(selected.target).title+'\n'+(race.status==='complete'?'Finished':'Time expired')+': '+formatTime(r.elapsedMs,true)+' · '+r.hops+' hops · limit '+race.duration/60+' min\n'+'Final-paper hint: '+hintLabel(race.targetHint)+'\nLink assistance: '+helpLabel(race)+'\n'+costText+(entry.corpus==='demo'?'Fictional practice; unranked.\n':'')+'Browser-measured, unverified. Compare identical pinned challenges and time limits.\n'+urlFor();
 }
 function safeLink(p){
   if(typeof p.url!=='string')return null;
@@ -410,13 +425,16 @@ function renderReport(){
   const r=report(model,race);
   $('result-time').textContent=formatTime(r.elapsedMs,true);$('result-hops').textContent=r.hops;$('result-average').textContent=formatTime(r.average,true);
   const cost=completedRaceCost(race);
-  $('result-cost').textContent=cost?cost.total+' / '+COST_LIMIT:'Not scored';
+  $('result-cost').textContent=cost?costLabel(cost):'Not scored';
   $('cost-breakdown').hidden=!cost;
   $('cost-path').textContent=cost?cost.pathCost+' / 600':'—';
   $('cost-time').textContent=cost?cost.timeCost+' / 400':'—';
   $('cost-hint-component').hidden=!cost||race.targetHint;
   $('cost-hint').textContent=cost?'−'+cost.hintCredit+' points':'—';
-  $('result-hint-mode').textContent='Final-paper hint: '+hintLabel(race.targetHint);
+  $('cost-assist-component').hidden=!cost||!cost.assistCost;
+  $('cost-assist').textContent=cost?'+'+cost.assistCost+' points':'—';
+  $('cost-assist-detail').textContent=helpLabel(race)+' · '+race.manualHints+' × '+MANUAL_HINT_COST+(race.rescueUsed?' + '+RESCUE_COST:'');
+  $('result-hint-mode').textContent='Final-paper hint: '+hintLabel(race.targetHint)+' · '+helpLabel(race);
   $('cost-route-detail').textContent=r.hops+' hops taken · '+race.challenge.minHops+' shortest';
   $('cost-time-detail').textContent=formatTime(r.elapsedMs,true)+' elapsed · '+race.duration/60+' min limit';
   $('cost-note').textContent=cost?(entry.corpus==='demo'?'Practice cost — unranked and not saved.':'Cost v'+cost.version+' · compare the same pinned challenge and time limit. Browser-measured, unverified.'):'No cost is awarded: the target must be reached before time expires.';
@@ -489,6 +507,12 @@ $('filter').addEventListener('input',()=>{
 $('links').addEventListener('click',event=>{const b=event.target.closest('button[data-paper-id]');if(b&&!b.disabled&&$('links').contains(b))follow(b.dataset.paperId);});
 $('restart-dead-end').addEventListener('click',()=>{if(confirm('Restart this challenge with a fresh timer?')){returnHome(false);startRace();}});
 $('more-links').addEventListener('click',()=>{visibleLimit+=60;renderLinks();});
+$('link-hint-button').addEventListener('click',()=>{
+  if(view!=='race'||!race)return;
+  const previous=race;race=useLinkHint(model,race,performance.now());
+  if(race.status==='timeout'){finish();return;}
+  if(race!==previous){visibleLimit=60;$('filter').value='';renderLinks();if(!touch())$('filter').focus();}
+});
 $('leave-button').addEventListener('click',()=>{if(confirm('Quit this race? It will not be added to your scores.'))returnHome();});
 $('home-button').addEventListener('click',returnHome);
 $('review-button').addEventListener('click',()=>{if(!practice||view!=='results')return;clearTour();practice=false;step=-1;renderReport();lockSetup();notice('✓ NOICE! Practice complete.');$('home-button').focus();});
