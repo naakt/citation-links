@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {graphModel,linked,shortest,newRace,move,expire,report,dailyChallenge,shareFragment,parseFragment,recordScore,readScores,bestScore,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks} from '../../../public-dashboard/play/core.mjs';
+import {graphModel,linked,shortest,newRace,move,expire,report,dailyChallenge,shareFragment,parseFragment,recordScore,readScores,bestScore,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks,canReach,readBounded} from '../../../public-dashboard/play/core.mjs';
 import {routeGraph,layoutRouteGraph} from '../../../public-dashboard/play/route-graph.mjs';
 const root=new URL('../../../public-dashboard/play/',import.meta.url);
 const manifest=JSON.parse(readFileSync(new URL('manifest.json',root),'utf8'));
@@ -92,4 +92,30 @@ test('route graph deduplicates cycle nodes, counts reciprocal hops, and preserve
   assert.equal(g.edges.find(e=>e.from===dna&&e.to===start).count,2);
   assert.equal(g.nodes.filter(n=>n.current).length,1);
   assert.equal(g.nodes.find(n=>n.current).id,branch);
+});
+
+test('cached neighbor order and direct move preserve all legal directions',()=>{
+  for(const [,m] of models){
+    for(const id of m.papers.keys()){
+      for(const direction of ['both','references']){
+        const links=linked(m,id,direction);
+        assert.equal(linked(m,id,direction),links);
+        assert.deepEqual(new Set(links.map(x=>x.paper.id)),new Set([...m.outgoing.get(id),...(direction==='both'?m.incoming.get(id):[])]));
+      }
+    }
+  }
+  assert.equal(filterLinks(linked(practice,'DEMO_0','both'),'2020').length,2);
+});
+test('reverse reachability agrees with shortest path for every published node and challenge',()=>{
+  for(const [,m] of models)for(const ch of m.challenges.values())for(const id of m.papers.keys()){
+    assert.equal(canReach(m,id,ch.target,ch.direction),shortest(m,id,ch.target,ch.direction)!==null);
+  }
+});
+test('streamed response strictly bounds data and rejects oversized chunks',async()=>{
+  assert.deepEqual([...await readBounded(new Response(new Uint8Array([1,2,3])),3)],[1,2,3]);
+  assert.equal((await readBounded(new Response('ab'),4)).byteLength,2);
+  let cancelled=false;
+  const body=new ReadableStream({pull(controller){controller.enqueue(new Uint8Array(4));},cancel(){cancelled=true;}});
+  await assert.rejects(readBounded(new Response(body),3),/exceeds allowed size/);
+  assert.equal(cancelled,true);
 });

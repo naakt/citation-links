@@ -1,4 +1,4 @@
-import {DURATIONS,VERSION_RE,graphModel,linked,shortest,newRace,expire,move,report,formatTime,dailyChallenge,randomChallenge,shareFragment,parseFragment,readScores,recordScore,bestScore,SCORE_KEY,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks} from './core.mjs';
+import {DURATIONS,VERSION_RE,graphModel,linked,shortest,newRace,expire,move,report,formatTime,dailyChallenge,randomChallenge,shareFragment,parseFragment,readScores,recordScore,bestScore,SCORE_KEY,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks,canReach,readBounded} from './core.mjs';
 import {routeGraph,renderRouteGraph} from './route-graph.mjs';
 const $=id=>document.getElementById(id);
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -6,7 +6,7 @@ const storage={getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.se
 let entries=[],entry=null,model=null,selected=null,race=null,view='setup',loading=false,loadGeneration=0;
 let practice=false,step=-1,visibleLimit=60,savedResult=false,noticeTimer=null;
 let tourTargets=[],tourPrimary=null,tourFrame=0,tourFeedback='';
-let graphOpen=false;
+let graphOpen=false,loadAbort=null,linkFrame=0,lastLinkRender=null,lastGraphRender=null;
 const controls=['dataset-select','challenge-select','daily-button','random-button','duration-select','start-button','share-button'];
 function notice(message,error=false){
   clearTimeout(noticeTimer);$('notice').hidden=!message;$('notice').textContent=message||'';$('notice').classList.toggle('error',error);
@@ -112,10 +112,12 @@ function renderDatasetSelect(chosen){
   if(chosen)list.value=chosen;
 }
 function validateManifest(m){
-  if(m.schemaVersion!==1||!Array.isArray(m.datasets)||!m.datasets.length||m.datasets.length>60)throw Error('Manifest is unavailable or invalid');
-  const ids=new Set();
+  if(m?.schemaVersion!==1||!Array.isArray(m.datasets)||!m.datasets.length||m.datasets.length>60)throw Error('Manifest is unavailable or invalid');
+  const ids=new Set();let total=0;
   for(const e of m.datasets){
     if(!VERSION_RE.test(e.id)||ids.has(e.id)||e.file!=='datasets/'+e.id+'.json'||!e.id.startsWith(e.corpus+'-')||!/^([a-f0-9]{64})$/.test(e.sha256)||!e.id.endsWith(e.sha256.slice(0,24))||!Number.isInteger(e.bytes)||e.bytes<=0||e.bytes>10*1024*1024)throw Error('Invalid public dataset entry');
+    if(typeof e.active!=='boolean'||typeof e.title!=='string'||e.title.length>100||!Number.isInteger(e.paperCount)||e.paperCount<3||e.paperCount>10000||!Number.isInteger(e.edgeCount)||e.edgeCount<2||e.edgeCount>100000||!Number.isInteger(e.challengeCount)||e.challengeCount<1||e.challengeCount>500)throw Error('Invalid public dataset counts');
+    total+=e.bytes;if(total>50*1024*1024)throw Error('Manifest exceeds retained dataset budget');
     ids.add(e.id);
   }
   return m.datasets;
@@ -123,12 +125,13 @@ function validateManifest(m){
 async function loadVersion(id,pinned=null){
   const chosen=entries.find(e=>e.id===id);
   if(!chosen){notice('That dataset version is no longer published. Select an available collection to start a new challenge.',true);return false;}
+  loadAbort?.abort();const controller=new AbortController();loadAbort=controller;
   const generation=++loadGeneration; loading=true;model=null;selected=null;entry=null;lockSetup();renderDatasetSelect(id);
   $('dataset-summary').textContent='Loading and checking the snapshot…';
   try{
-    const response=await fetch('./'+chosen.file,{cache:'force-cache'});
+    const response=await fetch('./'+chosen.file,{cache:'force-cache',signal:controller.signal});
     if(!response.ok)throw Error('Dataset could not be downloaded');
-    const bytes=await response.arrayBuffer();
+    const bytes=await readBounded(response,chosen.bytes);
     if(bytes.byteLength!==chosen.bytes||bytes.byteLength>10*1024*1024)throw Error('Dataset size differs from manifest');
     if(!globalThis.crypto?.subtle)throw Error('Open the GitHub Pages HTTPS site or localhost to verify the dataset');
     const actual=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -216,6 +219,8 @@ function renderRace(){
   const first=Math.max(0,sequence.length-30);
   route.start=first;$('route-omitted').hidden=first===0;
   for(const id of sequence.slice(first))route.append(node('li',model.papers.get(id).title));
+  const deadEnd=!canReach(model,race.current,selected.target,selected.direction);
+  $('unreachable-warning').hidden=!deadEnd;
   renderClock();renderLinks();
 }
 function refreshRouteGraph(){
@@ -229,36 +234,46 @@ function refreshRouteGraph(){
   const live=view==='race';
   const all=live?linked(model,race.current,selected.direction):[];
   const choices=live?filterLinks(all,$('filter').value).slice(0,visibleLimit):[];
+  const choiceKey=choices.map(x=>x.paper.id).join('|');
+  if(lastGraphRender?.race===race&&lastGraphRender?.view===view&&lastGraphRender?.key===choiceKey)return;
+  lastGraphRender={race,view,key:choiceKey};
   const graph=routeGraph(model,race,choices);
   const directions=graph.edges.filter(e=>e.count).length;
   $(view+'-graph-summary').textContent=graph.visitedCount+' visited '+(graph.visitedCount===1?'paper':'papers')+' · '+race.moves.length+' hops across '+directions+' travelled '+(directions===1?'direction':'directions')+(live?' · '+graph.choiceCount+' of '+all.length+' adjacent choices shown':'');
-  renderRouteGraph($(view+'-graph'),graph,view+'-network');
+  if(graph.nodes.length>250||graph.edges.length>1000){
+    $(view+'-graph').replaceChildren(node('p','This route is too large to draw readably. The full route is preserved in the results timeline.','muted'));
+  }else renderRouteGraph($(view+'-graph'),graph,view+'-network');
 }
 function toggleRouteGraph(){
   if(!race||!['race','results'].includes(view))return;
-  graphOpen=!graphOpen;refreshRouteGraph();
+  graphOpen=!graphOpen;lastGraphRender=null;refreshRouteGraph();
   if(graphOpen)$(view+'-graph-panel').scrollIntoView({block:'start',behavior:'instant'});
 }
 $('race-graph-toggle').addEventListener('click',toggleRouteGraph);
 $('results-graph-toggle').addEventListener('click',toggleRouteGraph);
 $('graph-back').addEventListener('click',()=>{$('filter').scrollIntoView({block:'center',behavior:'instant'});$('filter').focus({preventScroll:true});});
 function renderLinks(){
+  cancelAnimationFrame(linkFrame);linkFrame=0;
   if(view!=='race'||!race)return;
   const all=linked(model,race.current,selected.direction);
   const filtered=filterLinks(all,$('filter').value);
-  $('link-count').textContent=filtered.length+' of '+all.length+' links';$('links').replaceChildren();
+  $('link-count').textContent=filtered.length+' of '+all.length+' links';
+  const query=$('filter').value,append=lastLinkRender?.race===race&&lastLinkRender.query===query&&lastLinkRender.limit<visibleLimit;
+  const offset=append?lastLinkRender.limit:0;
+  if(!append)$('links').replaceChildren();
+  lastLinkRender={race,query,limit:visibleLimit};
   const s=practice?PRACTICE_STEPS[step]:null;
   $('filter').disabled=false;
-  for(const item of filtered.slice(0,visibleLimit)){
+  for(const item of filtered.slice(offset,visibleLimit)){
     const {paper:p,relation}=item;const b=node('button',undefined,'link-button'+(p.id===selected.target?' is-target':''));
     b.type='button';b.dataset.paperId=p.id;
     b.append(node('strong',p.title),node('small',metadata(p)),node('small',relation+(p.id===selected.target?' · TARGET':'') ,'relation'));
     if(practice){
       b.disabled=s?.value!==p.id;
     }
-    b.addEventListener('click',()=>follow(p.id));$('links').append(b);
+    $('links').append(b);
   }
-  if(!filtered.length)$('links').append(node('p','No matching citations. '+(all.length?'Try a different filter.':'This paper is a dead end in this direction.'),'muted'));
+  if(!filtered.length&&!append)$('links').append(node('p','No matching citations. '+(all.length?'Try a different filter.':'This paper is a dead end in this direction.'),'muted'));
   $('more-links').hidden=filtered.length<=visibleLimit||practice;
   refreshRouteGraph();
 }
@@ -323,6 +338,7 @@ function finish(guided=false){
   lockSetup();
 }
 function returnHome(){
+  cancelAnimationFrame(linkFrame);linkFrame=0;lastLinkRender=null;lastGraphRender=null;
   $('review-button').disabled=false;clearTour();practice=false;step=-1;race=null;graphOpen=false;display('setup');refreshRouteGraph();refreshScores();lockSetup();
 }
 $('tour-exit').addEventListener('click',returnHome);
@@ -335,9 +351,12 @@ $('start-button').addEventListener('click',startRace);
 $('share-button').addEventListener('click',()=>copyText(urlFor(),'Challenge link copied. Friends will open the same dataset version, path and time limit.'));
 $('practice-button').addEventListener('click',practiceStart);$('tutorial-button').addEventListener('click',practiceStart);
 $('filter').addEventListener('input',()=>{
-  visibleLimit=60;renderLinks();
-  if(practice)raceTour(false);
+  visibleLimit=60;
+  if(practice){renderLinks();raceTour(false);}
+  else{cancelAnimationFrame(linkFrame);linkFrame=requestAnimationFrame(renderLinks);}
 });
+$('links').addEventListener('click',event=>{const b=event.target.closest('button[data-paper-id]');if(b&&!b.disabled&&$('links').contains(b))follow(b.dataset.paperId);});
+$('restart-dead-end').addEventListener('click',()=>{if(confirm('Restart this challenge with a fresh timer?')){returnHome();startRace();}});
 $('more-links').addEventListener('click',()=>{visibleLimit+=60;renderLinks();});
 $('leave-button').addEventListener('click',()=>{if(confirm('Quit this race? It will not be added to your scores.'))returnHome();});
 $('home-button').addEventListener('click',returnHome);
@@ -357,7 +376,7 @@ async function init(){
   loading=true;lockSetup();refreshScores();
   try{
     const r=await fetch('./manifest.json',{cache:'no-cache'});if(!r.ok)throw Error('Could not load the public manifest');
-    entries=validateManifest(await r.json());
+    entries=validateManifest(JSON.parse(new TextDecoder().decode(await readBounded(r,65536))));
     const defaultEntry=entries.find(e=>e.active&&e.corpus==='arxiv')||entries.find(e=>e.active&&e.corpus!=='demo')||entries.find(e=>e.active);
     let pinned=null;
     try{pinned=parseFragment(location.hash);}catch(e){notice(e.message+' — choose a fresh challenge.',true);}

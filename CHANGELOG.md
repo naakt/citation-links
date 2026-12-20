@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Cache citation neighbors/search, validate hops directly, bound and cancel dataset downloads, avoid repeated graph rendering, and offer a retry when a directed detour makes the target unreachable.
+
 - Require all-PR validation of the merge revision, add tracked-file and redacted secret scanning, pin workflow dependencies, and align dashboard and game browser policies.
 
 - Harden public-statistics and dataset validation, including a fail-closed nonempty-statistics publication gate and synthetic privacy regression tests.
