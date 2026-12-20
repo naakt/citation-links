@@ -1,4 +1,4 @@
-import {DURATIONS,VERSION_RE,graphModel,linked,shortest,newRace,expire,move,report,formatTime,dailyChallenge,randomChallenge,shareFragment,parseFragment,readScores,recordScore,bestScore,SCORE_KEY,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks,canReach,readBounded} from './core.mjs';
+import {DURATIONS,VERSION_RE,graphModel,linked,shortest,newRace,expire,move,report,formatTime,dailyChallenge,randomChallenge,shareFragment,parseFragment,readScores,recordScore,bestScore,raceCost,completedRaceCost,COST_LIMIT,SCORE_KEY,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks,canReach,readBounded} from './core.mjs';
 import {routeGraph,renderRouteGraph} from './route-graph.mjs';
 const $=id=>document.getElementById(id);
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -100,14 +100,20 @@ function pick(c){
 }
 function updateBest(){
   if(!selected||!entry)return;
-  const b=bestScore(readScores(storage),entry.id,selected.id,currentDuration());
-  $('personal-best').textContent=b?'Your local best: '+formatTime(b.elapsedMs,true)+' · '+b.hops+' hops':entry.corpus==='demo'?'Practice races are not added to local scores.':'No local finish yet for this challenge and time limit.';
+  const b=bestScore(readScores(storage),entry.id,selected.id,currentDuration(),selected.minHops);
+  $('personal-best').textContent=b?'Lowest local cost: '+b.cost.total+' / '+COST_LIMIT+' · '+formatTime(b.elapsedMs,true)+' · '+b.hops+' hops':entry.corpus==='demo'?'Practice races are not added to local scores.':'No local finish yet for this challenge and time limit.';
 }
 function refreshScores(){
   const parent=$('score-list');parent.replaceChildren();
   const recent=readScores(storage).slice(0,5);
   if(!recent.length){parent.append(node('p','No completed real-paper races yet.','muted small'));return;}
-  for(const r of recent){const el=node('div',undefined,'score');el.append(node('strong',r.target),node('small',formatTime(r.elapsedMs,true)+' · '+r.hops+' hops · '+r.date.slice(0,10)));parent.append(el);}
+  for(const r of recent){
+    const el=node('div',undefined,'score');
+    const knownOptimal=r.version===entry?.id?model?.challenges.get(r.challenge)?.minHops:undefined;
+    const cost=raceCost({...r,optimalHops:knownOptimal??r.optimalHops});
+    el.append(node('strong',r.target),node('small',(cost?'Cost '+cost.total+' / '+COST_LIMIT:'Legacy finish · cost unavailable')+' · '+formatTime(r.elapsedMs,true)+' · '+r.hops+' hops · '+r.date.slice(0,10)));
+    parent.append(el);
+  }
 }
 function renderDatasetSelect(chosen){
   const list=$('dataset-select');list.replaceChildren();
@@ -145,7 +151,7 @@ async function loadVersion(id,pinned=null){
     const g=graphModel(data);
     if(data.corpus!==chosen.corpus||g.papers.size!==chosen.paperCount||data.edges.length!==chosen.edgeCount||g.challenges.size!==chosen.challengeCount)throw Error('Dataset contents do not match manifest');
     if(generation!==loadGeneration)return false;
-    entry=chosen;model=g;loading=false;
+    entry=chosen;model=g;loading=false;refreshScores();
     const isDemo=entry.corpus==='demo';$('dataset-kind').textContent=isDemo?'Fictional practice':entry.corpus==='arxiv'?'arXiv papers':'Computer science';
     $('dataset-kind').classList.toggle('demo',isDemo);
     $('dataset-summary').textContent=entry.paperCount.toLocaleString()+' papers · '+entry.edgeCount.toLocaleString()+' citation links · '+entry.challengeCount.toLocaleString()+' verified solvable tasks. '+data.sourceNote;
@@ -304,7 +310,9 @@ function follow(id){
 }
 function resultText(){
   const r=report(model,race);
-  return 'Research Race Lite — '+entry.title+'\n'+model.papers.get(selected.start).title+' → '+model.papers.get(selected.target).title+'\n'+(race.status==='complete'?'Finished':'Time expired')+': '+formatTime(r.elapsedMs,true)+' · '+r.hops+' hops · limit '+race.duration/60+' min\nBrowser-measured, unverified.\n'+urlFor();
+  const cost=completedRaceCost(race);
+  const costText=cost?'Race cost v'+cost.version+': '+cost.total+' / '+COST_LIMIT+' (lower is better; path '+cost.pathCost+'/600, time '+cost.timeCost+'/400; shortest '+race.challenge.minHops+' hops)\n':'Race cost: not scored (target not reached before expiry).\n';
+  return 'Research Race Lite — '+entry.title+'\n'+model.papers.get(selected.start).title+' → '+model.papers.get(selected.target).title+'\n'+(race.status==='complete'?'Finished':'Time expired')+': '+formatTime(r.elapsedMs,true)+' · '+r.hops+' hops · limit '+race.duration/60+' min\n'+costText+(entry.corpus==='demo'?'Fictional practice; unranked.\n':'')+'Browser-measured, unverified. Compare identical pinned challenges and time limits.\n'+urlFor();
 }
 function safeLink(p){
   if(typeof p.url!=='string')return null;
@@ -320,6 +328,14 @@ function safeLink(p){
 function renderReport(){
   const r=report(model,race);
   $('result-time').textContent=formatTime(r.elapsedMs,true);$('result-hops').textContent=r.hops;$('result-average').textContent=formatTime(r.average,true);
+  const cost=completedRaceCost(race);
+  $('result-cost').textContent=cost?cost.total+' / '+COST_LIMIT:'Not scored';
+  $('cost-breakdown').hidden=!cost;
+  $('cost-path').textContent=cost?cost.pathCost+' / 600':'—';
+  $('cost-time').textContent=cost?cost.timeCost+' / 400':'—';
+  $('cost-route-detail').textContent=r.hops+' hops taken · '+race.challenge.minHops+' shortest';
+  $('cost-time-detail').textContent=formatTime(r.elapsedMs,true)+' elapsed · '+race.duration/60+' min limit';
+  $('cost-note').textContent=cost?(entry.corpus==='demo'?'Practice cost — unranked and not saved.':'Cost v'+cost.version+' · compare the same pinned challenge and time limit. Browser-measured, unverified.'):'No cost is awarded: the target must be reached before time expires.';
   $('timing-details').textContent=r.hops?'Fastest: '+formatTime(r.fastest,true)+' · Slowest: '+formatTime(r.slowest,true):'No citation transitions were recorded.';
   const tbody=$('timeline');tbody.replaceChildren();
   for(const [i,m] of r.moves.entries()){const tr=node('tr');tr.append(node('td','#'+(i+1)+' · '+model.papers.get(m.from).title+' → '+model.papers.get(m.to).title),node('td',formatTime(m.ms,true)),node('td',formatTime(m.totalMs,true)));tbody.append(tr);}

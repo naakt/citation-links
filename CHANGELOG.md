@@ -8,6 +8,8 @@
 
 - Cache citation neighbors/search, validate hops directly, bound and cancel dataset downloads, avoid repeated graph rendering, and offer a retry when a directed detour makes the target unreachable.
 
+- Add Race Cost v1: lower-is-better 60% path-efficiency / 40% elapsed-time scoring, explicit component breakdown, shared cost/version and lowest retained local cost. Preserve legacy finishes, exclude expired/quit runs and keep fictional practice unranked. Add scoring unit and browser regression coverage.
+
 - Require all-PR validation of the merge revision, add tracked-file and redacted secret scanning, pin workflow dependencies, and align dashboard and game browser policies.
 
 - Harden public-statistics and dataset validation, including a fail-closed nonempty-statistics publication gate and synthetic privacy regression tests.
