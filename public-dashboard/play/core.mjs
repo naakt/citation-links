@@ -11,6 +11,68 @@ export function saveThemePreference(storage,value){
 
 export const VERSION_RE = /^(computer|arxiv|demo)-[0-9a-f]{24}$/;
 const CHALLENGE_RE = /^c-[0-9a-f]{20}$/;
+// Optional, non-monetary attempt prediction, separate from race cost and scores.
+// Count full race starts, not hops; persist at most one unfinished prediction
+// in this browser tab. Guided practice never calls these transitions.
+export const PREDICTION_KEY='research-race-lite-attempt-prediction-v1';
+export const MAX_ATTEMPT_GUESS=99;
+function validPredictionScope(s){
+  return s&&typeof s.version==='string'&&(VERSION_RE.test(s.version)||/^local-[0-9a-f]{24}$/.test(s.version))&&
+    typeof s.challenge==='string'&&CHALLENGE_RE.test(s.challenge)&&
+    DURATIONS.includes(s.duration)&&typeof s.targetHint==='boolean';
+}
+function predictionScope(s){
+  return {version:s.version,challenge:s.challenge,duration:s.duration,targetHint:s.targetHint};
+}
+function normalizePrediction(p){
+  if(!validPredictionScope(p)||!Number.isInteger(p.guess)||p.guess<1||p.guess>MAX_ATTEMPT_GUESS||
+     !Number.isSafeInteger(p.attempts)||p.attempts<1)return null;
+  return {...predictionScope(p),guess:p.guess,attempts:p.attempts};
+}
+export function samePredictionScope(a,b){
+  return Boolean(validPredictionScope(a)&&validPredictionScope(b)&&a.version===b.version&&
+    a.challenge===b.challenge&&a.duration===b.duration&&a.targetHint===b.targetHint);
+}
+export function readAttemptPrediction(storage){
+  try{
+    const raw=storage.getItem(PREDICTION_KEY);
+    return typeof raw==='string'&&raw.length<=512?normalizePrediction(JSON.parse(raw)):null;
+  }catch{return null;}
+}
+export function saveAttemptPrediction(storage,prediction){
+  try{
+    if(prediction===null)storage.removeItem(PREDICTION_KEY);
+    else{
+      const p=normalizePrediction(prediction);
+      if(!p)return false;
+      storage.setItem(PREDICTION_KEY,JSON.stringify(p));
+    }
+    return true;
+  }catch{return false;}
+}
+export function startPredictionAttempt(active,scope,guess=null){
+  if(!validPredictionScope(scope))throw Error('Invalid attempt prediction scope');
+  if(active!==null){
+    const p=normalizePrediction(active);
+    if(!p)throw Error('Invalid active attempt prediction');
+    if(!samePredictionScope(p,scope))return {active:p,attempt:null};
+    if(p.attempts===Number.MAX_SAFE_INTEGER)throw Error('Attempt counter limit reached; end the prediction to start another');
+    const next={...p,attempts:p.attempts+1};
+    return {active:next,attempt:next};
+  }
+  if(guess===null)return {active:null,attempt:null};
+  if(!Number.isInteger(guess)||guess<1||guess>MAX_ATTEMPT_GUESS)
+    throw Error('Enter a whole number from 1 to '+MAX_ATTEMPT_GUESS+' attempts, or leave it blank');
+  const next={...predictionScope(scope),guess,attempts:1};
+  return {active:next,attempt:next};
+}
+export function predictionOutcome(attempt,status){
+  const p=normalizePrediction(attempt);
+  if(!p||!['complete','timeout'].includes(status))return null;
+  const outcome=status==='complete'?(p.attempts===p.guess?'exact':p.attempts<p.guess?'early':'late'):
+    p.attempts>=p.guess?'exceeded':'pending';
+  return {guess:p.guess,attempts:p.attempts,outcome};
+}
 export function graphModel(data) {
   if (data.schemaVersion!==1 || !Array.isArray(data.papers) || !Array.isArray(data.edges) || !Array.isArray(data.challenges)) throw Error('Unsupported dataset');
   const papers=new Map(data.papers.map(p=>[p.id,p]));
