@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add selectable final-paper hints: assisted mode highlights and pins legal matching targets first; unassisted mode removes live target cues and earns a 20% time-penalty credit on completion (Race Cost v2). Preserve existing assisted scores, carry mode in shares and local records, and keep the guided tutorial assisted.
+
 - Fit the live and completed citation graphs to the mobile viewport on open, with tap-to-zoom, accessible +/− and Fit controls, and local panning only after enlargement.
 
 - Introduce the Reading Room and Dark Walnut and Candlelight After Hours library themes with System/manual browser-local preference, consistent graph and tutorial styling, and desktop/mobile theme regression coverage.

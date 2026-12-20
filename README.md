@@ -19,7 +19,7 @@ Shuffle chooses an available shortest-route length with equal probability, then 
 
 ## Race cost (lower wins)
 
-For completed races, Race Cost v1 combines **60% path efficiency** and **40% elapsed time**, on a 0–1,000 point penalty scale. A shortest possible route incurs no path penalty; time is measured against the selected race limit. A significantly faster detour can beat a slower shortest route. For example, on a four-hop optimum and five-minute limit, 4 hops in 90 seconds costs 120 points, 5 hops in 30 seconds costs 160, and 4 hops in 150 seconds costs 200. Only compare results using the same pinned challenge, dataset version, time limit and scoring version. Ties favor fewer hops, then faster elapsed time. Expired/quit races are not scored; fictional practice is unranked and never saved. Scores remain unverified and browser-local; the VPS dashboard is unchanged. See [the full formula](docs/LITE.md#race-cost-v1).
+For completed races, Race Cost v2 combines **60% path efficiency** and **40% elapsed time**, on a 0–1,000 point penalty scale. A shortest possible route incurs no path penalty; time is measured against the selected race limit. A significantly faster detour can beat a slower shortest route. For example, on a four-hop optimum and five-minute limit, 4 hops in 90 seconds costs 120 points, 5 hops in 30 seconds costs 160, and 4 hops in 150 seconds costs 200. Turn **Final-paper hint** off before starting for a 20% credit on the rounded time penalty (lower cost is better); with the hint on, the target is highlighted and pinned first whenever it is a legal, matching citation. Off keeps normal alphabetical order and removes the live graph target marker. The setting is fixed for the race and included in copied challenge links. Guided practice always uses the hint. Only compare results using the same pinned challenge, dataset version, time limit and scoring version. Ties favor fewer hops, then faster elapsed time. Expired/quit races are not scored; fictional practice is unranked and never saved. Scores remain unverified and browser-local; the VPS dashboard is unchanged. See [the full formula](docs/LITE.md#race-cost-v2).
 
 ## Library appearance
 
@@ -31,7 +31,7 @@ After a win or timeout, the reading list shows each real paper’s references an
 
 ## Local leaderboard
 
-Your browser retains fastest and slowest completed times, lowest Race Cost and completed-race counts for each comparable challenge, independently of the 50-entry recent history. Your favorite linking paper is the most frequently chosen intermediate paper in completed real-paper races in the selected snapshot. Practice, expired and quit races do not contribute. Records are bounded, stored locally without cookies, not verified or shared, and can be cleared together. See [retention and migration details](docs/LITE.md#browser-local-leaderboard).
+Your browser retains fastest and slowest completed times, lowest Race Cost and completed-race counts for each comparable challenge (both hint modes, with adjusted cost and mode labels), independently of the 50-entry recent history. Your favorite linking paper is the most frequently chosen intermediate paper in completed real-paper races in the selected snapshot. Practice, expired and quit races do not contribute. Records are bounded, stored locally without cookies, not verified or shared, and can be cleared together. See [retention and migration details](docs/LITE.md#browser-local-leaderboard).
 
 ## Run locally
 

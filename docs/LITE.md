@@ -1,8 +1,8 @@
 # Research Race — GitHub Pages Lite
 
-The static edition lives at `public-dashboard/play/`. It requires no server, accounts or API keys. Share a challenge URL with friends; everyone plays the same immutable dataset version, directed citation rule, start, target and time limit independently. Results and scores are client-measured and can be modified; do not use them to award competitive prizes. The full Debian/SQLite version remains independent.
+The static edition lives at `public-dashboard/play/`. It requires no server, accounts or API keys. Share a challenge URL with friends; everyone plays the same immutable dataset version, directed citation rule, start, target, time limit and initial hint setting independently. Results and scores are client-measured and can be modified; do not use them to award competitive prizes. The full Debian/SQLite version remains independent.
 
-## Race cost v1
+## Race cost v2
 
 The game uses a single, lower-is-better penalty for successful completion. It balances route efficiency with speed; each actual transition counts, including revisits and backtracking. The shortest route is verified for the challenge's direction using the selected immutable graph.
 
@@ -10,7 +10,8 @@ Let H be actual hops, S the verified minimum hops, T elapsed milliseconds and L 
 
 - Path penalty = round(600 × (1 − S / H)), range 0–600 points. Zero for any shortest route.
 - Time penalty = round(400 × (T / L)), range 0–400 points.
-- Race cost = path penalty + time penalty, 0–1,000 points; lower wins. Each component is rounded independently to the nearest whole point.
+- Unassisted credit = round(20% × rounded time penalty) when the final-paper hint is off, otherwise zero.
+- Race cost = path penalty + time penalty − unassisted credit, 0–1,000 points; lower wins. Each component is rounded independently to the nearest whole point.
 - Equal costs favor fewer hops, then shorter elapsed time. Identical values tie. Compare only the same dataset version, challenge identity/direction, time limit and scoring version. Different time limits should not be compared even though time is normalized.
 - Only successful target arrivals before the deadline receive cost; expired or quit races are unscored. Fictional practice shows an illustrative cost but never stores a finish or joins rankings. All scores are browser-measured, editable/unverified and never sent to the public dashboard.
 
@@ -21,6 +22,8 @@ Let H be actual hops, S the verified minimum hops, T elapsed milliseconds and L 
 | 5 hops, 30 seconds | 120 | 40 | 160 |
 | 4 hops, 150 seconds | 0 | 200 | 200 |
 | 6 hops, 30 seconds | 200 | 40 | 240 |
+
+Choose the Final-paper hint in setup; it cannot change in a running race. Assisted mode pins only legal matching destination citations first before pagination and clearly highlights them. Unassisted mode keeps alphabetical order, removes the target badge and live graph marker, but retains the destination title in the objective. Searches still apply in both modes. Guided practice forces assisted mode and restores the previous setup on exit. Existing URLs default to assisted; unassisted links add `&hint=off`. For example, 90 seconds on a four-hop optimum costs 120 assisted versus 96 unassisted: at the same route length the latter can spend approximately 25% longer before losing the advantage. Very small rounded penalties may earn zero credit. A timeout never earns a credit.
 
 This deliberately rewards an efficient route while allowing a faster moderate detour to win. Race setup displays the persistent lowest cost among retained personal records for that pinned challenge and duration, results expose both components and the formula, and copied results include the cost/version, hops, time and pinned link. A URL share still contains only challenge parameters, not identity or the score.
 
@@ -34,7 +37,7 @@ The win/timeout report provides unique consulted papers in first-visit order, la
 
 ### Browser-local leaderboard
 
-The setup sidebar shows fastest and slowest completed finish, lowest Race Cost (including the existing tie-break), and completed-race count for the selected immutable dataset version, challenge (including direction) and race duration. Times/costs from unlike races are not mixed. All values are browser-measured and unverified, not public rankings. A favorite linking paper is the most frequently selected **intermediate** destination of a legal move in completed academic races in the selected dataset version. Count legitimate revisits, but not the automatically assigned start or required final target; ties use canonical paper ID. Practice, timeouts and abandoned races never contribute. Older history lacked linking-paper data and is not retroactively estimated.
+The setup sidebar shows fastest and slowest completed finish, lowest Race Cost (including the existing tie-break), and completed-race count for the selected immutable dataset version, challenge (including direction) and race duration. Both hint settings share a scope because the adjusted Race Cost v2 explicitly compensates for the unassisted mode. Best cost and recent finishes identify their mode. Existing Race Cost v1 rows and aggregate best records migrate as assisted into v2 without changing their numerical cost, and legacy rows use the assisted formula when recomputed. Times/costs from unlike challenges are not mixed. All values are browser-measured and unverified, not public rankings. A favorite linking paper is the most frequently selected **intermediate** destination of a legal move in completed academic races in the selected dataset version. Count legitimate revisits, but not the automatically assigned start or required final target; ties use canonical paper ID. Practice, timeouts and abandoned races never contribute. Older history lacked linking-paper data and is not retroactively estimated.
 
 The versioned leaderboard envelope is written in one localStorage operation on each qualifying finish. It keeps the 50 newest finishes (five displayed), plus independent records for up to 2,000 most recently played challenge/time/snapshot scopes and intermediate-paper counts for up to four most recently played snapshots (up to 10,000 paper IDs per snapshot). The serialized envelope is capped at two million characters; oldest favorite groups and record scopes may be pruned to fit, so this is not unlimited lifetime retention. Old retained v1 rows migrate automatically when a new race is saved; older rows without minimum hops remain readable and are kept in a bounded legacy archive for recomputing cost when the correct pinned model is available. The old key is read-only during migration. Clear removes the leaderboard and legacy scores, including linking-paper counts. Clearing browser data also removes records. Storage failure leaves the race playable and prompts the user to copy the result. Concurrent tabs refresh on storage changes; independent simultaneous writes are best effort, not a transactional competition system.
 
@@ -143,7 +146,7 @@ The live and results route graphs open in fit-to-viewport mode at widths up to 9
 
 ## 4. Versioned links, rollback and troubleshooting
 
-- Each immutable dataset filename/version is content-addressed. The manifest chooses one active version for each available corpus. Shared URL hashes encode the snapshot, challenge and time limit. Archived versions can still be played from their original links while retained.
+- Each immutable dataset filename/version is content-addressed. The manifest chooses one active version for each available corpus. Shared URL hashes encode the snapshot, challenge, time limit and optional unassisted setting. Archived versions can still be played from their original links while retained.
 - Daily challenges use the UTC date and snapshot. Two visitors using different versions may see different daily challenges. For a fair independent race, share a pinned challenge link.
 - To roll back, restore a known-good public manifest and corresponding payload files from Git, validate, and commit the rollback. Revert via a reviewed commit; avoid rewriting shared history. Never edit a snapshot in place. If you drop a version, its old links explicitly report that it is unavailable.
 - The `starter` command regenerates the bundled collections and selects them as active. Do not rerun it on a customized production site unless you intentionally want to restore the starter versions.
