@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Make Pages artifact names unique to each workflow attempt and verify the exact uploaded artifact before deployment, preventing stale or ambiguous retry artifacts.
+
 - Batch read-only SQLite metadata and opt-in abstract reads in groups of 128, and bound neighbor-query memoization.
 
 - Add mobile sticky race context, minimum 44px action targets, touch-aware focus, restoration of pre-walkthrough setup, accessible focus and reduced timer DOM updates.

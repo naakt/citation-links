@@ -88,6 +88,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      actions: read
       pages: write
       id-token: write
     environment:
@@ -113,8 +114,36 @@ jobs:
           git checkout --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
-      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+      - id: upload
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
           path: public-dashboard
+          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Wait for the exact uploaded artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_NAME: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+          ARTIFACT_ID: ${{ steps.upload.outputs.artifact_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Artifact metadata can lag the successful upload. Never deploy a
+          # previous attempt or an ambiguous/missing artifact with the same name.
+          for attempt in {1..8}; do
+            if curl --fail --silent --show-error --max-time 10 \
+                -H "Authorization: Bearer $GH_TOKEN" \
+                -H 'Accept: application/vnd.github+json' \
+                --get --data-urlencode "name=$ARTIFACT_NAME" --data-urlencode 'per_page=100' \
+                "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts" \
+                | python3 tools/lite/pages_artifact.py "$ARTIFACT_NAME" "$ARTIFACT_ID"; then
+              echo "Exact Pages artifact is visible."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Exact Pages artifact not visible after bounded retry."
+          exit 1
       - id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
