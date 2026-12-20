@@ -1,10 +1,12 @@
 import {DURATIONS,VERSION_RE,graphModel,linked,shortest,newRace,expire,move,report,formatTime,dailyChallenge,randomChallenge,shareFragment,parseFragment,readScores,recordScore,bestScore,SCORE_KEY,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks} from './core.mjs';
+import {routeGraph,renderRouteGraph} from './route-graph.mjs';
 const $=id=>document.getElementById(id);
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const storage={getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v),removeItem:k=>localStorage.removeItem(k)};
 let entries=[],entry=null,model=null,selected=null,race=null,view='setup',loading=false,loadGeneration=0;
 let practice=false,step=-1,visibleLimit=60,savedResult=false,noticeTimer=null;
 let tourTargets=[],tourPrimary=null,tourFrame=0,tourFeedback='';
+let graphOpen=false;
 const controls=['dataset-select','challenge-select','daily-button','random-button','duration-select','start-button','share-button'];
 function notice(message,error=false){
   clearTimeout(noticeTimer);$('notice').hidden=!message;$('notice').textContent=message||'';$('notice').classList.toggle('error',error);
@@ -214,6 +216,30 @@ function renderRace(){
   if(race.moves.length>=30)route.prepend(node('li','Earlier hops shown in results','muted'));
   renderClock();renderLinks();
 }
+function refreshRouteGraph(){
+  for(const name of ['race','results']){
+    const toggle=$(name+'-graph-toggle'),panel=$(name+'-graph-panel');
+    toggle.textContent=graphOpen?'Hide route graph':'Show route graph';
+    toggle.setAttribute('aria-expanded',String(graphOpen&&view===name));
+    panel.hidden=!(graphOpen&&view===name&&race);
+  }
+  if(!graphOpen||!race||!['race','results'].includes(view))return;
+  const live=view==='race';
+  const all=live?linked(model,race.current,selected.direction):[];
+  const choices=live?filterLinks(all,$('filter').value).slice(0,visibleLimit):[];
+  const graph=routeGraph(model,race,choices);
+  const directions=graph.edges.filter(e=>e.count).length;
+  $(view+'-graph-summary').textContent=graph.visitedCount+' visited '+(graph.visitedCount===1?'paper':'papers')+' · '+race.moves.length+' hops across '+directions+' travelled '+(directions===1?'direction':'directions')+(live?' · '+graph.choiceCount+' of '+all.length+' adjacent choices shown':'');
+  renderRouteGraph($(view+'-graph'),graph,view+'-network');
+}
+function toggleRouteGraph(){
+  if(!race||!['race','results'].includes(view))return;
+  graphOpen=!graphOpen;refreshRouteGraph();
+  if(graphOpen)$(view+'-graph-panel').scrollIntoView({block:'start',behavior:'instant'});
+}
+$('race-graph-toggle').addEventListener('click',toggleRouteGraph);
+$('results-graph-toggle').addEventListener('click',toggleRouteGraph);
+$('graph-back').addEventListener('click',()=>{$('filter').scrollIntoView({block:'center',behavior:'instant'});$('filter').focus({preventScroll:true});});
 function renderLinks(){
   if(view!=='race'||!race)return;
   const all=linked(model,race.current,selected.direction);
@@ -232,6 +258,7 @@ function renderLinks(){
   }
   if(!filtered.length)$('links').append(node('p','No matching citations. '+(all.length?'Try a different filter.':'This paper is a dead end in this direction.'),'muted'));
   $('more-links').hidden=filtered.length<=visibleLimit||practice;
+  refreshRouteGraph();
 }
 function follow(id){
   if(view!=='race'||!race||race.status!=='running')return;
@@ -274,7 +301,7 @@ function renderReport(){
     $('reading-list').append(card);
   }
   if(!savedResult){const ok=recordScore(storage,entry.id,race,model);savedResult=true;if(!ok&&race.status==='complete'&&entry.corpus!=='demo')notice('Race complete. Local storage was unavailable; copy your result to keep it.');}
-  refreshScores();updateBest();$('report-content').hidden=false;$('review-button').hidden=true;
+  refreshScores();updateBest();$('report-content').hidden=false;$('review-button').hidden=true;refreshRouteGraph();
 }
 function finish(guided=false){
   if(view!=='race')return;clearTour();display('results');
@@ -288,7 +315,7 @@ function finish(guided=false){
   lockSetup();
 }
 function returnHome(){
-  $('review-button').disabled=false;clearTour();practice=false;step=-1;race=null;display('setup');refreshScores();lockSetup();
+  $('review-button').disabled=false;clearTour();practice=false;step=-1;race=null;graphOpen=false;display('setup');refreshRouteGraph();refreshScores();lockSetup();
 }
 $('tour-exit').addEventListener('click',returnHome);
 $('dataset-select').addEventListener('change',()=>loadVersion($('dataset-select').value));

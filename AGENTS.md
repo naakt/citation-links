@@ -18,4 +18,4 @@ Target: Academic Citation GitHub Pages Lite game.
 
 ## Validation
 
-Run the commands in README.md, plus `node --check public-dashboard/play/app.mjs` and `node --check public-dashboard/dashboard.js`. Run the Playwright smoke test when Chromium is available; it gates Pages deployment. Review public dashboard data and dataset contents before committing. Keep private ingestion files and server backups outside this repository.
+Run the commands in README.md, plus `node --check public-dashboard/play/app.mjs`, `node --check public-dashboard/play/route-graph.mjs`, and `node --check public-dashboard/dashboard.js`. Run the Playwright smoke test when Chromium is available; it gates Pages deployment. Review public dashboard data and dataset contents before committing. Keep private ingestion files and server backups outside this repository.

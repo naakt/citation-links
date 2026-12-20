@@ -7,7 +7,7 @@ def validate(root=ROOT/'public-dashboard'):
     # No symlinks, archives, logs, database files, arbitrary JSON, or dotfiles.
     manifest=validate_site(root/'play')
     expected={'index.html','style.css','dashboard.js','data/stats.json',
-              'play/index.html','play/style.css','play/app.mjs','play/core.mjs','play/manifest.json'}
+              'play/index.html','play/style.css','play/app.mjs','play/core.mjs','play/route-graph.mjs','play/manifest.json'}
     expected|={'play/'+x['file'] for x in manifest['datasets']}
     actual=set()
     for p in root.rglob('*'):

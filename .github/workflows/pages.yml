@@ -45,6 +45,7 @@ jobs:
       - name: Validate browser module syntax
         run: |
           node --check public-dashboard/play/app.mjs
+          node --check public-dashboard/play/route-graph.mjs
           node --check public-dashboard/dashboard.js
       - name: Install browser smoke test dependencies
         run: |
