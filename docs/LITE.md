@@ -19,7 +19,7 @@ The static edition lives at `public-dashboard/play/`. It requires no server, acc
 4. Review the allowlisted files, push your tested branch, and open a pull request targeting main. Check ongoing changes from other sessions and merge only after required checks pass.
 5. The repository owner must set **Settings → Pages → Build and deployment → Source → GitHub Actions**. Enable Actions if disabled. Open Actions → **Publish Research Race Lite and public statistics** → **Run workflow**, choose main, if initial deployment needs to be rerun.
 6. Confirm the deployment job succeeded and verify the actual Pages URL. The expected game URL is https://naakt.github.io/citation-links/play/. The dashboard has a Play button.
-7. Play a race; copy its challenge URL; open it in a different browser. Use guided practice, then inspect the race's transition timeline and reading list.
+7. Play a race; copy its challenge URL; open it in a different browser. Use guided practice: follow the pop-up, Santa-hat marker and highlighted citation. Search by a partial or complete paper title, or click the indicated paper directly; Exit walkthrough returns to setup. Then inspect the race's transition timeline and reading list.
 
 GitHub docs: [Configure a publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site), [Custom Pages workflows](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
 
@@ -115,4 +115,4 @@ python tools/lite/tests/browser_smoke.py
 deactivate
 ```
 
-Keep the virtual environment local; it is ignored by Git. The test serves a nested project path, verifies a pinned link in a second browser context, follows an allowed reference-only race, checks timing and reading list, completes the guided practice, verifies local scores and checks narrow-screen overflow. The Pages workflow runs validation, unit tests, JavaScript syntax checks, and the Chromium smoke test before deployment. The full Docker/VPS service is not included in this repository.
+Keep the virtual environment local; it is ignored by Git. The test serves a nested project path, verifies a pinned link in a second browser context, follows an allowed reference-only race, checks timing and reading list, completes the guided practice by full-title search and direct clicks on desktop and narrow screens, checks that the popup/hat do not obstruct expected controls, verifies the exit and local scores, and checks narrow-screen overflow. The Pages workflow runs validation, unit tests, JavaScript syntax checks, and the Chromium smoke test before deployment. The full Docker/VPS service is not included in this repository.

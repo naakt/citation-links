@@ -103,11 +103,14 @@ export function bestScore(scores,version,id,duration) {
   return scores.filter(s=>s.version===version&&s.challenge===id&&s.duration===duration).sort((a,b)=>a.elapsedMs-b.elapsedMs||a.hops-b.hops)[0]||null;
 }
 export const PRACTICE_ROUTE=['DEMO_0','DEMO_2','DEMO_4','DEMO_6','DEMO_7'];
+// Each guided action is a real citation hop. Filtering is optional, never a gate.
 export const PRACTICE_STEPS=[
-  {kind:'filter',value:'navigation',hint:'Type “navigation” to filter the reachable papers.'},
-  {kind:'hop',value:'DEMO_2',hint:'Select Demo: Navigation Algorithms.'},
-  {kind:'hop',value:'DEMO_4',hint:'Follow the citation to Demo: Neural Networks.'},
-  {kind:'filter',value:'attention',hint:'Type “attention” to find your next link.'},
-  {kind:'hop',value:'DEMO_6',hint:'Select Demo: Attention Mechanisms.'},
-  {kind:'hop',value:'DEMO_7',hint:'Select the target: Demo: Transformer Architectures.'}
+  {value:'DEMO_2',search:true},
+  {value:'DEMO_4',search:false},
+  {value:'DEMO_6',search:true},
+  {value:'DEMO_7',search:false}
 ];
+export function filterLinks(items,query){
+  const q=query.trim().toLowerCase();
+  return items.filter(({paper:p})=>[p.title,p.authors,p.year].join(' ').toLowerCase().includes(q));
+}

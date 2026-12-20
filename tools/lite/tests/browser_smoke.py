@@ -87,28 +87,82 @@ def main():
                 page.reload()
                 expect(page.locator("#start-button")).to_be_enabled()
                 expect(page.locator("#score-list .score")).to_have_count(1)
+                def assert_tour(progress, target):
+                    expect(page.locator("#tour-popup")).to_be_visible()
+                    expect(page.locator("#tour-progress")).to_have_text(progress)
+                    expect(page.locator("#tour-shade")).to_be_visible()
+                    expect(page.locator("#tour-hat")).to_be_visible()
+                    expect(target).to_have_class(re.compile(r"tour-target"))
+                    expect(target).to_be_enabled()
+                    # The target sits above the backdrop and is not hidden under the pop-up.
+                    assert target.evaluate("""el => {
+                      const r=el.getBoundingClientRect();
+                      const x=r.left+r.width/2,y=r.top+r.height/2;
+                      const hit=document.elementFromPoint(x,y);
+                      return el===hit||el.contains(hit);
+                    }"""), "Guided target is covered"
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
                 page.locator("#practice-button").click()
                 expect(page.locator("#start-button")).to_be_enabled()
+                assert_tour("Step 1 of 6", page.locator("#start-button"))
                 page.locator("#start-button").click()
-                expect(page.locator("#race-guide")).to_contain_text("NOICE")
+                first=page.locator('[data-paper-id="DEMO_2"]')
+                expect(page.locator("#tour-feedback")).to_contain_text("NOICE")
+                assert_tour("Step 2 of 6",first)
                 expect(page.locator("#filter")).to_be_enabled()
-                page.locator("#filter").fill("navigation")
-                for hop in ["DEMO_2","DEMO_4"]:
-                    page.locator(f'[data-paper-id="{hop}"]').click()
+                expect(page.locator('[data-paper-id="DEMO_1"]')).to_be_disabled()
+                # Regression: a full title must work as well as a partial query.
+                page.locator("#filter").fill("unrelated search")
+                expect(page.locator("#tour-instruction")).to_contain_text("does not show")
+                assert_tour("Step 2 of 6",page.locator("#filter"))
+                page.locator("#filter").fill("Demo: Navigation Algorithms")
+                assert_tour("Step 2 of 6",first)
+                first.click()
+                second_hop=page.locator('[data-paper-id="DEMO_4"]')
+                assert_tour("Step 3 of 6",second_hop)
+                second_hop.click()
                 expect(page.locator("#filter")).to_be_enabled()
                 page.locator("#filter").fill("attention")
-                for hop in ["DEMO_6","DEMO_7"]:
-                    page.locator(f'[data-paper-id="{hop}"]').click()
-                expect(page.locator("#review-button")).to_be_visible()
+                third_hop=page.locator('[data-paper-id="DEMO_6"]')
+                assert_tour("Step 4 of 6",third_hop)
+                third_hop.click()
+                final_hop=page.locator('[data-paper-id="DEMO_7"]')
+                assert_tour("Step 5 of 6",final_hop)
+                final_hop.click()
+                assert_tour("Step 6 of 6",page.locator("#review-button"))
                 page.locator("#review-button").click()
-                expect(page.locator("#review-guide")).to_contain_text("NOICE")
+                expect(page.locator("#notice")).to_contain_text("NOICE")
+                expect(page.locator("#tour-popup")).to_be_hidden()
+                expect(page.locator("#tour-shade")).to_be_hidden()
+                expect(page.locator("#tour-hat")).to_be_hidden()
                 expect(page.locator("#report-content")).to_be_visible()
                 expect(page.locator("#result-hops")).to_have_text("4")
                 expect(page.locator("#reading-list .reading-paper")).to_have_count(5)
                 page.locator("#home-button").click()
                 expect(page.locator("#score-list .score")).to_have_count(1)
+
+                # Repeat on a narrow screen without typing: guided citation buttons
+                # work immediately and the overlay cannot trap the player.
                 page.set_viewport_size({"width":390,"height":844})
-                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                page.locator("#practice-button").click()
+                assert_tour("Step 1 of 6",page.locator("#start-button"))
+                page.locator("#start-button").click()
+                for index,hop in enumerate(["DEMO_2","DEMO_4","DEMO_6","DEMO_7"],2):
+                    target=page.locator(f'[data-paper-id="{hop}"]')
+                    assert_tour(f"Step {index} of 6",target)
+                    target.click()
+                assert_tour("Step 6 of 6",page.locator("#review-button"))
+                page.locator("#review-button").click()
+                expect(page.locator("#result-hops")).to_have_text("4")
+                expect(page.locator("#tour-popup")).to_be_hidden()
+                page.locator("#home-button").click()
+                page.locator("#practice-button").click()
+                assert_tour("Step 1 of 6",page.locator("#start-button"))
+                page.locator("#tour-exit").click()
+                expect(page.locator("#tour-popup")).to_be_hidden()
+                expect(page.locator("#start-button")).to_be_enabled()
+                expect(page.locator("#dataset-select")).to_be_enabled()
                 page.locator("#dataset-select").select_option(entry["id"])
                 expect(page.locator("#start-button")).to_be_enabled()
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -116,6 +170,6 @@ def main():
                 browser.close()
         finally:
             server.shutdown()
-    print("PASS: nested Pages path, pinned challenge, directed race, report, local score, guided practice, mobile layout")
+    print("PASS: nested Pages path, pinned challenge, directed race, report, local score, guided practice, full-title search, direct clicks, overlay positioning, mobile layout, and exit")
 if __name__=="__main__":
     main()

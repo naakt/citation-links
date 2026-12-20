@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 — 2026-12-20
+
+- Add guided walkthrough pop-ups with dimmed backgrounds, outlined interactive controls, and a Santa hat pointing to the next action.
+- Fix the Bee Navigation tutorial: select the intended citation immediately, or filter by any matching title text (including the full title); recover from empty searches.
+- Keep controls accessible with keyboard navigation and a clear exit option; validate desktop search and mobile direct-click routes in browser CI.
+
 ## 0.1.0 — 2026-12-20
 
 - Import the prepared Research Race GitHub Pages Lite edition: timed citation challenges, guided practice, private browser-local scores, pinned share links, and route reports.
