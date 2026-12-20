@@ -1,5 +1,5 @@
 import {DURATIONS,THEME_KEY,normalizeTheme,readThemePreference,saveThemePreference,VERSION_RE,graphModel,paperCitationCounts,linked,shortest,newRace,expire,move,report,formatTime,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,readLeaderboard,recordScore,personalRecords,favoritePaper,clearLeaderboard,raceCost,completedRaceCost,COST_LIMIT,SCORE_KEY,LEADERBOARD_KEY,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks,canReach,readBounded} from './core.mjs';
-import {routeGraph,renderRouteGraph} from './route-graph.mjs';
+import {routeGraph,renderRouteGraph,createGraphViewport} from './route-graph.mjs';
 const $=id=>document.getElementById(id);
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const storage={getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v),removeItem:k=>localStorage.removeItem(k)};
@@ -283,6 +283,9 @@ function renderRace(){
   $('unreachable-warning').hidden=!deadEnd;
   renderClock();renderLinks();
 }
+const graphViewports=Object.fromEntries(['race','results'].map(name=>[name,createGraphViewport($(name+'-graph'),{
+  toolbar:$(name+'-graph-zoom'),zoomIn:$(name+'-zoom-in'),zoomOut:$(name+'-zoom-out'),fitButton:$(name+'-zoom-fit'),readout:$(name+'-zoom-level')
+})]));
 function refreshRouteGraph(){
   for(const name of ['race','results']){
     const toggle=$(name+'-graph-toggle'),panel=$(name+'-graph-panel');
@@ -303,11 +306,12 @@ function refreshRouteGraph(){
   if(graph.nodes.length>250||graph.edges.length>1000){
     $(view+'-graph').replaceChildren(node('p','This route is too large to draw readably. The full route is preserved in the results timeline.','muted'));
   }else renderRouteGraph($(view+'-graph'),graph,view+'-network');
+  graphViewports[view].refresh();
 }
 function toggleRouteGraph(){
   if(!race||!['race','results'].includes(view))return;
   graphOpen=!graphOpen;lastGraphRender=null;refreshRouteGraph();
-  if(graphOpen)$(view+'-graph-panel').scrollIntoView({block:'start',behavior:'instant'});
+  if(graphOpen){graphViewports[view].reset();$(view+'-graph-panel').scrollIntoView({block:'start',behavior:'instant'});}
 }
 $('race-graph-toggle').addEventListener('click',toggleRouteGraph);
 $('results-graph-toggle').addEventListener('click',toggleRouteGraph);
@@ -424,7 +428,7 @@ function finish(guided=false){
 }
 async function returnHome(restore=true){
   cancelAnimationFrame(linkFrame);linkFrame=0;lastLinkRender=null;lastGraphRender=null;
-  $('review-button').disabled=false;clearTour();practice=false;step=-1;race=null;graphOpen=false;display('setup');refreshRouteGraph();refreshScores();lockSetup();
+  $('review-button').disabled=false;clearTour();practice=false;step=-1;race=null;graphOpen=false;display('setup');for(const viewport of Object.values(graphViewports))viewport.reset();refreshRouteGraph();refreshScores();lockSetup();
   if(restore!==false&&prePractice){const saved=prePractice;prePractice=null;$('duration-select').value=String(saved.duration);await loadVersion(saved.version,saved.challenge,saved.shuffleCap);updateBest();}
   if(restore!==false)$('setup-title').focus({preventScroll:true});
 }
