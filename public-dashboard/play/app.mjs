@@ -6,19 +6,23 @@ const storage={getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.se
 let entries=[],entry=null,model=null,selected=null,race=null,view='setup',loading=false,loadGeneration=0;
 let practice=false,step=-1,visibleLimit=60,savedResult=false,noticeTimer=null;
 let tourTargets=[],tourPrimary=null,tourFrame=0,tourFeedback='';
+let prePractice=null,interaction='keyboard',copyReturn=null;
+document.addEventListener('pointerdown',event=>{interaction=event.pointerType==='touch'||event.pointerType==='pen'?'touch':'pointer';},true);
+document.addEventListener('keydown',()=>{interaction='keyboard';},true);
+const touch=()=>interaction==='touch';
 let graphOpen=false,loadAbort=null,linkFrame=0,lastLinkRender=null,lastGraphRender=null;
 const controls=['dataset-select','challenge-select','daily-button','random-button','duration-select','start-button','share-button'];
 function notice(message,error=false){
   clearTimeout(noticeTimer);$('notice').hidden=!message;$('notice').textContent=message||'';$('notice').classList.toggle('error',error);
   if(message&&!error)noticeTimer=setTimeout(()=>{$('notice').hidden=true;},5000);
 }
-function display(next){view=next;for(const name of ['setup','race','results'])$(name).hidden=name!==next;window.scrollTo(0,0);}
+function display(next){view=next;document.body.classList.toggle('race-active',next==='race');for(const name of ['setup','race','results'])$(name).hidden=name!==next;window.scrollTo(0,0);}
 function clearTourTargets(){
   for(const target of tourTargets){target.classList.remove('tour-target');target.removeAttribute('aria-describedby');}
   tourTargets=[];tourPrimary=null;
 }
 function clearTour(){
-  clearTourTargets();cancelAnimationFrame(tourFrame);tourFrame=0;tourFeedback='';
+  document.body.classList.remove('tour-active');clearTourTargets();cancelAnimationFrame(tourFrame);tourFrame=0;tourFeedback='';
   for(const id of ['tour-shade','tour-hat','tour-popup'])$(id).hidden=true;
 }
 function positionTour(){
@@ -30,7 +34,8 @@ function positionTour(){
   const primary=tourPrimary.getBoundingClientRect();
   const rects=tourTargets.filter(t=>t.isConnected).map(t=>t.getBoundingClientRect());
   const group={left:Math.min(...rects.map(r=>r.left)),right:Math.max(...rects.map(r=>r.right)),top:Math.min(...rects.map(r=>r.top)),bottom:Math.max(...rects.map(r=>r.bottom))};
-  const pad=12,gap=18,w=popup.offsetWidth,h=popup.offsetHeight;
+  const pad=12,gap=18;popup.style.maxHeight=Math.max(100,bottom-top-2*pad)+'px';
+  const w=popup.offsetWidth,h=popup.offsetHeight;
   const clamp=(n,min,max)=>Math.max(min,Math.min(n,Math.max(min,max)));
   let x,y;
   if(right-group.right>=w+gap+pad){x=group.right+gap;y=primary.top;}
@@ -55,7 +60,7 @@ function showTour({progress,title,message,primary,secondary=[],focus=null,feedba
   $('tour-progress').textContent=progress;$('tour-title').textContent=title;$('tour-instruction').textContent=message;
   if(feedback!==undefined)tourFeedback=feedback;
   $('tour-feedback').textContent=tourFeedback;$('tour-feedback').hidden=!tourFeedback;
-  $('tour-shade').hidden=false;$('tour-popup').hidden=false;
+  document.body.classList.add('tour-active');$('tour-shade').hidden=false;$('tour-popup').hidden=false;
   if(focus){
     primary.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
     focus.focus({preventScroll:true});
@@ -166,7 +171,7 @@ function urlFor(){
 }
 async function copyText(text,message){
   try{await navigator.clipboard.writeText(text);notice(message);}catch{
-    $('copy-fallback').hidden=false;$('copy-text').value=text;$('copy-text').focus();$('copy-text').select();notice('Clipboard permission unavailable. Select and copy the displayed text.');
+    copyReturn=document.activeElement;$('copy-fallback').hidden=false;$('copy-text').value=text;$('copy-text').focus();$('copy-text').select();notice('Clipboard permission unavailable. Select and copy the displayed text.');
   }
 }
 function raceTour(focus=false,feedback){
@@ -184,13 +189,14 @@ function raceTour(focus=false,feedback){
   else message='Select the highlighted citation, '+title+', to make your next hop.';
   const primary=card||input;
   showTour({progress:'Step '+(step+2)+' of 6',title:card?'Choose '+title.replace(/^Demo: /,''):'Find '+title.replace(/^Demo: /,''),message,primary,
-    secondary:card?[input]:[],focus:focus?(action.search?input:primary):null,feedback});
+    secondary:card?[input]:[],focus:focus?(action.search&&!touch()?input:primary):null,feedback});
 }
 async function practiceStart(){
   if(view==='race'||loading||practice)return;
+  if(!prePractice&&entry&&selected)prePractice={version:entry.id,challenge:selected.id,duration:currentDuration()};
   clearTour();practice=true;step=-1;display('setup');const demo=entries.find(e=>e.corpus==='demo'&&e.active);
   if(!demo){practice=false;notice('No practice snapshot is published.',true);lockSetup();return;}
-  if(!await loadVersion(demo.id)){practice=false;lockSetup();return;}
+  if(!await loadVersion(demo.id)){practice=false;returnHome();return;}
   const canned=[...model.challenges.values()].find(c=>c.start===PRACTICE_ROUTE[0]&&c.target===PRACTICE_ROUTE.at(-1)&&c.direction==='both');
   if(!canned){practice=false;notice('The canned practice route is missing.',true);lockSetup();return;}
   pick(canned);$('duration-select').value='900';updateBest();lockSetup();
@@ -201,13 +207,16 @@ function startRace(){
   if(shortest(model,selected.start,selected.target,selected.direction)!==selected.minHops){notice('This challenge failed its path check. Choose a different one.',true);return;}
   race=newRace(model,selected,currentDuration(),performance.now());savedResult=false;visibleLimit=60;$('filter').value='';clearTour();
   if(practice)step=0;display('race');$('race-title').textContent=practice?'Guided practice':'Race in progress';$('race-corpus').textContent=entry.title+(practice?' · fictional':'');
+  $('mobile-target').textContent=model.papers.get(selected.target).title;
   $('race-target').textContent=model.papers.get(selected.target).title;$('race-target-meta').textContent=metadata(model.papers.get(selected.target));$('race-min').textContent=selected.minHops;
   renderRace();lockSetup();
-  if(practice)raceTour(true,'✓ NOICE! You started the race.');else $('filter').focus();
+  if(practice)raceTour(true,'✓ NOICE! You started the race.');else if(touch())$('race-title').focus({preventScroll:true});else $('filter').focus();
 }
 function renderClock(){
   if(!race||view!=='race')return;
-  const left=Math.max(0,race.deadline-performance.now());$('clock').textContent=formatTime(Math.ceil(left/1000)*1000);$('clock').classList.toggle('urgent',left<30000);
+  const left=Math.max(0,race.deadline-performance.now()),text=formatTime(Math.ceil(left/1000)*1000);
+  if($('clock').textContent!==text)$('clock').textContent=text;
+  $('clock').classList.toggle('urgent',left<30000);
 }
 function renderRace(){
   const p=model.papers.get(race.current);
@@ -249,7 +258,7 @@ function toggleRouteGraph(){
 }
 $('race-graph-toggle').addEventListener('click',toggleRouteGraph);
 $('results-graph-toggle').addEventListener('click',toggleRouteGraph);
-$('graph-back').addEventListener('click',()=>{$('filter').scrollIntoView({block:'center',behavior:'instant'});$('filter').focus({preventScroll:true});});
+$('graph-back').addEventListener('click',()=>{$('filter').scrollIntoView({block:'center',behavior:'instant'});if(!touch())$('filter').focus({preventScroll:true});});
 function renderLinks(){
   cancelAnimationFrame(linkFrame);linkFrame=0;
   if(view!=='race'||!race)return;
@@ -287,7 +296,7 @@ function follow(id){
       renderRace();raceTour(true,'✓ NOICE! Valid citation hop.');
     }else{
       renderRace();
-      if(race.status!=='running')finish();else $('filter').focus();
+      if(race.status!=='running')finish();else if(touch()){$('current-title').setAttribute('tabindex','-1');$('current-title').focus({preventScroll:true});}else $('filter').focus();
     }
   }catch(error){notice(error.message,true);}
 }
@@ -332,12 +341,14 @@ function finish(guided=false){
   if(practice&&guided&&race.status==='complete'){
     $('report-content').hidden=true;$('review-button').hidden=false;
     showTour({progress:'Step 6 of 6',title:'Review your route',message:'Select Review my route to see your hop-by-hop timing and reading list.',primary:$('review-button'),focus:$('review-button'),feedback:'✓ NOICE! Destination reached!'});
-  }else{practice=false;step=-1;renderReport();}
+  }else{practice=false;step=-1;renderReport();$('results-title').focus({preventScroll:true});}
   lockSetup();
 }
-function returnHome(){
+async function returnHome(restore=true){
   cancelAnimationFrame(linkFrame);linkFrame=0;lastLinkRender=null;lastGraphRender=null;
   $('review-button').disabled=false;clearTour();practice=false;step=-1;race=null;graphOpen=false;display('setup');refreshRouteGraph();refreshScores();lockSetup();
+  if(restore!==false&&prePractice){const saved=prePractice;prePractice=null;$('duration-select').value=String(saved.duration);await loadVersion(saved.version,saved.challenge);updateBest();}
+  if(restore!==false)$('setup-title').focus({preventScroll:true});
 }
 $('tour-exit').addEventListener('click',returnHome);
 $('dataset-select').addEventListener('change',()=>loadVersion($('dataset-select').value));
@@ -354,15 +365,15 @@ $('filter').addEventListener('input',()=>{
   else{cancelAnimationFrame(linkFrame);linkFrame=requestAnimationFrame(renderLinks);}
 });
 $('links').addEventListener('click',event=>{const b=event.target.closest('button[data-paper-id]');if(b&&!b.disabled&&$('links').contains(b))follow(b.dataset.paperId);});
-$('restart-dead-end').addEventListener('click',()=>{if(confirm('Restart this challenge with a fresh timer?')){returnHome();startRace();}});
+$('restart-dead-end').addEventListener('click',()=>{if(confirm('Restart this challenge with a fresh timer?')){returnHome(false);startRace();}});
 $('more-links').addEventListener('click',()=>{visibleLimit+=60;renderLinks();});
 $('leave-button').addEventListener('click',()=>{if(confirm('Quit this race? It will not be added to your scores.'))returnHome();});
 $('home-button').addEventListener('click',returnHome);
 $('review-button').addEventListener('click',()=>{if(!practice||view!=='results')return;clearTour();practice=false;step=-1;renderReport();lockSetup();notice('✓ NOICE! Practice complete.');$('home-button').focus();});
 $('result-copy').addEventListener('click',()=>copyText(resultText(),'Result and pinned challenge link copied.'));
-$('replay-button').addEventListener('click',()=>{returnHome();startRace();});
+$('replay-button').addEventListener('click',()=>{returnHome(false);startRace();});
 $('clear-scores').addEventListener('click',()=>{if(confirm('Clear the local Research Race Lite scores on this browser?')){try{storage.removeItem(SCORE_KEY);refreshScores();updateBest();}catch{notice('Local storage could not be cleared.',true);}}});
-$('close-copy').addEventListener('click',()=>{$('copy-fallback').hidden=true;});
+$('close-copy').addEventListener('click',()=>{$('copy-fallback').hidden=true;copyReturn?.focus({preventScroll:true});copyReturn=null;});
 setInterval(()=>{
   if(view!=='race'||!race)return;
   race=expire(race,performance.now());
