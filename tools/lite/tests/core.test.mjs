@@ -9,7 +9,7 @@ const records=manifest.datasets.filter(e=>e.active);
 const models=records.map(e=>[e,graphModel(JSON.parse(readFileSync(new URL(e.file,root),'utf8')))]);
 const [demo,practice]=models.find(([e])=>e.corpus==='demo');
 const c=[...practice.challenges.values()].find(c=>c.start===PRACTICE_ROUTE[0]&&c.target===PRACTICE_ROUTE.at(-1)&&c.direction==='both');
-test('every shipped challenge has exactly its advertised shortest path',()=>{for(const [,m] of models)for(const c of m.challenges.values())assert.equal(shortest(m,c.start,c.target,c.direction),c.minHops);});
+test('every shipped challenge including archived shared links has exactly its advertised shortest path',()=>{for(const e of manifest.datasets){const m=graphModel(JSON.parse(readFileSync(new URL(e.file,root),'utf8')));for(const c of m.challenges.values())assert.equal(shortest(m,c.start,c.target,c.direction),c.minHops);}});
 test('directed references do not permit reverse traversal',()=>{assert.equal(linked(practice,'DEMO_2','references').some(x=>x.paper.id==='DEMO_0'),false);assert.equal(linked(practice,'DEMO_2','both').some(x=>x.paper.id==='DEMO_0'),true);});
 test('illegal moves rejected; four legal practice transitions and timing recorded',()=>{let r=newRace(practice,c,300,1000);assert.throws(()=>move(practice,r,'DEMO_7',1001));for(let i=1;i<PRACTICE_ROUTE.length;i++)r=move(practice,r,PRACTICE_ROUTE[i],1000+1200*i);assert.equal(r.status,'complete');const stats=report(practice,r);assert.equal(stats.hops,4);assert.equal(stats.elapsedMs,4800);assert.equal(stats.average,1200);assert.equal(stats.papers.length,5);assert.equal(move(practice,r,'DEMO_6',9999),r);});
 test('timer expiry cannot be bypassed with a late legal move',()=>{const r=newRace(practice,c,180,0);assert.equal(move(practice,r,'DEMO_2',180000).status,'timeout');assert.equal(expire(r,180000).endAt,180000);assert.equal(report(practice,expire(r,180001)).hops,0);});
@@ -292,9 +292,11 @@ test('paper citation counts are directed snapshot degrees, not visits, with real
   assert.equal(paperCitationCounts(null,'A'),null);
   assert.equal(paperCitationCounts(practice,PRACTICE_ROUTE[0]),null);
   const [,real]=models.find(([e])=>e.corpus==='arxiv');
-  for(const [title,expected] of [['Attention Is All You Need',{references:13,citedBy:3}],['BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding',{references:2,citedBy:1}]]){
-    const p=[...real.papers.values()].find(p=>p.title===title);
-    assert.deepEqual(paperCitationCounts(real,p.id),expected);
+  const archived=manifest.datasets.find(e=>e.corpus==='arxiv'&&!e.active);
+  const old=graphModel(JSON.parse(readFileSync(new URL(archived.file,root),'utf8')));
+  for(const [id,refs,oldCited,newCited] of [['ARXIV:1706.03762',13,3,9],['ARXIV:1810.04805',2,1,5]]){
+    assert.deepEqual(paperCitationCounts(old,id),{references:refs,citedBy:oldCited});
+    assert.deepEqual(paperCitationCounts(real,id),{references:refs,citedBy:newCited});
   }
 });
 

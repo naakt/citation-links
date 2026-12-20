@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Expand the active arXiv Lite collection by 100 public bibliographic records (34 biology, 33 neuroscience, 33 mathematics), with 124 sourced citation links and 500 verified challenges. Archive the original 21-paper snapshot unchanged to preserve shared URLs; preserve fictional practice and document the bibliography evidence.
+
 - Add selectable final-paper hints: assisted mode highlights and pins legal matching targets first; unassisted mode removes live target cues and earns a 20% time-penalty credit on completion (Race Cost v2). Preserve existing assisted scores, carry mode in shares and local records, and keep the guided tutorial assisted.
 
 - Fit the live and completed citation graphs to the mobile viewport on open, with tap-to-zoom, accessible +/− and Fit controls, and local panning only after enlargement.

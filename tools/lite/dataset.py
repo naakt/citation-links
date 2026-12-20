@@ -314,6 +314,26 @@ def starter(play=PLAY):
     papers=[normalized_paper('arxiv','ARXIV:'+p[0],p[1],p[2],p[3],excerpt=p[4] if len(p)>4 else None,kind='summary',source='Original curator summary; not an abstract') for p in source['papers']]
     edges=[('ARXIV:'+a,'ARXIV:'+b) for a,b in source['edges']]
     publish(make_graph('arxiv','arXiv · neural networks starter','Small manually checked bibliography sample. See docs/LITE.md for edge evidence; not the complete literature graph.',papers,edges,120),play)
+    expanded=json.loads((Path(__file__).parent/'starter_arxiv_expansion.json').read_text())
+    fields=expanded['fields']
+    require(set(fields)=={'biology','neuroscience','mathematics'},'Missing expansion field')
+    require([len(fields[k]) for k in ('biology','neuroscience','mathematics')]==[34,33,33],'Expansion must contain exactly 100 additional papers')
+    new_rows=[p for rows in fields.values() for p in rows]
+    original_ids={p[0] for p in source['papers']}
+    new_ids={p[0] for p in new_rows}
+    require(len(new_ids)==100 and not new_ids&original_ids,'Duplicate expansion paper')
+    all_ids=original_ids|new_ids
+    new_papers=[normalized_paper('arxiv','ARXIV:'+p[0],p[1],p[2],p[3]) for p in new_rows]
+    added_edges=[]
+    for bibliography in expanded['bibliographies']:
+        a=bibliography['paper']
+        require(a in new_ids and bibliography['source'].startswith(('https://arxiv.org/pdf/','https://aclanthology.org/')),'Invalid citation evidence source')
+        require(all(b in all_ids and a!=b for b in bibliography['cites']),'Invalid cited paper')
+        added_edges.extend(('ARXIV:'+a,'ARXIV:'+b) for b in bibliography['cites'])
+    graph=make_graph('arxiv','arXiv · interdisciplinary research collection',
+        'Curated citation slice across computational biology, neuroscience, mathematics and neural networks. See docs/LITE.md for bibliography evidence; not the complete literature graph.',
+        papers+new_papers,edges+added_edges,500)
+    publish(graph,play)
     names=['Bee Navigation','Animal Spatial Memory','Navigation Algorithms','Learning and Memory','Neural Networks','Cognition','Attention Mechanisms','Transformer Architectures','Neural Representation','Computational Biology','DNA Structure','Molecular Biology','Search and Planning','Graph Theory']
     notes={0:'This fictional study describes how bees use landmarks to find their way. It illustrates connections with spatial models.',2:'This practice paper describes algorithms that traverse connected spaces.',4:'This fictional overview introduces layers of numerical operations in neural networks.',6:'This practice description considers how attention emphasizes selected inputs.',7:'This fictional paper describes contextual representations built using attention.'}
     ps=[normalized_paper('demo',f'DEMO_{i}',f'Demo: {n}','Fictional practice data',2020,excerpt=notes.get(i),kind='practice',source='Fictional practice description') for i,n in enumerate(names)]
@@ -328,7 +348,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--play-dir',type=Path,default=PLAY,help='Static site play directory (for staging/test)')
     sub=parser.add_subparsers(dest='command',required=True)
-    sub.add_parser('starter',help='Rebuild the checked arXiv and fictional starter snapshots offline')
+    sub.add_parser('starter',help='Rebuild the original and expanded arXiv plus fictional starter snapshots offline')
     sub.add_parser('validate',help='Validate manifest, privacy allowlist, hashes, graph connectivity and exact paths')
     e=sub.add_parser('export',help='Export one real corpus from a private SQLite backup (read only)')
     e.add_argument('--db',type=Path,required=True);e.add_argument('--corpus',choices=['computer','arxiv'],required=True)
