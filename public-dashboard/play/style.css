@@ -104,3 +104,11 @@ button,select,input{touch-action:manipulation}
 .cost-explanation summary{color:var(--teal);cursor:pointer;padding:7px 0}
 .cost-explanation p{margin:5px 0}
 @media(max-width:520px){.cost-panel .section-head{flex-wrap:wrap}.cost-breakdown{grid-template-columns:1fr}}
+
+/* Personal records use the existing semantic theme tokens and reflow at small widths. */
+.leader-records{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.leader-records>div{border:1px solid var(--line);border-radius:8px;background:var(--panel2);padding:10px;min-width:0}
+.leader-records dt{font-size:.77rem;color:var(--muted);overflow-wrap:anywhere}
+.leader-records dd{margin:4px 0 0;font-size:1.04rem;font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.leader-subhead{font-size:.91rem;margin:14px 0 6px}
+.leader-favorite{font-weight:700;overflow-wrap:anywhere}

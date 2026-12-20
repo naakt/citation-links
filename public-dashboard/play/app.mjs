@@ -1,4 +1,4 @@
-import {DURATIONS,VERSION_RE,graphModel,linked,shortest,newRace,expire,move,report,formatTime,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,readScores,recordScore,bestScore,raceCost,completedRaceCost,COST_LIMIT,SCORE_KEY,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks,canReach,readBounded} from './core.mjs';
+import {DURATIONS,VERSION_RE,graphModel,linked,shortest,newRace,expire,move,report,formatTime,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,readLeaderboard,recordScore,personalRecords,favoritePaper,clearLeaderboard,raceCost,completedRaceCost,COST_LIMIT,SCORE_KEY,LEADERBOARD_KEY,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks,canReach,readBounded} from './core.mjs';
 import {routeGraph,renderRouteGraph} from './route-graph.mjs';
 const $=id=>document.getElementById(id);
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -118,13 +118,22 @@ function pick(c){
   $('min-hops').textContent=c.minHops+' hops';updateBest();lockSetup();
 }
 function updateBest(){
-  if(!selected||!entry)return;
-  const b=bestScore(readScores(storage),entry.id,selected.id,currentDuration(),selected.minHops);
-  $('personal-best').textContent=b?'Lowest local cost: '+b.cost.total+' / '+COST_LIMIT+' · '+formatTime(b.elapsedMs,true)+' · '+b.hops+' hops':entry.corpus==='demo'?'Practice races are not added to local scores.':'No local finish yet for this challenge and time limit.';
+  const board=readLeaderboard(storage);
+  const scope=selected&&entry&&entry.corpus!=='demo'?personalRecords(board,entry.id,selected.id,currentDuration(),selected.minHops):null;
+  const b=scope?.best;
+  $('personal-best').textContent=b?'Lowest local cost: '+b.cost.total+' / '+COST_LIMIT+' · '+formatTime(b.elapsedMs,true)+' · '+b.hops+' hops':entry?.corpus==='demo'?'Practice races are not added to local scores.':'No local finish yet for this challenge and time limit.';
+  $('leader-fastest').textContent=scope?formatTime(scope.fastestMs,true):'—';
+  $('leader-slowest').textContent=scope?formatTime(scope.slowestMs,true):'—';
+  $('leader-cost').textContent=b?b.cost.total+' / '+COST_LIMIT:'—';
+  $('leader-finishes').textContent=scope?scope.finishes.toLocaleString():'0';
+  $('leader-scope').textContent=entry?.corpus==='demo'?'Fictional practice is unranked.':'Records for this challenge, collection version and '+currentDuration()/60+'-minute limit.';
+  const favorite=entry&&model?favoritePaper(board,entry.id,model):null;
+  $('favorite-paper').textContent=favorite?favorite.title:'No linking-paper selections recorded yet.';
+  $('favorite-count').textContent=favorite?favorite.count.toLocaleString()+' intermediate selection'+(favorite.count===1?'':'s')+' in this collection version.':'Counts intermediate papers chosen in completed real-paper races; not the required destination.';
 }
 function refreshScores(){
   const parent=$('score-list');parent.replaceChildren();
-  const recent=readScores(storage).slice(0,5);
+  const recent=readLeaderboard(storage).history.slice(0,5);
   if(!recent.length){parent.append(node('p','No completed real-paper races yet.','muted small'));return;}
   for(const r of recent){
     const el=node('div',undefined,'score');
@@ -156,7 +165,7 @@ async function loadVersion(id,pinned=null,shuffleCap=''){
   const chosen=entries.find(e=>e.id===id);
   if(!chosen){notice('That dataset version is no longer published. Select an available collection to start a new challenge.',true);return false;}
   loadAbort?.abort();const controller=new AbortController();loadAbort=controller;
-  const generation=++loadGeneration; loading=true;model=null;selected=null;entry=null;lockSetup();renderDatasetSelect(id);
+  const generation=++loadGeneration; loading=true;model=null;selected=null;entry=null;updateBest();lockSetup();renderDatasetSelect(id);
   $('dataset-summary').textContent='Loading and checking the snapshot…';
   $('shuffle-summary').textContent='';
   try{
@@ -412,7 +421,8 @@ $('home-button').addEventListener('click',returnHome);
 $('review-button').addEventListener('click',()=>{if(!practice||view!=='results')return;clearTour();practice=false;step=-1;renderReport();lockSetup();notice('✓ NOICE! Practice complete.');$('home-button').focus();});
 $('result-copy').addEventListener('click',()=>copyText(resultText(),'Result and pinned challenge link copied.'));
 $('replay-button').addEventListener('click',()=>{returnHome(false);startRace();});
-$('clear-scores').addEventListener('click',()=>{if(confirm('Clear the local Research Race Lite scores on this browser?')){try{storage.removeItem(SCORE_KEY);refreshScores();updateBest();}catch{notice('Local storage could not be cleared.',true);}}});
+window.addEventListener('storage',event=>{if(event.key===null||event.key===SCORE_KEY||event.key===LEADERBOARD_KEY){refreshScores();updateBest();}});
+$('clear-scores').addEventListener('click',()=>{if(confirm('Clear all local Research Race Lite records, recent finishes and favorite-paper statistics on this browser?')){if(clearLeaderboard(storage)){refreshScores();updateBest();}else notice('Local storage could not be cleared.',true);}});
 $('close-copy').addEventListener('click',()=>{$('copy-fallback').hidden=true;copyReturn?.focus({preventScroll:true});copyReturn=null;});
 setInterval(()=>{
   if(view!=='race'||!race)return;

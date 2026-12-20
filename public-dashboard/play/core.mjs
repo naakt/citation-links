@@ -146,43 +146,145 @@ export function completedRaceCost(race){
   return raceCost({optimalHops:race.challenge.minHops,hops:race.moves.length,
     elapsedMs:Math.round(race.endAt-race.startAt),duration:race.duration});
 }
-export const SCORE_KEY='research-race-lite-scores-v1';
-export function readScores(storage) {
-  try {
-    const rows=JSON.parse(storage.getItem(SCORE_KEY)||'[]');
-    if(!Array.isArray(rows))return [];
-    const valid=[];
-    for(const r of rows){
-      if(!r||!VERSION_RE.test(r.version)||!CHALLENGE_RE.test(r.challenge)||!DURATIONS.includes(r.duration)||
-         !Number.isSafeInteger(r.elapsedMs)||r.elapsedMs<0||r.elapsedMs>r.duration*1000||
-         !Number.isSafeInteger(r.hops)||r.hops<=0||typeof r.date!=='string'||r.date.length>30||
-         typeof r.target!=='string'||r.target.length>400)continue;
-      // Preserve older records. Recompute cost from known shortest hops instead of trusting a stored total.
-      const item={version:r.version,challenge:r.challenge,duration:r.duration,elapsedMs:r.elapsedMs,
-        hops:r.hops,target:r.target,date:r.date};
-      if(r.costVersion===COST_VERSION&&raceCost(r)){
-        item.costVersion=COST_VERSION;item.optimalHops=r.optimalHops;
-      }else if(r.costVersion!==undefined||r.optimalHops!==undefined)continue;
-      valid.push(item);
-      if(valid.length===50)break;
+export const SCORE_KEY='research-race-lite-scores-v1'; // legacy, read on migration only
+export const LEADERBOARD_KEY='research-race-lite-leaderboard-v1';
+const MAX_RECENT=50, MAX_RECORDS=2000, MAX_COLLECTIONS=4, MAX_PAPERS=10000, MAX_LOCAL_CHARS=2000000;
+const realVersion=v=>typeof v==='string'&&VERSION_RE.test(v)&&!v.startsWith('demo-');
+const validScope=r=>r&&realVersion(r.version)&&typeof r.challenge==='string'&&CHALLENGE_RE.test(r.challenge)&&DURATIONS.includes(r.duration);
+const validTime=(n,d)=>Number.isSafeInteger(n)&&n>=0&&n<=d*1000;
+const positive=n=>Number.isSafeInteger(n)&&n>0;
+const paperId=id=>typeof id==='string'&&id.length>0&&id.length<=128&&!/[\x00-\x1f\x7f]/.test(id)&&(/^(ARXIV:|OPENALEX:|S2:|CS:|W[0-9])/.test(id)||/^[A-Za-z0-9][A-Za-z0-9:._/-]*$/.test(id));
+function cleanRows(rows){
+  if(!Array.isArray(rows))return [];
+  const valid=[];
+  for(const r of rows){
+    if(!validScope(r)||!validTime(r.elapsedMs,r.duration)||!positive(r.hops)||
+       typeof r.date!=='string'||r.date.length>30||typeof r.target!=='string'||r.target.length>400)continue;
+    const item={version:r.version,challenge:r.challenge,duration:r.duration,elapsedMs:r.elapsedMs,
+      hops:r.hops,target:r.target,date:r.date};
+    if(r.costVersion===COST_VERSION&&raceCost(r)){
+      item.costVersion=COST_VERSION;item.optimalHops=r.optimalHops;
+    }else if(r.costVersion!==undefined||r.optimalHops!==undefined)continue;
+    valid.push(item);
+    if(valid.length===MAX_RECENT)break;
+  }
+  return valid;
+}
+function readLocal(storage,key){
+  const raw=storage.getItem(key);
+  return typeof raw==='string'&&raw.length<=MAX_LOCAL_CHARS?JSON.parse(raw):null;
+}
+const scopeKey=r=>r.version+'|'+r.challenge+'|'+r.duration;
+const emptyBoard=()=>({schemaVersion:1,history:[],legacy:[],records:[],favorites:[]});
+function scoredRecord(r){
+  return r?.costVersion===COST_VERSION&&raceCost(r)?
+    {elapsedMs:r.elapsedMs,hops:r.hops,optimalHops:r.optimalHops,costVersion:COST_VERSION}:null;
+}
+function isBetter(a,b,duration){
+  if(!a)return false;if(!b)return true;
+  return raceCost({...a,duration}).total<raceCost({...b,duration}).total||
+    (raceCost({...a,duration}).total===raceCost({...b,duration}).total&&
+      (a.hops<b.hops||(a.hops===b.hops&&a.elapsedMs<b.elapsedMs)));
+}
+function addRecord(board,r){
+  const key=scopeKey(r),i=board.records.findIndex(x=>scopeKey(x)===key);
+  const old=i<0?null:board.records.splice(i,1)[0],best=scoredRecord(r);
+  board.records.unshift({version:r.version,challenge:r.challenge,duration:r.duration,
+    fastestMs:Math.min(r.elapsedMs,old?.fastestMs??r.elapsedMs),slowestMs:Math.max(r.elapsedMs,old?.slowestMs??r.elapsedMs),
+    finishes:Math.min(Number.MAX_SAFE_INTEGER,(old?.finishes??0)+1),
+    best:isBetter(best,old?.best,r.duration)?best:old?.best??null});
+  board.records.length=Math.min(board.records.length,MAX_RECORDS);
+}
+function decodeBoard(raw){
+  if(raw?.schemaVersion!==1||!Array.isArray(raw.history)||!Array.isArray(raw.records)||!Array.isArray(raw.favorites)||!Array.isArray(raw.legacy))return null;
+  const board=emptyBoard(),scopes=new Set(),versions=new Set();
+  board.history=cleanRows(raw.history);board.legacy=cleanRows(raw.legacy).filter(r=>r.costVersion===undefined);
+  for(const r of raw.records.slice(0,MAX_RECORDS)){
+    if(!validScope(r)||scopes.has(scopeKey(r))||!validTime(r.fastestMs,r.duration)||!validTime(r.slowestMs,r.duration)||
+       r.fastestMs>r.slowestMs||!positive(r.finishes))continue;
+    scopes.add(scopeKey(r));
+    const best=scoredRecord({...r.best,duration:r.duration});
+    board.records.push({version:r.version,challenge:r.challenge,duration:r.duration,fastestMs:r.fastestMs,
+      slowestMs:r.slowestMs,finishes:r.finishes,best:best&&best.elapsedMs>=r.fastestMs&&best.elapsedMs<=r.slowestMs?best:null});
+  }
+  for(const g of raw.favorites.slice(0,MAX_COLLECTIONS)){
+    if(!g||!realVersion(g.version)||versions.has(g.version)||!Array.isArray(g.counts))continue;
+    versions.add(g.version);const counts=new Map();
+    for(const item of g.counts.slice(0,MAX_PAPERS)){
+      if(Array.isArray(item)&&item.length===2&&paperId(item[0])&&positive(item[1])&&!counts.has(item[0]))counts.set(item[0],item[1]);
     }
-    return valid;
-  }catch{return [];}
+    board.favorites.push({version:g.version,counts:[...counts]});
+  }
+  return board;
+}
+/** Browser-only, bounded migration of prior 50 finishes. No invented popularity data. */
+export function readLeaderboard(storage){
+  try{const b=decodeBoard(readLocal(storage,LEADERBOARD_KEY));if(b)return b;}catch{}
+  const board=emptyBoard();
+  try{board.history=cleanRows(readLocal(storage,SCORE_KEY));}catch{}
+  board.legacy=board.history.filter(r=>r.costVersion===undefined);
+  for(const r of board.history.slice().reverse())addRecord(board,r);
+  return board;
+}
+export function readScores(storage){return readLeaderboard(storage).history;}
+function addFavorites(board,version,race,model){
+  const i=board.favorites.findIndex(g=>g.version===version);
+  const old=i<0?null:board.favorites.splice(i,1)[0],counts=new Map(old?.counts??[]);
+  for(const m of race.moves){
+    // Count only deliberately chosen intermediate linking papers, not automatically
+    // assigned starting papers or the required final destination.
+    if(m.to===race.challenge.target||!model.papers.has(m.to)||!paperId(m.to))continue;
+    if(counts.has(m.to)||counts.size<MAX_PAPERS)counts.set(m.to,Math.min(Number.MAX_SAFE_INTEGER,(counts.get(m.to)??0)+1));
+  }
+  board.favorites.unshift({version,counts:[...counts]});
+  board.favorites.length=Math.min(board.favorites.length,MAX_COLLECTIONS);
 }
 export function recordScore(storage,version,race,model,date=new Date()) {
   const cost=completedRaceCost(race);
-  if(!cost||model.data.corpus==='demo'||!VERSION_RE.test(version))return false;
+  if(!cost||!realVersion(version)||!version.startsWith(model.data.corpus+'-')||model.data.corpus==='demo'||!model.papers.has(race.challenge.target))return false;
   const r=report(model,race);
   const item={version,challenge:race.challenge.id,duration:race.duration,elapsedMs:r.elapsedMs,hops:r.hops,
     target:model.papers.get(race.challenge.target).title,date:date.toISOString(),
     costVersion:COST_VERSION,optimalHops:race.challenge.minHops};
-  try{storage.setItem(SCORE_KEY,JSON.stringify([item,...readScores(storage)].slice(0,50)));return true;}catch{return false;}
+  if(!cleanRows([item]).length)return false;
+  try{
+    const board=readLeaderboard(storage);board.history.unshift(item);board.history.length=Math.min(board.history.length,MAX_RECENT);
+    addRecord(board,item);addFavorites(board,version,race,model);
+    let json=JSON.stringify(board);
+    // Keep the most recently played snapshot and challenge records when nearing storage limits.
+    while(json.length>MAX_LOCAL_CHARS&&board.favorites.length>1){board.favorites.pop();json=JSON.stringify(board);}
+    while(json.length>MAX_LOCAL_CHARS&&board.records.length>1){board.records.pop();json=JSON.stringify(board);}
+    if(json.length>MAX_LOCAL_CHARS)return false;
+    storage.setItem(LEADERBOARD_KEY,json);return true;
+  }catch{return false;}
 }
 export function bestScore(scores,version,id,duration,optimalHops) {
   return scores.filter(s=>s.version===version&&s.challenge===id&&s.duration===duration)
     .map(s=>({...s,cost:raceCost({...s,optimalHops:optimalHops??s.optimalHops})}))
     .filter(s=>s.cost)
     .sort((a,b)=>a.cost.total-b.cost.total||a.hops-b.hops||a.elapsedMs-b.elapsedMs)[0]||null;
+}
+/** Best/slowest finish and lowest cost for the exact challenge/time/snapshot. */
+export function personalRecords(board,version,id,duration,optimalHops){
+  const r=board.records.find(s=>s.version===version&&s.challenge===id&&s.duration===duration);
+  if(!r)return null;
+  const aggregate=r.best&&r.best.optimalHops===optimalHops?[{...r.best,version,challenge:id,duration}]:[];
+  const best=bestScore([...aggregate,...board.history,...board.legacy],version,id,duration,optimalHops);
+  return {fastestMs:r.fastestMs,slowestMs:r.slowestMs,finishes:r.finishes,best};
+}
+export function favoritePaper(board,version,model){
+  if(!realVersion(version)||!model||model.data.corpus==='demo')return null;
+  const counts=board.favorites.find(g=>g.version===version)?.counts??[];
+  let favorite=null;
+  for(const [id,count] of counts){
+    const p=model.papers.get(id);if(!p)continue;
+    if(!favorite||count>favorite.count||(count===favorite.count&&id<favorite.id))favorite={id,title:p.title,count};
+  }
+  return favorite;
+}
+export function clearLeaderboard(storage){
+  // Clear legacy first, so a failed second deletion cannot re-import old scores later.
+  try{storage.removeItem(SCORE_KEY);storage.removeItem(LEADERBOARD_KEY);return true;}catch{return false;}
 }
 export const PRACTICE_ROUTE=['DEMO_0','DEMO_2','DEMO_4','DEMO_6','DEMO_7'];
 // Each guided action is a real citation hop. Filtering is optional, never a gate.
