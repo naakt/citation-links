@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {THEME_KEY,normalizeTheme,readThemePreference,saveThemePreference,graphModel,paperCitationCounts,linked,shortest,newRace,move,expire,report,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,recordScore,readScores,bestScore,raceCost,completedRaceCost,COST_VERSION,SCORE_KEY,LEADERBOARD_KEY,readLeaderboard,personalRecords,favoritePaper,clearLeaderboard,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks,canReach,readBounded} from '../../../public-dashboard/play/core.mjs';
+import {THEME_KEY,normalizeTheme,readThemePreference,saveThemePreference,graphModel,paperCitationCounts,linked,shortest,newRace,move,expire,report,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,recordScore,readScores,bestScore,raceCost,completedRaceCost,COST_VERSION,SCORE_KEY,LEADERBOARD_KEY,readLeaderboard,personalRecords,favoritePaper,clearLeaderboard,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks,raceLinks,canReach,readBounded} from '../../../public-dashboard/play/core.mjs';
 import {routeGraph,layoutRouteGraph} from '../../../public-dashboard/play/route-graph.mjs';
 const root=new URL('../../../public-dashboard/play/',import.meta.url);
 const manifest=JSON.parse(readFileSync(new URL('manifest.json',root),'utf8'));
@@ -13,7 +13,7 @@ test('every shipped challenge has exactly its advertised shortest path',()=>{for
 test('directed references do not permit reverse traversal',()=>{assert.equal(linked(practice,'DEMO_2','references').some(x=>x.paper.id==='DEMO_0'),false);assert.equal(linked(practice,'DEMO_2','both').some(x=>x.paper.id==='DEMO_0'),true);});
 test('illegal moves rejected; four legal practice transitions and timing recorded',()=>{let r=newRace(practice,c,300,1000);assert.throws(()=>move(practice,r,'DEMO_7',1001));for(let i=1;i<PRACTICE_ROUTE.length;i++)r=move(practice,r,PRACTICE_ROUTE[i],1000+1200*i);assert.equal(r.status,'complete');const stats=report(practice,r);assert.equal(stats.hops,4);assert.equal(stats.elapsedMs,4800);assert.equal(stats.average,1200);assert.equal(stats.papers.length,5);assert.equal(move(practice,r,'DEMO_6',9999),r);});
 test('timer expiry cannot be bypassed with a late legal move',()=>{const r=newRace(practice,c,180,0);assert.equal(move(practice,r,'DEMO_2',180000).status,'timeout');assert.equal(expire(r,180000).endAt,180000);assert.equal(report(practice,expire(r,180001)).hops,0);});
-test('daily challenge deterministic for UTC date and snapshot; share link round trips',()=>{const list=[...practice.challenges.values()];const day=new Date('2026-04-04T00:01:00Z');assert.equal(dailyChallenge(demo.id,list,day).id,dailyChallenge(demo.id,list,new Date('2026-04-04T23:59:59Z')).id);assert.deepEqual(parseFragment(shareFragment(demo.id,c.id,600)),{version:demo.id,challenge:c.id,duration:600});assert.throws(()=>parseFragment('#dataset=../../private&challenge=x&seconds=5'));});
+test('daily challenge deterministic for UTC date and snapshot; share link round trips',()=>{const list=[...practice.challenges.values()];const day=new Date('2026-04-04T00:01:00Z');assert.equal(dailyChallenge(demo.id,list,day).id,dailyChallenge(demo.id,list,new Date('2026-04-04T23:59:59Z')).id);assert.deepEqual(parseFragment(shareFragment(demo.id,c.id,600)),{version:demo.id,challenge:c.id,duration:600,targetHint:true});assert.throws(()=>parseFragment('#dataset=../../private&challenge=x&seconds=5'));});
 test('Shuffle draws each available hop length with equal probability despite unequal bucket sizes',()=>{
   const counts={2:91,3:28,4:1};
   const challenges=Object.entries(counts).flatMap(([h,n])=>Array.from({length:n},(_,i)=>({id:h+'-'+i,minHops:Number(h)})));
@@ -133,10 +133,10 @@ test('route graph deduplicates cycle nodes, counts reciprocal hops, and preserve
   assert.equal(g.nodes.find(n=>n.current).id,branch);
 });
 
-test('race cost v1 rewards both shortest paths and faster finishes',()=>{
+test('race cost v2 assisted mode preserves v1 and rewards both shortest paths and faster finishes',()=>{
   const cost=(hops,elapsedMs)=>raceCost({optimalHops:4,hops,elapsedMs,duration:300});
-  assert.deepEqual(cost(4,90000),{version:1,pathCost:0,timeCost:120,total:120});
-  assert.deepEqual(cost(6,30000),{version:1,pathCost:200,timeCost:40,total:240});
+  assert.deepEqual(cost(4,90000),{version:COST_VERSION,pathCost:0,timeCost:120,hintCredit:0,total:120});
+  assert.deepEqual(cost(6,30000),{version:COST_VERSION,pathCost:200,timeCost:40,hintCredit:0,total:240});
   assert.equal(cost(5,30000).total,160);
   assert.equal(cost(4,150000).total,200);
   assert.ok(cost(5,30000).total<cost(4,150000).total,'substantially faster detour may win');
@@ -157,7 +157,7 @@ test('completed races score every hop, including revisits; incomplete runs do no
   const route=['DEMO_2','DEMO_0',...PRACTICE_ROUTE.slice(1)];
   route.forEach((v,i)=>{r=move(practice,r,v,(i+1)*5000);});
   assert.equal(r.status,'complete');assert.equal(r.moves.length,6);
-  assert.deepEqual(completedRaceCost(r),{version:COST_VERSION,pathCost:200,timeCost:40,total:240});
+  assert.deepEqual(completedRaceCost(r),{version:COST_VERSION,pathCost:200,timeCost:40,hintCredit:0,total:240});
   assert.equal(completedRaceCost({...r,endAt:r.deadline}),null);
 });
 
@@ -231,8 +231,8 @@ const lbModel=graphModel({schemaVersion:1,corpus:'arxiv',papers:['start','linkA'
   edges:[['start','linkA'],['start','linkB'],['linkB','linkA'],['linkA','target']],
   challenges:[{id:lbId,start:'start',target:'target',direction:'both',minHops:2}]});
 const lbChallenge=lbModel.challenges.get(lbId);
-function lbFinish(route,elapsed,duration=300){
-  let r=newRace(lbModel,lbChallenge,duration,0);
+function lbFinish(route,elapsed,duration=300,targetHint=true){
+  let r=newRace(lbModel,lbChallenge,duration,0,targetHint);
   route.forEach((v,i)=>{r=move(lbModel,r,v,Math.round(elapsed*(i+1)/route.length));});return r;
 }
 function lbStorage(){
@@ -307,4 +307,60 @@ test('theme preference is independent of scores, valid, persistent, and resilien
   assert.equal(saveThemePreference(storage,'system'),true);clearLeaderboard(storage);assert.equal(readThemePreference(storage),'system');
   const failing={getItem:()=>{throw Error('disabled')},setItem:()=>{throw Error('disabled')}};
   assert.equal(readThemePreference(failing),'system');assert.equal(saveThemePreference(failing,'dark'),false);
+});
+
+test('target hint pins only a matching, legally adjacent target ahead of pagination; no hint preserves alphabetical order',()=>{
+  const items=Object.freeze(Array.from({length:80},(_,i)=>({paper:{id:'p'+i,title:'Paper '+String(i).padStart(2,'0')},relation:'Reference'})));
+  assert.equal(raceLinks(items,'','p79',true)[0].paper.id,'p79');
+  assert.equal(raceLinks(items,'','p79',false),items);
+  assert.equal(items[0].paper.id,'p0');
+  assert.equal(raceLinks(items,'Paper 0','p79',true).length,10);
+  assert.equal(raceLinks(items,'Paper 7','p79',true)[0].paper.id,'p79');
+  assert.equal(raceLinks(items,'','missing',true),items);
+  const directed=linked(practice,'DEMO_2','references');
+  assert.ok(!raceLinks(directed,'','DEMO_0',true).some(x=>x.paper.id==='DEMO_0'));
+});
+test('unassisted mode hides the live graph target marker and stays fixed on transitions',()=>{
+  let race=newRace(lbModel,lbChallenge,300,0,false);
+  race=move(lbModel,race,'linkA',1000);
+  assert.equal(race.targetHint,false);
+  const choices=linked(lbModel,race.current,'both');
+  assert.equal(routeGraph(lbModel,race,choices).nodes.find(n=>n.id==='target').target,false);
+  assert.equal(routeGraph(lbModel,{...race,targetHint:true},choices).nodes.find(n=>n.id==='target').target,true);
+  race=move(lbModel,race,'target',2000);
+  assert.equal(routeGraph(lbModel,race).nodes.find(n=>n.id==='target').target,true);
+});
+test('shared URLs retain hint setting; old URLs default assisted; reject invalid or duplicate hint values',()=>{
+  const old=shareFragment(demo.id,c.id,300);
+  assert.equal(parseFragment(old).targetHint,true);
+  const hard=shareFragment(demo.id,c.id,300,false);
+  assert.equal(hard,old+'&hint=off');
+  assert.deepEqual(parseFragment(hard),{version:demo.id,challenge:c.id,duration:300,targetHint:false});
+  for(const suffix of ['&hint=bad','&hint=off&hint=off','&extra=off','&seconds=300'])assert.throws(()=>parseFragment(old+suffix));
+});
+test('unassisted credit is rounded 20% of time penalty only, not hops; completed races only',()=>{
+  const cost=raceCost({optimalHops:4,hops:5,elapsedMs:90000,duration:300,targetHint:false});
+  assert.deepEqual(cost,{version:2,pathCost:120,timeCost:120,hintCredit:24,total:216});
+  assert.equal(raceCost({optimalHops:4,hops:4,elapsedMs:0,duration:300,targetHint:false}).total,0);
+  assert.equal(raceCost({optimalHops:4,hops:4,elapsedMs:300000,duration:300,targetHint:false}).hintCredit,80);
+  assert.equal(raceCost({optimalHops:4,hops:4,elapsedMs:90000,duration:300,targetHint:'off'}),null);
+  const hard=lbFinish(['linkA','target'],90000,300,false);
+  assert.equal(completedRaceCost(hard).total,96);
+  assert.equal(completedRaceCost(expire(newRace(lbModel,lbChallenge,300,0,false),300000)),null);
+});
+test('v1 durable best migrates as assisted, v2 unassisted credit survives history rollover',()=>{
+  const storage=lbStorage(),base={version:lbVersion,challenge:lbId,duration:300,target:'target',date:'2026-01-01',hops:2,optimalHops:2,costVersion:1,elapsedMs:90000};
+  storage.setItem(LEADERBOARD_KEY,JSON.stringify({schemaVersion:1,history:[base],legacy:[],favorites:[],records:[
+    {version:lbVersion,challenge:lbId,duration:300,fastestMs:90000,slowestMs:90000,finishes:1,best:base}
+  ]}));
+  let board=readLeaderboard(storage);
+  assert.equal(board.history[0].targetHint,true);
+  assert.equal(personalRecords(board,lbVersion,lbId,300,2).best.cost.total,120);
+  assert.equal(recordScore(storage,lbVersion,lbFinish(['linkA','target'],100000,300,false),lbModel),true);
+  for(let i=0;i<52;i++)assert.equal(recordScore(storage,lbVersion,lbFinish(['linkA','target'],120000),lbModel),true);
+  board=readLeaderboard(storage);
+  const r=personalRecords(board,lbVersion,lbId,300,2);
+  assert.equal(r.finishes,54);assert.equal(r.fastestMs,90000);assert.equal(r.slowestMs,120000);
+  assert.equal(r.best.targetHint,false);assert.equal(r.best.cost.total,106);
+  assert.equal(board.history.some(x=>x.targetHint===false),false);
 });

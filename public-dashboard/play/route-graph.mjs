@@ -11,7 +11,7 @@ export function routeGraph(model,race,choices=[]){
   const available=new Set(choices.map(c=>c.paper.id));
   const ids=[...visited,...[...available].filter(id=>!visits.has(id))];
   const nodes=ids.map(id=>({id,title:model.papers.get(id).title,visited:visits.has(id),visits:visits.get(id)||[],available:available.has(id),
-    start:id===race.challenge.start,current:id===race.current,target:id===race.challenge.target}));
+    start:id===race.challenge.start,current:id===race.current,target:id===race.challenge.target&&(race.status!=='running'||race.targetHint!==false)}));
   const edges=new Map();
   race.moves.forEach(({from,to},i)=>{
     const step=i+1,key=edgeKey(from,to),old=edges.get(key);

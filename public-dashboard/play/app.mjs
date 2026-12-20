@@ -1,4 +1,4 @@
-import {DURATIONS,THEME_KEY,normalizeTheme,readThemePreference,saveThemePreference,VERSION_RE,graphModel,paperCitationCounts,linked,shortest,newRace,expire,move,report,formatTime,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,readLeaderboard,recordScore,personalRecords,favoritePaper,clearLeaderboard,raceCost,completedRaceCost,COST_LIMIT,SCORE_KEY,LEADERBOARD_KEY,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks,canReach,readBounded} from './core.mjs';
+import {DURATIONS,THEME_KEY,normalizeTheme,readThemePreference,saveThemePreference,VERSION_RE,graphModel,paperCitationCounts,linked,shortest,newRace,expire,move,report,formatTime,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,readLeaderboard,recordScore,personalRecords,favoritePaper,clearLeaderboard,raceCost,completedRaceCost,COST_LIMIT,SCORE_KEY,LEADERBOARD_KEY,PRACTICE_ROUTE,PRACTICE_STEPS,raceLinks,canReach,readBounded} from './core.mjs';
 import {routeGraph,renderRouteGraph} from './route-graph.mjs';
 const $=id=>document.getElementById(id);
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -26,7 +26,7 @@ document.addEventListener('pointerdown',event=>{interaction=event.pointerType===
 document.addEventListener('keydown',()=>{interaction='keyboard';},true);
 const touch=()=>interaction==='touch';
 let graphOpen=false,loadAbort=null,linkFrame=0,lastLinkRender=null,lastGraphRender=null;
-const controls=['dataset-select','challenge-select','shuffle-max','daily-button','random-button','duration-select','start-button','share-button'];
+const controls=['dataset-select','challenge-select','shuffle-max','daily-button','random-button','duration-select','hint-select','start-button','share-button'];
 function notice(message,error=false){
   clearTimeout(noticeTimer);$('notice').hidden=!message;$('notice').textContent=message||'';$('notice').classList.toggle('error',error);
   if(message&&!error)noticeTimer=setTimeout(()=>{$('notice').hidden=true;},5000);
@@ -103,6 +103,8 @@ function lockSetup(){
   $('practice-button').disabled=loading||practice;
 }
 function currentDuration(){return Number($('duration-select').value);}
+function currentHint(){return $('hint-select').value!=='off';}
+const hintLabel=enabled=>enabled===false?'Unassisted':'Assisted';
 function shuffleMax(){return $('shuffle-max').value===''?Infinity:Number($('shuffle-max').value);}
 function updateShuffleSummary(){
   const challenges=model?[...model.challenges.values()]:[];
@@ -136,12 +138,12 @@ function updateBest(){
   const board=readLeaderboard(storage);
   const scope=selected&&entry&&entry.corpus!=='demo'?personalRecords(board,entry.id,selected.id,currentDuration(),selected.minHops):null;
   const b=scope?.best;
-  $('personal-best').textContent=b?'Lowest local cost: '+b.cost.total+' / '+COST_LIMIT+' · '+formatTime(b.elapsedMs,true)+' · '+b.hops+' hops':entry?.corpus==='demo'?'Practice races are not added to local scores.':'No local finish yet for this challenge and time limit.';
+  $('personal-best').textContent=b?'Lowest local cost: '+b.cost.total+' / '+COST_LIMIT+' · '+formatTime(b.elapsedMs,true)+' · '+b.hops+' hops · '+hintLabel(b.targetHint):entry?.corpus==='demo'?'Practice races are not added to local scores.':'No local finish yet for this challenge and time limit.';
   $('leader-fastest').textContent=scope?formatTime(scope.fastestMs,true):'—';
   $('leader-slowest').textContent=scope?formatTime(scope.slowestMs,true):'—';
   $('leader-cost').textContent=b?b.cost.total+' / '+COST_LIMIT:'—';
   $('leader-finishes').textContent=scope?scope.finishes.toLocaleString():'0';
-  $('leader-scope').textContent=entry?.corpus==='demo'?'Fictional practice is unranked.':'Records for this challenge, collection version and '+currentDuration()/60+'-minute limit.';
+  $('leader-scope').textContent=entry?.corpus==='demo'?'Fictional practice is unranked.':'Records for this challenge, collection version and '+currentDuration()/60+'-minute limit · both hint settings.';
   const favorite=entry&&model?favoritePaper(board,entry.id,model):null;
   $('favorite-paper').textContent=favorite?favorite.title:'No linking-paper selections recorded yet.';
   $('favorite-count').textContent=favorite?favorite.count.toLocaleString()+' intermediate selection'+(favorite.count===1?'':'s')+' in this collection version.':'Counts intermediate papers chosen in completed real-paper races; not the required destination.';
@@ -154,7 +156,7 @@ function refreshScores(){
     const el=node('div',undefined,'score');
     const knownOptimal=r.version===entry?.id?model?.challenges.get(r.challenge)?.minHops:undefined;
     const cost=raceCost({...r,optimalHops:knownOptimal??r.optimalHops});
-    el.append(node('strong',r.target),node('small',(cost?'Cost '+cost.total+' / '+COST_LIMIT:'Legacy finish · cost unavailable')+' · '+formatTime(r.elapsedMs,true)+' · '+r.hops+' hops · '+r.date.slice(0,10)));
+    el.append(node('strong',r.target),node('small',(cost?'Cost '+cost.total+' / '+COST_LIMIT:'Legacy finish · cost unavailable')+' · '+formatTime(r.elapsedMs,true)+' · '+r.hops+' hops · '+hintLabel(r.targetHint)+' · '+r.date.slice(0,10)));
     parent.append(el);
   }
 }
@@ -218,7 +220,7 @@ async function loadVersion(id,pinned=null,shuffleCap=''){
   }
 }
 function urlFor(){
-  const u=new URL(location.href);u.search='';u.hash=shareFragment(entry.id,selected.id,currentDuration());return u.href;
+  const u=new URL(location.href);u.search='';u.hash=shareFragment(entry.id,selected.id,currentDuration(),race?.targetHint??currentHint());return u.href;
 }
 async function copyText(text,message){
   try{await navigator.clipboard.writeText(text);notice(message);}catch{
@@ -244,20 +246,20 @@ function raceTour(focus=false,feedback){
 }
 async function practiceStart(){
   if(view==='race'||loading||practice)return;
-  if(!prePractice&&entry&&selected)prePractice={version:entry.id,challenge:selected.id,duration:currentDuration(),shuffleCap:$('shuffle-max').value};
+  if(!prePractice&&entry&&selected)prePractice={version:entry.id,challenge:selected.id,duration:currentDuration(),targetHint:currentHint(),shuffleCap:$('shuffle-max').value};
   clearTour();practice=true;step=-1;display('setup');const demo=entries.find(e=>e.corpus==='demo'&&e.active);
   if(!demo){practice=false;notice('No practice snapshot is published.',true);lockSetup();return;}
   if(!await loadVersion(demo.id)){practice=false;returnHome();return;}
   const canned=[...model.challenges.values()].find(c=>c.start===PRACTICE_ROUTE[0]&&c.target===PRACTICE_ROUTE.at(-1)&&c.direction==='both');
   if(!canned){practice=false;notice('The canned practice route is missing.',true);lockSetup();return;}
-  pick(canned);$('duration-select').value='900';updateBest();lockSetup();
+  pick(canned);$('duration-select').value='900';$('hint-select').value='on';updateBest();lockSetup();
   showTour({progress:'Step 1 of 6',title:'Start the practice race',message:'You will navigate from Bee Navigation to Transformer Architectures in four citation hops. Select Start race to begin.',primary:$('start-button'),focus:$('start-button'),feedback:''});
 }
 function startRace(){
   if(!selected||!model||loading)return;
   if(shortest(model,selected.start,selected.target,selected.direction)!==selected.minHops){notice('This challenge failed its path check. Choose a different one.',true);return;}
-  race=newRace(model,selected,currentDuration(),performance.now());savedResult=false;visibleLimit=60;$('filter').value='';clearTour();
-  if(practice)step=0;display('race');$('race-title').textContent=practice?'Guided practice':'Race in progress';$('race-corpus').textContent=entry.title+(practice?' · fictional':'');
+  race=newRace(model,selected,currentDuration(),performance.now(),practice||currentHint());savedResult=false;visibleLimit=60;$('filter').value='';clearTour();
+  if(practice)step=0;display('race');$('race-title').textContent=practice?'Guided practice':'Race in progress';$('race-corpus').textContent=entry.title+(practice?' · fictional':' · '+hintLabel(race.targetHint));
   $('mobile-target').textContent=model.papers.get(selected.target).title;
   $('race-target').textContent=model.papers.get(selected.target).title;$('race-target-meta').textContent=metadata(model.papers.get(selected.target));$('race-min').textContent=selected.minHops;
   renderRace();lockSetup();
@@ -293,7 +295,7 @@ function refreshRouteGraph(){
   if(!graphOpen||!race||!['race','results'].includes(view))return;
   const live=view==='race';
   const all=live?linked(model,race.current,selected.direction):[];
-  const choices=live?filterLinks(all,$('filter').value).slice(0,visibleLimit):[];
+  const choices=live?raceLinks(all,$('filter').value,race.challenge.target,race.targetHint).slice(0,visibleLimit):[];
   const choiceKey=choices.map(x=>x.paper.id).join('|');
   if(lastGraphRender?.race===race&&lastGraphRender?.view===view&&lastGraphRender?.key===choiceKey)return;
   lastGraphRender={race,view,key:choiceKey};
@@ -316,7 +318,7 @@ function renderLinks(){
   cancelAnimationFrame(linkFrame);linkFrame=0;
   if(view!=='race'||!race)return;
   const all=linked(model,race.current,selected.direction);
-  const filtered=filterLinks(all,$('filter').value);
+  const filtered=raceLinks(all,$('filter').value,race.challenge.target,race.targetHint);
   $('link-count').textContent=filtered.length+' of '+all.length+' links';
   const query=$('filter').value,append=lastLinkRender?.race===race&&lastLinkRender.query===query&&lastLinkRender.limit<visibleLimit;
   const offset=append?lastLinkRender.limit:0;
@@ -325,9 +327,10 @@ function renderLinks(){
   const s=practice?PRACTICE_STEPS[step]:null;
   $('filter').disabled=false;
   for(const item of filtered.slice(offset,visibleLimit)){
-    const {paper:p,relation}=item;const b=node('button',undefined,'link-button'+(p.id===selected.target?' is-target':''));
+    const {paper:p,relation}=item;const highlighted=race.targetHint&&p.id===race.challenge.target;
+    const b=node('button',undefined,'link-button'+(highlighted?' is-target':''));
     b.type='button';b.dataset.paperId=p.id;
-    b.append(node('strong',p.title),node('small',metadata(p)),node('small',relation+(p.id===selected.target?' · TARGET':'') ,'relation'));
+    b.append(node('strong',p.title),node('small',metadata(p)),node('small',relation+(highlighted?' · TARGET':'') ,'relation'));
     if(practice){
       b.disabled=s?.value!==p.id;
     }
@@ -356,8 +359,8 @@ function follow(id){
 function resultText(){
   const r=report(model,race);
   const cost=completedRaceCost(race);
-  const costText=cost?'Race cost v'+cost.version+': '+cost.total+' / '+COST_LIMIT+' (lower is better; path '+cost.pathCost+'/600, time '+cost.timeCost+'/400; shortest '+race.challenge.minHops+' hops)\n':'Race cost: not scored (target not reached before expiry).\n';
-  return 'Research Race Lite — '+entry.title+'\n'+model.papers.get(selected.start).title+' → '+model.papers.get(selected.target).title+'\n'+(race.status==='complete'?'Finished':'Time expired')+': '+formatTime(r.elapsedMs,true)+' · '+r.hops+' hops · limit '+race.duration/60+' min\n'+costText+(entry.corpus==='demo'?'Fictional practice; unranked.\n':'')+'Browser-measured, unverified. Compare identical pinned challenges and time limits.\n'+urlFor();
+  const costText=cost?'Race cost v'+cost.version+': '+cost.total+' / '+COST_LIMIT+' (lower is better; path '+cost.pathCost+'/600, time '+cost.timeCost+'/400, unassisted credit −'+cost.hintCredit+'; shortest '+race.challenge.minHops+' hops)\n':'Race cost: not scored (target not reached before expiry).\n';
+  return 'Research Race Lite — '+entry.title+'\n'+model.papers.get(selected.start).title+' → '+model.papers.get(selected.target).title+'\n'+(race.status==='complete'?'Finished':'Time expired')+': '+formatTime(r.elapsedMs,true)+' · '+r.hops+' hops · limit '+race.duration/60+' min\n'+'Final-paper hint: '+hintLabel(race.targetHint)+'\n'+costText+(entry.corpus==='demo'?'Fictional practice; unranked.\n':'')+'Browser-measured, unverified. Compare identical pinned challenges and time limits.\n'+urlFor();
 }
 function safeLink(p){
   if(typeof p.url!=='string')return null;
@@ -378,6 +381,9 @@ function renderReport(){
   $('cost-breakdown').hidden=!cost;
   $('cost-path').textContent=cost?cost.pathCost+' / 600':'—';
   $('cost-time').textContent=cost?cost.timeCost+' / 400':'—';
+  $('cost-hint-component').hidden=!cost||race.targetHint;
+  $('cost-hint').textContent=cost?'−'+cost.hintCredit+' points':'—';
+  $('result-hint-mode').textContent='Final-paper hint: '+hintLabel(race.targetHint);
   $('cost-route-detail').textContent=r.hops+' hops taken · '+race.challenge.minHops+' shortest';
   $('cost-time-detail').textContent=formatTime(r.elapsedMs,true)+' elapsed · '+race.duration/60+' min limit';
   $('cost-note').textContent=cost?(entry.corpus==='demo'?'Practice cost — unranked and not saved.':'Cost v'+cost.version+' · compare the same pinned challenge and time limit. Browser-measured, unverified.'):'No cost is awarded: the target must be reached before time expires.';
@@ -425,7 +431,7 @@ function finish(guided=false){
 async function returnHome(restore=true){
   cancelAnimationFrame(linkFrame);linkFrame=0;lastLinkRender=null;lastGraphRender=null;
   $('review-button').disabled=false;clearTour();practice=false;step=-1;race=null;graphOpen=false;display('setup');refreshRouteGraph();refreshScores();lockSetup();
-  if(restore!==false&&prePractice){const saved=prePractice;prePractice=null;$('duration-select').value=String(saved.duration);await loadVersion(saved.version,saved.challenge,saved.shuffleCap);updateBest();}
+  if(restore!==false&&prePractice){const saved=prePractice;prePractice=null;$('duration-select').value=String(saved.duration);$('hint-select').value=saved.targetHint?'on':'off';await loadVersion(saved.version,saved.challenge,saved.shuffleCap);updateBest();}
   if(restore!==false)$('setup-title').focus({preventScroll:true});
 }
 $('tour-exit').addEventListener('click',returnHome);
@@ -436,7 +442,7 @@ $('random-button').addEventListener('click',()=>{if(model&&selected)pick(randomC
 $('challenge-select').addEventListener('change',()=>pick(model.challenges.get($('challenge-select').value)));
 $('duration-select').addEventListener('change',updateBest);
 $('start-button').addEventListener('click',startRace);
-$('share-button').addEventListener('click',()=>copyText(urlFor(),'Challenge link copied. Friends will open the same dataset version, path and time limit.'));
+$('share-button').addEventListener('click',()=>copyText(urlFor(),'Challenge link copied. Friends will open the same dataset version, path, time limit and final-paper hint setting.'));
 $('practice-button').addEventListener('click',practiceStart);$('tutorial-button').addEventListener('click',practiceStart);
 $('filter').addEventListener('input',()=>{
   visibleLimit=60;
@@ -471,7 +477,7 @@ async function init(){
     try{pinned=parseFragment(location.hash);}catch(e){notice(e.message+' — choose a fresh challenge.',true);}
     const record=pinned&&entries.find(e=>e.id===pinned.version);
     if(pinned&&!record){notice('Shared snapshot no longer available. A current dataset is selected instead; choose a fresh challenge.',true);pinned=null;}
-    if(pinned)$('duration-select').value=String(pinned.duration);
+    if(pinned){$('duration-select').value=String(pinned.duration);$('hint-select').value=pinned.targetHint?'on':'off';}
     await loadVersion(record?.id||defaultEntry.id,pinned?.challenge);
   }catch(e){loading=false;lockSetup();notice(e.message+' — try reloading the page.',true);}
 }

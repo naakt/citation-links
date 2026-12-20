@@ -87,9 +87,9 @@ export function shortest(model,start,target,direction) {
   }
   return null;
 }
-export function newRace(model,challenge,duration,now) {
-  if(!model.challenges.has(challenge.id)||model.challenges.get(challenge.id)!==challenge||!DURATIONS.includes(duration)||!Number.isFinite(now))throw Error('Invalid race');
-  return {challenge,duration,startAt:now,deadline:now+duration*1000,current:challenge.start,moves:[],status:'running',endAt:null};
+export function newRace(model,challenge,duration,now,targetHint=true) {
+  if(!model.challenges.has(challenge.id)||model.challenges.get(challenge.id)!==challenge||!DURATIONS.includes(duration)||!Number.isFinite(now)||typeof targetHint!=='boolean')throw Error('Invalid race');
+  return {challenge,duration,targetHint,startAt:now,deadline:now+duration*1000,current:challenge.start,moves:[],status:'running',endAt:null};
 }
 export function expire(race,now) {
   return race.status==='running'&&now>=race.deadline?{...race,status:'timeout',endAt:race.deadline}:race;
@@ -137,30 +137,33 @@ export function randomChallenge(challenges,previous,maxHops=Infinity,rng=Math.ra
   const pool=alternatives.length?alternatives:bucket;
   return pool[Math.floor(rng()*pool.length)];
 }
-export function shareFragment(version,id,duration) {
-  if(!VERSION_RE.test(version)||!CHALLENGE_RE.test(id)||!DURATIONS.includes(duration))throw Error('Invalid challenge link');
-  return '#'+new URLSearchParams({dataset:version,challenge:id,seconds:String(duration)});
+export function shareFragment(version,id,duration,targetHint=true) {
+  if(!VERSION_RE.test(version)||!CHALLENGE_RE.test(id)||!DURATIONS.includes(duration)||typeof targetHint!=='boolean')throw Error('Invalid challenge link');
+  return '#'+new URLSearchParams({dataset:version,challenge:id,seconds:String(duration),...(!targetHint?{hint:'off'}:{})});
 }
 export function parseFragment(fragment) {
   if(!fragment||fragment==='#')return null;
   const p=new URLSearchParams(fragment.replace(/^#/,''));
-  if([...p.keys()].length!==3||!VERSION_RE.test(p.get('dataset')||'')||!CHALLENGE_RE.test(p.get('challenge')||'')||!DURATIONS.includes(Number(p.get('seconds'))))throw Error('Malformed share link');
-  return {version:p.get('dataset'),challenge:p.get('challenge'),duration:Number(p.get('seconds'))};
+  const keys=[...p.keys()];
+  if(new Set(keys).size!==keys.length||keys.length!==(p.has('hint')?4:3)||(p.has('hint')&&p.get('hint')!=='off')||!VERSION_RE.test(p.get('dataset')||'')||!CHALLENGE_RE.test(p.get('challenge')||'')||!DURATIONS.includes(Number(p.get('seconds'))))throw Error('Malformed share link');
+  return {version:p.get('dataset'),challenge:p.get('challenge'),duration:Number(p.get('seconds')),targetHint:!p.has('hint')};
 }
-// Race cost v1: lower is better. Compare only the same snapshot/challenge/time limit.
-export const COST_VERSION=1;
+// Race cost v2: v1 assisted scoring is unchanged; unassisted finishes earn a time-cost discount.
+export const COST_VERSION=2;
+export const NO_HINT_DISCOUNT=0.2;
 export const COST_LIMIT=1000;
-export function raceCost({optimalHops,hops,elapsedMs,duration}={}){
+export function raceCost({optimalHops,hops,elapsedMs,duration,targetHint=true}={}){
   if(!Number.isSafeInteger(optimalHops)||optimalHops<=0||!Number.isSafeInteger(hops)||hops<optimalHops||
-     !DURATIONS.includes(duration)||!Number.isSafeInteger(elapsedMs)||elapsedMs<0||elapsedMs>duration*1000)return null;
+     typeof targetHint!=='boolean'||!DURATIONS.includes(duration)||!Number.isSafeInteger(elapsedMs)||elapsedMs<0||elapsedMs>duration*1000)return null;
   const pathCost=Math.round(600*(1-optimalHops/hops));
   const timeCost=Math.round(400*elapsedMs/(duration*1000));
-  return {version:COST_VERSION,pathCost,timeCost,total:pathCost+timeCost};
+  const hintCredit=targetHint?0:Math.round(timeCost*NO_HINT_DISCOUNT);
+  return {version:COST_VERSION,pathCost,timeCost,hintCredit,total:pathCost+timeCost-hintCredit};
 }
 export function completedRaceCost(race){
   if(race?.status!=='complete'||!Number.isFinite(race.startAt)||!Number.isFinite(race.endAt)||!Number.isFinite(race.deadline)||race.endAt<race.startAt||race.endAt>=race.deadline)return null;
   return raceCost({optimalHops:race.challenge.minHops,hops:race.moves.length,
-    elapsedMs:Math.round(race.endAt-race.startAt),duration:race.duration});
+    elapsedMs:Math.round(race.endAt-race.startAt),duration:race.duration,targetHint:race.targetHint});
 }
 export const SCORE_KEY='research-race-lite-scores-v1'; // legacy, read on migration only
 export const LEADERBOARD_KEY='research-race-lite-leaderboard-v1';
@@ -178,9 +181,9 @@ function cleanRows(rows){
        typeof r.date!=='string'||r.date.length>30||typeof r.target!=='string'||r.target.length>400)continue;
     const item={version:r.version,challenge:r.challenge,duration:r.duration,elapsedMs:r.elapsedMs,
       hops:r.hops,target:r.target,date:r.date};
-    if(r.costVersion===COST_VERSION&&raceCost(r)){
-      item.costVersion=COST_VERSION;item.optimalHops=r.optimalHops;
-    }else if(r.costVersion!==undefined||r.optimalHops!==undefined)continue;
+    const scored=scoredRecord(r);
+    if(scored){item.costVersion=COST_VERSION;item.optimalHops=scored.optimalHops;item.targetHint=scored.targetHint;}
+    else if(r.costVersion!==undefined||r.optimalHops!==undefined||r.targetHint!==undefined)continue;
     valid.push(item);
     if(valid.length===MAX_RECENT)break;
   }
@@ -193,8 +196,11 @@ function readLocal(storage,key){
 const scopeKey=r=>r.version+'|'+r.challenge+'|'+r.duration;
 const emptyBoard=()=>({schemaVersion:1,history:[],legacy:[],records:[],favorites:[]});
 function scoredRecord(r){
-  return r?.costVersion===COST_VERSION&&raceCost(r)?
-    {elapsedMs:r.elapsedMs,hops:r.hops,optimalHops:r.optimalHops,costVersion:COST_VERSION}:null;
+  if(!r)return null;
+  const targetHint=r.costVersion===1&&r.targetHint===undefined?true:
+    r.costVersion===COST_VERSION&&typeof r.targetHint==='boolean'?r.targetHint:null;
+  return targetHint!==null&&raceCost({...r,targetHint})?
+    {elapsedMs:r.elapsedMs,hops:r.hops,optimalHops:r.optimalHops,costVersion:COST_VERSION,targetHint}:null;
 }
 function isBetter(a,b,duration){
   if(!a)return false;if(!b)return true;
@@ -261,7 +267,7 @@ export function recordScore(storage,version,race,model,date=new Date()) {
   const r=report(model,race);
   const item={version,challenge:race.challenge.id,duration:race.duration,elapsedMs:r.elapsedMs,hops:r.hops,
     target:model.papers.get(race.challenge.target).title,date:date.toISOString(),
-    costVersion:COST_VERSION,optimalHops:race.challenge.minHops};
+    costVersion:COST_VERSION,optimalHops:race.challenge.minHops,targetHint:race.targetHint!==false};
   if(!cleanRows([item]).length)return false;
   try{
     const board=readLeaderboard(storage);board.history.unshift(item);board.history.length=Math.min(board.history.length,MAX_RECENT);
@@ -276,7 +282,10 @@ export function recordScore(storage,version,race,model,date=new Date()) {
 }
 export function bestScore(scores,version,id,duration,optimalHops) {
   return scores.filter(s=>s.version===version&&s.challenge===id&&s.duration===duration)
-    .map(s=>({...s,cost:raceCost({...s,optimalHops:optimalHops??s.optimalHops})}))
+    .map(s=>{
+      const targetHint=s.costVersion===COST_VERSION?s.targetHint:true;
+      return {...s,targetHint,cost:raceCost({...s,optimalHops:optimalHops??s.optimalHops,targetHint})};
+    })
     .filter(s=>s.cost)
     .sort((a,b)=>a.cost.total-b.cost.total||a.hops-b.hops||a.elapsedMs-b.elapsedMs)[0]||null;
 }
@@ -317,4 +326,13 @@ export function filterLinks(items,query){
     if(!SEARCH_TEXT.has(p))SEARCH_TEXT.set(p,[p.title,p.authors,p.year].join(' ').toLowerCase());
     return SEARCH_TEXT.get(p).includes(q);
   });
+}
+
+// Keep the cached alphabetical list immutable. Pin only a legal target that matches
+// the active filter, before pagination, so the list and live graph agree.
+export function raceLinks(items,query,target,targetHint=true){
+  const filtered=filterLinks(items,query);
+  if(!targetHint)return filtered;
+  const index=filtered.findIndex(x=>x.paper.id===target);
+  return index<=0?filtered:[filtered[index],...filtered.slice(0,index),...filtered.slice(index+1)];
 }
