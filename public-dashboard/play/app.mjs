@@ -1,8 +1,23 @@
-import {DURATIONS,VERSION_RE,graphModel,paperCitationCounts,linked,shortest,newRace,expire,move,report,formatTime,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,readLeaderboard,recordScore,personalRecords,favoritePaper,clearLeaderboard,raceCost,completedRaceCost,COST_LIMIT,SCORE_KEY,LEADERBOARD_KEY,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks,canReach,readBounded} from './core.mjs';
+import {DURATIONS,THEME_KEY,normalizeTheme,readThemePreference,saveThemePreference,VERSION_RE,graphModel,paperCitationCounts,linked,shortest,newRace,expire,move,report,formatTime,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,readLeaderboard,recordScore,personalRecords,favoritePaper,clearLeaderboard,raceCost,completedRaceCost,COST_LIMIT,SCORE_KEY,LEADERBOARD_KEY,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks,canReach,readBounded} from './core.mjs';
 import {routeGraph,renderRouteGraph} from './route-graph.mjs';
 const $=id=>document.getElementById(id);
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const storage={getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v),removeItem:k=>localStorage.removeItem(k)};
+function applyTheme(preference){
+  const value=normalizeTheme(preference);
+  if(value==='system')delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme=value;
+  $('theme-select').value=value;
+}
+applyTheme(readThemePreference(storage));
+$('theme-select').addEventListener('change',()=>{
+  const value=normalizeTheme($('theme-select').value);
+  applyTheme(value);saveThemePreference(storage,value);
+});
+window.addEventListener('storage',event=>{
+  if(event.key===null||event.key===THEME_KEY)applyTheme(readThemePreference(storage));
+});
+
 let entries=[],entry=null,model=null,selected=null,race=null,view='setup',loading=false,loadGeneration=0;
 let practice=false,step=-1,visibleLimit=60,savedResult=false,noticeTimer=null;
 let tourTargets=[],tourPrimary=null,tourFrame=0,tourFeedback='';
@@ -397,7 +412,8 @@ function renderReport(){
 }
 function finish(guided=false){
   if(view!=='race')return;clearTour();display('results');
-  $('results-title').textContent=race.status==='complete'?'You reached the target!':'Time’s up';
+  $('results-title').textContent=race.status==='complete'?'Destination reached':'Time expired';
+  $('results').dataset.outcome=race.status==='complete'?'win':'timeout';
   $('result-caption').textContent=race.status==='complete'?'Route recorded. Review how you navigated the citation graph.':'Your visited papers and recorded transitions are still available.';
   $('review-button').disabled=false;
   if(practice&&guided&&race.status==='complete'){

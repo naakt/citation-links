@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {graphModel,paperCitationCounts,linked,shortest,newRace,move,expire,report,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,recordScore,readScores,bestScore,raceCost,completedRaceCost,COST_VERSION,SCORE_KEY,LEADERBOARD_KEY,readLeaderboard,personalRecords,favoritePaper,clearLeaderboard,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks,canReach,readBounded} from '../../../public-dashboard/play/core.mjs';
+import {THEME_KEY,normalizeTheme,readThemePreference,saveThemePreference,graphModel,paperCitationCounts,linked,shortest,newRace,move,expire,report,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,recordScore,readScores,bestScore,raceCost,completedRaceCost,COST_VERSION,SCORE_KEY,LEADERBOARD_KEY,readLeaderboard,personalRecords,favoritePaper,clearLeaderboard,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks,canReach,readBounded} from '../../../public-dashboard/play/core.mjs';
 import {routeGraph,layoutRouteGraph} from '../../../public-dashboard/play/route-graph.mjs';
 const root=new URL('../../../public-dashboard/play/',import.meta.url);
 const manifest=JSON.parse(readFileSync(new URL('manifest.json',root),'utf8'));
@@ -296,4 +296,15 @@ test('paper citation counts are directed snapshot degrees, not visits, with real
     const p=[...real.papers.values()].find(p=>p.title===title);
     assert.deepEqual(paperCitationCounts(real,p.id),expected);
   }
+});
+
+test('theme preference is independent of scores, valid, persistent, and resilient to denied storage',()=>{
+  const storage=lbStorage();assert.equal(readThemePreference(storage),'system');
+  assert.equal(saveThemePreference(storage,'dark'),true);
+  assert.equal(storage.getItem(THEME_KEY),'dark');assert.equal(readThemePreference(storage),'dark');
+  assert.equal(saveThemePreference(storage,'light'),true);assert.equal(readThemePreference(storage),'light');
+  assert.equal(normalizeTheme('unknown'),'system');storage.setItem(THEME_KEY,'unexpected');assert.equal(readThemePreference(storage),'system');
+  assert.equal(saveThemePreference(storage,'system'),true);clearLeaderboard(storage);assert.equal(readThemePreference(storage),'system');
+  const failing={getItem:()=>{throw Error('disabled')},setItem:()=>{throw Error('disabled')}};
+  assert.equal(readThemePreference(failing),'system');assert.equal(saveThemePreference(failing,'dark'),false);
 });

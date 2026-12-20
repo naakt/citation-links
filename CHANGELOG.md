@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Introduce the Reading Room and Dark Walnut and Candlelight After Hours library themes with System/manual browser-local preference, consistent graph and tutorial styling, and desktop/mobile theme regression coverage.
+
 - Add snapshot-scoped outgoing reference and incoming citing-paper counts to the win/timeout research dossier, distinguish fictional practice and an unreached target.
 
 - Add a browser-local leaderboard with durable scoped fastest/slowest finish times, lowest Race Cost, completed-race counts, favorite intermediate linking paper, bounded history migration and clear-all controls. No cookies or server submission.

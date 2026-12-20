@@ -59,6 +59,32 @@ def main():
                 page.on("pageerror",lambda e: errors.append(str(e)))
                 page.goto(url)
                 expect(page.locator("#start-button")).to_be_enabled()
+                # System preference, manual override, persistence and token contrast in both themes.
+                theme=page.locator("#theme-select")
+                def verify_theme(expected, background):
+                    expect(theme).to_have_value(expected)
+                    assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()")==background
+                    assert page.evaluate("""() => {
+                      const s=getComputedStyle(document.documentElement);
+                      const lum=k=>{const h=s.getPropertyValue(k).trim().slice(1);
+                        return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255)
+                          .map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
+                          .reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);};
+                      const ratio=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
+                      return [['--text','--panel'],['--text','--panel2'],['--muted','--panel2'],
+                        ['--teal','--panel'],['--ink','--teal'],['--shell-muted','--bg'],
+                        ['--graph-label','--graph-bg'],['--graph-option','--graph-bg']].every(([a,b])=>ratio(a,b)>=4.5)
+                        && ratio('--line','--panel2')>=3;
+                    }"""), "Theme token contrast"
+                page.emulate_media(color_scheme="light");verify_theme("system","#193B32")
+                page.emulate_media(color_scheme="dark");verify_theme("system","#211A15")
+                theme.select_option("light");verify_theme("light","#193B32")
+                page.reload();expect(page.locator("#start-button")).to_be_enabled();verify_theme("light","#193B32")
+                theme.select_option("dark");verify_theme("dark","#211A15")
+                assert page.evaluate("localStorage.getItem('research-race-lite-theme-v1')")== "dark"
+                page.emulate_media(color_scheme="light");verify_theme("dark","#211A15")
+                theme.select_option("system");verify_theme("system","#193B32")
+                theme.select_option("dark");verify_theme("dark","#211A15")
                 # Cap options come directly from the loaded snapshot. Shuffle never exceeds the cap.
                 lengths=sorted({c["minHops"] for c in graph["challenges"]})
                 by_id={c["id"]:c for c in graph["challenges"]}
@@ -95,6 +121,18 @@ def main():
                 expect(second.locator("#duration-select")).to_have_value("180")
                 second.context.close()
                 page.locator("#start-button").click()
+                original_paper=page.locator("#current-title").inner_text()
+                page.locator("#race-graph-toggle").click()
+                expect(page.locator("#race-graph-panel")).to_be_visible()
+                before_paths=page.locator("#race-graph .network-arrow").evaluate_all("(paths)=>paths.map(p=>p.getAttribute('d'))")
+                theme.select_option("light");verify_theme("light","#193B32")
+                expect(page.locator("#race")).to_be_visible();expect(page.locator("#hop-count")).to_have_text("0")
+                expect(page.locator("#current-title")).to_have_text(original_paper)
+                expect(page.locator("#race-graph-panel")).to_be_visible()
+                assert page.locator("#race-graph .network-arrow").evaluate_all("(paths)=>paths.map(p=>p.getAttribute('d'))")==before_paths
+                theme.select_option("dark");verify_theme("dark","#211A15")
+                assert page.locator("#race-graph .network-marker.travel").evaluate("el=>getComputedStyle(el).fill")=="rgb(214, 169, 106)"
+                page.locator("#race-graph-toggle").click()
                 route=path_for(graph,challenge)
                 for hop in route:
                     page.locator(f'[data-paper-id="{hop}"]').click()
@@ -112,6 +150,11 @@ def main():
                 expect(page.locator("#reading-list .reading-paper")).to_have_count(len(route)+1)
                 expect(page.locator("#dossier-scope")).to_contain_text("not total worldwide")
                 expect(page.locator("#dossier-unreached")).to_be_hidden()
+                theme.select_option("light");verify_theme("light","#193B32")
+                expect(page.locator("#result-cost")).to_have_text(f"{total} / 1000")
+                expect(page.locator("#reading-list .reading-paper")).to_have_count(len(route)+1)
+                theme.select_option("dark");verify_theme("dark","#211A15")
+
                 for pid in [challenge["start"]]+route:
                     card=page.locator(f'[data-reading-paper="{pid}"]')
                     expect(card.locator(".paper-references")).to_have_text(str(len({b for a,b in graph["edges"] if a==pid})))
@@ -355,9 +398,11 @@ def main():
                 expect(mobile.locator("#challenge-select")).to_have_value(challenge["id"])
                 expect(mobile.locator("#duration-select")).to_have_value("180")
                 expect(mobile.locator("#shuffle-max")).to_have_value(str(lengths[0]))
-                for width,height in [(320,640),(360,800),(390,844),(430,932),(667,375),(844,390),(768,1024),(1024,768)]:
-                    mobile.set_viewport_size({"width":width,"height":height})
-                    assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth"),(width,height)
+                for mode in ["light","dark"]:
+                    mobile.locator("#theme-select").select_option(mode)
+                    for width,height in [(320,640),(360,800),(390,844),(430,932),(667,375),(844,390),(768,1024),(1024,768)]:
+                        mobile.set_viewport_size({"width":width,"height":height})
+                        assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth"),(mode,width,height)
                 mobile.set_viewport_size({"width":390,"height":844})
                 mobile.locator("#start-button").tap()
                 expect(mobile.locator("#mobile-target")).to_be_visible()
@@ -425,6 +470,7 @@ def main():
                 expect(page.locator("#leader-fastest")).to_have_text("—")
                 expect(page.locator("#favorite-paper")).to_have_text("No linking-paper selections recorded yet.")
                 assert page.evaluate("localStorage.getItem('research-race-lite-leaderboard-v1')===null && localStorage.getItem('research-race-lite-scores-v1')===null")
+                assert page.evaluate("localStorage.getItem('research-race-lite-theme-v1')")== "dark"
                 assert not errors,errors
                 browser.close()
         finally:

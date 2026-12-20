@@ -116,9 +116,9 @@ export function renderRouteGraph(container,graph,prefix){
   svg.append(svgElement('title',{id:prefix+'-title'},'Citation race route graph'),
     svgElement('desc',{id:prefix+'-desc'},'Unique visited papers with visit numbers (start #0), numbered arrows for chronological travel hops, and dashed unnumbered options. Full repeated-hop and visit numbers are in the labels and transition timeline.'));
   const defs=svgElement('defs');
-  for(const [kind,color] of [['travel','#81dfc1'],['option','#8da3b8']]){
+  for(const kind of ['travel','option']){
     const marker=svgElement('marker',{id:prefix+'-'+kind,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:8,markerHeight:8,orient:'auto-start-reverse'});
-    marker.append(svgElement('path',{d:'M 0 0 L 10 5 L 0 10 z',fill:color}));defs.append(marker);
+    marker.append(svgElement('path',{d:'M 0 0 L 10 5 L 0 10 z',class:'network-marker '+kind}));defs.append(marker);
   }
   svg.append(defs);
   const papers=new Map(layout.nodes.map(n=>[n.id,n]));
