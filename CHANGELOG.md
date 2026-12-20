@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a browser-local leaderboard with durable scoped fastest/slowest finish times, lowest Race Cost, completed-race counts, favorite intermediate linking paper, bounded history migration and clear-all controls. No cookies or server submission.
+
 - Balance Shuffle by shortest-route hop count rather than the number of challenges at each length; add a snapshot-aware maximum shuffle hops control, eligible pool feedback and deterministic regression tests.
 
 - Make Pages artifact names unique to each workflow attempt and verify the exact uploaded artifact before deployment, preventing stale or ambiguous retry artifacts.

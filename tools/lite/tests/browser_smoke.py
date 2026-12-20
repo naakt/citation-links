@@ -103,6 +103,7 @@ def main():
                 expect(page.locator("#result-cost")).to_have_text(re.compile(r"^\d+ / 1000$"))
                 expect(page.locator("#cost-path")).to_have_text("0 / 600")
                 expect(page.locator("#cost-time")).to_have_text(re.compile(r"^\d+ / 400$"))
+                finished_time=page.locator("#result-time").inner_text()
                 total=int(page.locator("#result-cost").inner_text().split(" / ")[0])
                 time_cost=int(page.locator("#cost-time").inner_text().split(" / ")[0])
                 assert total==time_cost and 0<=total<=400
@@ -121,6 +122,20 @@ def main():
                 page.locator("#challenge-select").select_option(challenge["id"])
                 page.locator("#duration-select").select_option("180")
                 expect(page.locator("#personal-best")).to_contain_text(f"Lowest local cost: {total} / 1000")
+                expect(page.locator("#leader-fastest")).to_have_text(finished_time)
+                expect(page.locator("#leader-slowest")).to_have_text(finished_time)
+                expect(page.locator("#leader-cost")).to_have_text(f"{total} / 1000")
+                expect(page.locator("#leader-finishes")).to_have_text("1")
+                # A shortest route is unique per paper; deterministic tie-break is paper ID.
+                favorite_id=min(route[:-1]); favorite_title=next(p["title"] for p in graph["papers"] if p["id"]==favorite_id)
+                expect(page.locator("#favorite-paper")).to_have_text(favorite_title)
+                expect(page.locator("#favorite-count")).to_contain_text("1 intermediate selection")
+                page.locator("#duration-select").select_option("300")
+                expect(page.locator("#leader-fastest")).to_have_text("—")
+                expect(page.locator("#leader-cost")).to_have_text("—")
+                expect(page.locator("#favorite-paper")).to_have_text(favorite_title)
+                page.locator("#duration-select").select_option("180")
+
                 # A timed-out race must not show a numeric cost or enter local finishes.
                 timed=browser.new_context().new_page()
                 timed.clock.install()
@@ -133,6 +148,7 @@ def main():
                 expect(timed.locator("#cost-breakdown")).to_be_hidden()
                 timed.locator("#home-button").click()
                 expect(timed.locator("#score-list .score")).to_have_count(0)
+                expect(timed.locator("#leader-finishes")).to_have_text("0")
                 timed.context.close()
                 def assert_tour(progress, target):
                     expect(page.locator("#tour-popup")).to_be_visible()
@@ -378,6 +394,15 @@ def main():
                 expect(page.locator("#timeline tr").nth(2).locator("td").first).to_contain_text("#3 · Demo: Neural Representation → Demo: Graph Theory")
 
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                page.goto(shared)
+                expect(page.locator("#start-button")).to_be_enabled()
+                expect(page.locator("#leader-finishes")).to_have_text("1")
+                page.once("dialog",lambda dialog: dialog.accept())
+                page.locator("#clear-scores").click()
+                expect(page.locator("#leader-finishes")).to_have_text("0")
+                expect(page.locator("#leader-fastest")).to_have_text("—")
+                expect(page.locator("#favorite-paper")).to_have_text("No linking-paper selections recorded yet.")
+                assert page.evaluate("localStorage.getItem('research-race-lite-leaderboard-v1')===null && localStorage.getItem('research-race-lite-scores-v1')===null")
                 assert not errors,errors
                 browser.close()
         finally:

@@ -21,6 +21,10 @@ Shuffle chooses an available shortest-route length with equal probability, then 
 
 For completed races, Race Cost v1 combines **60% path efficiency** and **40% elapsed time**, on a 0–1,000 point penalty scale. A shortest possible route incurs no path penalty; time is measured against the selected race limit. A significantly faster detour can beat a slower shortest route. For example, on a four-hop optimum and five-minute limit, 4 hops in 90 seconds costs 120 points, 5 hops in 30 seconds costs 160, and 4 hops in 150 seconds costs 200. Only compare results using the same pinned challenge, dataset version, time limit and scoring version. Ties favor fewer hops, then faster elapsed time. Expired/quit races are not scored; fictional practice is unranked and never saved. Scores remain unverified and browser-local; the VPS dashboard is unchanged. See [the full formula](docs/LITE.md#race-cost-v1).
 
+## Local leaderboard
+
+Your browser retains fastest and slowest completed times, lowest Race Cost and completed-race counts for each comparable challenge, independently of the 50-entry recent history. Your favorite linking paper is the most frequently chosen intermediate paper in completed real-paper races in the selected snapshot. Practice, expired and quit races do not contribute. Records are bounded, stored locally without cookies, not verified or shared, and can be cleared together. See [retention and migration details](docs/LITE.md#browser-local-leaderboard).
+
 ## Run locally
 
 Requires Python 3 and Node.js 22 for validation; gameplay requires only a current browser with JavaScript and Web Crypto.

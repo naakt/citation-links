@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {graphModel,linked,shortest,newRace,move,expire,report,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,recordScore,readScores,bestScore,raceCost,completedRaceCost,COST_VERSION,SCORE_KEY,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks,canReach,readBounded} from '../../../public-dashboard/play/core.mjs';
+import {graphModel,linked,shortest,newRace,move,expire,report,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,recordScore,readScores,bestScore,raceCost,completedRaceCost,COST_VERSION,SCORE_KEY,LEADERBOARD_KEY,readLeaderboard,personalRecords,favoritePaper,clearLeaderboard,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks,canReach,readBounded} from '../../../public-dashboard/play/core.mjs';
 import {routeGraph,layoutRouteGraph} from '../../../public-dashboard/play/route-graph.mjs';
 const root=new URL('../../../public-dashboard/play/',import.meta.url);
 const manifest=JSON.parse(readFileSync(new URL('manifest.json',root),'utf8'));
@@ -224,4 +224,60 @@ test('streamed response strictly bounds data and rejects oversized chunks',async
   const body=new ReadableStream({pull(controller){controller.enqueue(new Uint8Array(4));},cancel(){cancelled=true;}});
   await assert.rejects(readBounded(new Response(body),3),/exceeds allowed size/);
   assert.equal(cancelled,true);
+});
+
+const lbVersion='arxiv-'+'1'.repeat(24),lbId='c-'+'1'.repeat(20);
+const lbModel=graphModel({schemaVersion:1,corpus:'arxiv',papers:['start','linkA','linkB','target'].map(id=>({id,title:id})),
+  edges:[['start','linkA'],['start','linkB'],['linkB','linkA'],['linkA','target']],
+  challenges:[{id:lbId,start:'start',target:'target',direction:'both',minHops:2}]});
+const lbChallenge=lbModel.challenges.get(lbId);
+function lbFinish(route,elapsed,duration=300){
+  let r=newRace(lbModel,lbChallenge,duration,0);
+  route.forEach((v,i)=>{r=move(lbModel,r,v,Math.round(elapsed*(i+1)/route.length));});return r;
+}
+function lbStorage(){
+  const data=new Map();
+  return {data,getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+}
+test('leaderboard preserves old extrema and lowest cost after 50 recent finishes roll off',()=>{
+  const storage=lbStorage(),date=new Date('2026-01-01');
+  const save=(path,t,d=300)=>assert.equal(recordScore(storage,lbVersion,lbFinish(path,t,d),lbModel,date),true);
+  save(['linkB','linkA','target'],1000);save(['linkA','target'],120000);save(['linkA','target'],10000);
+  for(let i=0;i<55;i++)save(['linkA','target'],30000);
+  const board=readLeaderboard(storage),s=personalRecords(board,lbVersion,lbId,300,2);
+  assert.equal(board.history.length,50);assert.equal(s.finishes,58);assert.equal(s.fastestMs,1000);assert.equal(s.slowestMs,120000);
+  assert.equal(s.best.elapsedMs,10000);assert.equal(s.best.cost.total,13);
+  assert.equal(personalRecords(board,lbVersion,lbId,180,2),null);
+  assert.equal(personalRecords(board,'arxiv-'+'2'.repeat(24),lbId,300,2),null);
+  assert.equal(personalRecords(board,lbVersion,'c-'+'2'.repeat(20),300,2),null);
+  assert.deepEqual(favoritePaper(board,lbVersion,lbModel),{id:'linkA',title:'linkA',count:58});
+  assert.equal(storage.getItem(SCORE_KEY),undefined);assert.ok(storage.getItem(LEADERBOARD_KEY));
+  save(['linkA','target'],20000,180);assert.equal(personalRecords(readLeaderboard(storage),lbVersion,lbId,180,2).finishes,1);
+});
+test('leaderboard migration keeps legacy times and derives old scores without inventing favorite data',()=>{
+  const storage=lbStorage(),base={version:lbVersion,challenge:lbId,duration:300,target:'target',date:'2026-01-01',hops:2};
+  storage.setItem(SCORE_KEY,JSON.stringify([{...base,elapsedMs:2000},{...base,elapsedMs:50000,optimalHops:2,costVersion:1}]));
+  let board=readLeaderboard(storage),s=personalRecords(board,lbVersion,lbId,300,2);
+  assert.equal(s.fastestMs,2000);assert.equal(s.slowestMs,50000);assert.equal(s.best.elapsedMs,2000);assert.equal(s.finishes,2);
+  assert.equal(favoritePaper(board,lbVersion,lbModel),null);
+  assert.equal(recordScore(storage,lbVersion,lbFinish(['linkA','target'],30000),lbModel),true);
+  board=readLeaderboard(storage);s=personalRecords(board,lbVersion,lbId,300,2);
+  assert.equal(s.finishes,3);assert.equal(s.best.elapsedMs,2000);assert.equal(favoritePaper(board,lbVersion,lbModel).count,1);
+  assert.equal(clearLeaderboard(storage),true);assert.equal(readScores(storage).length,0);assert.equal(readLeaderboard(storage).records.length,0);
+  assert.equal(storage.getItem(SCORE_KEY),undefined);assert.equal(storage.getItem(LEADERBOARD_KEY),undefined);
+});
+test('favorite only counts selected intermediate links, including legitimate revisits; incomplete/demo races never mutate storage',()=>{
+  const storage=lbStorage();
+  const loop=lbFinish(['linkA','start','linkA','target'],5000);
+  assert.equal(recordScore(storage,lbVersion,loop,lbModel),true);
+  assert.deepEqual(favoritePaper(readLeaderboard(storage),lbVersion,lbModel),{id:'linkA',title:'linkA',count:2});
+  const counts=readLeaderboard(storage).favorites[0].counts;assert.deepEqual(counts,[['linkA',2],['start',1]]);
+  const before=storage.getItem(LEADERBOARD_KEY);
+  assert.equal(recordScore(storage,lbVersion,expire(newRace(lbModel,lbChallenge,300,0),300000),lbModel),false);
+  assert.equal(recordScore(storage,demo.id,newRace(practice,c,300,0),practice),false);
+  assert.equal(storage.getItem(LEADERBOARD_KEY),before);
+  const failing={getItem:()=>{throw Error('disabled')},setItem:()=>{throw Error('quota')},removeItem:()=>{throw Error('disabled')}};
+  assert.deepEqual(readLeaderboard(failing).history,[]);
+  assert.equal(recordScore(failing,lbVersion,loop,lbModel),false);assert.equal(clearLeaderboard(failing),false);
+  storage.setItem(LEADERBOARD_KEY,'{broken');assert.deepEqual(readLeaderboard(storage).history,[]);
 });

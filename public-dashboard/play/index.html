@@ -36,7 +36,12 @@
         </article>
         <aside class="sidebar">
           <article class="panel"><h2>How to play</h2><ol class="steps"><li>Start on a research paper.</li><li>Follow references or citing papers, depending on the challenge.</li><li>Reach the target before the timer expires.</li></ol><button type="button" class="secondary wide" id="practice-button">Walk me through a race</button></article>
-          <article class="panel"><div class="section-head"><h2>Recent finishes</h2><button class="text-btn" type="button" id="clear-scores">Clear</button></div><p class="muted small">Only stored in this browser. Not verified rankings.</p><div id="score-list" class="score-list"></div></article>
+          <article class="panel"><div class="section-head"><h2>Local leaderboard</h2><button class="text-btn" type="button" id="clear-scores">Clear</button></div>
+          <p class="muted small">Private to this browser. Not verified rankings.</p>
+          <p class="muted small" id="leader-scope">Select a challenge to view records.</p>
+          <dl class="leader-records"><div><dt>Fastest finish</dt><dd id="leader-fastest">—</dd></div><div><dt>Slowest finish</dt><dd id="leader-slowest">—</dd></div><div><dt>Best race cost</dt><dd id="leader-cost">—</dd></div><div><dt>Completed races</dt><dd id="leader-finishes">0</dd></div></dl>
+          <h3 class="leader-subhead">Favorite linking paper</h3><p class="leader-favorite" id="favorite-paper">No linking-paper selections recorded yet.</p><p class="muted small" id="favorite-count">Counts intermediate papers chosen in completed real-paper races; not the required destination.</p>
+          <h3 class="leader-subhead">Recent finishes</h3><div id="score-list" class="score-list"></div></article>
           <article class="panel subtle"><h2>Race a friend</h2><p>Share a challenge link, agree on a starting time, and compare your results afterward. Your races run independently.</p></article>
         </aside>
       </div>
