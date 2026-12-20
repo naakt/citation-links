@@ -18,15 +18,21 @@ jobs:
   validate:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-        with:
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
-          persist-credentials: false
-      - name: Verify the checked-out revision matches this run
+      - name: Fetch and verify the proposed revision
         env:
+          REPOSITORY: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
           EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+        run: |
+          case "${#EXPECTED_SHA}" in
+            64) git init --object-format=sha256 ;;
+            40) git init --object-format=sha1 ;;
+            *) echo "Unsupported Git object format"; exit 1 ;;
+          esac
+          git remote add origin "${GITHUB_SERVER_URL}/${REPOSITORY}.git"
+          git fetch --no-tags --depth=1 origin "refs/heads/${BRANCH}"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -62,14 +68,21 @@ jobs:
       group: github-pages
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref_name }}
-          persist-credentials: false
-      - name: Verify the deployment revision matches validated commit
+      - name: Fetch and verify the validated production revision
         env:
+          REPOSITORY: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
           EXPECTED_SHA: ${{ github.sha }}
-        run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+        run: |
+          case "${#EXPECTED_SHA}" in
+            64) git init --object-format=sha256 ;;
+            40) git init --object-format=sha1 ;;
+            *) echo "Unsupported Git object format"; exit 1 ;;
+          esac
+          git remote add origin "${GITHUB_SERVER_URL}/${REPOSITORY}.git"
+          git fetch --no-tags --depth=1 origin "refs/heads/${BRANCH}"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
