@@ -232,7 +232,7 @@ def main():
                 page.locator("#result-copy").click()
                 expect(page.locator("#notice")).to_contain_text("Result and pinned challenge link copied")
                 result=page.evaluate("navigator.clipboard.readText()")
-                assert shared in result and "unverified" in result and "Race cost v2:" in result and "path 0/600" in result
+                assert shared in result and "unverified" in result and "Race cost v3:" in result and "path 0/600" in result
                 page.reload()
                 expect(page.locator("#start-button")).to_be_enabled()
                 expect(page.locator("#score-list .score")).to_have_count(1)
@@ -309,6 +309,66 @@ def main():
                 expect(hard.locator("#start-button")).to_be_enabled()
                 expect(hard.locator("#personal-best")).to_contain_text("Unassisted")
                 hard.context.close()
+
+                # Paid hint and automatic rescue on a real two-way mobile challenge.
+                neighbors=defaultdict(set)
+                for a,b in graph["edges"]:
+                    neighbors[a].add(b);neighbors[b].add(a)
+                aid_challenge=next(c for c in graph["challenges"] if c["direction"]=="both" and c["minHops"]==2 and len(neighbors[c["start"]])>=5)
+                aid=browser.new_context(viewport={"width":390,"height":844},is_mobile=True,has_touch=True,permissions=["clipboard-read","clipboard-write"]).new_page()
+                aid.goto(url+f"#dataset={entry['id']}&challenge={aid_challenge['id']}&seconds=300")
+                expect(aid.locator("#start-button")).to_be_enabled()
+                aid.locator("#start-button").click()
+                full=len(neighbors[aid_challenge["start"]])
+                choices=aid.locator("#links .link-button")
+                expect(choices).to_have_count(full)
+                aid.locator("#filter").fill("no matching paper")
+                expect(choices).to_have_count(0)
+                aid.locator("#link-hint-button").click()
+                removed=full*30//100
+                expect(choices).to_have_count(full-removed)
+                expect(aid.locator("#link-hint-button")).to_be_disabled()
+                expect(aid.locator("#link-hint-status")).to_contain_text(f"{removed} removed")
+                expect(aid.locator("#link-hint-status")).to_contain_text("+50")
+                remaining=set(choices.evaluate_all("(els)=>els.map(e=>e.dataset.paperId)"))
+                hidden=neighbors[aid_challenge["start"]]-remaining
+                hidden_id=next(iter(hidden))
+                aid.locator("#filter").fill(next(p["title"] for p in graph["papers"] if p["id"]==hidden_id))
+                expect(aid.locator(f'#links [data-paper-id="{hidden_id}"]')).to_have_count(0)
+                aid.locator("#filter").fill("")
+                expect(choices).to_have_count(full-removed)
+                aid.locator("#race-graph-toggle").click()
+                for pid in hidden:
+                    expect(aid.locator(f'#race-graph [data-from="{aid_challenge["start"]}"][data-to="{pid}"][data-count="0"]')).to_have_count(0)
+                aid.locator("#race-graph-toggle").click()
+                assert aid.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                # Backtrack to the start three times, triggering rescue precisely at hop 6.
+                loop=sorted(remaining)[0]
+                for i in range(3):
+                    aid.locator(f'#links [data-paper-id="{loop}"]').click()
+                    aid.locator(f'#links [data-paper-id="{aid_challenge["start"]}"]').click()
+                    expect(aid.locator("#hop-count")).to_have_text(str((i+1)*2))
+                    if i<2:expect(aid.locator("#link-hint-button")).to_be_visible()
+                expect(aid.locator("#link-hint-button")).to_be_hidden()
+                expect(aid.locator("#link-hint-status")).to_contain_text("Rescue mode")
+                expect(aid.locator("#link-hint-status")).to_contain_text("Assistance cost: +200")
+                expect(choices).to_have_count(full-full*80//100)
+                # Select a shortest remaining path from options visible in rescue mode.
+                for _ in range(2):
+                    visible=choices.evaluate_all("(els)=>els.map(e=>e.dataset.paperId)")
+                    selected_hop=min(visible,key=lambda pid:len(path_for(graph,{**aid_challenge,"start":pid})))
+                    aid.locator(f'#links [data-paper-id="{selected_hop}"]').click()
+                expect(aid.locator("#results")).to_be_visible()
+                expect(aid.locator("#cost-assist")).to_have_text("+200 points")
+                expect(aid.locator("#cost-assist-detail")).to_contain_text("rescue used")
+                aid.locator("#result-copy").click()
+                expect(aid.locator("#notice")).to_contain_text("Result and pinned challenge link copied")
+                assert "assistance +200" in aid.evaluate("navigator.clipboard.readText()")
+                aid.locator("#home-button").click()
+                expect(aid.locator("#score-list .score").first).to_contain_text("1 link hint · rescue used")
+                aid.reload()
+                expect(aid.locator("#score-list .score").first).to_contain_text("rescue used")
+                aid.context.close()
 
                 # A timed-out race must not show a numeric cost or enter local finishes.
                 timed=browser.new_context().new_page()

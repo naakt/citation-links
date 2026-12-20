@@ -46,21 +46,63 @@ export function linked(model,id,direction='both') {
   if(model.neighbors.size>=256)model.neighbors.delete(model.neighbors.keys().next().value);
   model.neighbors.set(key,items);return items;
 }
-export function canReach(model,current,target,direction) {
+// Reverse BFS gives the exact remaining distance in the chosen citation direction.
+function targetDistances(model,target,direction) {
   const key=direction+'|'+target;
-  if(!model.papers.has(current)||!model.papers.has(target))return false;
-  let reachable=model.reachability.get(key);
-  if(!reachable){
-    reachable=new Set([target]);const queue=[target];
+  let distances=model.reachability.get(key);
+  if(!distances){
+    distances=new Map([[target,0]]);const queue=[target];
     for(let i=0;i<queue.length;i++){
-      const id=queue[i];
-      for(const from of model.incoming.get(id))if(!reachable.has(from)){reachable.add(from);queue.push(from);}
-      if(direction==='both')for(const from of model.outgoing.get(id))if(!reachable.has(from)){reachable.add(from);queue.push(from);}
+      const id=queue[i],next=distances.get(id)+1;
+      for(const from of model.incoming.get(id))if(!distances.has(from)){distances.set(from,next);queue.push(from);}
+      if(direction==='both')for(const from of model.outgoing.get(id))if(!distances.has(from)){distances.set(from,next);queue.push(from);}
     }
     if(model.reachability.size>=8)model.reachability.delete(model.reachability.keys().next().value);
-    model.reachability.set(key,reachable);
+    model.reachability.set(key,distances);
   }
-  return reachable.has(current);
+  return distances;
+}
+export function canReach(model,current,target,direction) {
+  return model.papers.has(current)&&model.papers.has(target)&&targetDistances(model,target,direction).has(current);
+}
+export const MANUAL_HINT_PERCENT=30, RESCUE_PERCENT=80, RESCUE_MULTIPLIER=3;
+export const MANUAL_HINT_COST=50, RESCUE_COST=150;
+export function rescueThreshold(race){return race.challenge.minHops*RESCUE_MULTIPLIER;}
+export function rescueActive(race){return race.linkHints&&race.status==='running'&&race.moves.length>=rescueThreshold(race);}
+export function assistancePenalty(race){return race.manualHints*MANUAL_HINT_COST+(race.rescueUsed?RESCUE_COST:0);}
+// Select how many to hide from the entire legal neighbor set, not just the
+// filtered page. Keep nearer options first, using alphabetical order as the
+// deterministic tie-break. At least one shortest next hop survives.
+function reduction(model,race,percent){
+  const all=linked(model,race.current,race.challenge.direction);
+  const distances=targetDistances(model,race.challenge.target,race.challenge.direction);
+  const count=Math.floor(all.length*percent/100);
+  if(!count||!distances.has(race.current))return [];
+  const ranked=[...all].sort((a,b)=>(distances.get(a.paper.id)??Infinity)-(distances.get(b.paper.id)??Infinity)||0);
+  return ranked.slice(all.length-count).map(x=>x.paper.id);
+}
+export function legalRaceLinks(model,race){
+  const all=linked(model,race.current,race.challenge.direction);
+  if(!race.hiddenLinks.length)return all;
+  const hidden=new Set(race.hiddenLinks);
+  return all.filter(x=>!hidden.has(x.paper.id));
+}
+export function manualHintRemovalCount(model,race){
+  if(!race.linkHints||race.status!=='running'||rescueActive(race)||race.hiddenLinks.length)return 0;
+  if(!canReach(model,race.current,race.challenge.target,race.challenge.direction))return 0;
+  return Math.floor(linked(model,race.current,race.challenge.direction).length*MANUAL_HINT_PERCENT/100);
+}
+export function useLinkHint(model,race,now){
+  const r=expire(race,now);
+  if(!manualHintRemovalCount(model,r))return r;
+  const previous=r.moves.at(-1)?.at??r.startAt;
+  if(!Number.isFinite(now)||now<previous)throw Error('Invalid hint time');
+  return {...r,hiddenLinks:reduction(model,r,MANUAL_HINT_PERCENT),manualHints:r.manualHints+1};
+}
+function applyRescue(model,race){
+  if(!rescueActive(race))return race;
+  const hiddenLinks=reduction(model,race,RESCUE_PERCENT);
+  return {...race,hiddenLinks,rescueUsed:race.rescueUsed||hiddenLinks.length>0};
 }
 /** Bounded streaming read; never allocate a complete unchecked network response. */
 export async function readBounded(response,limit) {
@@ -87,9 +129,9 @@ export function shortest(model,start,target,direction) {
   }
   return null;
 }
-export function newRace(model,challenge,duration,now,targetHint=true) {
-  if(!model.challenges.has(challenge.id)||model.challenges.get(challenge.id)!==challenge||!DURATIONS.includes(duration)||!Number.isFinite(now)||typeof targetHint!=='boolean')throw Error('Invalid race');
-  return {challenge,duration,targetHint,startAt:now,deadline:now+duration*1000,current:challenge.start,moves:[],status:'running',endAt:null};
+export function newRace(model,challenge,duration,now,targetHint=true,linkHints=true) {
+  if(!model.challenges.has(challenge.id)||model.challenges.get(challenge.id)!==challenge||!DURATIONS.includes(duration)||!Number.isFinite(now)||typeof targetHint!=='boolean'||typeof linkHints!=='boolean')throw Error('Invalid race');
+  return {challenge,duration,targetHint,linkHints,manualHints:0,rescueUsed:false,hiddenLinks:[],startAt:now,deadline:now+duration*1000,current:challenge.start,moves:[],status:'running',endAt:null};
 }
 export function expire(race,now) {
   return race.status==='running'&&now>=race.deadline?{...race,status:'timeout',endAt:race.deadline}:race;
@@ -99,10 +141,11 @@ export function move(model,race,destination,now) {
   if(r.status!=='running')return r;
   const from=r.current;
   if(!model.outgoing.get(from).has(destination)&&!(r.challenge.direction==='both'&&model.incoming.get(from).has(destination)))throw Error('Only adjacent citation links are legal');
+  if(r.hiddenLinks.includes(destination))throw Error('That citation was removed by a link hint');
   const previous=r.moves.at(-1)?.at??r.startAt;
   if(!Number.isFinite(now)||now<previous)throw Error('Invalid transition time');
   const finished=destination===r.challenge.target;
-  return {...r,current:destination,moves:[...r.moves,{from,to:destination,at:now,ms:Math.round(now-previous),totalMs:Math.round(now-r.startAt)}],status:finished?'complete':'running',endAt:finished?now:null};
+  return applyRescue(model,{...r,current:destination,hiddenLinks:[],moves:[...r.moves,{from,to:destination,at:now,ms:Math.round(now-previous),totalMs:Math.round(now-r.startAt)}],status:finished?'complete':'running',endAt:finished?now:null});
 }
 export function report(model,race,now=race.endAt??race.startAt) {
   const route=[race.challenge.start,...race.moves.map(m=>m.to)];
@@ -148,22 +191,23 @@ export function parseFragment(fragment) {
   if(new Set(keys).size!==keys.length||keys.length!==(p.has('hint')?4:3)||(p.has('hint')&&p.get('hint')!=='off')||!VERSION_RE.test(p.get('dataset')||'')||!CHALLENGE_RE.test(p.get('challenge')||'')||!DURATIONS.includes(Number(p.get('seconds'))))throw Error('Malformed share link');
   return {version:p.get('dataset'),challenge:p.get('challenge'),duration:Number(p.get('seconds')),targetHint:!p.has('hint')};
 }
-// Race cost v2: v1 assisted scoring is unchanged; unassisted finishes earn a time-cost discount.
-export const COST_VERSION=2;
+// Race cost v3: base v2 formula plus explicit link-assistance penalties.
+export const COST_VERSION=3;
 export const NO_HINT_DISCOUNT=0.2;
 export const COST_LIMIT=1000;
-export function raceCost({optimalHops,hops,elapsedMs,duration,targetHint=true}={}){
+export function raceCost({optimalHops,hops,elapsedMs,duration,targetHint=true,manualHints=0,rescueUsed=false}={}){
   if(!Number.isSafeInteger(optimalHops)||optimalHops<=0||!Number.isSafeInteger(hops)||hops<optimalHops||
-     typeof targetHint!=='boolean'||!DURATIONS.includes(duration)||!Number.isSafeInteger(elapsedMs)||elapsedMs<0||elapsedMs>duration*1000)return null;
+     typeof targetHint!=='boolean'||!Number.isSafeInteger(manualHints)||manualHints<0||manualHints>hops||manualHints>optimalHops*RESCUE_MULTIPLIER||typeof rescueUsed!=='boolean'||(rescueUsed&&hops<=optimalHops*RESCUE_MULTIPLIER)||!DURATIONS.includes(duration)||!Number.isSafeInteger(elapsedMs)||elapsedMs<0||elapsedMs>duration*1000)return null;
   const pathCost=Math.round(600*(1-optimalHops/hops));
   const timeCost=Math.round(400*elapsedMs/(duration*1000));
   const hintCredit=targetHint?0:Math.round(timeCost*NO_HINT_DISCOUNT);
-  return {version:COST_VERSION,pathCost,timeCost,hintCredit,total:pathCost+timeCost-hintCredit};
+  const assistCost=assistancePenalty({manualHints,rescueUsed});
+  return {version:COST_VERSION,pathCost,timeCost,hintCredit,assistCost,total:pathCost+timeCost-hintCredit+assistCost};
 }
 export function completedRaceCost(race){
   if(race?.status!=='complete'||!Number.isFinite(race.startAt)||!Number.isFinite(race.endAt)||!Number.isFinite(race.deadline)||race.endAt<race.startAt||race.endAt>=race.deadline)return null;
   return raceCost({optimalHops:race.challenge.minHops,hops:race.moves.length,
-    elapsedMs:Math.round(race.endAt-race.startAt),duration:race.duration,targetHint:race.targetHint});
+    elapsedMs:Math.round(race.endAt-race.startAt),duration:race.duration,targetHint:race.targetHint,manualHints:race.manualHints,rescueUsed:race.rescueUsed});
 }
 export const SCORE_KEY='research-race-lite-scores-v1'; // legacy, read on migration only
 export const LEADERBOARD_KEY='research-race-lite-leaderboard-v1';
@@ -182,8 +226,8 @@ function cleanRows(rows){
     const item={version:r.version,challenge:r.challenge,duration:r.duration,elapsedMs:r.elapsedMs,
       hops:r.hops,target:r.target,date:r.date};
     const scored=scoredRecord(r);
-    if(scored){item.costVersion=COST_VERSION;item.optimalHops=scored.optimalHops;item.targetHint=scored.targetHint;}
-    else if(r.costVersion!==undefined||r.optimalHops!==undefined||r.targetHint!==undefined)continue;
+    if(scored){item.costVersion=COST_VERSION;item.optimalHops=scored.optimalHops;item.targetHint=scored.targetHint;item.manualHints=scored.manualHints;item.rescueUsed=scored.rescueUsed;}
+    else if(r.costVersion!==undefined||r.optimalHops!==undefined||r.targetHint!==undefined||r.manualHints!==undefined||r.rescueUsed!==undefined)continue;
     valid.push(item);
     if(valid.length===MAX_RECENT)break;
   }
@@ -195,12 +239,19 @@ function readLocal(storage,key){
 }
 const scopeKey=r=>r.version+'|'+r.challenge+'|'+r.duration;
 const emptyBoard=()=>({schemaVersion:1,history:[],legacy:[],records:[],favorites:[]});
-function scoredRecord(r){
+function scoreInputs(r){
   if(!r)return null;
-  const targetHint=r.costVersion===1&&r.targetHint===undefined?true:
-    r.costVersion===COST_VERSION&&typeof r.targetHint==='boolean'?r.targetHint:null;
-  return targetHint!==null&&raceCost({...r,targetHint})?
-    {elapsedMs:r.elapsedMs,hops:r.hops,optimalHops:r.optimalHops,costVersion:COST_VERSION,targetHint}:null;
+  if(r.costVersion===COST_VERSION)return typeof r.targetHint==='boolean'&&Number.isSafeInteger(r.manualHints)&&typeof r.rescueUsed==='boolean'?
+    {targetHint:r.targetHint,manualHints:r.manualHints,rescueUsed:r.rescueUsed}:null;
+  if(r.manualHints!==undefined||r.rescueUsed!==undefined)return null;
+  if(r.costVersion===2&&typeof r.targetHint==='boolean')return {targetHint:r.targetHint,manualHints:0,rescueUsed:false};
+  if((r.costVersion===1||r.costVersion===undefined)&&r.targetHint===undefined)return {targetHint:true,manualHints:0,rescueUsed:false};
+  return null;
+}
+function scoredRecord(r){
+  const inputs=scoreInputs(r);
+  return inputs&&raceCost({...r,...inputs})?
+    {elapsedMs:r.elapsedMs,hops:r.hops,optimalHops:r.optimalHops,costVersion:COST_VERSION,...inputs}:null;
 }
 function isBetter(a,b,duration){
   if(!a)return false;if(!b)return true;
@@ -267,7 +318,7 @@ export function recordScore(storage,version,race,model,date=new Date()) {
   const r=report(model,race);
   const item={version,challenge:race.challenge.id,duration:race.duration,elapsedMs:r.elapsedMs,hops:r.hops,
     target:model.papers.get(race.challenge.target).title,date:date.toISOString(),
-    costVersion:COST_VERSION,optimalHops:race.challenge.minHops,targetHint:race.targetHint!==false};
+    costVersion:COST_VERSION,optimalHops:race.challenge.minHops,targetHint:race.targetHint!==false,manualHints:race.manualHints,rescueUsed:race.rescueUsed};
   if(!cleanRows([item]).length)return false;
   try{
     const board=readLeaderboard(storage);board.history.unshift(item);board.history.length=Math.min(board.history.length,MAX_RECENT);
@@ -283,8 +334,8 @@ export function recordScore(storage,version,race,model,date=new Date()) {
 export function bestScore(scores,version,id,duration,optimalHops) {
   return scores.filter(s=>s.version===version&&s.challenge===id&&s.duration===duration)
     .map(s=>{
-      const targetHint=s.costVersion===COST_VERSION?s.targetHint:true;
-      return {...s,targetHint,cost:raceCost({...s,optimalHops:optimalHops??s.optimalHops,targetHint})};
+      const inputs=scoreInputs(s);
+      return {...s,...inputs,cost:inputs?raceCost({...s,optimalHops:optimalHops??s.optimalHops,...inputs}):null};
     })
     .filter(s=>s.cost)
     .sort((a,b)=>a.cost.total-b.cost.total||a.hops-b.hops||a.elapsedMs-b.elapsedMs)[0]||null;
