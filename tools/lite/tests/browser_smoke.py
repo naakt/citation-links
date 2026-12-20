@@ -394,8 +394,15 @@ def main():
                 expect(page.locator("#timeline tr").nth(2).locator("td").first).to_contain_text("#3 · Demo: Neural Representation → Demo: Graph Theory")
 
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                # A fragment-only navigation can leave the same document/game state alive.
+                # Reload the pinned URL so the academic snapshot and exact scope are selected.
                 page.goto(shared)
+                page.reload()
+                expect(page.locator("#start-button")).to_be_visible()
                 expect(page.locator("#start-button")).to_be_enabled()
+                expect(page.locator("#dataset-select")).to_have_value(entry["id"])
+                expect(page.locator("#challenge-select")).to_have_value(challenge["id"])
+                expect(page.locator("#duration-select")).to_have_value("180")
                 expect(page.locator("#leader-finishes")).to_have_text("1")
                 page.once("dialog",lambda dialog: dialog.accept())
                 page.locator("#clear-scores").click()
