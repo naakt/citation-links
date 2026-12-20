@@ -197,3 +197,16 @@ Mobile viewport emulation and actual emulated touch cover width, no page overflo
 sticky context, race completion and restoration. Real iOS/Android, WebKit/Firefox,
 screen readers, zoom/keyboard and manual visual checks are still required before
 claiming the entire mobile release specification is satisfied.
+
+### Bounded read-only SQLite export (P-04)
+
+Metadata and explicitly opted-in abstract reads now use parameterized batches of
+128 IDs from the already selected corpus. A bounded 64-entry neighbor cache
+reduces duplicate queries without retaining the whole private database. The
+read-only transaction, source restriction, deterministic graph limits and public
+validation remain in place. A synthetic 260-paper test observes three metadata
+and three abstract queries rather than 260 each, confirms deterministic repeated
+output, and verifies the database bytes did not change. No private database,
+index or schema was inspected or modified. Representative query plans, runtime
+and peak memory still require an authorized private backup and local, private
+profiling before increasing export sizes.

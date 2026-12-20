@@ -4,6 +4,7 @@ from pathlib import Path
 import sqlite3
 import tempfile
 import unittest
+from unittest.mock import patch
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import dataset as d
@@ -76,6 +77,26 @@ class DatasetTest(unittest.TestCase):
         g=d.from_db(self.db,'computer','W1',100,2,20,5)
         self.assertEqual(len(g['papers']),3)
         self.assertEqual(len(g['edges']),2)
+    def test_batched_metadata_deterministic_read_only(self):
+        with sqlite3.connect(self.db) as conn:
+            for i in range(7,267):
+                conn.execute('INSERT INTO papers VALUES(?,?,?,?,?,?)',(f'W{i}',f'Paper {i}','Author',2020,None,'openalex'))
+                conn.execute('INSERT INTO edges VALUES(?,?)',(f'W{i-1}',f'W{i}'))
+            conn.execute('INSERT INTO edges VALUES(?,?)',('W5','W6'))
+            conn.execute('INSERT INTO paper_abstracts VALUES(?,?,?)',('W7','Synthetic public abstract','Reviewed source'))
+        connect=sqlite3.connect
+        statements=[]
+        def traced(*args,**kwargs):
+            conn=connect(*args,**kwargs);conn.set_trace_callback(statements.append);return conn
+        before=self.db.read_bytes()
+        with patch.object(d.sqlite3,'connect',traced):
+            graph=d.from_db(self.db,'computer','W1',260,1000,20,20,True)
+        d.validate_graph(graph)
+        self.assertEqual(len(graph['papers']),260)
+        self.assertEqual(len([s for s in statements if s.startswith('SELECT id,title,authors,year,doi')]),3)
+        self.assertEqual(len([s for s in statements if s.startswith('SELECT paper_id,excerpt,source FROM')]),3)
+        self.assertEqual(self.db.read_bytes(),before)
+        self.assertEqual(graph,d.from_db(self.db,'computer','W1',260,1000,20,20,True))
     def test_bundled_snapshots(self):
         d.starter(self.play)
         self.assertEqual(len(d.validate_site(self.play)['datasets']),2)
