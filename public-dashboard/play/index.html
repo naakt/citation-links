@@ -59,6 +59,13 @@
         <div class="section-head graph-head"><div><h2 id="race-graph-title">Citation route graph</h2><p id="race-graph-summary" class="muted small"></p></div><button type="button" class="secondary graph-back" id="graph-back">Back to citations</button></div>
         <div class="graph-legend"><span><i class="graph-swatch travelled"></i>Travelled direction</span><span><i class="graph-swatch option"></i>Available next hop</span><span><i class="graph-node-swatch"></i>Current paper</span></div>
         <p class="muted small">Arrows show your travel direction, not the original citation direction. #0 marks the start; arrow #1 is the first hop. Paper cards list arrival hops. Repeated arrows list hop numbers and ×count; the full sequence appears in the route/timeline. Dashed arrows are options not yet travelled.</p>
+        <div class="graph-zoom" id="race-graph-zoom" role="group" aria-label="Route graph zoom" hidden>
+          <button type="button" class="secondary graph-zoom-btn" id="race-zoom-out" aria-label="Zoom out" aria-controls="race-graph">−</button>
+          <span class="graph-zoom-level" id="race-zoom-level" role="status">Fit</span>
+          <button type="button" class="secondary graph-zoom-btn" id="race-zoom-in" aria-label="Zoom in" aria-controls="race-graph">+</button>
+          <button type="button" class="secondary graph-zoom-btn" id="race-zoom-fit" aria-label="Fit entire route graph" aria-controls="race-graph">Fit</button>
+          <span class="muted small graph-zoom-hint">Tap or click the graph to zoom; pan for detail.</span>
+        </div>
         <div class="graph-scroll" id="race-graph" tabindex="0" role="region" aria-label="Scrollable citation route diagram"></div>
       </article>
     </section>
@@ -84,6 +91,13 @@
         <div class="section-head"><div><h2 id="results-graph-title">Citation route graph</h2><p id="results-graph-summary" class="muted small"></p></div></div>
         <div class="graph-legend"><span><i class="graph-swatch travelled"></i>Travelled direction</span><span><i class="graph-node-swatch"></i>Last paper</span></div>
         <p class="muted small">Start is visit #0. Arrow numbers match the numbered transition timeline; paper cards list arrival hops. Repeated arrows include hop numbers and ×count. The full sequence is in the timeline and arrow/card descriptions.</p>
+        <div class="graph-zoom" id="results-graph-zoom" role="group" aria-label="Route graph zoom" hidden>
+          <button type="button" class="secondary graph-zoom-btn" id="results-zoom-out" aria-label="Zoom out" aria-controls="results-graph">−</button>
+          <span class="graph-zoom-level" id="results-zoom-level" role="status">Fit</span>
+          <button type="button" class="secondary graph-zoom-btn" id="results-zoom-in" aria-label="Zoom in" aria-controls="results-graph">+</button>
+          <button type="button" class="secondary graph-zoom-btn" id="results-zoom-fit" aria-label="Fit entire route graph" aria-controls="results-graph">Fit</button>
+          <span class="muted small graph-zoom-hint">Tap or click the graph to zoom; pan for detail.</span>
+        </div>
         <div class="graph-scroll" id="results-graph" tabindex="0" role="region" aria-label="Scrollable completed citation route diagram"></div>
       </article></div>
     </section>

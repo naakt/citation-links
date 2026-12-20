@@ -148,3 +148,65 @@ export function renderRouteGraph(container,graph,prefix){
   }
   container.replaceChildren(svg);
 }
+
+/** Fit both axes without enlarging a graph beyond its native dimensions. */
+export function graphFitScale(width,height,viewportWidth,viewportHeight){
+  if([width,height,viewportWidth,viewportHeight].some(n=>!Number.isFinite(n)||n<=0))return 1;
+  return Math.min(1,viewportWidth/width,viewportHeight/height);
+}
+
+/** Keep zoom presentation separate from route geometry and game state. */
+export function createGraphViewport(container,{toolbar,zoomIn,zoomOut,fitButton,readout}){
+  const narrow=window.matchMedia('(max-width: 900px)');
+  let mode='auto',scale=1,fit=1,maximum=1.5;
+  const getSvg=()=>container.querySelector('svg.route-network');
+  function refresh(){
+    const svg=getSvg();
+    toolbar.hidden=!svg;
+    if(!svg||!container.getBoundingClientRect().width)return;
+    const width=Number(svg.getAttribute('width')),height=Number(svg.getAttribute('height'));
+    const css=getComputedStyle(container);
+    // Use the border box rather than clientWidth: a previous zoom may have added scrollbars.
+    const viewportWidth=container.getBoundingClientRect().width-parseFloat(css.borderLeftWidth)-parseFloat(css.borderRightWidth);
+    const viewportHeight=parseFloat(css.maxHeight)-parseFloat(css.borderTopWidth)-parseFloat(css.borderBottomWidth);
+    fit=graphFitScale(width,height,viewportWidth,viewportHeight);
+    maximum=Math.max(1.5,fit*2);
+    scale=mode==='auto'?(narrow.matches?fit:1):mode==='fit'?fit:Math.max(fit,Math.min(maximum,scale));
+    const fitted=scale<=fit+1e-6;
+    svg.style.width=Math.max(1,Math.floor(width*scale))+'px';
+    svg.style.height=Math.max(1,Math.floor(height*scale))+'px';
+    container.dataset.fitted=String(fitted);
+    zoomOut.disabled=fitted;
+    zoomIn.disabled=scale>=maximum-1e-6;
+    readout.textContent=fitted?'Fit':Math.round(scale*100)+'%';
+    if(fitted){container.scrollLeft=0;container.scrollTop=0;}
+  }
+  function changeZoom(direction,event=null){
+    const svg=getSvg();
+    if(!svg||!container.getBoundingClientRect().width)return;
+    const old=svg.getBoundingClientRect(),box=container.getBoundingClientRect();
+    const x=event?.clientX??box.left+container.clientWidth/2;
+    const y=event?.clientY??box.top+container.clientHeight/2;
+    const clamp=n=>Math.max(0,Math.min(1,n));
+    const fx=clamp((x-old.left)/old.width),fy=clamp((y-old.top)/old.height);
+    mode='manual';
+    scale=Math.max(fit,Math.min(maximum,scale*Math.pow(1.6,direction)));
+    if(scale<=fit+1e-6)mode='fit';
+    refresh();
+    // Keep the selected point (or the viewport center for buttons) in view.
+    if(mode!=='fit'){
+      const next=svg.getBoundingClientRect();
+      container.scrollLeft+=next.left+fx*next.width-x;
+      container.scrollTop+=next.top+fy*next.height-y;
+    }
+  }
+  zoomIn.addEventListener('click',()=>changeZoom(1));
+  zoomOut.addEventListener('click',()=>changeZoom(-1));
+  fitButton.addEventListener('click',()=>{mode='fit';refresh();});
+  container.addEventListener('click',event=>{
+    if(event.target.closest('svg.route-network')&&!zoomIn.disabled)changeZoom(1,event);
+  });
+  // Refit on rotation/resizing, without rebuilding the SVG or changing the race timer.
+  window.addEventListener('resize',()=>{if(container.getBoundingClientRect().width)refresh();});
+  return {refresh,reset(){mode='auto';scale=1;container.scrollLeft=0;container.scrollTop=0;refresh();}};
+}

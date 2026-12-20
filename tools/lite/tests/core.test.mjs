@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {THEME_KEY,normalizeTheme,readThemePreference,saveThemePreference,graphModel,paperCitationCounts,linked,shortest,newRace,move,expire,report,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,recordScore,readScores,bestScore,raceCost,completedRaceCost,COST_VERSION,SCORE_KEY,LEADERBOARD_KEY,readLeaderboard,personalRecords,favoritePaper,clearLeaderboard,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks,raceLinks,canReach,readBounded} from '../../../public-dashboard/play/core.mjs';
-import {routeGraph,layoutRouteGraph} from '../../../public-dashboard/play/route-graph.mjs';
+import {routeGraph,layoutRouteGraph,graphFitScale} from '../../../public-dashboard/play/route-graph.mjs';
 const root=new URL('../../../public-dashboard/play/',import.meta.url);
 const manifest=JSON.parse(readFileSync(new URL('manifest.json',root),'utf8'));
 const records=manifest.datasets.filter(e=>e.active);
@@ -363,4 +363,18 @@ test('v1 durable best migrates as assisted, v2 unassisted credit survives histor
   assert.equal(r.finishes,54);assert.equal(r.fastestMs,90000);assert.equal(r.slowestMs,120000);
   assert.equal(r.best.targetHint,false);assert.equal(r.best.cost.total,106);
   assert.equal(board.history.some(x=>x.targetHint===false),false);
+});
+
+test('graph overview fits both axes without enlarging small graphs',()=>{
+  assert.equal(graphFitScale(1200,600,300,450),.25);
+  assert.equal(graphFitScale(1200,2400,300,420),.175);
+  assert.equal(graphFitScale(1200,600,800,195),.325);
+  assert.equal(graphFitScale(204,108,500,450),1);
+  assert.equal(graphFitScale(1200,600,0,450),1);
+  const layout=layoutRouteGraph({nodes:Array.from({length:48},(_,i)=>({id:String(i)})),edges:[]});
+  for(const [w,h] of [[250,400],[320,445],[780,240]]){
+    const scale=graphFitScale(layout.width,layout.height,w,h);
+    assert.ok(Math.floor(layout.width*scale)<=w);
+    assert.ok(Math.floor(layout.height*scale)<=h);
+  }
 });
