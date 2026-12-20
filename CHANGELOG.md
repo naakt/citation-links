@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Harden public-statistics and dataset validation, including a fail-closed nonempty-statistics publication gate and synthetic privacy regression tests.
+
 ## 0.1.1 — 2026-12-20
 
 - Add guided walkthrough pop-ups with dimmed backgrounds, outlined interactive controls, and a Santa hat pointing to the next action.

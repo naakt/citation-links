@@ -30,4 +30,4 @@ The Pages workflow also runs the Chromium integration smoke test before deployme
 
 See [deployment, dataset provenance, exports, rollback, and browser testing](docs/LITE.md), [changelog](CHANGELOG.md), and [repository instructions](AGENTS.md).
 
-This repository contains the Lite static edition and its dataset tools only. The separate full VPS edition is not included. The dashboard starts with an empty public statistics snapshot; Lite does not submit scores to it.
+This repository contains the Lite static edition and its dataset tools only. The separate full VPS edition is not included. The validator rejects nonempty public statistics pending owner review of private export and release safeguards. The dashboard starts with an empty public statistics snapshot; Lite does not submit scores to it.
