@@ -2,6 +2,7 @@
 """Build and validate public, versioned Research Race Lite snapshots. No network access."""
 import argparse
 from collections import deque
+from functools import lru_cache
 import hashlib
 import json
 from pathlib import Path
@@ -191,11 +192,14 @@ def from_db(path,corpus,seed=None,max_papers=5000,max_edges=35000,max_neighbors=
             row=db.execute(f'SELECT p.id FROM papers p WHERE p.source=? AND EXISTS(SELECT 1 FROM {table} e JOIN papers q ON q.id=e.b WHERE e.a=p.id AND q.source=? AND e.b<>p.id) ORDER BY p.id LIMIT 1',(source,source)).fetchone()
             require(row,'No connected real papers');seed=row[0]
         require(valid_id(corpus,seed),'Database contains malformed seed')
+        @lru_cache(maxsize=64)
         def neighbors(pid):
+            result=[]
             for query in (
               f'SELECT e.a,e.b FROM {table} e JOIN papers p ON p.id=e.b WHERE e.a=? AND p.source=? ORDER BY e.b LIMIT ?',
               f'SELECT e.a,e.b FROM {table} e JOIN papers p ON p.id=e.a WHERE e.b=? AND p.source=? ORDER BY e.a LIMIT ?'):
-                yield from db.execute(query,(pid,source,max_neighbors))
+                result.extend(db.execute(query,(pid,source,max_neighbors)))
+            return tuple(result)
         chosen={seed};q=deque([seed]);tree=set()
         while q and len(chosen)<min(max_papers,max_edges+1):
             pid=q.popleft()
@@ -213,13 +217,28 @@ def from_db(path,corpus,seed=None,max_papers=5000,max_edges=35000,max_neighbors=
                 if len(edges)>=max_edges:break
         papers=[]
         has_abstracts=bool(db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='paper_abstracts'").fetchone())
-        for pid in sorted(chosen):
-            title,authors,year,doi=db.execute('SELECT title,authors,year,doi FROM papers WHERE id=? AND source=?',(pid,source)).fetchone()
-            excerpt=exsource=None
+        # Bounded batches retain deterministic ordering without reading full tables.
+        ordered=sorted(chosen)
+        for offset in range(0,len(ordered),128):
+            batch=ordered[offset:offset+128]
+            marks=','.join('?' for _ in batch)
+            metadata={row[0]:row[1:] for row in db.execute(
+                f'SELECT id,title,authors,year,doi FROM papers WHERE source=? AND id IN ({marks})',
+                (source,*batch))}
+            abstracts={}
             if include_abstracts and has_abstracts:
-                row=db.execute('SELECT excerpt,source FROM paper_abstracts WHERE paper_id=?',(pid,)).fetchone()
-                if row:excerpt,exsource=row
-            papers.append(normalized_paper(corpus,pid,title,authors,year,doi,excerpt,'abstract',exsource or 'Source not recorded'))
+                # One deterministic candidate per paper; only explicitly opted-in
+                # public output, not raw provider records or private tables.
+                for pid,excerpt,exsource in db.execute(
+                    f'''SELECT paper_id,excerpt,source FROM (SELECT paper_id,excerpt,source,
+                      ROW_NUMBER() OVER (PARTITION BY paper_id ORDER BY source,excerpt) AS rn
+                      FROM paper_abstracts WHERE paper_id IN ({marks})) WHERE rn=1''',batch):
+                    abstracts[pid]=(excerpt,exsource)
+            for pid in batch:
+                require(pid in metadata,'Missing corpus metadata during read-only export')
+                title,authors,year,doi=metadata[pid]
+                excerpt,exsource=abstracts.get(pid,(None,None))
+                papers.append(normalized_paper(corpus,pid,title,authors,year,doi,excerpt,'abstract',exsource or 'Source not recorded'))
         db.rollback()
     return make_graph(corpus,'arXiv citation slice' if corpus=='arxiv' else 'Computer science citation slice',
                       'Local '+source+' metadata and verified stored citation edges; bounded weakly connected slice, not a complete citation network.',papers,edges,count)

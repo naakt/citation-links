@@ -208,3 +208,29 @@ optimal next step; restarting is an explicit new race with a fresh timer.
 Run `node tools/lite/tests/benchmark_engine.mjs` for descriptive synthetic hub
 latency. Real-device DOM/network profiling is still required for the mobile
 milestone; no hard CI milliseconds threshold is assumed.
+
+### Mobile layout and navigation (M01–M05/U-02–U-05)
+
+Narrow screens keep a compact sticky timer, hop count, shortest route, destination
+and quit control above the scrollable citations. The header is temporarily static
+during guided instruction to keep highlighted controls accessible. Touch/pen
+navigation never deliberately reopens the search keyboard on a hop; keyboard and
+desktop navigation retain focus support. Exiting guided practice or returning
+home after review restores the previous collection, challenge and time limit.
+Mobile viewport emulation and actual emulated touch cover width, no page overflow,
+sticky context, race completion and restoration. Real iOS/Android, WebKit/Firefox,
+screen readers, zoom/keyboard and manual visual checks are still required before
+claiming the entire mobile release specification is satisfied.
+
+### Bounded read-only SQLite export (P-04)
+
+Metadata and explicitly opted-in abstract reads now use parameterized batches of
+128 IDs from the already selected corpus. A bounded 64-entry neighbor cache
+reduces duplicate queries without retaining the whole private database. The
+read-only transaction, source restriction, deterministic graph limits and public
+validation remain in place. A synthetic 260-paper test observes three metadata
+and three abstract queries rather than 260 each, confirms deterministic repeated
+output, and verifies the database bytes did not change. No private database,
+index or schema was inspected or modified. Representative query plans, runtime
+and peak memory still require an authorized private backup and local, private
+profiling before increasing export sizes.

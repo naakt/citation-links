@@ -280,6 +280,37 @@ def main():
                 expect(oversized.locator("#notice")).to_contain_text("exceeds allowed size")
                 expect(oversized.locator("#start-button")).to_be_disabled()
                 oversized.context.close()
+                # Mobile layout, real emulated touch and sticky context across baseline widths.
+                mobile=browser.new_context(is_mobile=True,has_touch=True,viewport={"width":390,"height":844}).new_page()
+                mobile.goto(url)
+                expect(mobile.locator("#start-button")).to_be_enabled()
+                mobile.locator("#challenge-select").select_option(challenge["id"])
+                mobile.locator("#duration-select").select_option("180")
+                mobile.locator("#practice-button").tap()
+                expect(mobile.locator("#tour-popup")).to_be_visible()
+                mobile.locator("#tour-exit").tap()
+                expect(mobile.locator("#dataset-select")).to_have_value(entry["id"])
+                expect(mobile.locator("#challenge-select")).to_have_value(challenge["id"])
+                expect(mobile.locator("#duration-select")).to_have_value("180")
+                for width,height in [(320,640),(360,800),(390,844),(430,932),(667,375),(844,390),(768,1024),(1024,768)]:
+                    mobile.set_viewport_size({"width":width,"height":height})
+                    assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth"),(width,height)
+                mobile.set_viewport_size({"width":390,"height":844})
+                mobile.locator("#start-button").tap()
+                expect(mobile.locator("#mobile-target")).to_be_visible()
+                assert mobile.locator("#leave-button").bounding_box()["height"]>=44
+                assert mobile.evaluate("document.activeElement.id !== 'filter'")
+                for index,hop in enumerate(route):
+                    mobile.locator(f'[data-paper-id="{hop}"]').tap()
+                    if index<len(route)-1:
+                        assert mobile.evaluate("document.activeElement.id !== 'filter'")
+                        mobile.evaluate("window.scrollTo(0,Math.min(400,document.documentElement.scrollHeight-innerHeight))")
+                        header=mobile.locator("#race-sticky").bounding_box()
+                        assert header["y"]>=-1 and header["y"]+header["height"]<400,header
+                        assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                expect(mobile.locator("#results")).to_be_visible()
+                expect(mobile.locator("#result-hops")).to_have_text(str(len(route)))
+                mobile.context.close()
                 assert not errors,errors
                 browser.close()
         finally:
