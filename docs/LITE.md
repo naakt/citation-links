@@ -238,3 +238,14 @@ output, and verifies the database bytes did not change. No private database,
 index or schema was inspected or modified. Representative query plans, runtime
 and peak memory still require an authorized private backup and local, private
 profiling before increasing export sizes.
+
+### Pages artifact availability and retry
+
+Each production workflow attempt uploads a uniquely named artifact
+(`github-pages-<run-id>-<attempt>`). Before deployment a bounded poll checks the
+Actions artifact metadata for exactly one non-expired artifact with the precise
+upload output ID. This prevents deployment of an earlier attempt or ambiguous
+same-name artifact after a retry. The deploy job has only read access to Actions
+metadata in addition to its existing deployment permissions; no new write
+privileges are granted. A failed availability check stops publication without
+changing the current Pages release. Retry a failed job after checking status.
