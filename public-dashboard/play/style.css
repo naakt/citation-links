@@ -112,3 +112,13 @@ button,select,input{touch-action:manipulation}
 .leader-records dd{margin:4px 0 0;font-size:1.04rem;font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .leader-subhead{font-size:.91rem;margin:14px 0 6px}
 .leader-favorite{font-weight:700;overflow-wrap:anywhere}
+
+/* Dataset-scoped bibliography counts and outcome context. */
+.research-dossier #dossier-source{margin-top:8px;overflow-wrap:anywhere}
+.research-dossier #dossier-scope{margin-top:4px}
+.dossier-context{margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);overflow-wrap:anywhere;font-size:.86rem}
+.dossier-context p+p{margin-top:5px}
+.paper-citation-counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.paper-citation-counts>div{border:1px solid var(--line);padding:9px;min-width:0;border-radius:6px;background:var(--panel)}
+.paper-citation-counts dt{font-size:.77rem;line-height:1.35;color:var(--muted);overflow-wrap:anywhere}
+.paper-citation-counts dd{margin:4px 0 0;color:var(--teal);font-size:1.1rem;font-weight:750;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
