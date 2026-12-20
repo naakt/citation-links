@@ -9,6 +9,7 @@ import random
 import re
 import sqlite3
 import tempfile
+from public_text import public_text
 
 ROOT = Path(__file__).resolve().parents[2]
 PLAY = ROOT / 'public-dashboard' / 'play'
@@ -130,10 +131,10 @@ def make_graph(corpus,title,note,papers,edges,count=500):
 
 
 def validate_graph(g):
-    require(isinstance(g,dict) and set(g)==GRAPH_KEYS and g['schemaVersion']==1,'Invalid graph schema')
-    corpus=g['corpus']; require(corpus in CORPORA,'Unknown corpus')
-    require(isinstance(g['title'],str) and 1<=len(g['title'])<=100,'Bad dataset title')
-    require(isinstance(g['sourceNote'],str) and 1<=len(g['sourceNote'])<=500,'Bad source note')
+    require(isinstance(g,dict) and set(g)==GRAPH_KEYS and type(g['schemaVersion']) is int and g['schemaVersion']==1,'Invalid graph schema')
+    corpus=g['corpus']; require(isinstance(corpus,str) and corpus in CORPORA,'Unknown corpus')
+    require(public_text(g['title'],1,100),'Bad dataset title')
+    require(public_text(g['sourceNote'],1,500),'Bad source note')
     ps,es,cs=g['papers'],g['edges'],g['challenges']
     require(isinstance(ps,list) and 3<=len(ps)<=MAX_PAPERS,'Paper count outside limits')
     require(isinstance(es,list) and 2<=len(es)<=MAX_EDGES,'Edge count outside limits')
@@ -142,17 +143,17 @@ def validate_graph(g):
     for p in ps:
         require(isinstance(p,dict) and set(p)==PAPER_KEYS,'Unexpected paper fields')
         pid=p['id']; require(valid_id(corpus,pid) and pid not in ids,'Invalid or duplicate paper id'); ids.add(pid)
-        require(isinstance(p['title'],str) and 1<=len(p['title'])<=400 and isinstance(p['authors'],str) and len(p['authors'])<=300,'Invalid paper metadata')
+        require(public_text(p['title'],1,400) and public_text(p['authors'],0,300),'Invalid paper metadata')
         require(p['year'] is None or type(p['year']) is int and 1000<=p['year']<=2100,'Invalid year')
         url=p['url']
         if corpus=='demo':
             require(url is None,'Fictional DOI link forbidden')
         else:
-            require(isinstance(url,str) and (url==lookup_url(corpus,pid) or url.startswith('https://doi.org/') and len(url)<=256 and DOI.fullmatch(url[16:])), 'Invalid paper link')
+            require(isinstance(url,str) and (url==lookup_url(corpus,pid) or url.startswith('https://doi.org/') and len(url)<=256 and DOI.fullmatch(url[16:]) and public_text(url,1,256)), 'Invalid paper link')
         if p['excerpt'] is None:
             require(p['excerptKind'] is None and p['excerptSource'] is None,'Invalid missing excerpt')
         else:
-            require(isinstance(p['excerpt'],str) and 1<=len(p['excerpt'])<=480 and isinstance(p['excerptSource'],str) and 1<=len(p['excerptSource'])<=100,'Invalid excerpt')
+            require(public_text(p['excerpt'],1,480) and public_text(p['excerptSource'],1,100),'Invalid excerpt')
             require(p['excerptKind'] in (['practice'] if corpus=='demo' else ['summary','abstract']),'Invalid excerpt provenance')
     edges=set()
     for e in es:
@@ -238,6 +239,7 @@ def validate_entry(entry):
     require(isinstance(entry['id'],str) and VERSION.fullmatch(entry['id']) and entry['corpus']==entry['id'].split('-')[0],'Invalid dataset version')
     require(isinstance(entry['sha256'],str) and re.fullmatch('[a-f0-9]{64}',entry['sha256']) and entry['id'].endswith(entry['sha256'][:24]),'Bad dataset hash')
     require(entry['file']=='datasets/'+entry['id']+'.json','Invalid dataset filename')
+    require(public_text(entry['title'],1,100) and all(type(entry[k]) is int and 1<=entry[k]<=cap for k,cap in [('paperCount',MAX_PAPERS),('edgeCount',MAX_EDGES),('challengeCount',MAX_CHALLENGES)]),'Invalid manifest metadata')
     require(type(entry['active']) is bool and type(entry['bytes']) is int and 0<entry['bytes']<=MAX_FILE,'Invalid manifest size/status')
 
 
@@ -245,7 +247,7 @@ def validate_site(play=PLAY):
     manifest_path=play/'manifest.json'
     require(manifest_path.stat().st_size<=65536,'Manifest too large')
     manifest=json.loads(manifest_path.read_text())
-    require(isinstance(manifest,dict) and set(manifest)=={'schemaVersion','datasets'} and manifest['schemaVersion']==1,'Invalid manifest')
+    require(isinstance(manifest,dict) and set(manifest)=={'schemaVersion','datasets'} and type(manifest['schemaVersion']) is int and manifest['schemaVersion']==1,'Invalid manifest')
     entries=manifest['datasets']
     require(isinstance(entries,list) and 1<=len(entries)<=60,'Invalid manifest length')
     seen=set();active=set();total=0
