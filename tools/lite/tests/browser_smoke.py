@@ -7,6 +7,7 @@ import re
 import shutil
 import tempfile
 import threading
+import time
 from collections import defaultdict, deque
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -440,10 +441,19 @@ def main():
                 for width,height in [(320,640),(844,390),(390,844)]:
                     mobile.set_viewport_size({"width":width,"height":height})
                     expect(mobile.locator("#race-graph")).to_have_attribute("data-fitted","true")
-                    mobile.wait_for_function("""() => {
-                      const el=document.querySelector('#race-graph'),r=el.querySelector('svg').getBoundingClientRect();
-                      return r.width<=el.clientWidth+1&&r.height<=el.clientHeight+1;
-                    }""")
+                    # Poll through locator.evaluate, which works with the game's strict CSP.
+                    # wait_for_function uses eval internally and would violate script-src.
+                    for _ in range(40):
+                        if mobile.locator("#race-graph").evaluate("""el => {
+                          const svg=el.querySelector('svg'),r=svg.getBoundingClientRect(),css=getComputedStyle(el);
+                          const w=Number(svg.getAttribute('width')),h=Number(svg.getAttribute('height'));
+                          const fit=Math.min(1,el.clientWidth/w,(parseFloat(css.maxHeight)-parseFloat(css.borderTopWidth)-parseFloat(css.borderBottomWidth))/h);
+                          return Math.abs(r.width-Math.floor(w*fit))<=1&&Math.abs(r.height-Math.floor(h*fit))<=1;
+                        }"""):
+                            break
+                        time.sleep(.025)
+                    else:
+                        raise AssertionError("Graph did not refit after viewport resize")
                     assert_graph_fit(mobile,"race")
                 # Zooming is only presentational; opening/closing does not add hops.
                 expect(mobile.locator("#hop-count")).to_have_text("0")
