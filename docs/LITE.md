@@ -116,3 +116,29 @@ deactivate
 ```
 
 Keep the virtual environment local; it is ignored by Git. The test serves a nested project path, verifies a pinned link in a second browser context, follows an allowed reference-only race, checks timing and reading list, completes the guided practice by full-title search and direct clicks on desktop and narrow screens, checks that the popup/hat do not obstruct expected controls, verifies the exit and local scores, tests reciprocal curved arrows, repeated hop counts, branching from revisited papers, graph toggling/results, and checks narrow-screen overflow. The Pages workflow runs validation, unit tests, JavaScript syntax checks, and the Chromium smoke test before deployment. The full Docker/VPS service is not included in this repository.
+
+### Public publication safety gate (S-01)
+
+The dashboard's public validator enforces strict types, fixed definitions, bounded
+records, at least five qualifying rooms per aggregate and ten attempts for hardest
+targets. It checks consistency of publicly claimed counts and detects obvious
+private identifiers in metadata; it cannot establish uniqueness, consent,
+publication rights, or complete absence of private data. The current production
+gate deliberately rejects **all nonempty statistics**, including structurally
+valid rankings and aggregates. Do not remove the gate, lower thresholds, or
+enable unattended publication until S-02–S-05 are verified and the owner reviews
+the private export procedure separately.
+
+Before any new public snapshot: review the exact staged artifact and diff,
+confirm public bibliographic attribution and excerpt rights, check allowed fields
+and detect unexpected private/credential-like text. For future statistics,
+independently count distinct eligible rooms, attempts and finishes from the private
+source; verify explicit opt-in and reviewed pseudonyms for player rankings.
+Exclude all identifiers and private evidence from public files and retain any
+review record outside the public repository. Do not mistake a checksum for consent.
+Small cohorts also present residual reidentification risk even at the thresholds.
+
+If a suspected leak is found: stop publication, privately notify the owner,
+revoke/rotate exposed credentials, review history and generated artifacts, and
+coordinate appropriate removal/republication. Do not print the value in CI or
+public issues. A deletion commit alone does not erase historical exposure.
