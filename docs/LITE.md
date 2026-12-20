@@ -132,6 +132,8 @@ Each file is at most 10 MiB, total retained payloads at most 50 MiB; exporter li
 
 ## 3. Dataset provenance
 
+See the [independent bibliography and shortest-route audit](BIBLIOGRAPHY_AUDIT.md) for all 155 academic edge evidence locations, hop distributions and verification of every published challenge.
+
 The archived original research collection is a manually curated subset: 21 arXiv records, 31 directed citations and 120 generated solvable challenges. Bibliographic metadata and links identify the arXiv records; the four optional curator notes are original descriptions, **not copied abstracts**. The original snapshot remains immutable and accessible via its pinned challenge links, but is no longer the default collection. A separate fictional practice graph contains 14 papers, 18 edges and 80 generated challenges (including a four-hop canned tutorial). Its papers have no fabricated academic DOIs.
 
 Reference verification sources grouped by citing paper:
