@@ -45,5 +45,7 @@
 .network-status{fill:#a9bacd;font-size:10px;font-weight:800;letter-spacing:.055em}
 .network-node.current .network-status{fill:#81dfc1}
 .network-node.target-node:not(.current) .network-status{fill:#f3c878}
+.network-visits{fill:#81dfc1;font-size:11px;font-weight:750}
+.network-node.adjacent .network-visits{fill:#a9bacd}
 .network-title{fill:#eef3f8;font-size:13px;font-weight:700}
 @media(max-width:520px){.graph-head{flex-wrap:wrap}.graph-toggle{white-space:normal}.graph-scroll{max-height:445px}}
