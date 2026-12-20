@@ -1,5 +1,6 @@
 import {DURATIONS,THEME_KEY,normalizeTheme,readThemePreference,saveThemePreference,VERSION_RE,graphModel,paperCitationCounts,linked,shortest,newRace,expire,move,report,formatTime,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,readLeaderboard,recordScore,personalRecords,favoritePaper,clearLeaderboard,raceCost,completedRaceCost,COST_LIMIT,SCORE_KEY,LEADERBOARD_KEY,PRACTICE_ROUTE,PRACTICE_STEPS,raceLinks,canReach,readBounded,legalRaceLinks,manualHintRemovalCount,useLinkHint,rescueActive,rescueThreshold,assistancePenalty,MANUAL_HINT_COST,RESCUE_COST} from './core.mjs';
 import {routeGraph,renderRouteGraph,createGraphViewport} from './route-graph.mjs';
+import {readBibliography,saveBibliography,clearBibliography,addLocalPaper,removeLocalPaper,addLocalCitation,removeLocalCitation,buildLocalCollection} from './bibliography.mjs';
 const $=id=>document.getElementById(id);
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const storage={getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v),removeItem:k=>localStorage.removeItem(k)};
@@ -19,6 +20,7 @@ window.addEventListener('storage',event=>{
 });
 
 let entries=[],entry=null,model=null,selected=null,race=null,view='menu',loading=false,loadGeneration=0;
+let baseEntry=null,baseData=null,bibliography=null,localCollection=null,bibBusy=false,bibReady=false;
 let practice=false,step=-1,visibleLimit=60,savedResult=false,noticeTimer=null;
 let tourTargets=[],tourPrimary=null,tourFrame=0,tourFeedback='';
 let prePractice=null,interaction='keyboard',copyReturn=null;
@@ -39,14 +41,15 @@ function display(next){
   window.scrollTo(0,0);
 }
 function navigateIdle(next){
-  if(!Object.hasOwn(idleHashes,next)||view==='race'||practice)return;
+  if(!Object.hasOwn(idleHashes,next)||view==='race'||practice||(view==='settings'&&bibBusy))return;
   // Keep the static application at one Pages URL; named fragments restore idle screens
   // on reload, while existing pinned dataset/challenge fragments remain supported.
   const url=new URL(location.href);url.hash=idleHashes[next];history.replaceState(null,'',url);
   display(next);lockSetup();$(next+'-title').focus({preventScroll:true});
+  if(next==='settings')prepareBibliography();
 }
 async function goMenu(){
-  if(practice)return;
+  if(practice||(view==='settings'&&bibBusy))return;
   if(view==='race'){
     if(!confirm('Quit this race and return to the main menu? It will not be added to your scores.'))return;
     await returnHome();
@@ -126,6 +129,8 @@ function lockSetup(){
   const blocked=loading||!model||!selected;
   for(const id of controls)$(id).disabled=blocked||(practice&&!['start-button'].includes(id));
   $('dataset-select').disabled=loading||!entries.length||practice;
+  $('share-button').disabled=blocked||practice||entry?.corpus==='local';
+  $('local-share-note').hidden=entry?.corpus!=='local';
   $('tutorial-button').disabled=practice||view==='race';
   $('practice-button').disabled=blocked||practice;
   $('guided-start').disabled=blocked||practice;
@@ -187,13 +192,13 @@ function refreshScores(){
     const el=node('div',undefined,'score');
     const knownOptimal=r.version===entry?.id?model?.challenges.get(r.challenge)?.minHops:undefined;
     const cost=raceCost({...r,optimalHops:knownOptimal??r.optimalHops});
-    el.append(node('strong',r.target),node('small',(cost?'Cost '+costLabel(cost):'Legacy finish · cost unavailable')+' · '+formatTime(r.elapsedMs,true)+' · '+r.hops+' hops · '+hintLabel(r.targetHint)+' · '+helpLabel(r)+' · '+r.date.slice(0,10)));
+    el.append(node('strong',r.target),node('small',(cost?'Cost '+costLabel(cost):'Legacy finish · cost unavailable')+' · '+formatTime(r.elapsedMs,true)+' · '+r.hops+' hops · '+hintLabel(r.targetHint)+' · '+helpLabel(r)+(r.version.startsWith('local-')?' · My bibliography':'')+' · '+r.date.slice(0,10)));
     parent.append(el);
   }
 }
 function renderDatasetSelect(chosen){
   const list=$('dataset-select');list.replaceChildren();
-  for(const e of entries.filter(x=>x.active||x.id===chosen)){
+  for(const e of [...entries,...(localCollection?[localCollection.entry]:[])].filter(x=>x.active||x.id===chosen)){
     const opt=node('option',e.title+(e.active?'':' (archived snapshot)'));opt.value=e.id;list.append(opt);
   }
   if(chosen)list.value=chosen;
@@ -209,29 +214,37 @@ function validateManifest(m){
   }
   return m.datasets;
 }
+async function downloadPublic(chosen,signal){
+  if(chosen.id===baseEntry?.id&&baseData)return baseData;
+  const response=await fetch('./'+chosen.file,{cache:'force-cache',signal});
+  if(!response.ok)throw Error('Dataset could not be downloaded');
+  const bytes=await readBounded(response,chosen.bytes);
+  if(bytes.byteLength!==chosen.bytes||bytes.byteLength>10*1024*1024)throw Error('Dataset size differs from manifest');
+  if(!globalThis.crypto?.subtle)throw Error('Open the GitHub Pages HTTPS site or localhost to verify the dataset');
+  const actual=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');
+  if(actual!==chosen.sha256)throw Error('Dataset checksum did not match; retry after publication finishes');
+  const data=JSON.parse(new TextDecoder().decode(bytes));
+  const g=graphModel(data);
+  if(data.corpus!==chosen.corpus||g.papers.size!==chosen.paperCount||data.edges.length!==chosen.edgeCount||g.challenges.size!==chosen.challengeCount)throw Error('Dataset contents do not match manifest');
+  if(chosen.id===baseEntry?.id)baseData=data;
+  return data;
+}
 async function loadVersion(id,pinned=null,shuffleCap=''){
-  const chosen=entries.find(e=>e.id===id);
-  if(!chosen){notice('That dataset version is no longer published. Select an available collection to start a new challenge.',true);return false;}
+  const personal=id===localCollection?.entry.id?localCollection:null;
+  const chosen=personal?.entry||entries.find(e=>e.id===id);
+  if(!chosen){notice('That dataset version is no longer available. Select an available collection to start a new challenge.',true);return false;}
   loadAbort?.abort();const controller=new AbortController();loadAbort=controller;
   const generation=++loadGeneration; loading=true;model=null;selected=null;entry=null;updateBest();lockSetup();renderDatasetSelect(id);
   $('dataset-summary').textContent='Loading and checking the snapshot…';
   $('shuffle-summary').textContent='';
   try{
-    const response=await fetch('./'+chosen.file,{cache:'force-cache',signal:controller.signal});
-    if(!response.ok)throw Error('Dataset could not be downloaded');
-    const bytes=await readBounded(response,chosen.bytes);
-    if(bytes.byteLength!==chosen.bytes||bytes.byteLength>10*1024*1024)throw Error('Dataset size differs from manifest');
-    if(!globalThis.crypto?.subtle)throw Error('Open the GitHub Pages HTTPS site or localhost to verify the dataset');
-    const actual=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');
-    if(actual!==chosen.sha256)throw Error('Dataset checksum did not match; retry after publication finishes');
-    const data=JSON.parse(new TextDecoder().decode(bytes));
+    const data=personal?personal.data:await downloadPublic(chosen,controller.signal);
     const g=graphModel(data);
-    if(data.corpus!==chosen.corpus||g.papers.size!==chosen.paperCount||data.edges.length!==chosen.edgeCount||g.challenges.size!==chosen.challengeCount)throw Error('Dataset contents do not match manifest');
     if(generation!==loadGeneration)return false;
     entry=chosen;model=g;loading=false;refreshScores();
-    const isDemo=entry.corpus==='demo';$('dataset-kind').textContent=isDemo?'Fictional practice':entry.corpus==='arxiv'?'arXiv papers':'Computer science';
+    const isDemo=entry.corpus==='demo';$('dataset-kind').textContent=isDemo?'Fictional practice':entry.corpus==='arxiv'?'arXiv papers':entry.corpus==='local'?'My bibliography':'Computer science';
     $('dataset-kind').classList.toggle('demo',isDemo);
-    $('dataset-summary').textContent=entry.paperCount.toLocaleString()+' papers · '+entry.edgeCount.toLocaleString()+' citation links · '+entry.challengeCount.toLocaleString()+' verified solvable tasks. '+data.sourceNote;
+    $('dataset-summary').textContent=entry.paperCount.toLocaleString()+' papers · '+entry.edgeCount.toLocaleString()+' citation links · '+entry.challengeCount.toLocaleString()+(entry.corpus==='local'?' solvable local tasks. ':' verified solvable tasks. ')+data.sourceNote;
     $('challenge-select').replaceChildren();
     for(const c of model.challenges.values()){
       const opt=node('option',model.papers.get(c.start).title+' → '+model.papers.get(c.target).title+' ('+c.minHops+' hops, '+(c.direction==='both'?'two-way':'references')+')');opt.value=c.id;$('challenge-select').append(opt);
@@ -250,7 +263,100 @@ async function loadVersion(id,pinned=null,shuffleCap=''){
     notice(error.message,true);return false;
   }
 }
+function bibMessage(message,error=false){
+  $('bib-status').textContent=message;
+  $('bib-status').classList.toggle('error',error);
+}
+function lockBibliography(){
+  const blocked=bibBusy||!bibReady;
+  for(const id of ['bib-url','bib-title','bib-authors','bib-year','bib-add-paper'])$(id).disabled=blocked;
+  for(const id of ['bib-citing','bib-cited','bib-add-link'])$(id).disabled=blocked||!bibliography?.papers.length;
+  $('bib-clear').disabled=bibBusy||!baseData||(!bibliography?.papers.length&&!bibliography?.edges.length&&bibReady);
+  for(const id of ['settings-back','settings-done'])$(id).disabled=bibBusy;
+  $('bib-play').disabled=blocked||!localCollection;
+  for(const b of document.querySelectorAll('#bib-papers button,#bib-citations button'))b.disabled=blocked;
+}
+function renderBibliography(){
+  if(!bibliography||!baseData){lockBibliography();return;}
+  const options=[...baseData.papers,...bibliography.papers].sort((a,b)=>a.title.localeCompare(b.title)||a.id.localeCompare(b.id));
+  const names=new Map(options.map(p=>[p.id,p.title]));
+  for(const id of ['bib-citing','bib-cited']){
+    const select=$(id),previous=select.value;
+    select.replaceChildren();const blank=node('option','Choose a paper');blank.value='';select.append(blank);
+    for(const p of options){
+      const o=node('option',p.title+(p.id.startsWith('LOCAL:')?' (my paper)':''));o.value=p.id;select.append(o);
+    }
+    if(names.has(previous))select.value=previous;
+  }
+  $('bib-papers').replaceChildren();$('bib-citations').replaceChildren();
+  for(const p of bibliography.papers){
+    const row=node('div',undefined,'bib-item'),info=node('div'),remove=node('button','Remove','secondary');
+    const link=node('a',p.url);link.href=p.url;link.target='_blank';link.rel='noopener noreferrer';
+    info.append(node('strong',p.title),node('small',metadata(p)),link,node('small',localCollection?.playableIds.has(p.id)?'Playable in local challenges':'Saved · no playable route yet'));
+    remove.type='button';remove.setAttribute('aria-label','Remove '+p.title);remove.addEventListener('click',()=>{if(confirm('Remove this paper and its local citations?'))changeBibliography(b=>removeLocalPaper(b,p.id));});
+    row.append(info,remove);$('bib-papers').append(row);
+  }
+  for(const [from,to] of bibliography.edges){
+    const row=node('div',undefined,'bib-item'),info=node('div'),remove=node('button','Remove','secondary');
+    info.append(node('strong',(names.get(from)||'Unavailable paper')+' → '+(names.get(to)||'Unavailable paper')));
+    if(!names.has(from)||!names.has(to))info.append(node('small','A paper is no longer in the active base; this citation is not playable.'));
+    remove.type='button';remove.setAttribute('aria-label','Remove citation from '+(names.get(from)||'unavailable paper')+' to '+(names.get(to)||'unavailable paper'));
+    remove.addEventListener('click',()=>changeBibliography(b=>removeLocalCitation(b,from,to)));row.append(info,remove);$('bib-citations').append(row);
+  }
+  if(!bibliography.papers.length)$('bib-papers').append(node('p','No saved papers yet.','muted small'));
+  if(!bibliography.edges.length)$('bib-citations').append(node('p','No saved citations yet.','muted small'));
+  bibMessage(bibliography.papers.length+' saved paper(s) · '+bibliography.edges.length+' saved citation(s) · '+(localCollection?.entry.challengeCount??0)+' playable local challenges.');
+  lockBibliography();
+}
+async function rebuildBibliography(value,next=undefined){
+  if(next===undefined)next=await buildLocalCollection(baseEntry,baseData,value);
+  const old=entry?.corpus==='local'?entry.id:null;
+  bibliography=value;localCollection=next;bibReady=true;
+  renderDatasetSelect(entry?.id);
+  // A modified collection has a different immutable fingerprint. Never silently
+  // keep playing or scoring an older local graph after editing it in Settings.
+  if(old&&old!==next?.entry.id&&view!=='race'&&view!=='results')await loadVersion(next?.entry.id||baseEntry.id);
+  renderBibliography();
+}
+async function prepareBibliography(){
+  if(bibBusy||!baseEntry)return;
+  bibBusy=true;lockBibliography();
+  try{
+    if(!baseData)baseData=await downloadPublic(baseEntry);
+    await rebuildBibliography(readBibliography(storage));
+  }catch(error){bibReady=false;bibMessage('Bibliography unavailable: '+error.message+' Clear it to recover from invalid stored data.',true);}
+  finally{bibBusy=false;lockBibliography();}
+}
+async function changeBibliography(transform,{clear=false}={}){
+  if(bibBusy||!baseData||view!=='settings'||!bibReady&&!clear)return false;
+  bibBusy=true;lockBibliography();
+  try{
+    if(clear){await rebuildBibliography(clearBibliography(storage),null);return true;}
+    const candidate=await transform(readBibliography(storage));
+    const next=await buildLocalCollection(baseEntry,baseData,candidate);
+    const value=saveBibliography(storage,candidate);
+    await rebuildBibliography(value,next);return true;
+  }catch(error){bibMessage(error.message||'Unable to save bibliography in this browser.',true);return false;}
+  finally{bibBusy=false;lockBibliography();}
+}
+$('bib-paper-form').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const input={url:$('bib-url').value,title:$('bib-title').value,authors:$('bib-authors').value,year:$('bib-year').value};
+  if(await changeBibliography(b=>addLocalPaper(b,baseData,input)))$('bib-paper-form').reset();
+});
+$('bib-link-form').addEventListener('submit',e=>{
+  e.preventDefault();const from=$('bib-citing').value,to=$('bib-cited').value;
+  changeBibliography(b=>addLocalCitation(b,baseData,from,to));
+});
+$('bib-clear').addEventListener('click',()=>{
+  if(confirm('Clear your saved bibliography and local citation links? This does not clear leaderboard history.'))changeBibliography(null,{clear:true});
+});
+$('bib-play').addEventListener('click',()=>{
+  if(!localCollection||bibBusy)return;
+  navigateIdle('setup');loadVersion(localCollection.entry.id);
+});
 function urlFor(){
+  if(entry.corpus==='local')throw Error('Personal bibliography challenges cannot be shared.');
   const u=new URL(location.href);u.search='';u.hash=shareFragment(entry.id,selected.id,currentDuration(),race?.targetHint??currentHint());return u.href;
 }
 async function copyText(text,message){
@@ -408,7 +514,7 @@ function resultText(){
   const r=report(model,race);
   const cost=completedRaceCost(race);
   const costText=cost?'Race cost v'+cost.version+': '+costLabel(cost)+' (lower is better; path '+cost.pathCost+'/600, time '+cost.timeCost+'/400, unassisted credit −'+cost.hintCredit+', assistance +'+cost.assistCost+'; shortest '+race.challenge.minHops+' hops)\n':'Race cost: not scored (target not reached before expiry).\n';
-  return 'Research Race Lite — '+entry.title+'\n'+model.papers.get(selected.start).title+' → '+model.papers.get(selected.target).title+'\n'+(race.status==='complete'?'Finished':'Time expired')+': '+formatTime(r.elapsedMs,true)+' · '+r.hops+' hops · limit '+race.duration/60+' min\n'+'Final-paper hint: '+hintLabel(race.targetHint)+'\nLink assistance: '+helpLabel(race)+'\n'+costText+(entry.corpus==='demo'?'Fictional practice; unranked.\n':'')+'Browser-measured, unverified. Compare identical pinned challenges and time limits.\n'+urlFor();
+  return 'Research Race Lite — '+entry.title+'\n'+model.papers.get(selected.start).title+' → '+model.papers.get(selected.target).title+'\n'+(race.status==='complete'?'Finished':'Time expired')+': '+formatTime(r.elapsedMs,true)+' · '+r.hops+' hops · limit '+race.duration/60+' min\n'+'Final-paper hint: '+hintLabel(race.targetHint)+'\nLink assistance: '+helpLabel(race)+'\n'+costText+(entry.corpus==='demo'?'Fictional practice; unranked.\n':'')+(entry.corpus==='local'?'Browser-measured, unverified personal collection; no shareable challenge link.':'Browser-measured, unverified. Compare identical pinned challenges and time limits.\n'+urlFor());
 }
 function safeLink(p){
   if(typeof p.url!=='string')return null;
@@ -437,14 +543,14 @@ function renderReport(){
   $('result-hint-mode').textContent='Final-paper hint: '+hintLabel(race.targetHint)+' · '+helpLabel(race);
   $('cost-route-detail').textContent=r.hops+' hops taken · '+race.challenge.minHops+' shortest';
   $('cost-time-detail').textContent=formatTime(r.elapsedMs,true)+' elapsed · '+race.duration/60+' min limit';
-  $('cost-note').textContent=cost?(entry.corpus==='demo'?'Practice cost — unranked and not saved.':'Cost v'+cost.version+' · compare the same pinned challenge and time limit. Browser-measured, unverified.'):'No cost is awarded: the target must be reached before time expires.';
+  $('cost-note').textContent=cost?(entry.corpus==='demo'?'Practice cost — unranked and not saved.':entry.corpus==='local'?'Cost v'+cost.version+' · personal collection; compare the same local version, challenge and time limit. Browser-measured, unverified.':'Cost v'+cost.version+' · compare the same pinned challenge and time limit. Browser-measured, unverified.'):'No cost is awarded: the target must be reached before time expires.';
   $('timing-details').textContent=r.hops?'Fastest: '+formatTime(r.fastest,true)+' · Slowest: '+formatTime(r.slowest,true):'No citation transitions were recorded.';
   const tbody=$('timeline');tbody.replaceChildren();
   for(const [i,m] of r.moves.entries()){const tr=node('tr');tr.append(node('td','#'+(i+1)+' · '+model.papers.get(m.from).title+' → '+model.papers.get(m.to).title),node('td',formatTime(m.ms,true)),node('td',formatTime(m.totalMs,true)));tbody.append(tr);}
   if(!r.moves.length){const tr=node('tr'),td=node('td','No hops before time expired.');td.colSpan=3;tr.append(td);tbody.append(tr);}
-  const isAcademic=['arxiv','computer'].includes(model.data.corpus);
+  const isAcademic=['arxiv','computer','local'].includes(model.data.corpus);
   $('dossier-source').textContent=entry.title+' · '+entry.id;
-  $('dossier-scope').textContent=isAcademic?'Counts reflect links captured in this dataset version, not total worldwide references or citations.':'Fictional practice: these papers and links are synthetic, not academic citation statistics.';
+  $('dossier-scope').textContent=isAcademic?(entry.corpus==='local'?'Counts reflect the public base and your user-entered citations, not worldwide counts.':'Counts reflect links captured in this dataset version, not total worldwide references or citations.'):'Fictional practice: these papers and links are synthetic, not academic citation statistics.';
   $('dossier-last').textContent=model.papers.get(race.current).title;
   $('dossier-target').textContent=model.papers.get(race.challenge.target).title;
   $('dossier-unreached').hidden=race.status==='complete';
@@ -465,6 +571,7 @@ function renderReport(){
     $('reading-list').append(card);
   }
   if(!savedResult){const ok=recordScore(storage,entry.id,race,model);savedResult=true;if(!ok&&race.status==='complete'&&entry.corpus!=='demo')notice('Race complete. Local storage was unavailable; copy your result to keep it.');}
+  $('result-copy').textContent=entry.corpus==='local'?'Copy local result':'Copy result and challenge link';
   refreshScores();updateBest();$('report-content').hidden=false;$('review-button').hidden=true;refreshRouteGraph();
 }
 function finish(guided=false){
@@ -516,7 +623,7 @@ $('link-hint-button').addEventListener('click',()=>{
 $('leave-button').addEventListener('click',()=>{if(confirm('Quit this race? It will not be added to your scores.'))returnHome();});
 $('home-button').addEventListener('click',returnHome);
 $('review-button').addEventListener('click',()=>{if(!practice||view!=='results')return;clearTour();practice=false;step=-1;renderReport();lockSetup();notice('✓ NOICE! Practice complete.');$('home-button').focus();});
-$('result-copy').addEventListener('click',()=>copyText(resultText(),'Result and pinned challenge link copied.'));
+$('result-copy').addEventListener('click',()=>copyText(resultText(),entry.corpus==='local'?'Local result copied.':'Result and pinned challenge link copied.'));
 $('replay-button').addEventListener('click',()=>{returnHome(false);startRace();});
 window.addEventListener('storage',event=>{if(event.key===null||event.key===SCORE_KEY||event.key===LEADERBOARD_KEY){refreshScores();updateBest();}});
 $('clear-scores').addEventListener('click',()=>{if(confirm('Clear all local Research Race Lite records, recent finishes and favorite-paper statistics on this browser?')){if(clearLeaderboard(storage)){refreshScores();updateBest();}else notice('Local storage could not be cleared.',true);}});
@@ -536,12 +643,14 @@ async function init(){
     const r=await fetch('./manifest.json',{cache:'no-cache'});if(!r.ok)throw Error('Could not load the public manifest');
     entries=validateManifest(JSON.parse(new TextDecoder().decode(await readBounded(r,65536))));
     const defaultEntry=entries.find(e=>e.active&&e.corpus==='arxiv')||entries.find(e=>e.active&&e.corpus!=='demo')||entries.find(e=>e.active);
+    baseEntry=defaultEntry?.corpus!=='demo'?defaultEntry:null;
     let pinned=null;
     if(!initialScreen)try{pinned=parseFragment(initialHash);}catch(e){notice(e.message+' — choose a fresh challenge.',true);}
     const record=pinned&&entries.find(e=>e.id===pinned.version);
     if(pinned&&!record){notice('Shared snapshot no longer available. A current dataset is selected instead; choose a fresh challenge.',true);pinned=null;}
     if(pinned){$('duration-select').value=String(pinned.duration);$('hint-select').value=pinned.targetHint?'on':'off';}
     await loadVersion(record?.id||defaultEntry.id,pinned?.challenge);
+    if(baseEntry)await prepareBibliography();else bibMessage('No academic base collection is available.',true);
   }catch(e){loading=false;lockSetup();notice(e.message+' — try reloading the page.',true);}
 }
 init();

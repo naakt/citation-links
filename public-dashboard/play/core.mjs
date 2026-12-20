@@ -28,7 +28,7 @@ export function graphModel(data) {
 }
 /** Snapshot-local citation degrees, independent of route traversal or race direction. */
 export function paperCitationCounts(model,id){
-  if(!model||!['arxiv','computer'].includes(model.data?.corpus)||!model.papers?.has(id))return null;
+  if(!model||!['arxiv','computer','local'].includes(model.data?.corpus)||!model.papers?.has(id))return null;
   const outgoing=model.outgoing?.get(id),incoming=model.incoming?.get(id);
   if(!(outgoing instanceof Set)||!(incoming instanceof Set))return null;
   return {references:outgoing.size,citedBy:incoming.size};
@@ -212,7 +212,7 @@ export function completedRaceCost(race){
 export const SCORE_KEY='research-race-lite-scores-v1'; // legacy, read on migration only
 export const LEADERBOARD_KEY='research-race-lite-leaderboard-v1';
 const MAX_RECENT=50, MAX_RECORDS=2000, MAX_COLLECTIONS=4, MAX_PAPERS=10000, MAX_LOCAL_CHARS=2000000;
-const realVersion=v=>typeof v==='string'&&VERSION_RE.test(v)&&!v.startsWith('demo-');
+const realVersion=v=>typeof v==='string'&&(VERSION_RE.test(v)&&!v.startsWith('demo-')||/^local-[0-9a-f]{24}$/.test(v));
 const validScope=r=>r&&realVersion(r.version)&&typeof r.challenge==='string'&&CHALLENGE_RE.test(r.challenge)&&DURATIONS.includes(r.duration);
 const validTime=(n,d)=>Number.isSafeInteger(n)&&n>=0&&n<=d*1000;
 const positive=n=>Number.isSafeInteger(n)&&n>0;

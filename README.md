@@ -25,6 +25,10 @@ For completed races, Race Cost v3 combines **60% path efficiency** and **40% ela
 
 Choose **Reading Room**, **After Hours (Dark Walnut and Candlelight)**, or **System** in the header Appearance control. Both themes support the same game and research dossier. The preference is local to this browser and can be changed without interrupting a race.
 
+## My bibliography (Settings)
+
+Open **Settings → My bibliography** to save a DOI or arXiv identifier, title, optional authors and year. Manually record citation directions you have verified between your papers and the active academic collection or other saved papers. Papers without a playable route remain saved until connected. **Play my bibliography** (or the local collection in Play setup) generates reachable 2–6 hop challenges involving your papers. Up to 100 papers and 500 citations are stored only in your browser. The public dataset is unchanged; local challenges have independent score scopes and cannot be shared as pinned challenge URLs. Local result text can be copied explicitly. See [local bibliography details](docs/LITE.md#my-bibliography).
+
 ## Research dossier
 
 After a win or timeout, the reading list shows each real paper’s references and citing papers **within the pinned dataset**, not worldwide totals. Fictional practice is explicitly labeled and does not display genuine citation counts.
