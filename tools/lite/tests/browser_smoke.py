@@ -59,6 +59,29 @@ def main():
                 page.on("pageerror",lambda e: errors.append(str(e)))
                 page.goto(url)
                 expect(page.locator("#start-button")).to_be_enabled()
+                # Cap options come directly from the loaded snapshot. Shuffle never exceeds the cap.
+                lengths=sorted({c["minHops"] for c in graph["challenges"]})
+                by_id={c["id"]:c for c in graph["challenges"]}
+                cap=page.locator("#shuffle-max")
+                assert cap.locator("option").evaluate_all("(opts)=>opts.map(o=>o.value)")==[""]+[str(h) for h in lengths]
+                expect(page.locator("#shuffle-summary")).to_contain_text("Equal chance")
+                cap.select_option(str(lengths[0]))
+                expect(page.locator("#shuffle-summary")).to_contain_text("Only "+str(lengths[0])+" hops")
+                for _ in range(5):
+                    page.locator("#random-button").click()
+                    assert by_id[page.locator("#challenge-select").input_value()]["minHops"]==lengths[0]
+                cap.select_option(str(lengths[1]))
+                for _ in range(8):
+                    page.locator("#random-button").click()
+                    assert by_id[page.locator("#challenge-select").input_value()]["minHops"]<=lengths[1]
+                # Direct selection remains possible regardless of the Shuffle-only cap.
+                cap.select_option(str(lengths[0]))
+                long_challenge=next(c for c in graph["challenges"] if c["minHops"]==lengths[-1])
+                page.locator("#challenge-select").select_option(long_challenge["id"])
+                expect(page.locator("#challenge-select")).to_have_value(long_challenge["id"])
+                page.locator("#daily-button").click()
+                expect(cap).to_have_value(str(lengths[0]))
+                cap.select_option("")
                 page.locator("#challenge-select").select_option(challenge["id"])
                 page.locator("#duration-select").select_option("180")
                 page.locator("#share-button").click()
@@ -197,8 +220,13 @@ def main():
                 demo_entry=next(e for e in manifest["datasets"] if e["active"] and e["corpus"]=="demo")
                 demo_graph=json.loads((dest/"play"/demo_entry["file"]).read_text())
                 demo_challenge=next(c for c in demo_graph["challenges"] if c["start"]=="DEMO_9" and c["direction"]=="both" and c["target"] not in ("DEMO_5","DEMO_10"))
+                page.locator("#shuffle-max").select_option(str(lengths[0]))
                 page.locator("#dataset-select").select_option(demo_entry["id"])
                 expect(page.locator("#start-button")).to_be_enabled()
+                expect(page.locator("#shuffle-max")).to_have_value("")
+                demo_lengths=sorted({c["minHops"] for c in demo_graph["challenges"]})
+                assert page.locator("#shuffle-max option").evaluate_all("(opts)=>opts.map(o=>o.value)")==[""]+[str(h) for h in demo_lengths]
+                expect(page.locator("#shuffle-summary")).to_contain_text("Equal chance")
                 page.locator("#challenge-select").select_option(demo_challenge["id"])
                 page.locator("#start-button").click()
                 expect(page.locator("#race-graph-panel")).to_be_hidden()
@@ -291,12 +319,14 @@ def main():
                 expect(mobile.locator("#start-button")).to_be_enabled()
                 mobile.locator("#challenge-select").select_option(challenge["id"])
                 mobile.locator("#duration-select").select_option("180")
+                mobile.locator("#shuffle-max").select_option(str(lengths[0]))
                 mobile.locator("#practice-button").tap()
                 expect(mobile.locator("#tour-popup")).to_be_visible()
                 mobile.locator("#tour-exit").tap()
                 expect(mobile.locator("#dataset-select")).to_have_value(entry["id"])
                 expect(mobile.locator("#challenge-select")).to_have_value(challenge["id"])
                 expect(mobile.locator("#duration-select")).to_have_value("180")
+                expect(mobile.locator("#shuffle-max")).to_have_value(str(lengths[0]))
                 for width,height in [(320,640),(360,800),(390,844),(430,932),(667,375),(844,390),(768,1024),(1024,768)]:
                     mobile.set_viewport_size({"width":width,"height":height})
                     assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth"),(width,height)

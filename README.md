@@ -7,11 +7,15 @@ A static, browser-based academic citation racing game for GitHub Pages. Navigate
 ## How to play
 
 1. Open the game and choose the arXiv starter collection or the clearly labeled fictional practice.
-2. Select a daily, random, or specific challenge and a time limit.
+2. Select a daily or specific challenge, or use **Shuffle** to draw uniformly from the available shortest-route lengths. Set **Maximum shuffle hops** to restrict Shuffle to solvable challenges at or below that length, then pick a time limit.
 3. Start the race, follow reference links (or references and citing papers, depending on the challenge), and use the filter to narrow your choices.
 4. Toggle **Show route graph** alongside the text route to see visited papers, arrows for your travel direction, chronological hop numbers and visit numbers, repeated-hop counts, unobstructed routed edges, and dashed available next hops. Reach the target to see your route, transition timings, graph, and reading list. Copy a pinned challenge link to race independently with friends.
 
 The guided tutorial uses fictional records. A dimmed backdrop, instruction pop-up and Santa-hat marker point to the next action. Use the highlighted citation directly or filter by any matching title text; exit the walkthrough at any time. The arXiv starter has 21 papers, 31 curated citation edges, and 120 solvable challenges. The practice graph is separate. Scores are browser-local and unverified, not suitable for prizes. Lite has no live multiplayer, accounts, API, or server.
+
+## Balanced Shuffle
+
+Shuffle chooses an available shortest-route length with equal probability, then chooses a verified challenge of that length. The arXiv starter has 91 two-hop, 28 three-hop and one four-hop challenge, so unrestricted Shuffle gives each length a one-third chance. The fictional collection offers 2–6 hops. Missing lengths are skipped; a challenge can repeat if it is the only one at the drawn length. The maximum applies only to Shuffle, not to the daily challenge, direct selection, shared links or actual moves during a race.
 
 ## Race cost (lower wins)
 

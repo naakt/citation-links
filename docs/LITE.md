@@ -113,6 +113,14 @@ Reference verification sources grouped by citing paper:
 
 Starter source: `tools/lite/starter_arxiv.json`. The paper list gives canonical arXiv landing pages. Use bibliographic facts and authorized excerpts only; MIT licensing of the code does not relicense third-party paper text or datasets. In exported collections all upstream sources may have differing publication restrictions. Missing excerpts remain missing rather than being invented. Check upstream data terms before any public publication.
 
+## Balanced Shuffle and maximum shortest-route length
+
+Shuffle operates on the validated challenges in the loaded, versioned snapshot. Group them by exact `minHops` (the shortest legal route, respecting citation direction); draw one available group uniformly and then draw a challenge uniformly within it. Avoid immediately repeating the selected challenge only when another challenge exists in that group. A singleton may repeat so that rare hop lengths retain equal probability. No new or unsolvable pairs are generated.
+
+The setup's **Maximum shuffle hops** offers the actual published hop lengths and an unrestricted option. With a cap, only groups at or below it enter the draw. Missing lengths are excluded and a single eligible length has 100% probability. The cap resets when changing collections and is restored after guided practice. Daily, direct, and pinned challenge selection, share links and race move limits are unchanged.
+
+Current starter distribution: arXiv 2: 91, 3: 28, 4: 1 (120 total). Fictional demo 2: 33, 3: 25, 4: 13, 5: 7, 6: 2 (80 total). Each available group receives equal odds, not a weighting proportional to its size.
+
 ## Numbered citation route graphs
 
 The route graph remains a unique-paper network (not an assertion that the underlying citation direction matches the travelled direction). The start is visit #0. Each actual hop has a chronological number matching its transition timeline row, and each card shows arrival/visit numbers. Revisited papers remain one node; repeated arrows give hop numbers and traversal count. Long lists of visits/hops display an initial subset plus an additional count, with full numbers in SVG descriptions and the ordered text timeline. Dashed options are not assigned a hop number until travelled. Non-neighbor connections use row/column gutters so they cannot run behind unrelated paper cards; adjacent reciprocal travel keeps separate curved arrows. For example, Neural Representation → Neural Networks (#1), Neural Networks → Neural Representation (#2), then Neural Representation → Graph Theory (#3) routes #3 around the Neural Networks card instead of through it. Graph scroll and the ordered text equivalent remain available.

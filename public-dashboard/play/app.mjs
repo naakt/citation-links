@@ -1,4 +1,4 @@
-import {DURATIONS,VERSION_RE,graphModel,linked,shortest,newRace,expire,move,report,formatTime,dailyChallenge,randomChallenge,shareFragment,parseFragment,readScores,recordScore,bestScore,raceCost,completedRaceCost,COST_LIMIT,SCORE_KEY,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks,canReach,readBounded} from './core.mjs';
+import {DURATIONS,VERSION_RE,graphModel,linked,shortest,newRace,expire,move,report,formatTime,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,readScores,recordScore,bestScore,raceCost,completedRaceCost,COST_LIMIT,SCORE_KEY,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks,canReach,readBounded} from './core.mjs';
 import {routeGraph,renderRouteGraph} from './route-graph.mjs';
 const $=id=>document.getElementById(id);
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -11,7 +11,7 @@ document.addEventListener('pointerdown',event=>{interaction=event.pointerType===
 document.addEventListener('keydown',()=>{interaction='keyboard';},true);
 const touch=()=>interaction==='touch';
 let graphOpen=false,loadAbort=null,linkFrame=0,lastLinkRender=null,lastGraphRender=null;
-const controls=['dataset-select','challenge-select','daily-button','random-button','duration-select','start-button','share-button'];
+const controls=['dataset-select','challenge-select','shuffle-max','daily-button','random-button','duration-select','start-button','share-button'];
 function notice(message,error=false){
   clearTimeout(noticeTimer);$('notice').hidden=!message;$('notice').textContent=message||'';$('notice').classList.toggle('error',error);
   if(message&&!error)noticeTimer=setTimeout(()=>{$('notice').hidden=true;},5000);
@@ -88,6 +88,25 @@ function lockSetup(){
   $('practice-button').disabled=loading||practice;
 }
 function currentDuration(){return Number($('duration-select').value);}
+function shuffleMax(){return $('shuffle-max').value===''?Infinity:Number($('shuffle-max').value);}
+function updateShuffleSummary(){
+  const challenges=model?[...model.challenges.values()]:[];
+  const lengths=availableHopLengths(challenges,shuffleMax());
+  const count=challenges.filter(c=>lengths.includes(c.minHops)).length;
+  $('shuffle-summary').textContent=lengths.length>1
+    ?'Equal chance of '+lengths.join(', ')+' hops · '+count+' eligible challenges.'
+    :lengths.length===1?'Only '+lengths[0]+' hops in range · '+count+' eligible '+(count===1?'challenge.':'challenges.')
+    :'No eligible challenges.';
+  $('random-button').disabled=loading||practice||!selected||!lengths.length;
+}
+function renderShuffleOptions(value=''){
+  const select=$('shuffle-max');const lengths=availableHopLengths([...model.challenges.values()]);
+  select.replaceChildren();
+  const any=node('option','Any available');any.value='';select.append(any);
+  for(const length of lengths){const opt=node('option','At most '+length+' hops');opt.value=String(length);select.append(opt);}
+  select.value=lengths.includes(Number(value))?value:'';
+  updateShuffleSummary();
+}
 function metadata(p){return [p.authors,p.year].filter(Boolean).join(' · ')||'Metadata unavailable';}
 function pick(c){
   if(!c||!model.challenges.has(c.id))return;
@@ -133,12 +152,13 @@ function validateManifest(m){
   }
   return m.datasets;
 }
-async function loadVersion(id,pinned=null){
+async function loadVersion(id,pinned=null,shuffleCap=''){
   const chosen=entries.find(e=>e.id===id);
   if(!chosen){notice('That dataset version is no longer published. Select an available collection to start a new challenge.',true);return false;}
   loadAbort?.abort();const controller=new AbortController();loadAbort=controller;
   const generation=++loadGeneration; loading=true;model=null;selected=null;entry=null;lockSetup();renderDatasetSelect(id);
   $('dataset-summary').textContent='Loading and checking the snapshot…';
+  $('shuffle-summary').textContent='';
   try{
     const response=await fetch('./'+chosen.file,{cache:'force-cache',signal:controller.signal});
     if(!response.ok)throw Error('Dataset could not be downloaded');
@@ -164,6 +184,7 @@ async function loadVersion(id,pinned=null){
       pick(dailyChallenge(chosen.id,[...model.challenges.values()]));
       notice('The requested challenge is not in this version. Choose another challenge; the requested race was not started.',true);
     }else pick(challenge);
+    renderShuffleOptions(shuffleCap);
     lockSetup();
     return true;
   }catch(error){
@@ -199,7 +220,7 @@ function raceTour(focus=false,feedback){
 }
 async function practiceStart(){
   if(view==='race'||loading||practice)return;
-  if(!prePractice&&entry&&selected)prePractice={version:entry.id,challenge:selected.id,duration:currentDuration()};
+  if(!prePractice&&entry&&selected)prePractice={version:entry.id,challenge:selected.id,duration:currentDuration(),shuffleCap:$('shuffle-max').value};
   clearTour();practice=true;step=-1;display('setup');const demo=entries.find(e=>e.corpus==='demo'&&e.active);
   if(!demo){practice=false;notice('No practice snapshot is published.',true);lockSetup();return;}
   if(!await loadVersion(demo.id)){practice=false;returnHome();return;}
@@ -365,13 +386,14 @@ function finish(guided=false){
 async function returnHome(restore=true){
   cancelAnimationFrame(linkFrame);linkFrame=0;lastLinkRender=null;lastGraphRender=null;
   $('review-button').disabled=false;clearTour();practice=false;step=-1;race=null;graphOpen=false;display('setup');refreshRouteGraph();refreshScores();lockSetup();
-  if(restore!==false&&prePractice){const saved=prePractice;prePractice=null;$('duration-select').value=String(saved.duration);await loadVersion(saved.version,saved.challenge);updateBest();}
+  if(restore!==false&&prePractice){const saved=prePractice;prePractice=null;$('duration-select').value=String(saved.duration);await loadVersion(saved.version,saved.challenge,saved.shuffleCap);updateBest();}
   if(restore!==false)$('setup-title').focus({preventScroll:true});
 }
 $('tour-exit').addEventListener('click',returnHome);
 $('dataset-select').addEventListener('change',()=>loadVersion($('dataset-select').value));
 $('daily-button').addEventListener('click',()=>{pick(dailyChallenge(entry.id,[...model.challenges.values()]));notice('Today’s UTC challenge for this dataset version is selected.');});
-$('random-button').addEventListener('click',()=>pick(randomChallenge([...model.challenges.values()],selected.id)));
+$('shuffle-max').addEventListener('change',updateShuffleSummary);
+$('random-button').addEventListener('click',()=>{if(model&&selected)pick(randomChallenge([...model.challenges.values()],selected.id,shuffleMax()));});
 $('challenge-select').addEventListener('change',()=>pick(model.challenges.get($('challenge-select').value)));
 $('duration-select').addEventListener('change',updateBest);
 $('start-button').addEventListener('click',startRace);

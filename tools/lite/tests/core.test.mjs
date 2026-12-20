@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {graphModel,linked,shortest,newRace,move,expire,report,dailyChallenge,shareFragment,parseFragment,recordScore,readScores,bestScore,raceCost,completedRaceCost,COST_VERSION,SCORE_KEY,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks,canReach,readBounded} from '../../../public-dashboard/play/core.mjs';
+import {graphModel,linked,shortest,newRace,move,expire,report,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,recordScore,readScores,bestScore,raceCost,completedRaceCost,COST_VERSION,SCORE_KEY,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks,canReach,readBounded} from '../../../public-dashboard/play/core.mjs';
 import {routeGraph,layoutRouteGraph} from '../../../public-dashboard/play/route-graph.mjs';
 const root=new URL('../../../public-dashboard/play/',import.meta.url);
 const manifest=JSON.parse(readFileSync(new URL('manifest.json',root),'utf8'));
@@ -14,6 +14,45 @@ test('directed references do not permit reverse traversal',()=>{assert.equal(lin
 test('illegal moves rejected; four legal practice transitions and timing recorded',()=>{let r=newRace(practice,c,300,1000);assert.throws(()=>move(practice,r,'DEMO_7',1001));for(let i=1;i<PRACTICE_ROUTE.length;i++)r=move(practice,r,PRACTICE_ROUTE[i],1000+1200*i);assert.equal(r.status,'complete');const stats=report(practice,r);assert.equal(stats.hops,4);assert.equal(stats.elapsedMs,4800);assert.equal(stats.average,1200);assert.equal(stats.papers.length,5);assert.equal(move(practice,r,'DEMO_6',9999),r);});
 test('timer expiry cannot be bypassed with a late legal move',()=>{const r=newRace(practice,c,180,0);assert.equal(move(practice,r,'DEMO_2',180000).status,'timeout');assert.equal(expire(r,180000).endAt,180000);assert.equal(report(practice,expire(r,180001)).hops,0);});
 test('daily challenge deterministic for UTC date and snapshot; share link round trips',()=>{const list=[...practice.challenges.values()];const day=new Date('2026-04-04T00:01:00Z');assert.equal(dailyChallenge(demo.id,list,day).id,dailyChallenge(demo.id,list,new Date('2026-04-04T23:59:59Z')).id);assert.deepEqual(parseFragment(shareFragment(demo.id,c.id,600)),{version:demo.id,challenge:c.id,duration:600});assert.throws(()=>parseFragment('#dataset=../../private&challenge=x&seconds=5'));});
+test('Shuffle draws each available hop length with equal probability despite unequal bucket sizes',()=>{
+  const counts={2:91,3:28,4:1};
+  const challenges=Object.entries(counts).flatMap(([h,n])=>Array.from({length:n},(_,i)=>({id:h+'-'+i,minHops:Number(h)})));
+  assert.deepEqual(availableHopLengths(challenges),[2,3,4]);
+  const observed={2:0,3:0,4:0};
+  // Sweep deterministic equal-width quantiles of the first draw instead of flaky sampling.
+  for(let i=0;i<3000;i++){
+    const draws=[(i+.5)/3000,.99];
+    observed[randomChallenge(challenges,'4-0',Infinity,()=>draws.shift()).minHops]++;
+  }
+  assert.deepEqual(observed,{2:1000,3:1000,4:1000});
+  assert.equal(randomChallenge(challenges,'4-0',Infinity,()=>.99).id,'4-0');
+  assert.equal(randomChallenge(challenges,'2-0',2,()=>0).id,'2-1');
+  assert.equal(randomChallenge(challenges,null,2,()=>0).id,'2-0');
+  assert.equal(randomChallenge(challenges,null,2,()=>.99).id,'2-90');
+});
+test('Shuffle caps and skips absent lengths, including single-length and empty pools',()=>{
+  const challenges=[{id:'a',minHops:2},{id:'b',minHops:5},{id:'c',minHops:5},{id:'invalid',minHops:NaN}];
+  assert.deepEqual(availableHopLengths(challenges),[2,5]);
+  assert.deepEqual(availableHopLengths(challenges,4),[2]);
+  assert.equal(randomChallenge(challenges,'a',4,()=>.99).id,'a');
+  assert.equal(randomChallenge(challenges,'b',5,()=>.99).id,'c');
+  assert.equal(randomChallenge(challenges,null,1),null);
+  assert.equal(randomChallenge([],null),null);
+});
+test('every published hop bucket remains reachable under any eligible cap',()=>{
+  for(const [,m] of models){
+    const challenges=[...m.challenges.values()],lengths=availableHopLengths(challenges);
+    for(const maxHops of lengths){
+      const eligible=lengths.filter(h=>h<=maxHops);
+      for(const [i,expected] of eligible.entries()){
+        const draws=[(i+.5)/eligible.length,.5];
+        const chosen=randomChallenge(challenges,null,maxHops,()=>draws.shift());
+        assert.equal(chosen.minHops,expected);
+        assert.equal(m.challenges.get(chosen.id),chosen);
+      }
+    }
+  }
+});
 test('only completed real races are recorded locally and personal best is scoped',()=>{const store=new Map();const storage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};let r=newRace(practice,c,300,0);assert.equal(recordScore(storage,demo.id,r,practice),false);const [real,m]=models.find(([e])=>e.corpus==='arxiv');const ch=[...m.challenges.values()][0];r=newRace(m,ch,300,0);const queue=[[ch.start]],seen=new Set([ch.start]);let path;while(queue.length){const p=queue.shift(),u=p.at(-1);if(u===ch.target){path=p;break;}for(const x of linked(m,u,ch.direction)){const v=x.paper.id;if(!seen.has(v)){seen.add(v);queue.push([...p,v]);}}}path.slice(1).forEach((v,i)=>{r=move(m,r,v,1000*(i+1));});assert.equal(recordScore(storage,real.id,r,m),true);assert.equal(readScores(storage).length,1);assert.equal(bestScore(readScores(storage),real.id,ch.id,300).hops,ch.minHops);assert.equal(bestScore(readScores(storage),real.id,ch.id,180),null);});
 
 test('guided actions are real adjacent hops; filtering accepts partial and complete titles',()=>{assert.deepEqual(PRACTICE_STEPS.map(s=>s.value),PRACTICE_ROUTE.slice(1));for(let i=0;i<PRACTICE_STEPS.length;i++){const items=linked(practice,PRACTICE_ROUTE[i],c.direction),next=PRACTICE_STEPS[i].value;assert.ok(items.some(x=>x.paper.id===next));assert.ok(filterLinks(items,practice.papers.get(next).title).some(x=>x.paper.id===next));}const bees=linked(practice,'DEMO_0','both');assert.equal(bees.length,2);assert.ok(filterLinks(bees,'  NAVIGATION ').some(x=>x.paper.id==='DEMO_2'));assert.ok(filterLinks(bees,'demo: navigation algorithms').some(x=>x.paper.id==='DEMO_2'));assert.equal(filterLinks(bees,'missing paper').length,0);});
