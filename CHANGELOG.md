@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Balance Shuffle by shortest-route hop count rather than the number of challenges at each length; add a snapshot-aware maximum shuffle hops control, eligible pool feedback and deterministic regression tests.
+
 - Make Pages artifact names unique to each workflow attempt and verify the exact uploaded artifact before deployment, preventing stale or ambiguous retry artifacts.
 
 - Batch read-only SQLite metadata and opt-in abstract reads in groups of 128, and bound neighbor-query memoization.

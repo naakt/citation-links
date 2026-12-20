@@ -107,9 +107,19 @@ export function dailyChallenge(version,challenges,date=new Date()) {
   for(let i=0;i<key.length;i++){hash=Math.imul(hash^key.charCodeAt(i),16777619)>>>0;}
   return sorted[hash%sorted.length];
 }
-export function randomChallenge(challenges,previous) {
-  const pool=challenges.length>1?challenges.filter(c=>c.id!==previous):challenges;
-  return pool[Math.floor(Math.random()*pool.length)];
+export function availableHopLengths(challenges,maxHops=Infinity) {
+  return [...new Set(challenges.map(c=>c.minHops).filter(n=>Number.isSafeInteger(n)&&n>0&&n<=maxHops))].sort((a,b)=>a-b);
+}
+export function randomChallenge(challenges,previous,maxHops=Infinity,rng=Math.random) {
+  const lengths=availableHopLengths(challenges,maxHops);
+  if(!lengths.length)return null;
+  // Draw the route length first, so dense short-hop groups cannot dominate.
+  const length=lengths[Math.floor(rng()*lengths.length)];
+  const bucket=challenges.filter(c=>c.minHops===length);
+  const alternatives=bucket.filter(c=>c.id!==previous);
+  // A singleton must remain eligible to preserve equal odds across lengths.
+  const pool=alternatives.length?alternatives:bucket;
+  return pool[Math.floor(rng()*pool.length)];
 }
 export function shareFragment(version,id,duration) {
   if(!VERSION_RE.test(version)||!CHALLENGE_RE.test(id)||!DURATIONS.includes(duration))throw Error('Invalid challenge link');

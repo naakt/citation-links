@@ -21,6 +21,9 @@
           <div class="section-head"><h2>Choose your challenge</h2><span class="tag" id="dataset-kind">Loading…</span></div>
           <label for="dataset-select">Paper collection</label><select id="dataset-select" disabled><option>Loading collections…</option></select>
           <p class="muted small" id="dataset-summary"></p>
+          <label for="shuffle-max">Maximum shuffle hops</label><select id="shuffle-max" aria-describedby="shuffle-summary shuffle-help" disabled><option value="">Any available</option></select>
+          <p class="muted small" id="shuffle-summary" role="status"></p>
+          <p class="muted small" id="shuffle-help">Applies only to Shuffle, based on the shortest route, not a limit on moves.</p>
           <div class="actions"><button type="button" class="secondary" id="daily-button" disabled>Daily challenge</button><button type="button" class="secondary" id="random-button" disabled>Shuffle</button></div>
           <label for="challenge-select">Challenge</label><select id="challenge-select" disabled></select>
           <div class="journey"><div class="paper-preview"><div class="route-label"><span class="dot start-dot"></span> START PAPER</div><h3 id="start-title">—</h3><p id="start-meta" class="muted"></p></div><div class="route-connector"><span>↓</span><span id="challenge-mode">Citation path</span></div><div class="paper-preview target"><div class="route-label"><span class="dot target-dot"></span> TARGET PAPER</div><h3 id="target-title">—</h3><p id="target-meta" class="muted"></p></div></div>
