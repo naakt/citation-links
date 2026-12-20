@@ -2,6 +2,30 @@
 
 The static edition lives at `public-dashboard/play/`. It requires no server, accounts or API keys. Share a challenge URL with friends; everyone plays the same immutable dataset version, directed citation rule, start, target and time limit independently. Results and scores are client-measured and can be modified; do not use them to award competitive prizes. The full Debian/SQLite version remains independent.
 
+## Race cost v1
+
+The game uses a single, lower-is-better penalty for successful completion. It balances route efficiency with speed; each actual transition counts, including revisits and backtracking. The shortest route is verified for the challenge's direction using the selected immutable graph.
+
+Let H be actual hops, S the verified minimum hops, T elapsed milliseconds and L the configured time limit in milliseconds:
+
+- Path penalty = round(600 × (1 − S / H)), range 0–600 points. Zero for any shortest route.
+- Time penalty = round(400 × (T / L)), range 0–400 points.
+- Race cost = path penalty + time penalty, 0–1,000 points; lower wins. Each component is rounded independently to the nearest whole point.
+- Equal costs favor fewer hops, then shorter elapsed time. Identical values tie. Compare only the same dataset version, challenge identity/direction, time limit and scoring version. Different time limits should not be compared even though time is normalized.
+- Only successful target arrivals before the deadline receive cost; expired or quit races are unscored. Fictional practice shows an illustrative cost but never stores a finish or joins rankings. All scores are browser-measured, editable/unverified and never sent to the public dashboard.
+
+| Example (minimum 4 hops, 5-minute race) | Path | Time | Total cost |
+|---|---:|---:|---:|
+| 4 hops, 30 seconds | 0 | 40 | 40 |
+| 4 hops, 90 seconds | 0 | 120 | 120 |
+| 5 hops, 30 seconds | 120 | 40 | 160 |
+| 4 hops, 150 seconds | 0 | 200 | 200 |
+| 6 hops, 30 seconds | 200 | 40 | 240 |
+
+This deliberately rewards an efficient route while allowing a faster moderate detour to win. Race setup displays the lowest cost among retained local finishes for that pinned challenge and duration, results expose both components and the formula, and copied results include the cost/version, hops, time and pinned link. A URL share still contains only challenge parameters, not identity or the score.
+
+The current local history remains limited to the most recent 50 completed real-paper finishes. New entries store the verified minimum-hop count and cost version along with existing raw result fields; total cost is recalculated rather than trusting a stored total. Older finishes remain readable and acquire a comparable cost when their pinned graph/challenge is loaded; other legacy finishes may show cost unavailable. Clear removes the same local storage key as before. There is no backend scoreboard or cross-device verification. Persistent lifetime personal best beyond history retention is tracked separately in the audit backlog.
+
 ## 1. Deploy
 
 1. Clone the authoritative repository, `https://github.com/naakt/citation-links`, and create a feature branch for changes. Do not copy private databases, logs or credentials into the clone.
@@ -115,4 +139,4 @@ python tools/lite/tests/browser_smoke.py
 deactivate
 ```
 
-Keep the virtual environment local; it is ignored by Git. The test serves a nested project path, verifies a pinned link in a second browser context, follows an allowed reference-only race, checks timing and reading list, completes the guided practice by full-title search and direct clicks on desktop and narrow screens, checks that the popup/hat do not obstruct expected controls, verifies the exit and local scores, tests reciprocal curved arrows, repeated hop counts, branching from revisited papers, graph toggling/results, and checks narrow-screen overflow. The Pages workflow runs validation, unit tests, JavaScript syntax checks, and the Chromium smoke test before deployment. The full Docker/VPS service is not included in this repository.
+Keep the virtual environment local; it is ignored by Git. The test serves a nested project path, verifies a pinned link in a second browser context, follows an allowed reference-only race, checks timing and reading list, completes the guided practice by full-title search and direct clicks on desktop and narrow screens, checks that the popup/hat do not obstruct expected controls, verifies the exit and local costs (shortest-route penalty, share text, scoped best and timeout exclusion), tests reciprocal curved arrows, repeated hop counts, branching from revisited papers, graph toggling/results, and checks narrow-screen overflow. The Pages workflow runs validation, unit tests, JavaScript syntax checks, and the Chromium smoke test before deployment. The full Docker/VPS service is not included in this repository.
