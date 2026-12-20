@@ -27,6 +27,7 @@
           
           <button type="button" class="primary wide" id="start-button" disabled>Start race <span>→</span></button>
           <button type="button" class="secondary wide" id="share-button" disabled>Copy challenge link</button>
+          <p class="small muted">Lower race cost wins: 60% route efficiency, 40% elapsed time. Only completed races score.</p>
           <p class="small muted" id="personal-best"></p>
         </article>
         <aside class="sidebar">
@@ -52,6 +53,15 @@
     <section id="results" hidden aria-labelledby="results-title"><div class="race-head"><div><p class="eyebrow">RACE SUMMARY</p><h1 id="results-title"></h1><p id="result-caption" class="muted"></p></div><button type="button" class="secondary" id="home-button">New challenge</button></div>
       <button type="button" class="primary" id="review-button" hidden>Review my route →</button>
       <div id="report-content"><div class="metric-strip"><div><span>ELAPSED</span><strong id="result-time">—</strong></div><div><span>HOPS</span><strong id="result-hops">—</strong></div><div><span>AVERAGE HOP</span><strong id="result-average">—</strong></div></div>
+      <section class="panel cost-panel" aria-labelledby="cost-heading">
+        <div class="section-head"><div><h2 id="cost-heading">Race cost</h2><p class="muted small">Fewer points are better.</p></div><strong id="result-cost" class="cost-total">—</strong></div>
+        <div id="cost-breakdown" class="cost-breakdown" hidden>
+          <div class="cost-component"><span>Route penalty · 60%</span><strong id="cost-path">—</strong><p id="cost-route-detail" class="muted small"></p></div>
+          <div class="cost-component"><span>Time penalty · 40%</span><strong id="cost-time">—</strong><p id="cost-time-detail" class="muted small"></p></div>
+        </div>
+        <p id="cost-note" class="muted small"></p>
+        <details class="cost-explanation"><summary>How cost is calculated</summary><p>Route penalty = 600 × (1 − shortest hops ÷ actual hops). Time penalty = 400 × (elapsed time ÷ race limit). Each is rounded to a whole point, then added. Equal costs favor fewer hops, then faster completion.</p></details>
+      </section>
       <div class="report-grid"><article class="panel"><div class="section-head"><h2>Transition timeline</h2><button type="button" class="secondary graph-toggle" id="results-graph-toggle" aria-expanded="false" aria-controls="results-graph-panel">Show route graph</button></div><p class="muted" id="timing-details"></p><div class="table-wrap"><table><thead><tr><th>Transition</th><th>Time</th><th>Total</th></tr></thead><tbody id="timeline"></tbody></table></div></article><article class="panel"><h2>Share your result</h2><p class="muted">Your browser measured these stats. They are not independently verified.</p><button type="button" id="result-copy" class="primary wide">Copy result and challenge link</button><button type="button" id="replay-button" class="secondary wide">Race this challenge again</button></article></div>
       <article class="panel"><h2>Paper reading list</h2><p class="muted">Papers you visited, in the order you first encountered them.</p><div id="reading-list" class="reading-grid"></div></article>
       <article id="results-graph-panel" class="panel route-graph-panel" hidden aria-labelledby="results-graph-title">
