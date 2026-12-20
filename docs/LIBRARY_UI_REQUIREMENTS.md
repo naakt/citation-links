@@ -23,7 +23,35 @@ Retain the existing name, gameplay, timer, directed-citation rules, pinned immut
 | Graph | Preserve correctly routed numbered arrows and visits; theme edges, labels, node surfaces, available dashed links, and current/target outlines with sufficient contrast |
 | Decoration | Optional modest decorative stack/reading-room motif on setup only; no fake institution seals or unnecessary labels. Use CSS, system fonts and, only if justified, a locally bundled original/licensed photo with documented provenance, compressed budget and graceful fallback |
 
-Treat colours as initial design tokens, not automatic guarantees of contrast. Verify final foreground/background pairs, including hover, focus, disabled controls, warning text, overlays, SVG labels and graph edge strokes. Use WCAG AA contrast targets (4.5:1 for normal text, 3:1 for large text and relevant non-text controls/indicators). Respect reduced motion, avoid sound and heavy animation, do not animate layout at each timer tick; paper titles must remain legible. Retain the existing dark environment as an outer shell, with high-contrast bright reading surfaces; a dark reading alternative can be considered later, not required for initial release.
+Treat colours as initial design tokens, not automatic guarantees of contrast. Verify final foreground/background pairs, including hover, focus, disabled controls, warning text, overlays, SVG labels and graph edge strokes. Use WCAG AA contrast targets (4.5:1 for normal text, 3:1 for large text and relevant non-text controls/indicators). Respect reduced motion, avoid sound and heavy animation, do not animate layout at each timer tick; paper titles must remain legible. Retain the dark library environment as the outer shell in the Reading Room theme, with high-contrast bright reading surfaces. Ship the equivalent After Hours theme in the same initial library-style implementation; it is not an optional deferred feature.
+
+### 2.1 After Hours — winter reading room (P1; equivalent theme, same release)
+
+Offer an equally polished dark mode inspired by studying in a university library after closing on a quiet winter evening: cold blue-black outside the windows, dark walnut shelving, evergreen reading desks, antique brass, warm shaded reading lamps and softly illuminated paper cards. Keep the scene atmospheric rather than seasonal or holiday-specific. No falling snow animation, audio, moving backdrop, or changing lights. A subtle static winter-window or lamp glow may appear on setup only (decorative and non-interactive); all gameplay panels are opaque or uniformly tinted for stable legibility. No actual room photography is required; any future original/licensed local imagery must meet the existing performance/provenance requirements.
+
+| Semantic role | After Hours token | Treatment |
+|---|---|---|
+| Outer backdrop | `#121C23` | Near-midnight slate; cool winter window atmosphere |
+| Outer trim | `#382A24` | Dark walnut, sparse decorative borders |
+| Primary reading panel | `#202C2A` | Matte evergreen-charcoal, not white |
+| Raised paper / results card | `#2D3C39` | Dark desaturated forest/slate, consistent reading contrast |
+| Main ink | `#F3E7CF` | Warm ivory |
+| Secondary text | `#C8BFAE` | Muted parchment; never use opacity that drops required contrast |
+| Lamp / action accent | `#E0B96E` | Warm brass and soft lamp light |
+| Primary button | `#C99D56` / `#171F19` text | Brass surface with nearly black ink |
+| Travel / success | `#A8D4BD` | Soft sage-green; travelled graph arrow and explicit success label |
+| Warning/timeout | `#F4A8A1` | Warm rose; explicit warning text/status rather than colour alone |
+| Focus ring | `#EACB89` | Clear warm-gold outline, offset from all controls |
+| Available graph links | `#A9B6B1` | Distinct dashed line and legend, not a clickable suggestion unless currently legal |
+
+Preliminary token contrast ratios calculated for solid colours: main ivory/primary panel 11.78:1; muted parchment/raised card 6.34:1; brass text/raised card 6.24:1; primary button ink/brass 6.77:1; success/raised card 7.05:1; warning/raised card 6.03:1. These are sample pair checks, not a full rendered accessibility audit; verify both themes in the actual implementation, including current/target outlines, available links, graph labels, focus, disabled controls and overlays.
+
+#### Theme selection and state
+- Provide a named, keyboard-accessible preference in the existing header or settings area: **System**, **Reading Room (light)**, **After Hours (dark)**. Default to System and resolve through the browser's colour-scheme preference; if unsupported, fall back to Reading Room. Manual selection overrides system until the user chooses System again. Use a single theme controller, semantic CSS custom properties, appropriate native `color-scheme`, and the same DOM and game logic in both themes.
+- Apply preference across catalogue, race, graph, tutorial and win/timeout dossier. Persist only this non-sensitive display setting under its own versioned browser-local storage key; tolerate disabled/corrupt storage without affecting play or scores. No tracking, URL parameters, requests, permission prompt, account, or time/location-based automatic switching. System changes affect the UI only when System is selected. Use existing CSP-compatible local styles/scripts and first-paint styling to minimize flashes; no inline script or policy weakening.
+- Theme switching must not move focus unnecessarily, restart, pause, or reset the timer, reset paper/filter/graph state, re-record a score, modify pinned challenge URLs or force data reload. Layout, card dimensions, reading order, touch controls and graph geometry remain identical; only presentation changes. Support the switch during a timed race and on the results screen with no additional race hops.
+- Make the results dossier a warmly lit night reading surface: dark bibliographic cards with ivory paper titles, amber section dividers, clear references/cited-by counts and existing Race Cost; win/time-up colours and labels stay distinguishable. Make the current paper and destination unambiguous in both themes and preserve step numbering, recurrence counts, graph direction and dashed untraveled edge semantics. Keep the tutorial's existing pop-up, dimming, outlined control, and Santa-hat cues legible.
+- Use minimal static CSS decoration, no remote images or fonts, no persistent animation. Respect reduced motion; avoid transition effects that delay readability. Treat the winter mood as an aesthetic, not a new game mode or holiday collection. The full game and bibliographic features work in both themes year-round.
 
 ## 3. Screen-level requirements
 
@@ -75,18 +103,19 @@ If a future licensed, authoritative bibliographic source provides total referenc
 |---|---|---|
 | P0 | Real-paper results count helper, result-dossier labeling and tests | `public-dashboard/play/core.mjs`, `app.mjs`, `index.html`, `tools/lite/tests/core.test.mjs`, `browser_smoke.py` |
 | P0 | Preserve correctness/accessibility and mobile/graph/scoring integration | Existing UI files and regression tests; merge #7 first or reconcile before changing shared templates |
-| P1 | Library theme design tokens and styles for setup/race/results, graph and tutorial | `public-dashboard/play/style.css`, `index.html`, `route-graph.mjs` only if required for theme tokens |
+| P1 | Implement Reading Room / After Hours equivalent theme tokens, accessible System/light/dark selector, preference persistence, setup/race/results, graph and tutorial styling | `public-dashboard/play/style.css`, `index.html`, `app.mjs` or a small local theme module; `route-graph.mjs` only if required for semantic graph tokens |
 | P1 | Documentation and playtest | README, `docs/LITE.md`, CHANGELOG, mobile requirements as applicable |
-| P2 | Optional source-reported global counts and optional local imagery/theme variants | Separate reviewed proposal; no scope creep into v1 |
+| P2 | Optional source-reported global counts and optional local imagery | Separate reviewed proposal; no scope creep into v1 |
 
-Do not alter the public dashboard/statistics release gate or dataset publisher for this v1. Prefer one small results-statistics implementation PR and one theme implementation PR (both reference this specification); the theme PR must not duplicate scoring or graph logic. Update existing tests rather than weakening them. Preserve #7 Race Cost panel and formula if merged in the interim.
+Do not alter the public dashboard/statistics release gate or dataset publisher for this v1. Prefer one small results-statistics implementation PR and one theme implementation PR containing both Reading Room and After Hours (both reference this specification); the theme PR must not duplicate scoring or graph logic. Update existing tests rather than weakening them. Preserve #7 Race Cost panel and formula if merged in the interim.
 
 ## 6. Acceptance criteria / regression plan
 
 - [ ] Real dataset results on both win and timeout display the two correct snapshot-scoped counts for each unique consulted paper; validate the two shipped example rows and direction semantics with a synthetic asymmetric graph (A→B, A→C, D→A).
 - [ ] Real zero counts show 0 in snapshot, missing/invalid data shows unavailable, demo shows no authentic academic counts. Zero-hop timeout includes start; unvisited target excluded from consulted list. Repeated path visits do not change counts or duplicate papers. External source URL still uses validated safe link behavior.
 - [ ] No changes to dataset bytes, schema, pinned share links, legal moves, shortest hops, timer, direction, graph geometry, local result privacy or Race Cost. No extra network requests; results count lookup is bounded by the visited list. No invented bibliographic totals.
-- [ ] Visually coherent library/archives concept across setup, race and result; text contrast, controls, graph and tutorial have clear focus/hover/disabled/urgent states, with noncolour cues.
+- [ ] Visually coherent Reading Room and winter After Hours library concepts across setup, race and result; equivalent content and functionality. Verify text contrast, controls, graph and tutorial focus/hover/disabled/urgent states in both themes, with noncolour cues.
+- [ ] Theme selector exposes System/Reading Room/After Hours with accessible labels and current choice. Verify first launch system light/dark, manual override, reload retention, returning to System, system change while selected, and storage failure. Toggle both themes mid-race and on win/timeout: exact race state, clock, selection, filter, graph, tutorial, result/citation counts and score history are preserved. No new requests or CSP weakening. Verify no layout shifts or distracting effects.
 - [ ] Verify desktop and phone 320/360/390/430px, landscape and tablet; accessible keyboard focus, 44px touch targets, responsive citation filters/cards, sticky metrics, no page-level horizontal overflow, accessible graph/timeline scrolling, works with zoom and reduced motion.
 - [ ] Run the repository guard, strict static Pages validation, Node and Python tests, syntax checks, and Playwright smoke on the exact merge revision. Manually playtest both outcome paths and guided practice; confirm no external loads. Verify deployed Pages only after the implementation PRs merge and checks pass.
 
