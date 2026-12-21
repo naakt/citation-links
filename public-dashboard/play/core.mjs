@@ -71,7 +71,7 @@ export function predictionOutcome(attempt,status){
   if(!p||!['complete','timeout'].includes(status))return null;
   const outcome=status==='complete'?(p.attempts===p.guess?'exact':p.attempts<p.guess?'early':'late'):
     p.attempts>=p.guess?'exceeded':'pending';
-  return {guess:p.guess,attempts:p.attempts,outcome};
+  return {guess:p.guess,attempts:p.attempts,outcome,points:status==='complete'?(outcome==='exact'?100:-100):null};
 }
 export function graphModel(data) {
   if (data.schemaVersion!==1 || !Array.isArray(data.papers) || !Array.isArray(data.edges) || !Array.isArray(data.challenges)) throw Error('Unsupported dataset');

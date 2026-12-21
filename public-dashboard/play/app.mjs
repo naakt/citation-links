@@ -31,24 +31,43 @@ document.addEventListener('pointerdown',event=>{interaction=event.pointerType===
 document.addEventListener('keydown',()=>{interaction='keyboard';},true);
 const touch=()=>interaction==='touch';
 let graphOpen=false,loadAbort=null,linkFrame=0,lastLinkRender=null,lastGraphRender=null;
-const controls=['dataset-select','challenge-select','shuffle-max','daily-button','random-button','duration-select','hint-select','start-button','share-button'];
+const controls=['dataset-select','challenge-select','shuffle-max','daily-button','random-button','duration-select','hint-select','start-button','share-button','setup-next'];
 function notice(message,error=false){
   clearTimeout(noticeTimer);$('notice').hidden=!message;$('notice').textContent=message||'';$('notice').classList.toggle('error',error);
   if(message&&!error)noticeTimer=setTimeout(()=>{$('notice').hidden=true;},5000);
 }
-const screens=['menu','help','settings','setup','race','results'];
-const idleHashes={menu:'',help:'#how-to-play',settings:'#settings',setup:'#play'};
+let setupStep='catalogue',logReturn='menu';
+const screens=['menu','help','settings','setup','leaderboard','race','results'];
+const idleHashes={menu:'',help:'#how-to-play',settings:'#settings',setup:'#play',leaderboard:'#lending-log'};
 function display(next){
   view=next;document.body.dataset.view=next;document.body.classList.toggle('race-active',next==='race');
   for(const name of screens)$(name).hidden=name!==next;
   window.scrollTo(0,0);
+}
+function setSetupStep(next,{focus=true,updateHash=true}={}){
+  setupStep=next;$('catalogue-step').hidden=next!=='catalogue';$('challenge-step').hidden=next!=='challenge';
+  $('review-duration').textContent=currentDuration()/60+' minutes';
+  if(updateHash){
+    const url=new URL(location.href);
+    // Public review URLs preserve the exact challenge; never put personal collection details in the URL.
+    url.hash=next==='challenge'&&entry&&selected&&entry.corpus!=='local'&&!practice?
+      shareFragment(entry.id,selected.id,currentDuration(),currentHint()):'#play';
+    history.replaceState(null,'',url);
+  }
+  if(focus)window.scrollTo(0,0);
+  if(focus)$(next==='catalogue'?'setup-title':'challenge-title').focus({preventScroll:true});
+}
+function openLeaderboard(from){
+  if(view==='race'||practice||loading)return;
+  logReturn=from; $('leaderboard-back').textContent=from==='setup'?'← Race setup':'← Main menu';
+  navigateIdle('leaderboard');refreshScores();updateBest();
 }
 function navigateIdle(next){
   if(!Object.hasOwn(idleHashes,next)||view==='race'||practice||(view==='settings'&&bibBusy))return;
   // Keep the static application at one Pages URL; named fragments restore idle screens
   // on reload, while existing pinned dataset/challenge fragments remain supported.
   const url=new URL(location.href);url.hash=idleHashes[next];history.replaceState(null,'',url);
-  display(next);lockSetup();$(next+'-title').focus({preventScroll:true});
+  display(next);if(next==='setup')setSetupStep('catalogue');else $(next+'-title').focus({preventScroll:true});lockSetup();
   if(next==='settings')prepareBibliography();
 }
 async function goMenu(){
@@ -60,10 +79,18 @@ async function goMenu(){
   navigateIdle('menu');
 }
 $('menu-play').addEventListener('click',()=>navigateIdle('setup'));
+$('menu-leaderboard').addEventListener('click',()=>openLeaderboard('menu'));
+$('setup-log').addEventListener('click',()=>openLeaderboard('setup'));
+$('leaderboard-back').addEventListener('click',()=>{
+  if(logReturn==='setup'){display('setup');setSetupStep(setupStep);lockSetup();}
+  else navigateIdle('menu');
+});
+$('setup-next').addEventListener('click',()=>{if(view==='setup'&&!loading&&selected)setSetupStep('challenge');});
+$('challenge-back').addEventListener('click',()=>{if(!practice)setSetupStep('catalogue');});
 $('menu-help').addEventListener('click',()=>navigateIdle('help'));
 $('menu-settings').addEventListener('click',()=>navigateIdle('settings'));
 $('help-play').addEventListener('click',()=>navigateIdle('setup'));
-for(const id of ['main-menu-button','help-back','settings-back','settings-done'])$(id).addEventListener('click',goMenu);
+for(const id of ['main-menu-button','help-back','settings-back','settings-done','setup-menu'])$(id).addEventListener('click',goMenu);
 $('brand-menu').addEventListener('click',event=>{event.preventDefault();goMenu();});
 function clearTourTargets(){
   for(const target of tourTargets){target.classList.remove('tour-target');target.removeAttribute('aria-describedby');}
@@ -136,6 +163,10 @@ function lockSetup(){
   $('local-share-note').hidden=entry?.corpus!=='local';
   $('tutorial-button').disabled=practice||view==='race';
   $('practice-button').disabled=blocked||practice;
+  $('challenge-back').disabled=practice||loading;
+  $('setup-log').disabled=practice||loading;
+  $('menu-leaderboard').disabled=loading;
+  $('setup-menu').disabled=practice;
   $('guided-start').disabled=blocked||practice;
   $('main-menu-button').disabled=practice;
   renderPredictionSetup();
@@ -173,10 +204,10 @@ function renderPredictionSetup(){
 function describePrediction(p,status){
   const result=predictionOutcome(p,status);
   if(!result)return null;
-  const {guess,attempts,outcome}=result;
+  const {guess,attempts,outcome,points}=result;
   const labels={exact:'Prediction correct!',early:'Solved earlier than predicted',late:'Solved later than predicted',exceeded:'Prediction missed — not solved yet',pending:'Prediction still in progress'};
   return {...result,label:labels[outcome],detail:'Predicted '+guessText(guess)+' · '+guessText(attempts)+' started.'+
-    (status==='timeout'?' Retry the same settings to continue counting.':' The destination was reached on attempt '+attempts+'.')};
+    (status==='timeout'?' Retry the same settings to continue counting.':' The destination was reached on attempt '+attempts+'. '+(points>0?'+':'')+points+' prediction points (separate from race cost).')};
 }
 function renderPredictionReport(){
   const result=describePrediction(racePrediction,race.status),panel=$('result-prediction');
@@ -221,12 +252,13 @@ function updateBest(){
   const board=readLeaderboard(storage);
   const scope=selected&&entry&&entry.corpus!=='demo'?personalRecords(board,entry.id,selected.id,currentDuration(),selected.minHops):null;
   const b=scope?.best;
+  $('review-duration').textContent=currentDuration()/60+' minutes';
   $('personal-best').textContent=b?'Lowest local cost: '+costLabel(b.cost)+' · '+formatTime(b.elapsedMs,true)+' · '+b.hops+' hops · '+hintLabel(b.targetHint)+' · '+helpLabel(b):entry?.corpus==='demo'?'Practice races are not added to local scores.':'No local finish yet for this challenge and time limit.';
   $('leader-fastest').textContent=scope?formatTime(scope.fastestMs,true):'—';
   $('leader-slowest').textContent=scope?formatTime(scope.slowestMs,true):'—';
   $('leader-cost').textContent=b?costLabel(b.cost):'—';
   $('leader-finishes').textContent=scope?scope.finishes.toLocaleString():'0';
-  $('leader-scope').textContent=entry?.corpus==='demo'?'Fictional practice is unranked.':'Records for this challenge, collection version and '+currentDuration()/60+'-minute limit · both hint settings.';
+  $('leader-scope').textContent=entry?.corpus==='demo'?'Fictional practice is unranked.':'Selected challenge: '+(selected&&model?model.papers.get(selected.start).title+' → '+model.papers.get(selected.target).title:'None')+' · '+(entry?.title||'Collection loading')+' · '+currentDuration()/60+'-minute limit · both hint settings.';
   const favorite=entry&&model?favoritePaper(board,entry.id,model):null;
   $('favorite-paper').textContent=favorite?favorite.title:'No linking-paper selections recorded yet.';
   $('favorite-count').textContent=favorite?favorite.count.toLocaleString()+' intermediate selection'+(favorite.count===1?'':'s')+' in this collection version.':'Counts intermediate papers chosen in completed real-paper races; not the required destination.';
@@ -239,7 +271,10 @@ function refreshScores(){
     const el=node('div',undefined,'score');
     const knownOptimal=r.version===entry?.id?model?.challenges.get(r.challenge)?.minHops:undefined;
     const cost=raceCost({...r,optimalHops:knownOptimal??r.optimalHops});
-    el.append(node('strong',r.target),node('small',(cost?'Cost '+costLabel(cost):'Legacy finish · cost unavailable')+' · '+formatTime(r.elapsedMs,true)+' · '+r.hops+' hops · '+hintLabel(r.targetHint)+' · '+helpLabel(r)+(r.version.startsWith('local-')?' · My bibliography':'')+' · '+r.date.slice(0,10)));
+    const date=node('time',r.date.slice(0,10),'ledger-date');date.dateTime=r.date.slice(0,10);
+    const paper=node('div',undefined,'ledger-paper');paper.append(node('strong',r.target),node('small',hintLabel(r.targetHint)+' · '+helpLabel(r)+(r.version.startsWith('local-')?' · My bibliography':'')));
+    const stats=node('div',undefined,'ledger-stats');stats.append(node('strong',formatTime(r.elapsedMs,true)),node('small',r.hops+' hops · '+(cost?'Cost '+costLabel(cost):'Cost unavailable')));
+    el.append(date,paper,stats);
     parent.append(el);
   }
 }
@@ -430,17 +465,17 @@ function raceTour(focus=false,feedback){
 }
 async function practiceStart(){
   if(view==='race'||loading||practice)return;
-  if(!prePractice&&entry&&selected)prePractice={version:entry.id,challenge:selected.id,duration:currentDuration(),targetHint:currentHint(),shuffleCap:$('shuffle-max').value,returnView:view==='help'?'help':'setup'};
+  if(!prePractice&&entry&&selected)prePractice={version:entry.id,challenge:selected.id,duration:currentDuration(),targetHint:currentHint(),shuffleCap:$('shuffle-max').value,returnView:view==='help'?'help':'setup',returnStep:setupStep};
   clearTour();practice=true;step=-1;display('setup');const demo=entries.find(e=>e.corpus==='demo'&&e.active);
   if(!demo){practice=false;notice('No practice snapshot is published.',true);lockSetup();return;}
   if(!await loadVersion(demo.id)){practice=false;returnHome();return;}
   const canned=[...model.challenges.values()].find(c=>c.start===PRACTICE_ROUTE[0]&&c.target===PRACTICE_ROUTE.at(-1)&&c.direction==='both');
   if(!canned){practice=false;notice('The canned practice route is missing.',true);lockSetup();return;}
-  pick(canned);$('duration-select').value='900';$('hint-select').value='on';updateBest();lockSetup();
+  pick(canned);$('duration-select').value='900';$('hint-select').value='on';updateBest();setSetupStep('challenge',{focus:false,updateHash:false});lockSetup();
   showTour({progress:'Step 1 of 6',title:'Start the practice race',message:'You will navigate from Bee Navigation to Transformer Architectures in four citation hops. Select Start race to begin.',primary:$('start-button'),focus:$('start-button'),feedback:''});
 }
 function startRace(){
-  if(view!=='setup'||!selected||!model||loading)return;
+  if(view!=='setup'||setupStep!=='challenge'||!selected||!model||loading)return;
   if(shortest(model,selected.start,selected.target,selected.direction)!==selected.minHops){notice('This challenge failed its path check. Choose a different one.',true);return;}
   let nextPrediction=null;
   if(!practice){
@@ -653,12 +688,13 @@ function finish(guided=false){
 }
 async function returnHome(restore=true){
   cancelAnimationFrame(linkFrame);linkFrame=0;lastLinkRender=null;lastGraphRender=null;
-  $('review-button').disabled=false;clearTour();practice=false;step=-1;race=null;racePrediction=null;graphOpen=false;display('setup');for(const viewport of Object.values(graphViewports))viewport.reset();refreshRouteGraph();refreshScores();lockSetup();
+  $('review-button').disabled=false;clearTour();practice=false;step=-1;race=null;racePrediction=null;graphOpen=false;display('setup');setSetupStep('challenge',{focus:false});for(const viewport of Object.values(graphViewports))viewport.reset();refreshRouteGraph();refreshScores();lockSetup();
   if(restore!==false&&prePractice){
     const saved=prePractice;prePractice=null;$('duration-select').value=String(saved.duration);$('hint-select').value=saved.targetHint?'on':'off';await loadVersion(saved.version,saved.challenge,saved.shuffleCap);updateBest();
     if(saved.returnView==='help'){navigateIdle('help');return;}
+    setSetupStep(saved.returnStep||'catalogue',{focus:false});
   }
-  if(restore!==false)$('setup-title').focus({preventScroll:true});
+  if(restore!==false)$(setupStep==='catalogue'?'setup-title':'challenge-title').focus({preventScroll:true});
 }
 $('tour-exit').addEventListener('click',returnHome);
 $('dataset-select').addEventListener('change',()=>loadVersion($('dataset-select').value));
@@ -667,7 +703,7 @@ $('shuffle-max').addEventListener('change',updateShuffleSummary);
 $('random-button').addEventListener('click',()=>{if(model&&selected)pick(randomChallenge([...model.challenges.values()],selected.id,shuffleMax()));});
 $('challenge-select').addEventListener('change',()=>pick(model.challenges.get($('challenge-select').value)));
 $('duration-select').addEventListener('change',()=>{updateBest();renderPredictionSetup();});
-$('hint-select').addEventListener('change',renderPredictionSetup);
+$('hint-select').addEventListener('change',()=>{renderPredictionSetup();if(view==='setup'&&setupStep==='challenge')setSetupStep('challenge',{focus:false});});
 $('prediction-clear').addEventListener('click',()=>{
   if(practice||view!=='setup'||!activePrediction)return;
   if(confirm('End this unfinished attempt prediction? Its guess and attempt count will be discarded.')){
@@ -681,7 +717,7 @@ $('prediction-resume').addEventListener('click',async()=>{
   if(!entries.some(e=>e.id===p.version)&&localCollection?.entry.id!==p.version){notice('The predicted dataset is no longer available. End the prediction to choose another.',true);return;}
   $('duration-select').value=String(p.duration);$('hint-select').value=p.targetHint?'on':'off';
   await loadVersion(p.version,p.challenge);
-  if(samePredictionScope(p,currentPredictionScope())){$('start-button').focus({preventScroll:true});notice('Prediction setup restored. Select Play to begin the next attempt.');}
+  if(samePredictionScope(p,currentPredictionScope())){setSetupStep('challenge',{focus:false});$('start-button').focus({preventScroll:true});notice('Prediction setup restored. Select Play to begin the next attempt.');}
 });
 $('start-button').addEventListener('click',startRace);
 $('share-button').addEventListener('click',()=>copyText(urlFor(),'Challenge link copied. Friends will open the same dataset version, path, time limit and final-paper hint setting.'));
@@ -730,7 +766,8 @@ async function init(){
     const record=pinned&&entries.find(e=>e.id===pinned.version);
     if(pinned&&!record){notice('Shared snapshot no longer available. A current dataset is selected instead; choose a fresh challenge.',true);pinned=null;}
     if(pinned){$('duration-select').value=String(pinned.duration);$('hint-select').value=pinned.targetHint?'on':'off';}
-    await loadVersion(record?.id||defaultEntry.id,pinned?.challenge);
+    const loaded=await loadVersion(record?.id||defaultEntry.id,pinned?.challenge);
+    if(pinned&&loaded&&selected?.id===pinned.challenge&&view==='setup')setSetupStep('challenge',{focus:false,updateHash:false});
     if(baseEntry)await prepareBibliography();else bibMessage('No academic base collection is available.',true);
   }catch(e){loading=false;lockSetup();notice(e.message+' — try reloading the page.',true);}
 }
