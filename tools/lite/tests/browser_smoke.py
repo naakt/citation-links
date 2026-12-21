@@ -566,6 +566,7 @@ def main():
                 expect(local.locator("#start-button")).to_be_enabled()
                 expect(local.locator("#dataset-kind")).to_have_text("My bibliography")
                 expect(local.locator("#share-button")).to_be_disabled()
+                challenge_page(local)
                 expect(local.locator("#local-share-note")).to_be_visible()
                 # Select a two-hop directed challenge from the added paper.
                 option=local.locator("#challenge-select option").evaluate_all("""opts=>opts.map(o=>({id:o.value,text:o.textContent})).find(o=>o.text.startsWith('Synthetic bibliography fixture → ')&&o.text.endsWith('(2 hops, references)'))""")
