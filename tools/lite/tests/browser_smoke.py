@@ -769,7 +769,7 @@ def main():
                 assert path_cost>0
                 expect(page.locator("#cost-note")).to_contain_text("Practice cost")
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-                # Directed detour warning must not reveal a route or change the rules.
+                # Directed dead end: return is a timed, logged hop, not a new citation.
                 adj=defaultdict(list)
                 for a,b in graph["edges"]: adj[a].append(b)
                 for candidate in graph["challenges"]:
@@ -795,6 +795,34 @@ def main():
                 check.locator("#challenge-select").select_option(candidate["id"])
                 challenge_page(check)
                 check.locator("#start-button").click()
+                for hop in detour:
+                    check.locator(f'[data-paper-id="{hop}"]').click()
+                expect(check.locator("#unreachable-warning")).to_be_visible()
+                expect(check.locator("#backtrack-button")).to_be_visible()
+                last_paper=detour[-1]
+                previous_paper=([candidate["start"]]+detour)[-2]
+                paper_titles={p["id"]:p["title"] for p in graph["papers"]}
+                expect(check.locator("#backtrack-help")).to_contain_text(paper_titles[previous_paper])
+                check.locator("#race-graph-toggle").click()
+                check.locator("#backtrack-button").click()
+                expect(check.locator("#current-title")).to_have_text(paper_titles[previous_paper])
+                expect(check.locator("#hop-count")).to_have_text(str(len(detour)+1))
+                expect(check.locator("#unreachable-warning")).to_be_hidden()
+                expect(check.locator("#route-list li").last).to_contain_text("Backtrack")
+                return_edge=f'[data-from="{last_paper}"][data-to="{previous_paper}"]'
+                expect(check.locator("#race-graph "+return_edge)).to_have_attribute("data-backtrack-steps",str(len(detour)+1))
+                expect(check.locator("#race-graph "+return_edge+" .network-count")).to_contain_text("↩")
+                expect(check.locator(f'#race-graph [data-graph-paper="{last_paper}"]')).to_have_attribute("data-visits",str(len(detour)))
+                continuation=path_for(graph,{**candidate,"start":previous_paper})
+                for hop in continuation:
+                    check.locator(f'[data-paper-id="{hop}"]').click()
+                expect(check.locator("#results")).to_be_visible()
+                expect(check.locator("#result-hops")).to_have_text(str(len(detour)+1+len(continuation)))
+                expect(check.locator("#timeline tr").nth(len(detour))).to_contain_text("(Backtrack)")
+                expect(check.locator("#results-graph "+return_edge)).to_have_attribute("data-backtrack-steps",str(len(detour)+1))
+                expect(check.locator(f'[data-reading-paper="{last_paper}"]')).to_be_visible()
+                # Restart remains available, but explicitly abandons the current route.
+                check.locator("#replay-button").click()
                 for hop in detour:
                     check.locator(f'[data-paper-id="{hop}"]').click()
                 expect(check.locator("#unreachable-warning")).to_be_visible()

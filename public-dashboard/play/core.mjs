@@ -160,10 +160,34 @@ export function move(model,race,destination,now) {
   const from=r.current;
   if(!model.outgoing.get(from).has(destination)&&!(r.challenge.direction==='both'&&model.incoming.get(from).has(destination)))throw Error('Only adjacent citation links are legal');
   if(r.hiddenLinks.includes(destination))throw Error('That citation was removed by a link hint');
+  return recordTransition(model,r,destination,now);
+}
+// A return retraces the most recent unresolved excursion, rather than the
+// last chronological hop (which would bounce between two dead-end papers).
+export function backtrackTarget(model,race){
+  if(race.status!=='running'||!race.moves.length||canReach(model,race.current,race.challenge.target,race.challenge.direction))return null;
+  const trail=[];
+  for(const m of race.moves){
+    if(m.backtrack)trail.pop();
+    else trail.push(m.from);
+  }
+  return trail.at(-1)??null;
+}
+export function backtrack(model,race,now){
+  const r=expire(race,now);
+  const destination=backtrackTarget(model,r);
+  if(destination===null)return r;
+  // This is a return along an already-travelled trail, never an arbitrary
+  // reverse citation or a new candidate link. Normal move() rules stay strict.
+  return recordTransition(model,r,destination,now,true);
+}
+function recordTransition(model,r,destination,now,isBacktrack=false){
   const previous=r.moves.at(-1)?.at??r.startAt;
   if(!Number.isFinite(now)||now<previous)throw Error('Invalid transition time');
   const finished=destination===r.challenge.target;
-  return applyRescue(model,{...r,current:destination,hiddenLinks:[],moves:[...r.moves,{from,to:destination,at:now,ms:Math.round(now-previous),totalMs:Math.round(now-r.startAt)}],status:finished?'complete':'running',endAt:finished?now:null});
+  const transition={from:r.current,to:destination,at:now,ms:Math.round(now-previous),totalMs:Math.round(now-r.startAt)};
+  if(isBacktrack)transition.backtrack=true;
+  return applyRescue(model,{...r,current:destination,hiddenLinks:[],moves:[...r.moves,transition],status:finished?'complete':'running',endAt:finished?now:null});
 }
 export function report(model,race,now=race.endAt??race.startAt) {
   const route=[race.challenge.start,...race.moves.map(m=>m.to)];
@@ -334,8 +358,8 @@ function addFavorites(board,version,race,model){
   const old=i<0?null:board.favorites.splice(i,1)[0],counts=new Map(old?.counts??[]);
   for(const m of race.moves){
     // Count only deliberately chosen intermediate linking papers, not automatically
-    // assigned starting papers or the required final destination.
-    if(m.to===race.challenge.target||!model.papers.has(m.to)||!paperId(m.to))continue;
+    // assigned starting papers, explicit backtrack returns or the required final destination.
+    if(m.backtrack||m.to===race.challenge.target||!model.papers.has(m.to)||!paperId(m.to))continue;
     if(counts.has(m.to)||counts.size<MAX_PAPERS)counts.set(m.to,Math.min(Number.MAX_SAFE_INTEGER,(counts.get(m.to)??0)+1));
   }
   board.favorites.unshift({version,counts:[...counts]});

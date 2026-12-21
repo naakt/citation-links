@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {THEME_KEY,normalizeTheme,readThemePreference,saveThemePreference,graphModel,paperCitationCounts,linked,shortest,newRace,move,expire,report,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,recordScore,readScores,bestScore,raceCost,completedRaceCost,COST_VERSION,SCORE_KEY,LEADERBOARD_KEY,readLeaderboard,personalRecords,favoritePaper,clearLeaderboard,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks,raceLinks,canReach,readBounded,legalRaceLinks,manualHintRemovalCount,useLinkHint,rescueActive,rescueThreshold,assistancePenalty} from '../../../public-dashboard/play/core.mjs';
+import {THEME_KEY,normalizeTheme,readThemePreference,saveThemePreference,graphModel,paperCitationCounts,linked,shortest,newRace,move,backtrackTarget,backtrack,expire,report,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,recordScore,readScores,bestScore,raceCost,completedRaceCost,COST_VERSION,SCORE_KEY,LEADERBOARD_KEY,readLeaderboard,personalRecords,favoritePaper,clearLeaderboard,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks,raceLinks,canReach,readBounded,legalRaceLinks,manualHintRemovalCount,useLinkHint,rescueActive,rescueThreshold,assistancePenalty} from '../../../public-dashboard/play/core.mjs';
 import {routeGraph,layoutRouteGraph,graphFitScale} from '../../../public-dashboard/play/route-graph.mjs';
 import {maxPredictedHops,validHopPrediction,hopPredictionOutcome,PREDICTION_EXACT_CREDIT,PREDICTION_ERROR_COST,PREDICTION_MAX_PENALTY} from '../../../public-dashboard/play/core.mjs';
 import {canonicalPaperURL,readBibliography,saveBibliography,clearBibliography,addLocalPaper,removeLocalPaper,addLocalCitation,removeLocalCitation,buildLocalCollection,BIB_KEY} from '../../../public-dashboard/play/bibliography.mjs';
@@ -588,4 +588,59 @@ test('local collection creates only solvable added-paper challenges and isolates
   assert.equal(await buildLocalCollection(baseEntry,base,removeLocalPaper(bib,id)),null);
   const modified=addLocalCitation(bib,base,baseId,id);
   assert.notEqual((await buildLocalCollection(baseEntry,base,modified)).entry.id,built.entry.id);
+});
+
+const returnId='c-'+'9'.repeat(20);
+const returnModel=graphModel({schemaVersion:1,corpus:'arxiv',papers:['start','middle','target','trapA','trapB'].map(id=>({id,title:id})),
+  edges:[['start','middle'],['middle','target'],['start','trapA'],['trapA','trapB']],
+  challenges:[{id:returnId,start:'start',target:'target',direction:'references',minHops:2}]});
+const returnChallenge=returnModel.challenges.get(returnId);
+test('dead-end return is restricted, preserves time and every hop, and unwinds a multi-paper detour',()=>{
+  let r=newRace(returnModel,returnChallenge,180,1000,true,true,2);
+  assert.equal(backtrackTarget(returnModel,r),null);
+  assert.equal(backtrack(returnModel,r,1100),r);
+  r=move(returnModel,r,'trapA',2000);
+  assert.equal(backtrackTarget(returnModel,r),'start');
+  assert.throws(()=>move(returnModel,r,'start',2001),/adjacent/);
+  r=move(returnModel,r,'trapB',3000);
+  assert.equal(backtrackTarget(returnModel,r),'trapA');
+  assert.throws(()=>backtrack(returnModel,r,2999),/time/);
+  const old=r;
+  r=backtrack(returnModel,r,4000);
+  assert.equal(old.moves.length,2);
+  assert.equal(r.current,'trapA');
+  assert.equal(backtrackTarget(returnModel,r),'start');
+  r=backtrack(returnModel,r,5000);
+  assert.equal(r.current,'start');assert.equal(r.deadline,181000);assert.equal(r.startAt,1000);
+  assert.equal(backtrackTarget(returnModel,r),null);
+  assert.equal(backtrack(returnModel,r,5001),r);
+  assert.deepEqual(report(returnModel,r,5000).route,['start','trapA','trapB','trapA','start']);
+  assert.deepEqual(r.moves.slice(2).map(m=>[m.backtrack,m.ms,m.totalMs]),[[true,1000,3000],[true,1000,4000]]);
+  const network=routeGraph(returnModel,r,legalRaceLinks(returnModel,r));
+  assert.deepEqual(network.edges.find(e=>e.from==='trapB'&&e.to==='trapA').backtrackSteps,[3]);
+  assert.deepEqual(network.edges.find(e=>e.from==='trapA'&&e.to==='start').backtrackSteps,[4]);
+  assert.deepEqual(network.nodes.find(n=>n.id==='trapA').visits,[1,3]);
+  assert.deepEqual(network.nodes.find(n=>n.id==='start').visits,[0,4]);
+  assert.equal(linked(returnModel,'trapA','references').some(x=>x.paper.id==='start'),false);
+  r=move(returnModel,r,'middle',6000);r=move(returnModel,r,'target',7000);
+  assert.equal(r.status,'complete');assert.equal(report(returnModel,r).hops,6);
+  assert.equal(report(returnModel,r).elapsedMs,6000);
+  const cost=completedRaceCost(r);
+  assert.ok(cost.pathCost>0);assert.ok(cost.predictionPenalty>0);
+  assert.equal(backtrack(returnModel,r,8000),r);
+  const storage=lbStorage();assert.equal(recordScore(storage,lbVersion,r,returnModel),true);
+  assert.equal(readScores(storage)[0].hops,6);
+  const fav=readLeaderboard(storage).favorites[0].counts;
+  assert.equal(new Map(fav).get('trapA'),1);
+  assert.equal(new Map(fav).has('start'),false);
+});
+test('expired dead-end return cannot evade timeout; filtering or a valid route cannot enable backtrack',()=>{
+  let r=newRace(returnModel,returnChallenge,180,0);
+  r=move(returnModel,r,'trapA',1000);
+  const expired=backtrack(returnModel,r,180000);
+  assert.equal(expired.status,'timeout');assert.equal(expired.current,'trapA');
+  assert.equal(expired.moves.length,1);assert.equal(completedRaceCost(expired),null);
+  r=backtrack(returnModel,r,1001);r=move(returnModel,r,'middle',1002);
+  assert.equal(backtrackTarget(returnModel,r),null);
+  assert.equal(backtrack(returnModel,r,1003),r);
 });

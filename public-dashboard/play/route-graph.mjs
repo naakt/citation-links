@@ -13,15 +13,15 @@ export function routeGraph(model,race,choices=[]){
   const nodes=ids.map(id=>({id,title:model.papers.get(id).title,visited:visits.has(id),visits:visits.get(id)||[],available:available.has(id),
     start:id===race.challenge.start,current:id===race.current,target:id===race.challenge.target&&(race.status!=='running'||race.targetHint!==false)}));
   const edges=new Map();
-  race.moves.forEach(({from,to},i)=>{
+  race.moves.forEach(({from,to,backtrack},i)=>{
     const step=i+1,key=edgeKey(from,to),old=edges.get(key);
-    if(old){old.count++;old.steps.push(step);}
-    else edges.set(key,{from,to,count:1,steps:[step],available:false});
+    if(old){old.count++;old.steps.push(step);if(backtrack)old.backtrackSteps.push(step);}
+    else edges.set(key,{from,to,count:1,steps:[step],backtrackSteps:backtrack?[step]:[],available:false});
   });
   for(const to of available){
     const key=edgeKey(race.current,to),old=edges.get(key);
     if(old)old.available=true;
-    else edges.set(key,{from:race.current,to,count:0,steps:[],available:true});
+    else edges.set(key,{from:race.current,to,count:0,steps:[],backtrackSteps:[],available:true});
   }
   return {nodes,edges:[...edges.values()].map(e=>({...e,reciprocal:edges.has(edgeKey(e.to,e.from))})),visitedCount:visited.length,choiceCount:available.size};
 }
@@ -88,8 +88,8 @@ export function layoutRouteGraph(graph){
   });
   return {nodes:[...positions.values()],edges,width:2*PAD+columns*NODE_W+(columns-1)*GAP_X,height:2*PAD+rows*NODE_H+(rows-1)*GAP_Y};
 }
-function stepList(steps,limit=3){
-  return steps.slice(0,limit).map(n=>'#'+n).join(', ')+(steps.length>limit?' +'+(steps.length-limit):'');
+function stepList(steps,limit=3,backtracks=[]){
+  return steps.slice(0,limit).map(n=>'#'+n+(backtracks.includes(n)?'↩':'')).join(', ')+(steps.length>limit?' +'+(steps.length-limit):'');
 }
 
 const NS='http://www.w3.org/2000/svg';
@@ -114,7 +114,7 @@ export function renderRouteGraph(container,graph,prefix){
   const layout=layoutRouteGraph(graph);
   const svg=svgElement('svg',{class:'route-network',viewBox:`0 0 ${layout.width} ${layout.height}`,width:layout.width,height:layout.height,role:'img','aria-labelledby':prefix+'-title '+prefix+'-desc'});
   svg.append(svgElement('title',{id:prefix+'-title'},'Citation race route graph'),
-    svgElement('desc',{id:prefix+'-desc'},'Unique visited papers with visit numbers (start #0), numbered arrows for chronological travel hops, and dashed unnumbered options. Full repeated-hop and visit numbers are in the labels and transition timeline.'));
+    svgElement('desc',{id:prefix+'-desc'},'Unique visited papers with visit numbers (start #0), numbered arrows for chronological travel hops, and dashed unnumbered options. Return hops are marked with a return arrow, and are not claims of citation links. Full repeated-hop and visit numbers are in the labels and transition timeline.'));
   const defs=svgElement('defs');
   for(const kind of ['travel','option']){
     const marker=svgElement('marker',{id:prefix+'-'+kind,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:8,markerHeight:8,orient:'auto-start-reverse'});
@@ -124,12 +124,12 @@ export function renderRouteGraph(container,graph,prefix){
   const papers=new Map(layout.nodes.map(n=>[n.id,n]));
   for(const e of layout.edges){
     const kind=e.count?'travel':'option';
-    const group=svgElement('g',{class:'network-edge '+kind,'data-from':e.from,'data-to':e.to,'data-count':e.count,'data-steps':e.steps.join(','),'data-route':e.kind});
+    const group=svgElement('g',{class:'network-edge '+kind,'data-from':e.from,'data-to':e.to,'data-count':e.count,'data-steps':e.steps.join(','),'data-backtrack-steps':e.backtrackSteps.join(','),'data-route':e.kind});
     const full=e.steps.map(n=>'#'+n).join(', ');
-    group.append(svgElement('title',{},papers.get(e.from).title+' → '+papers.get(e.to).title+(e.count?' · Hop'+(e.count===1?' ':'s ')+full+' · '+e.count+' traversal'+(e.count===1?'':'s'):' · Available next hop (not yet travelled)')));
+    group.append(svgElement('title',{},papers.get(e.from).title+' → '+papers.get(e.to).title+(e.count?' · Hop'+(e.count===1?' ':'s ')+full+' · '+e.count+' traversal'+(e.count===1?'':'s')+(e.backtrackSteps.length?' · Dead-end return '+e.backtrackSteps.map(n=>'#'+n).join(', ')+' (not a citation)':''):' · Available next hop (not yet travelled)')));
     group.append(svgElement('path',{class:'network-arrow',d:e.d,'marker-end':`url(#${prefix}-${kind})`}));
     if(e.count){
-      const label=stepList(e.steps)+(e.count>1?' · ×'+e.count:'');
+      const label=stepList(e.steps,3,e.backtrackSteps)+(e.count>1?' · ×'+e.count:'');
       group.append(svgElement('text',{class:'network-count',x:e.label.x,y:e.label.y,'text-anchor':'middle'},label));
     }
     svg.append(group);
