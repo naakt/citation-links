@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {THEME_KEY,normalizeTheme,readThemePreference,saveThemePreference,graphModel,paperCitationCounts,linked,shortest,newRace,move,expire,report,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,recordScore,readScores,bestScore,raceCost,completedRaceCost,COST_VERSION,SCORE_KEY,LEADERBOARD_KEY,readLeaderboard,personalRecords,favoritePaper,clearLeaderboard,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks,raceLinks,canReach,readBounded,legalRaceLinks,manualHintRemovalCount,useLinkHint,rescueActive,rescueThreshold,assistancePenalty} from '../../../public-dashboard/play/core.mjs';
 import {routeGraph,layoutRouteGraph,graphFitScale} from '../../../public-dashboard/play/route-graph.mjs';
-import {PREDICTION_KEY,MAX_ATTEMPT_GUESS,startPredictionAttempt,samePredictionScope,predictionOutcome,readAttemptPrediction,saveAttemptPrediction} from '../../../public-dashboard/play/core.mjs';
+import {maxPredictedHops,validHopPrediction,hopPredictionOutcome,PREDICTION_EXACT_CREDIT,PREDICTION_ERROR_COST,PREDICTION_MAX_PENALTY} from '../../../public-dashboard/play/core.mjs';
 import {canonicalPaperURL,readBibliography,saveBibliography,clearBibliography,addLocalPaper,removeLocalPaper,addLocalCitation,removeLocalCitation,buildLocalCollection,BIB_KEY} from '../../../public-dashboard/play/bibliography.mjs';
 const root=new URL('../../../public-dashboard/play/',import.meta.url);
 const manifest=JSON.parse(readFileSync(new URL('manifest.json',root),'utf8'));
@@ -137,8 +137,8 @@ test('route graph deduplicates cycle nodes, counts reciprocal hops, and preserve
 
 test('race cost v2 assisted mode preserves v1 and rewards both shortest paths and faster finishes',()=>{
   const cost=(hops,elapsedMs)=>raceCost({optimalHops:4,hops,elapsedMs,duration:300});
-  assert.deepEqual(cost(4,90000),{version:COST_VERSION,pathCost:0,timeCost:120,hintCredit:0,assistCost:0,total:120});
-  assert.deepEqual(cost(6,30000),{version:COST_VERSION,pathCost:200,timeCost:40,hintCredit:0,assistCost:0,total:240});
+  assert.deepEqual(cost(4,90000),{version:COST_VERSION,pathCost:0,timeCost:120,hintCredit:0,assistCost:0,predictionPenalty:0,predictionCredit:0,total:120});
+  assert.deepEqual(cost(6,30000),{version:COST_VERSION,pathCost:200,timeCost:40,hintCredit:0,assistCost:0,predictionPenalty:0,predictionCredit:0,total:240});
   assert.equal(cost(5,30000).total,160);
   assert.equal(cost(4,150000).total,200);
   assert.ok(cost(5,30000).total<cost(4,150000).total,'substantially faster detour may win');
@@ -159,7 +159,7 @@ test('completed races score every hop, including revisits; incomplete runs do no
   const route=['DEMO_2','DEMO_0',...PRACTICE_ROUTE.slice(1)];
   route.forEach((v,i)=>{r=move(practice,r,v,(i+1)*5000);});
   assert.equal(r.status,'complete');assert.equal(r.moves.length,6);
-  assert.deepEqual(completedRaceCost(r),{version:COST_VERSION,pathCost:200,timeCost:40,hintCredit:0,assistCost:0,total:240});
+  assert.deepEqual(completedRaceCost(r),{version:COST_VERSION,pathCost:200,timeCost:40,hintCredit:0,assistCost:0,predictionPenalty:0,predictionCredit:0,total:240});
   assert.equal(completedRaceCost({...r,endAt:r.deadline}),null);
 });
 
@@ -344,7 +344,7 @@ test('shared URLs retain hint setting; old URLs default assisted; reject invalid
 });
 test('unassisted credit is rounded 20% of time penalty only, not hops; completed races only',()=>{
   const cost=raceCost({optimalHops:4,hops:5,elapsedMs:90000,duration:300,targetHint:false});
-  assert.deepEqual(cost,{version:3,pathCost:120,timeCost:120,hintCredit:24,assistCost:0,total:216});
+  assert.deepEqual(cost,{version:COST_VERSION,pathCost:120,timeCost:120,hintCredit:24,assistCost:0,predictionPenalty:0,predictionCredit:0,total:216});
   assert.equal(raceCost({optimalHops:4,hops:4,elapsedMs:0,duration:300,targetHint:false}).total,0);
   assert.equal(raceCost({optimalHops:4,hops:4,elapsedMs:300000,duration:300,targetHint:false}).hintCredit,80);
   assert.equal(raceCost({optimalHops:4,hops:4,elapsedMs:90000,duration:300,targetHint:'off'}),null);
@@ -462,67 +462,74 @@ test('v2 storage migrates unchanged and v3 assistance penalties cannot disappear
   assert.equal(raceCost({...input,hops:6,rescueUsed:true}),null);
 });
 
-const predictionTestScope={version:demo.id,challenge:c.id,duration:300,targetHint:true};
-test('attempt prediction is optional and locks the pre-start guess; count starts, not hops',()=>{
-  assert.deepEqual(startPredictionAttempt(null,predictionTestScope),{active:null,attempt:null});
-  const first=startPredictionAttempt(null,predictionTestScope,3);
-  assert.deepEqual(first.attempt,{...predictionTestScope,guess:3,attempts:1});
-  let race=newRace(practice,c,300,0);
-  race=move(practice,race,PRACTICE_ROUTE[1],1000);
-  assert.equal(first.active.attempts,1);
-  const second=startPredictionAttempt(first.active,predictionTestScope,5);
-  assert.equal(second.active.guess,3);assert.equal(second.attempt.attempts,2);
-  assert.equal(first.active.attempts,1);
-  assert.equal(startPredictionAttempt(second.active,predictionTestScope).attempt.attempts,3);
+test('hop prediction uses the verified shortest route and rejects unrealistic, fractional and stale guesses',()=>{
+  assert.equal(maxPredictedHops(4),8);
+  assert.equal(maxPredictedHops(2),4);
+  assert.equal(validHopPrediction(null,4),true);
+  for(const guess of [0,3,-1,4.5,NaN,Infinity,'4',9,99])assert.equal(validHopPrediction(guess,4),false);
+  for(const guess of [4,5,8])assert.equal(validHopPrediction(guess,4),true);
+  assert.equal(validHopPrediction(1,0),false);
+  assert.equal(raceCost({optimalHops:4,hops:4,elapsedMs:90000,duration:300,predictedHops:99}),null);
+  assert.throws(()=>newRace(practice,c,300,0,true,true,99),/Invalid race/);
 });
-test('prediction rejects invalid input, counting bounds and invalid scope',()=>{
-  for(const guess of [0,-1,1.5,NaN,Infinity,'3',MAX_ATTEMPT_GUESS+1])assert.throws(()=>startPredictionAttempt(null,predictionTestScope,guess));
-  assert.equal(startPredictionAttempt(null,predictionTestScope,MAX_ATTEMPT_GUESS).attempt.guess,99);
-  assert.throws(()=>startPredictionAttempt(null,{...predictionTestScope,duration:100},2));
-  assert.throws(()=>startPredictionAttempt({...predictionTestScope,guess:2,attempts:Number.MAX_SAFE_INTEGER},predictionTestScope));
+test('exact prediction earns a fixed capped credit, never negative or higher for extra hops',()=>{
+  const cost=(hops,guess,elapsedMs=90000)=>raceCost({optimalHops:4,hops,elapsedMs,duration:300,predictedHops:guess});
+  assert.equal(cost(4,null).total,120);
+  assert.equal(cost(4,4).predictionCredit,PREDICTION_EXACT_CREDIT);
+  assert.equal(cost(4,4).total,95);
+  assert.equal(cost(8,8).predictionCredit,PREDICTION_EXACT_CREDIT);
+  assert.ok(cost(8,8).total>cost(4,4).total);
+  assert.equal(cost(4,4,0).total,0);
+  assert.equal(cost(4,4,0).predictionCredit,0);
+  assert.equal(cost(4,4,750).predictionCredit,1);
 });
-test('attempt count isolated to exact snapshot, challenge, duration and hint mode',()=>{
-  const p=startPredictionAttempt(null,predictionTestScope,4).active;
-  const different=[
-    {...predictionTestScope,version:records.find(e=>e.corpus==='arxiv').id},
-    {...predictionTestScope,challenge:[...practice.challenges.keys()].find(id=>id!==c.id)},
-    {...predictionTestScope,duration:180},
-    {...predictionTestScope,targetHint:false}
-  ];
-  assert.equal(samePredictionScope(p,predictionTestScope),true);
-  for(const other of different){
-    assert.equal(samePredictionScope(p,other),false);
-    assert.deepEqual(startPredictionAttempt(p,other,1),{active:p,attempt:null});
+test('overshooting and undershooting incur the same absolute-error cost; large errors are capped',()=>{
+  const base={optimalHops:4,elapsedMs:90000,duration:300};
+  const under=raceCost({...base,hops:4,predictedHops:6}),over=raceCost({...base,hops:8,predictedHops:6});
+  assert.equal(under.predictionPenalty,2*PREDICTION_ERROR_COST);
+  assert.equal(over.predictionPenalty,under.predictionPenalty);
+  assert.equal(under.predictionCredit,0);assert.equal(over.predictionCredit,0);
+  assert.deepEqual(hopPredictionOutcome(6,4,4),{guess:6,actual:4,difference:-2,outcome:'under',penalty:50});
+  assert.equal(hopPredictionOutcome(6,8,4).outcome,'over');
+  assert.equal(raceCost({...base,hops:99,predictedHops:4}).predictionPenalty,PREDICTION_MAX_PENALTY);
+  assert.equal(raceCost({...base,hops:99,predictedHops:null}).predictionPenalty,0);
+});
+test('prediction is locked in the race, counts every citation transition, never scores timeout or guided practice',()=>{
+  let r=newRace(practice,c,300,0,true,true,4);
+  assert.equal(r.predictedHops,4);assert.equal(completedRaceCost(r),null);
+  assert.equal(completedRaceCost(expire(r,300000)),null);
+  const route=['DEMO_2','DEMO_0',...PRACTICE_ROUTE.slice(1)];
+  route.forEach((v,i)=>{r=move(practice,r,v,(i+1)*5000);});
+  assert.equal(r.status,'complete');assert.equal(r.predictedHops,4);
+  assert.equal(r.moves.length,6);assert.equal(completedRaceCost(r).predictionPenalty,50);
+  assert.equal(newRace(practice,c,300,0).predictedHops,null);
+  assert.throws(()=>newRace(practice,c,300,0,true,false,4),/Invalid race/);
+});
+test('v3 migration preserves older scores as unpredicted, v4 stores and validates actual guess and compares adjusted cost',()=>{
+  const storage=lbStorage(),base={version:lbVersion,challenge:lbId,duration:300,target:'target',date:'2026-01-01',hops:2,optimalHops:2,costVersion:3,targetHint:true,manualHints:0,rescueUsed:false,elapsedMs:90000};
+  const exact={...base,costVersion:4,predictedHops:2,date:'2026-01-02'};
+  const miss={...exact,predictedHops:4,date:'2026-01-03'};
+  storage.setItem(SCORE_KEY,JSON.stringify([miss,exact,base,{...exact,predictedHops:99},{...exact,predictedHops:undefined}]));
+  const board=readLeaderboard(storage);
+  assert.equal(board.history.length,3);
+  assert.deepEqual(board.history.map(x=>x.predictedHops),[4,2,null]);
+  assert.ok(board.history.every(x=>x.costVersion===COST_VERSION));
+  assert.equal(raceCost(board.history[2]).total,120);
+  assert.equal(personalRecords(board,lbVersion,lbId,300,2).best.cost.total,95);
+  assert.equal(raceCost(board.history[0]).total,170);
+});
+test('completed academic prediction survives persistence and personal best migration',()=>{
+  const storage=lbStorage(),[real,m]=models.find(([e])=>e.corpus==='arxiv'),ch=[...m.challenges.values()][0];
+  let r=newRace(m,ch,300,0,true,true,ch.minHops);
+  for(let i=0;i<ch.minHops;i++){
+    const next=linked(m,r.current,ch.direction).find(x=>shortest(m,x.paper.id,ch.target,ch.direction)===ch.minHops-i-1);
+    assert.ok(next);r=move(m,r,next.paper.id,(i+1)*5000);
   }
-});
-test('predictions settle exact, earlier or later; timeouts remain countable and not scored',()=>{
-  const first=startPredictionAttempt(null,predictionTestScope,2).attempt;
-  const second=startPredictionAttempt(first,predictionTestScope).attempt;
-  const third=startPredictionAttempt(second,predictionTestScope).attempt;
-  assert.equal(predictionOutcome(first,'running'),null);
-  assert.equal(predictionOutcome(first,'timeout').outcome,'pending');
-  assert.equal(predictionOutcome(second,'timeout').outcome,'exceeded');
-  assert.equal(predictionOutcome(first,'complete').outcome,'early');
-  assert.deepEqual(predictionOutcome(second,'complete'),{guess:2,attempts:2,outcome:'exact',points:100});
-  assert.equal(predictionOutcome(third,'complete').outcome,'late');
-  assert.equal(predictionOutcome(first,'complete').points,-100);
-  assert.equal(predictionOutcome(third,'complete').points,-100);
-  assert.equal(predictionOutcome(first,'timeout').points,null);
-  assert.equal(completedRaceCost(expire(newRace(practice,c,300,0),300000)),null);
-});
-test('single tab prediction record is bounded, validated, reloadable and independently clearable',()=>{
-  const storage=lbStorage(),p=startPredictionAttempt(null,predictionTestScope,5).active;
-  assert.equal(readAttemptPrediction(storage),null);
-  assert.equal(saveAttemptPrediction(storage,p),true);
-  assert.deepEqual(readAttemptPrediction(storage),p);
-  for(const malformed of ['{','x'.repeat(513),JSON.stringify({...p,attempts:0}),JSON.stringify({...p,guess:100}),JSON.stringify({...p,challenge:'bad'})]){
-    storage.setItem(PREDICTION_KEY,malformed);assert.equal(readAttemptPrediction(storage),null);
-  }
-  assert.equal(saveAttemptPrediction(storage,{...p,attempts:-1}),false);
-  assert.equal(saveAttemptPrediction(storage,p),true);
-  assert.equal(saveAttemptPrediction(storage,null),true);assert.equal(readAttemptPrediction(storage),null);
-  const denied={getItem(){throw Error('denied');},setItem(){throw Error('denied');},removeItem(){throw Error('denied');}};
-  assert.equal(readAttemptPrediction(denied),null);assert.equal(saveAttemptPrediction(denied,p),false);
+  assert.ok(recordScore(storage,real.id,r,m));
+  const board=readLeaderboard(storage),saved=board.history[0],best=personalRecords(board,real.id,ch.id,300,ch.minHops).best;
+  assert.equal(saved.predictedHops,ch.minHops);
+  assert.equal(best.predictedHops,ch.minHops);
+  assert.deepEqual(best.cost,completedRaceCost(r));
 });
 
 test('bibliography normalizes identifiers, rejects unsafe links and duplicates, and persists only allowlisted metadata',async()=>{
@@ -569,12 +576,8 @@ test('local collection creates only solvable added-paper challenges and isolates
   assert.equal(built.model.outgoing.get(id).has(baseId),true);assert.equal(built.model.outgoing.get(baseId).has(id),false);
   const c=built.data.challenges.find(c=>c.start===id&&c.direction==='references'&&c.minHops===2);
   assert.ok(c);
-  const personalScope={version:built.entry.id,challenge:c.id,duration:300,targetHint:true};
-  const prediction=startPredictionAttempt(null,personalScope,2).attempt;
-  assert.equal(prediction.attempts,1);
-  assert.equal(startPredictionAttempt(prediction,personalScope).attempt.attempts,2);
-  assert.equal(startPredictionAttempt(prediction,{...personalScope,version:baseEntry.id}).attempt,null);
-  let r=newRace(built.model,c,300,0);r=move(built.model,r,baseId,1000);r=move(built.model,r,c.target,2000);
+  let r=newRace(built.model,c,300,0,true,true,2);r=move(built.model,r,baseId,1000);r=move(built.model,r,c.target,2000);
+  assert.equal(completedRaceCost(r).predictionPenalty,0);
   assert.ok(recordScore(storage,built.entry.id,r,built.model));
   assert.equal(personalRecords(readLeaderboard(storage),built.entry.id,c.id,300,c.minHops).finishes,1);
   assert.equal(personalRecords(readLeaderboard(storage),baseEntry.id,c.id,300,c.minHops),null);

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Replace full-race-attempt forecasts with optional, bounded per-race hop predictions (shortest route through twice its length). Race Cost v4 gives at most 25 exact credit, adds 25 per absolute hop of over/under error up to 150, prevents negative cost, and migrates older records as unpredicted without changing their scores. Never score timeouts or guided practice; preserve review flow and personal bibliographies.
+
 - Split race preparation into a catalogue/time-limit screen and a challenge review with clear endpoints, hint controls and optional ±100 per-prediction game points (separate from ranked race cost). Move local records to a standalone, responsive library lending log. Preserve pinned challenge links and guided-practice return state; no dataset or storage-schema change.
 
 - Add an optional, non-monetary attempt prediction before Play. Count complete race starts across timeouts, quits, retries and reloads in a single tab, lock the guess to the exact challenge settings, show prediction progress/outcome, and keep Race Cost, the leaderboard and guided practice unchanged. Expand the README with the full guided tutorial and local/Pages deployment instructions.

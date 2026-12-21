@@ -265,14 +265,12 @@ body[data-view="settings"] .topinner nav,body[data-view="help"] .topinner nav{di
 
 .link-assistance{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 12px}.link-assistance button{min-height:44px;max-width:100%;white-space:normal}.link-assistance p{flex:1 1 200px;overflow-wrap:anywhere}
 
-/* Optional attempt prediction, separate from the cost and timer. */
+/* Optional hop prediction, locked before the timer. */
 .prediction-setup{border:1px solid var(--line);border-radius:10px;background:var(--panel2);padding:15px;margin:16px 0}
 .prediction-setup h3{margin:0 0 8px}
 .prediction-setup input{min-height:44px;max-width:100%;width:10rem}
 .prediction-setup p{margin:8px 0}
 .prediction-setup #prediction-status:empty{display:none}
-.prediction-actions{display:flex;flex-wrap:wrap;gap:8px}
-.prediction-actions button{min-height:44px;white-space:normal}
 .prediction-banner{padding:10px 14px;border:1px solid var(--shell-accent);border-radius:9px;color:var(--shell-text);background:var(--bg);margin:10px 0 14px}
 .prediction-result{margin-bottom:18px}
 .prediction-result[data-outcome="exact"]{border-color:var(--success)}
