@@ -503,8 +503,11 @@ test('predictions settle exact, earlier or later; timeouts remain countable and 
   assert.equal(predictionOutcome(first,'timeout').outcome,'pending');
   assert.equal(predictionOutcome(second,'timeout').outcome,'exceeded');
   assert.equal(predictionOutcome(first,'complete').outcome,'early');
-  assert.deepEqual(predictionOutcome(second,'complete'),{guess:2,attempts:2,outcome:'exact'});
+  assert.deepEqual(predictionOutcome(second,'complete'),{guess:2,attempts:2,outcome:'exact',points:100});
   assert.equal(predictionOutcome(third,'complete').outcome,'late');
+  assert.equal(predictionOutcome(first,'complete').points,-100);
+  assert.equal(predictionOutcome(third,'complete').points,-100);
+  assert.equal(predictionOutcome(first,'timeout').points,null);
   assert.equal(completedRaceCost(expire(newRace(practice,c,300,0),300000)),null);
 });
 test('single tab prediction record is bounded, validated, reloadable and independently clearable',()=>{

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Split race preparation into a catalogue/time-limit screen and a challenge review with clear endpoints, hint controls and optional ±100 per-prediction game points (separate from ranked race cost). Move local records to a standalone, responsive library lending log. Preserve pinned challenge links and guided-practice return state; no dataset or storage-schema change.
+
 - Add an optional, non-monetary attempt prediction before Play. Count complete race starts across timeouts, quits, retries and reloads in a single tab, lock the guess to the exact challenge settings, show prediction progress/outcome, and keep Race Cost, the leaderboard and guided practice unchanged. Expand the README with the full guided tutorial and local/Pages deployment instructions.
 
 - Add My bibliography to Settings: save DOI/arXiv paper metadata and explicit citation directions in browser storage, remove records, generate a separate playable local collection and isolate local scores. No public dataset changes, external lookup, or shareable private challenge URLs.
