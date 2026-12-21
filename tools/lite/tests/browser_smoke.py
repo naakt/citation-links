@@ -446,7 +446,9 @@ def main():
                 two=next(c for c in graph["challenges"] if c["direction"]=="both" and c["minHops"]==2)
                 two_route=path_for(graph,two)
                 bet.goto(url+f"#dataset={entry['id']}&challenge={two['id']}&seconds=300")
+                bet.reload()  # a fragment-only navigation does not reinitialize the static app
                 expect(bet.locator("#start-button")).to_be_enabled()
+                expect(bet.locator("#challenge-select")).to_have_value(two["id"])
                 challenge_page(bet)
                 guess.fill("2")
                 bet.locator("#start-button").click()
