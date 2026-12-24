@@ -645,6 +645,33 @@ test('expired dead-end return cannot evade timeout; filtering or a valid route c
   assert.equal(backtrack(returnModel,r,1003),r);
 });
 
+test('graph indexing rejects malformed shapes, duplicates and oversized challenge collections before play',()=>{
+  const base={schemaVersion:1,papers:[{id:'a',title:'A'},{id:'b',title:'B'}],edges:[['a','b']],challenges:[{id:'test',start:'a',target:'b',direction:'references',minHops:1}]};
+  const get=(patch)=>graphModel({...base,...patch});
+  for(const patch of [
+    {papers:[{id:'a',title:'A'},{id:'a',title:'A'}]},
+    {papers:[{id:'a',title:4},{id:'b',title:'B'}]},
+    {edges:[['a','b','b']]},{edges:[['a','b'],['a','b']]},{edges:['ab']},
+    {challenges:[{...base.challenges[0],minHops:0}]},{challenges:Array(501).fill(base.challenges[0])}
+  ])assert.throws(()=>get(patch),/Invalid|limits/);
+  const model=get({});assert.equal(shortest(model,'a','b','references'),1);
+  assert.equal(shortest(model,'b','a','references'),null);
+  assert.equal(shortest(model,'missing','b','references'),null);
+});
+test('share fragment and bibliography links reject ambiguous or oversized encodings',()=>{
+  const fragment=shareFragment(demo.id,c.id,300);
+  for(const value of ['#'+ 'x'.repeat(513),fragment.replace('300','3e2'),fragment.replace('300','%20300')])assert.throws(()=>parseFragment(value),/Malformed/);
+  for(const value of ['10.1234/one/../two','https://doi.org/10.1234/one/../two','https://doi.org/10.1234/one/%2e%2e/two','https://doi.org/10.1234/one/./two',String.raw`https://doi.org\10.1234/two`])assert.equal(canonicalPaperURL(value),null);
+  assert.equal(canonicalPaperURL('10.1234/a.b/c'),'https://doi.org/10.1234/a.b/c');
+  assert.throws(()=>readBibliography({getItem:()=>'{invalid private fixture'}),/not valid JSON/);
+});
+test('large route report does not exceed JavaScript argument limits',()=>{
+  const base=newRace(practice,c,300,0);
+  const moves=Array.from({length:130000},(_,i)=>({from:base.current,to:base.current,ms:i%2?2:1,at:i,totalMs:i}));
+  const r=report(practice,{...base,moves},195000);
+  assert.equal(r.hops,130000);assert.equal(r.fastest,1);assert.equal(r.slowest,2);assert.equal(r.average,2);
+});
+
 import {PROGRESSION_KEY,readProgression,careerProgress,recordProgression,clearProgression} from '../../../public-dashboard/play/progression.mjs';
 test('career XP is separate, bounded and awarded only once per public challenge and optimal finish',()=>{
   const [entry,m]=models.find(([e])=>e.corpus==='arxiv');

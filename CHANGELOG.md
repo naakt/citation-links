@@ -8,6 +8,8 @@
 
 - Add a browser-local academic career with seven fictional ranks, unique-challenge XP, one-time optimal-route bonuses, a career screen and post-race feedback. No changes to Race Cost or public data.
 
+- Harden local bibliography and copy privacy, reject malformed graph/DOI/share data, and bound dashboard responses. Refresh personal collections across tabs without changing an active race; reduce repeated graph indexing, shortest-path searches and leaderboard decoding. Add regression tests for these cases.
+
 - Add a dead-end backtrack action that returns to the previous unresolved paper without resetting the timer or removing the detour. Count the return as a hop, mark it in the route history, timeline and graph, preserve scoring and leave restart optional.
 
 - Replace full-race-attempt forecasts with optional, bounded per-race hop predictions (shortest route through twice its length). Race Cost v4 gives at most 25 exact credit, adds 25 per absolute hop of over/under error up to 150, prevents negative cost, and migrates older records as unpredicted without changing their scores. Never score timeouts or guided practice; preserve review flow and personal bibliographies.

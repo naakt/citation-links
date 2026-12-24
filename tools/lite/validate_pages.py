@@ -4,7 +4,7 @@ from datetime import datetime
 import json
 import math
 import re
-from dataset import validate_site, require, ROOT, DOI
+from dataset import validate_site, require, ROOT, valid_doi
 from public_text import public_text
 
 MIN_ROOMS = 5
@@ -56,7 +56,7 @@ def validate_stats(d):
                 require(public_text(item['title'],1,400),'Invalid target title')
                 require(item['year'] is None or count(item['year'],1000,2100),'Invalid target year')
                 doi=item['doi']
-                require(doi is None or (public_text(doi,1,240) and DOI.fullmatch(doi)),'Invalid target DOI')
+                require(doi is None or (public_text(doi,1,240) and valid_doi(doi)),'Invalid target DOI')
                 require(count(item['races'],MIN_ROOMS),'Insufficient qualifying rooms')
                 if collection=='hardestTargets':
                     require(count(item['attempts'],max(MIN_ATTEMPTS,item['races'])) and count(item['finishes'],0,item['attempts']),'Invalid attempts or finishes')
