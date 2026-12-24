@@ -1,3 +1,6 @@
+import {GHOST_KEY,bestGhost,recordGhost,ghostHopCount,ghostSplit,clearGhosts} from './ghost.mjs';
+import {ACHIEVEMENTS_KEY,readAchievements,achievementProgress,recordAchievements,clearAchievements} from './achievements.mjs';
+import {PROGRESSION_KEY,readProgression,careerProgress,recordProgression,clearProgression} from './progression.mjs';
 import {DURATIONS,THEME_KEY,normalizeTheme,readThemePreference,saveThemePreference,VERSION_RE,graphModel,paperCitationCounts,linked,shortest,newRace,expire,move,backtrackTarget,backtrack,report,formatTime,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,readLeaderboard,recordScore,personalRecords,favoritePaper,clearLeaderboard,raceCost,completedRaceCost,COST_LIMIT,SCORE_KEY,LEADERBOARD_KEY,PRACTICE_ROUTE,PRACTICE_STEPS,raceLinks,canReach,readBounded,legalRaceLinks,manualHintRemovalCount,useLinkHint,rescueActive,rescueThreshold,assistancePenalty,MANUAL_HINT_COST,RESCUE_COST} from './core.mjs';
 import {routeGraph,renderRouteGraph,createGraphViewport} from './route-graph.mjs';
 import {maxPredictedHops,validHopPrediction,hopPredictionOutcome,PREDICTION_EXACT_CREDIT,PREDICTION_ERROR_COST,PREDICTION_MAX_PENALTY} from './core.mjs';
@@ -30,7 +33,7 @@ function invalidateLeaderboard(){leaderboardSnapshot=null;}
 let practice=false,step=-1,visibleLimit=60,savedResult=false,noticeTimer=null;
 let tourTargets=[],tourPrimary=null,tourFrame=0,tourFeedback='';
 let prePractice=null,interaction='keyboard',copyReturn=null,copyGeneration=0;
-let predictionChallenge=null;
+let predictionChallenge=null,raceStartDate=null,activeGhost=null,ghostDraftKey=null;
 document.addEventListener('pointerdown',event=>{interaction=event.pointerType==='touch'||event.pointerType==='pen'?'touch':'pointer';},true);
 document.addEventListener('keydown',()=>{interaction='keyboard';},true);
 const touch=()=>interaction==='touch';
@@ -41,8 +44,8 @@ function notice(message,error=false){
   if(message&&!error)noticeTimer=setTimeout(()=>{$('notice').hidden=true;},5000);
 }
 let setupStep='catalogue',logReturn='menu';
-const screens=['menu','help','settings','setup','leaderboard','race','results'];
-const idleHashes={menu:'',help:'#how-to-play',settings:'#settings',setup:'#play',leaderboard:'#lending-log'};
+const screens=['menu','help','settings','setup','leaderboard','career','race','results'];
+const idleHashes={menu:'',help:'#how-to-play',settings:'#settings',setup:'#play',leaderboard:'#lending-log',career:'#career'};
 function display(next){
   closeCopy(false);
   view=next;document.body.dataset.view=next;document.body.classList.toggle('race-active',next==='race');
@@ -75,6 +78,7 @@ function navigateIdle(next){
   const url=new URL(location.href);url.hash=idleHashes[next];history.replaceState(null,'',url);
   display(next);if(next==='setup')setSetupStep('catalogue');else $(next+'-title').focus({preventScroll:true});lockSetup();
   if(next==='settings'||bibDirty)prepareBibliography();
+  if(next==='career')renderCareer();
 }
 async function goMenu(){
   if(practice||(view==='settings'&&bibBusy))return;
@@ -85,6 +89,36 @@ async function goMenu(){
   navigateIdle('menu');
 }
 $('menu-play').addEventListener('click',()=>navigateIdle('setup'));
+function renderCareer(){
+  const p=careerProgress(readProgression(storage));
+  $('career-rank').textContent=p.rank;
+  $('career-xp').textContent=p.xp.toLocaleString()+' XP · Rank '+p.level+' of 7';
+  $('career-progress').max=p.goal;$('career-progress').value=p.progress;
+  $('career-next').textContent=p.next?p.remaining+' XP to '+p.next:'Highest rank reached';
+  $('career-completed').textContent=p.challenges.toLocaleString()+' distinct public challenges completed';
+  const badges=achievementProgress(readAchievements(storage));
+  $('achievement-count').textContent=badges.filter(a=>a.unlocked).length+' of '+badges.length+' unlocked';
+  const list=$('achievement-list');list.replaceChildren();
+  for(const badge of badges){
+    const card=node('article',undefined,'achievement-card');card.dataset.unlocked=String(badge.unlocked);
+    const progress=node('progress');progress.max=badge.goal;progress.value=badge.value;progress.setAttribute('aria-label',badge.title+' progress');
+    card.append(node('h3',badge.title),node('p',badge.description,'muted small'),progress,node('p',badge.unlocked?'Unlocked':badge.value+' / '+badge.goal,'achievement-state'));
+    list.append(card);
+  }
+}
+$('menu-career').addEventListener('click',()=>navigateIdle('career'));
+$('career-back').addEventListener('click',goMenu);
+$('career-clear').addEventListener('click',()=>{
+  if(confirm('Reset your academic career progression in this browser? Race records and bibliography will not be changed.')){
+    if(clearProgression(storage))renderCareer();else notice('Career progress could not be cleared.',true);
+  }
+});
+$('achievements-clear').addEventListener('click',()=>{
+  if(confirm('Reset your achievement badges and milestones? Other local records will not change.')){
+    if(clearAchievements(storage))renderCareer();else notice('Achievements could not be cleared.',true);
+  }
+});
+window.addEventListener('storage',event=>{if(event.key===null||[PROGRESSION_KEY,ACHIEVEMENTS_KEY].includes(event.key))renderCareer();});
 $('menu-leaderboard').addEventListener('click',()=>openLeaderboard('menu'));
 $('setup-log').addEventListener('click',()=>openLeaderboard('setup'));
 $('leaderboard-back').addEventListener('click',()=>{
@@ -176,10 +210,56 @@ function lockSetup(){
   $('setup-menu').disabled=practice;
   $('guided-start').disabled=blocked||practice;
   $('main-menu-button').disabled=practice;
-  renderPredictionSetup();
+  renderPredictionSetup();renderGhostSetup();
 }
 function currentDuration(){return Number($('duration-select').value);}
 function currentHint(){return $('hint-select').value!=='off';}
+function setupGhost(){
+  return !practice&&entry&&selected?bestGhost(storage,entry.id,selected.id,currentDuration(),currentHint()):null;
+}
+function renderGhostSetup(){
+  const ghost=setupGhost(),toggle=$('ghost-enabled'),key=ghost?.key??null;
+  if(key!==ghostDraftKey){toggle.checked=false;ghostDraftKey=key;}
+  $('ghost-setup').hidden=practice||entry?.corpus==='demo';
+  toggle.disabled=!ghost||loading;
+  $('ghost-setup-status').textContent=ghost?'Fastest saved ghost: '+formatTime(ghost.times.at(-1),true)+' · '+ghost.times.length+' hops · '+helpLabel(ghost)+'.':'Finish this exact challenge and time/hint setting to unlock a ghost.';
+}
+let lastGhostLive=null;
+function renderGhostLive(){
+  const panel=$('ghost-race');
+  if(panel.hidden!==!activeGhost)panel.hidden=!activeGhost;
+  if(!activeGhost||!race){lastGhostLive=null;return;}
+  const elapsed=Math.max(0,performance.now()-race.startAt),count=ghostHopCount(activeGhost,elapsed);
+  const player=race.moves.length;
+  if(lastGhostLive?.ghost===activeGhost&&lastGhostLive?.race===race&&lastGhostLive?.count===count)return;
+  lastGhostLive={ghost:activeGhost,race,count};
+  const comparison=ghostSplit(activeGhost,race);
+  $('ghost-player').textContent=player+' hops taken';$('ghost-player-bar').max=Math.max(activeGhost.times.length,player,1);$('ghost-player-bar').value=player;
+  $('ghost-count').textContent=count+' of '+activeGhost.times.length+' hops'+(count===activeGhost.times.length?' · Finished':'');
+  $('ghost-bar').max=activeGhost.times.length;$('ghost-bar').value=count;
+  $('ghost-split').textContent=comparison===null?(player?'No matching ghost split.':'Your first transition will reveal a timed comparison.'):'Hop '+player+' split: '+(comparison===0?'Even':formatTime(Math.abs(comparison),true)+(comparison<0?' ahead':' behind'))+' (same hop number, not distance).';
+}
+function renderGhostResult(){
+  const panel=$('ghost-result');panel.hidden=!activeGhost;
+  if(!activeGhost)return;
+  const elapsed=Math.round(race.endAt-race.startAt),difference=elapsed-activeGhost.times.at(-1);
+  $('ghost-finish').textContent=race.status==='complete'?(difference===0?'Matched your ghost time':formatTime(Math.abs(difference),true)+(difference<0?' faster than your ghost':' slower than your ghost')):'Race not completed; ghost time unchanged.';
+  $('ghost-detail').textContent='Ghost: '+formatTime(activeGhost.times.at(-1),true)+' · '+activeGhost.times.length+' hops · '+helpLabel(activeGhost)+'. Player: '+race.moves.length+' hops. Split times compare hop numbers, not paper identities.';
+  const tbody=$('ghost-splits');tbody.replaceChildren();
+  for(let i=0;i<Math.max(race.moves.length,activeGhost.times.length);i++){
+    // The full race timeline remains available; keep this comparison bounded.
+    if(i>=256)break;
+    const player=race.moves[i]?.totalMs,ghost=activeGhost.times[i];
+    const tr=node('tr');tr.append(node('td',String(i+1)),node('td',player===undefined?'—':formatTime(player,true)),node('td',ghost===undefined?'—':formatTime(ghost,true)),node('td',player===undefined||ghost===undefined?'—':(player<ghost?'−':player>ghost?'+':'')+formatTime(Math.abs(player-ghost),true)));tbody.append(tr);
+  }
+}
+$('ghost-clear').addEventListener('click',()=>{
+  if(confirm('Clear all personal ghost replays in this browser? Race scores and career progress will remain.')){
+    if(clearGhosts(storage))renderGhostSetup();else notice('Ghost records could not be cleared.',true);
+  }
+});
+window.addEventListener('storage',event=>{if(event.key===null||event.key===GHOST_KEY)renderGhostSetup();});
+
 $('prediction-help').textContent='Predict the total citation hops in this run, or leave blank. Exact: up to −'+PREDICTION_EXACT_CREDIT+' Race Cost; each hop early or late: +'+PREDICTION_ERROR_COST+' (maximum +'+PREDICTION_MAX_PENALTY+'). No monetary stakes.';
 function guessText(n){return n+' hop'+(n===1?'':'s');}
 function renderPredictionSetup(){
@@ -524,8 +604,9 @@ function startRace(){
     }
   }
   race=newRace(model,selected,currentDuration(),performance.now(),practice||currentHint(),!practice,predictedHops);
+  raceStartDate=new Date();activeGhost=$('ghost-enabled').checked?setupGhost():null;
   input.value='';
-  savedResult=false;visibleLimit=60;$('filter').value='';clearTour();
+  savedResult=false;$('result-career').hidden=true;$('new-achievements').hidden=true;visibleLimit=60;$('filter').value='';clearTour();
   if(practice)step=0;display('race');$('race-title').textContent=practice?'Guided practice':'Race in progress';$('race-corpus').textContent=entry.title+(practice?' · fictional':' · '+hintLabel(race.targetHint));
   $('mobile-target').textContent=model.papers.get(selected.target).title;
   $('race-target').textContent=model.papers.get(selected.target).title;$('race-target-meta').textContent=metadata(model.papers.get(selected.target));$('race-min').textContent=selected.minHops;
@@ -536,7 +617,7 @@ function renderClock(){
   if(!race||view!=='race')return;
   const left=Math.max(0,race.deadline-performance.now()),text=formatTime(Math.ceil(left/1000)*1000);
   if($('clock').textContent!==text)$('clock').textContent=text;
-  $('clock').classList.toggle('urgent',left<30000);
+  $('clock').classList.toggle('urgent',left<30000);renderGhostLive();
 }
 function renderRace(){
   const p=model.papers.get(race.current);
@@ -673,7 +754,7 @@ function renderReport(){
   const r=report(model,race);
   $('result-time').textContent=formatTime(r.elapsedMs,true);$('result-hops').textContent=r.hops;$('result-average').textContent=formatTime(r.average,true);
   const cost=completedRaceCost(race);
-  renderPredictionReport(cost);
+  renderPredictionReport(cost);renderGhostResult();
   $('result-cost').textContent=cost?costLabel(cost):'Not scored';
   $('cost-breakdown').hidden=!cost;
   $('cost-path').textContent=cost?cost.pathCost+' / 600':'—';
@@ -716,7 +797,19 @@ function renderReport(){
     const link=safeLink(p);if(link){const a=node('a','Open paper ↗');a.href=link;a.target='_blank';a.rel='noopener noreferrer';card.append(a);}
     $('reading-list').append(card);
   }
-  if(!savedResult){const ok=recordScore(storage,entry.id,race,model);invalidateLeaderboard();savedResult=true;if(!ok&&race.status==='complete'&&entry.corpus!=='demo')notice('Race complete. Local storage was unavailable; copy your result to keep it.');}
+  if(!savedResult){
+    recordGhost(storage,entry.id,race,model);
+    const unlocked=recordAchievements(storage,entry.id,race,model,raceStartDate);
+    $('new-achievements').hidden=!unlocked?.length;
+    $('new-achievement-list').replaceChildren(...(unlocked??[]).map(a=>node('li',a.title)));
+    const progress=recordProgression(storage,entry.id,race,model);
+    $('result-career').hidden=!progress;
+    if(progress){
+      $('result-career-xp').textContent=progress.earned?'+'+progress.earned+' XP':'0 new XP';
+      $('result-career-detail').textContent=(progress.promoted?'Promoted to ':'Career rank: ')+progress.progress.rank+' · '+progress.progress.xp+' total XP'+(progress.full?' · Challenge record limit reached.':progress.earned?'':' · XP for this challenge has already been earned.');
+      renderCareer();
+    }
+    const ok=recordScore(storage,entry.id,race,model);invalidateLeaderboard();savedResult=true;if(!ok&&race.status==='complete'&&entry.corpus!=='demo')notice('Race complete. Local storage was unavailable; copy your result to keep it.');}
   $('result-copy').textContent=entry.corpus==='local'?'Copy local result':'Copy result and challenge link';
   refreshScores();updateBest();$('report-content').hidden=false;$('review-button').hidden=true;refreshRouteGraph();
 }
@@ -750,8 +843,8 @@ $('daily-button').addEventListener('click',()=>{pick(dailyChallenge(entry.id,[..
 $('shuffle-max').addEventListener('change',updateShuffleSummary);
 $('random-button').addEventListener('click',()=>{if(model&&selected)pick(randomChallenge([...model.challenges.values()],selected.id,shuffleMax()));});
 $('challenge-select').addEventListener('change',()=>pick(model.challenges.get($('challenge-select').value)));
-$('duration-select').addEventListener('change',()=>{updateBest();renderPredictionSetup();});
-$('hint-select').addEventListener('change',()=>{closeCopy(false);renderPredictionSetup();if(view==='setup'&&setupStep==='challenge')setSetupStep('challenge',{focus:false});});
+$('duration-select').addEventListener('change',()=>{updateBest();renderPredictionSetup();renderGhostSetup();});
+$('hint-select').addEventListener('change',()=>{closeCopy(false);renderPredictionSetup();renderGhostSetup();if(view==='setup'&&setupStep==='challenge')setSetupStep('challenge',{focus:false});});
 $('start-button').addEventListener('click',startRace);
 $('share-button').addEventListener('click',()=>copyText(urlFor(),'Challenge link copied. Friends will open the same dataset version, path, time limit and final-paper hint setting.'));
 $('practice-button').addEventListener('click',practiceStart);$('guided-start').addEventListener('click',practiceStart);
@@ -807,7 +900,7 @@ setInterval(()=>{
 async function init(){
   const initialHash=location.hash;
   const initialScreen=Object.keys(idleHashes).find(name=>idleHashes[name]===initialHash);
-  display(initialScreen||'setup');loading=true;lockSetup();refreshScores();
+  display(initialScreen||'setup');renderCareer();loading=true;lockSetup();refreshScores();
   try{
     const r=await fetch('./manifest.json',{cache:'no-cache'});if(!r.ok)throw Error('Could not load the public manifest');
     entries=validateManifest(JSON.parse(new TextDecoder().decode(await readBounded(r,65536))));

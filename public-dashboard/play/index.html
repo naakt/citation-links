@@ -24,6 +24,7 @@
             <button type="button" class="menu-choice menu-primary" id="menu-play"><span><strong>Play</strong><small>Choose a research challenge</small></span><span class="menu-arrow" aria-hidden="true">→</span></button>
             <button type="button" class="menu-choice" id="menu-help"><span><strong>How to play</strong><small>Learn the rules or take the guided tour</small></span><span class="menu-arrow" aria-hidden="true">→</span></button>
             <button type="button" class="menu-choice" id="menu-leaderboard"><span><strong>Lending log</strong><small>View your local race records</small></span><span class="menu-arrow" aria-hidden="true">→</span></button>
+            <button type="button" class="menu-choice" id="menu-career"><span><strong>Academic career</strong><small>Research ranks, experience and achievements</small></span><span class="menu-arrow" aria-hidden="true">→</span></button>
             <button type="button" class="menu-choice" id="menu-settings"><span><strong>Settings</strong><small>Customize your reading room</small></span><span class="menu-arrow" aria-hidden="true">→</span></button>
           </nav>
         </div>
@@ -99,6 +100,7 @@
             <p id="prediction-status" role="status" class="small"></p>
 
           </section>
+            <section id="ghost-setup" class="ghost-setup" aria-labelledby="ghost-setup-title"><h3 id="ghost-setup-title">Personal ghost</h3><label class="inline-check"><input id="ghost-enabled" type="checkbox" disabled> Race against my fastest recorded time</label><p class="muted small" id="ghost-setup-status"></p></section>
             <p class="small muted">Lower race cost wins: 60% route efficiency, 40% elapsed time, plus any link-assistance penalties. Only completed races score.</p>
             <p class="small muted" id="personal-best"></p>
           </article>
@@ -106,6 +108,14 @@
         <div class="play-footer"><p>Ready to race? The timer starts only when you select Play.</p><button type="button" class="primary" id="start-button" disabled><span><strong>Play</strong><small>Start race</small></span><span aria-hidden="true">→</span></button></div>
       </div>
       <div class="setup-secondary-actions"><button type="button" class="ghost" id="practice-button">Start guided tutorial</button><button type="button" class="ghost" id="setup-log">View lending log</button></div>
+    </section>
+    <section id="career" class="menu-subscreen" aria-labelledby="career-title" hidden>
+      <div class="screen-heading"><div><h1 id="career-title" tabindex="-1">Academic career</h1><p class="intro">Build your research experience by exploring new citation challenges.</p></div><button type="button" class="ghost" id="career-back">← Main menu</button></div>
+      <article class="panel career-card"><p class="eyebrow">YOUR RESEARCH RANK</p><h2 id="career-rank">Undergraduate Researcher</h2><p id="career-xp"></p><progress id="career-progress" max="1" value="0" aria-label="Progress toward the next research rank"></progress><p id="career-next" class="muted small"></p><p id="career-completed"></p>
+        <p class="muted small">Earn 25 XP per shortest-route hop (50–150 XP) for your first win on each public challenge, plus 50 XP for your first optimal finish. Repeats, fictional practice, personal collections and incomplete races do not earn XP. Ranks are fictional and do not change Race Cost or award academic qualifications.</p>
+        <button type="button" class="secondary" id="career-clear">Reset career progress</button>
+      </article>
+      <article class="panel achievements-panel" aria-labelledby="achievement-title"><div class="section-head"><div><h2 id="achievement-title">Achievements</h2><p id="achievement-count" class="muted small"></p></div><button id="achievements-clear" type="button" class="secondary">Reset achievements</button></div><div id="achievement-list" class="achievement-grid"></div><p class="muted small">Only completed public academic races count. Badges are cosmetic and saved locally.</p></article>
     </section>
     <section id="leaderboard" class="menu-subscreen" aria-labelledby="leaderboard-title" hidden>
       <div class="screen-heading"><div><h1 id="leaderboard-title" tabindex="-1">Lending log</h1><p class="intro">Your local leaderboard and research borrowing history.</p></div><button type="button" class="ghost" id="leaderboard-back">← Main menu</button></div>
@@ -115,7 +125,7 @@
           <p class="muted small" id="leader-scope">Select a challenge to view records.</p>
           <dl class="leader-records"><div><dt>Fastest finish</dt><dd id="leader-fastest">—</dd></div><div><dt>Slowest finish</dt><dd id="leader-slowest">—</dd></div><div><dt>Best race cost</dt><dd id="leader-cost">—</dd></div><div><dt>Completed races</dt><dd id="leader-finishes">0</dd></div></dl>
           <h3 class="leader-subhead">Favorite linking paper</h3><p class="leader-favorite" id="favorite-paper">No linking-paper selections recorded yet.</p><p class="muted small" id="favorite-count">Counts intermediate papers chosen in completed real-paper races; not the required destination.</p>
-          <h3 class="leader-subhead">Recent entries · completed races</h3><div id="score-list" class="score-list"></div></article>
+          <h3 class="leader-subhead">Recent entries · completed races</h3><div id="score-list" class="score-list"></div><button id="ghost-clear" type="button" class="secondary wide">Clear personal ghosts</button></article>
       </div>
     </section>
     <section id="race" hidden aria-labelledby="race-title">
@@ -123,6 +133,7 @@
       
       <div class="metric-strip"><div><span>TIME LEFT</span><strong id="clock" aria-label="Time left">0:00</strong></div><div><span>HOPS TAKEN</span><strong id="hop-count">0</strong></div><div><span>SHORTEST ROUTE</span><strong id="race-min">—</strong></div></div><div class="mobile-objective"><span>DESTINATION</span><strong id="mobile-target"></strong></div></div>
       <p class="prediction-banner" id="race-prediction" hidden role="status"></p>
+      <section id="ghost-race" class="panel ghost-race" aria-labelledby="ghost-race-title" hidden><h2 id="ghost-race-title">Personal ghost race</h2><div class="ghost-grid"><div><strong>You</strong><p id="ghost-player"></p><progress id="ghost-player-bar" max="1" value="0" aria-label="Player hops taken"></progress></div><div><strong>Fastest ghost</strong><p id="ghost-count"></p><progress id="ghost-bar" max="1" value="0" aria-label="Ghost hops taken"></progress></div></div><p id="ghost-split" class="muted small"></p></section>
       <section id="unreachable-warning" class="notice error" hidden aria-label="Citation dead end">
         <p role="status"><strong>Citation dead end.</strong> There is no legal path to the destination from this paper in the selected direction.</p>
         <p id="backtrack-help" class="small" role="status"></p>
@@ -163,6 +174,9 @@
         <div class="section-head"><h2 id="prediction-result-heading">Hop prediction</h2><strong id="prediction-outcome"></strong></div>
         <p id="prediction-result-detail" class="muted"></p><p class="muted small">The adjustment is included in final Race Cost (lower is better).</p>
       </section>
+      <section id="result-career" class="panel career-result" aria-labelledby="career-result-heading" hidden><div class="section-head"><h2 id="career-result-heading">Research experience</h2><strong id="result-career-xp"></strong></div><p id="result-career-detail" class="muted"></p></section>
+      <section id="new-achievements" class="panel career-result" aria-labelledby="new-achievement-heading" hidden><h2 id="new-achievement-heading">Achievements unlocked</h2><ul id="new-achievement-list"></ul></section>
+      <section id="ghost-result" class="panel career-result" aria-labelledby="ghost-result-heading" hidden><h2 id="ghost-result-heading">Ghost comparison</h2><strong id="ghost-finish"></strong><p id="ghost-detail" class="muted small"></p><details><summary>Compare transition splits</summary><div class="table-wrap"><table><thead><tr><th>Hop</th><th>You</th><th>Ghost</th><th>Difference</th></tr></thead><tbody id="ghost-splits"></tbody></table></div></details></section>
       <div class="report-grid"><article class="panel"><div class="section-head"><h2>Transition timeline</h2><button type="button" class="secondary graph-toggle" id="results-graph-toggle" aria-expanded="false" aria-controls="results-graph-panel">Show route graph</button></div><p class="muted" id="timing-details"></p><div class="table-wrap"><table><thead><tr><th>Transition</th><th>Time</th><th>Total</th></tr></thead><tbody id="timeline"></tbody></table></div></article><article class="panel"><h2>Share your result</h2><p class="muted">Your browser measured these stats. They are not independently verified.</p><button type="button" id="result-copy" class="primary wide">Copy result and challenge link</button><button type="button" id="replay-button" class="secondary wide">Race this challenge again</button></article></div>
       <article class="panel research-dossier" aria-labelledby="dossier-heading"><h2 id="dossier-heading">Research dossier</h2><p class="muted">Papers you consulted, in first-visit order.</p>
         <p id="dossier-source" class="muted small"></p><p id="dossier-scope" class="muted small"></p>

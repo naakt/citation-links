@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Add optional personal ghost races with scoped fastest replay times, live hop counts and post-race split comparison. Keep paper identities hidden and preserve Race Cost, practice and local privacy.
+
+- Add seven local academic achievement badges with progress indicators, newly unlocked badges in race results, bounded unique paper/challenge/day retention and separate reset.
+
+- Add a browser-local academic career with seven fictional ranks, unique-challenge XP, one-time optimal-route bonuses, a career screen and post-race feedback. No changes to Race Cost or public data.
+
 - Harden local bibliography and copy privacy, reject malformed graph/DOI/share data, and bound dashboard responses. Refresh personal collections across tabs without changing an active race; reduce repeated graph indexing, shortest-path searches and leaderboard decoding. Add regression tests for these cases.
 
 - Add a dead-end backtrack action that returns to the previous unresolved paper without resetting the timer or removing the detour. Count the return as a hop, mark it in the route history, timeline and graph, preserve scoring and leave restart optional.

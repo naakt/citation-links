@@ -338,6 +338,18 @@ metadata in addition to its existing deployment permissions; no new write
 privileges are granted. A failed availability check stops publication without
 changing the current Pages release. Retry a failed job after checking status.
 
+## Academic career
+
+Career progression uses the independent, browser-local `research-race-lite-progression-v1` key, with a bounded 2,000-entry ledger keyed by pinned public snapshot and challenge ID (not duration or hint setting). Each unique challenge earns 25 XP per verified shortest hop, clamped to 50–150; a first optimal finish adds 50 XP once. No retroactive XP, XP for private/fictional tasks, or changes to Race Cost. The seven fictional ranks unlock at 0, 200, 600, 1,200, 2,200, 3,600 and 5,500 XP. At capacity existing entries can still earn their optimal bonus; new entries do not displace old ones. Malformed or unavailable storage is handled without affecting the race. Career reset is independent of scores.
+
+### Achievement tracking
+
+The independent `research-race-lite-achievements-v1` key stores only the four one-time flags, at most ten distinct optimal challenge keys, 50 public paper IDs and seven unique UTC daily dates. A win updates milestones once; repeated visits and duplicate days do not inflate counts. Speed Scholar measures the total elapsed time on a challenge with a four-hop optimum. No Assistance requires target hint off, no manual hints and no actual rescue removals. The daily badge uses the deterministic daily challenge for the pinned collection and UTC date at start. No previous results are inferred; the current public graph lacks structured discipline labels, so the proposed interdisciplinary achievement awaits audited discipline metadata. Resetting achievements does not reset XP, scores or bibliography.
+
+## Personal ghost
+
+The separate local `research-race-lite-ghosts-v1` store keeps at most 64 fastest replays (ties favor fewer hops) of at most 256 timestamped hops each, scoped by snapshot, challenge, time limit and final-paper hint; mode is part of the scope. It stores monotonic elapsed milliseconds and assistance flags, not paper identities or route choices. Ghost selection is optional and freezes a copy of the previous fastest record when Play starts. Live progress is the number of ghost timestamps reached; differences match ordinal hops and do not claim geographic/graph distance. The finish report compares total times and a bounded split table. No timed-out, abandoned or fictional runs are recorded. Local users can clear ghost data without removing their leaderboard or academic career. Friend replay import and live multiplayer are not included.
+
 ### Defensive browser validation
 
 Public graph indexing checks paper, edge and challenge bounds before allocation, rejects duplicate or malformed edges and invalid challenge distances, and reuses the verified snapshot model. The public statistics download is independently bounded at 256 KiB and 100 rows per table. Invalid or oversized share fragments and ambiguous DOI paths are rejected. Clipboard fallback text is cleared when dismissed or when navigating away; a delayed permission error cannot restore text into another screen. This does not erase the operating-system clipboard after a successful copy.

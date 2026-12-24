@@ -671,3 +671,69 @@ test('large route report does not exceed JavaScript argument limits',()=>{
   const r=report(practice,{...base,moves},195000);
   assert.equal(r.hops,130000);assert.equal(r.fastest,1);assert.equal(r.slowest,2);assert.equal(r.average,2);
 });
+
+import {PROGRESSION_KEY,readProgression,careerProgress,recordProgression,clearProgression} from '../../../public-dashboard/play/progression.mjs';
+test('career XP is separate, bounded and awarded only once per public challenge and optimal finish',()=>{
+  const [entry,m]=models.find(([e])=>e.corpus==='arxiv');
+  const ch=[...m.challenges.values()].find(c=>c.direction==='both');
+  const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+  const finish=(detour=false)=>{
+    let r=newRace(m,ch,300,0);let t=0;
+    if(detour){const v=linked(m,ch.start,'both').find(x=>x.paper.id!==ch.target).paper.id;r=move(m,r,v,++t*1000);r=move(m,r,ch.start,++t*1000);}
+    while(r.status==='running'){const remaining=shortest(m,r.current,ch.target,ch.direction);const v=linked(m,r.current,ch.direction).find(x=>shortest(m,x.paper.id,ch.target,ch.direction)===remaining-1).paper.id;r=move(m,r,v,++t*1000);}
+    return r;
+  };
+  assert.equal(recordProgression(storage,entry.id,newRace(m,ch,300,0),m),null);
+  const first=recordProgression(storage,entry.id,finish(true),m);assert.equal(first.earned,25*ch.minHops);
+  assert.equal(recordProgression(storage,entry.id,finish(true),m).earned,0);
+  assert.equal(recordProgression(storage,entry.id,finish(),m).earned,50);
+  assert.equal(recordProgression(storage,entry.id,finish(),m).earned,0);
+  assert.equal(careerProgress(readProgression(storage)).challenges,1);
+  assert.equal(recordProgression(storage,demo.id,finish(),m),null);
+  assert.equal(recordProgression(storage,'local-'+'a'.repeat(24),finish(),m),null);
+  assert.equal(clearProgression(storage),true);assert.equal(careerProgress(readProgression(storage)).xp,0);
+  data.set(PROGRESSION_KEY,'{broken');assert.equal(careerProgress(readProgression(storage)).xp,0);
+});
+
+import {ACHIEVEMENTS_KEY,readAchievements,achievementProgress,recordAchievements,clearAchievements} from '../../../public-dashboard/play/achievements.mjs';
+test('achievement milestones deduplicate challenges, paper visits and UTC days; exclude practice and incomplete races',()=>{
+  const [entry,m]=models.find(([e])=>e.corpus==='arxiv');
+  const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+  const day=new Date('2026-12-25T23:59:59Z'),ch=dailyChallenge(entry.id,[...m.challenges.values()],day);
+  let r=newRace(m,ch,300,0,false,true,ch.minHops);
+  assert.equal(recordAchievements(storage,entry.id,r,m,day),null);
+  while(r.status==='running'){const remaining=shortest(m,r.current,ch.target,ch.direction);const v=linked(m,r.current,ch.direction).find(x=>shortest(m,x.paper.id,ch.target,ch.direction)===remaining-1).paper.id;r=move(m,r,v,(r.moves.length+1)*1000);}
+  const unlocked=recordAchievements(storage,entry.id,r,m,day);
+  assert.ok(unlocked.some(a=>a.id==='prediction'));assert.ok(unlocked.some(a=>a.id==='unassisted'));
+  assert.deepEqual(recordAchievements(storage,entry.id,r,m,day),[]);
+  const badges=achievementProgress(readAchievements(storage));
+  assert.equal(badges.find(a=>a.id==='daily').value,1);assert.equal(badges.find(a=>a.id==='optimal').value,1);
+  assert.equal(badges.find(a=>a.id==='curator').value,ch.minHops+1);
+  assert.equal(recordAchievements(storage,demo.id,r,m,day),null);
+  data.set(ACHIEVEMENTS_KEY,JSON.stringify({schemaVersion:1,flags:['prediction','prediction','invalid'],days:['2026-02-31','2026-02-28','2026-02-28']}));
+  assert.deepEqual(readAchievements(storage).flags,['prediction']);assert.deepEqual(readAchievements(storage).days,['2026-02-28']);
+  assert.ok(clearAchievements(storage));assert.equal(achievementProgress(readAchievements(storage)).filter(a=>a.unlocked).length,0);
+});
+
+import {GHOST_KEY,readGhosts,bestGhost,recordGhost,ghostHopCount,ghostSplit,clearGhosts} from '../../../public-dashboard/play/ghost.mjs';
+test('ghost snapshots retain fastest times, isolate exact scope and reveal only timed hop counts',()=>{
+  const [entry,m]=models.find(([e])=>e.corpus==='arxiv'),ch=[...m.challenges.values()][0];
+  const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+  function complete(ms){let r=newRace(m,ch,300,100);while(r.status==='running'){const remaining=shortest(m,r.current,ch.target,ch.direction);const v=linked(m,r.current,ch.direction).find(x=>shortest(m,x.paper.id,ch.target,ch.direction)===remaining-1).paper.id;r=move(m,r,v,100+(r.moves.length+1)*ms);}return r;}
+  assert.equal(recordGhost(storage,entry.id,newRace(m,ch,300,0),m),null);
+  const first=complete(1200);assert.equal(recordGhost(storage,entry.id,first,m),true);
+  const ghost=bestGhost(storage,entry.id,ch.id,300,true);
+  assert.deepEqual(ghost.times,first.moves.map(m=>m.totalMs));
+  assert.equal(ghostHopCount(ghost,1199),0);assert.equal(ghostHopCount(ghost,1200),1);
+  assert.equal(ghostHopCount(ghost,900000),ch.minHops);
+  assert.equal(ghostSplit(ghost,complete(1000)),-200*ch.minHops);
+  assert.equal(recordGhost(storage,entry.id,complete(1500),m),false);
+  assert.equal(recordGhost(storage,entry.id,complete(1000),m),true);
+  assert.equal(ghost.times[0],1200);
+  assert.equal(bestGhost(storage,entry.id,ch.id,180,true),null);
+  assert.equal(bestGhost(storage,entry.id,ch.id,300,false),null);
+  assert.equal(bestGhost(storage,entry.id,ch.id,300,true,'hardcore'),null);
+  assert.ok(!data.get(GHOST_KEY).includes(ch.start));
+  data.set(GHOST_KEY,JSON.stringify({schemaVersion:1,records:[{...ghost,times:[20,10]}]}));assert.equal(readGhosts(storage).length,0);
+  assert.ok(clearGhosts(storage));
+});
