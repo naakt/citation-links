@@ -687,3 +687,26 @@ test('achievement milestones deduplicate challenges, paper visits and UTC days; 
   assert.deepEqual(readAchievements(storage).flags,['prediction']);assert.deepEqual(readAchievements(storage).days,['2026-02-28']);
   assert.ok(clearAchievements(storage));assert.equal(achievementProgress(readAchievements(storage)).filter(a=>a.unlocked).length,0);
 });
+
+import {GHOST_KEY,readGhosts,bestGhost,recordGhost,ghostHopCount,ghostSplit,clearGhosts} from '../../../public-dashboard/play/ghost.mjs';
+test('ghost snapshots retain fastest times, isolate exact scope and reveal only timed hop counts',()=>{
+  const [entry,m]=models.find(([e])=>e.corpus==='arxiv'),ch=[...m.challenges.values()][0];
+  const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+  function complete(ms){let r=newRace(m,ch,300,100);while(r.status==='running'){const remaining=shortest(m,r.current,ch.target,ch.direction);const v=linked(m,r.current,ch.direction).find(x=>shortest(m,x.paper.id,ch.target,ch.direction)===remaining-1).paper.id;r=move(m,r,v,100+(r.moves.length+1)*ms);}return r;}
+  assert.equal(recordGhost(storage,entry.id,newRace(m,ch,300,0),m),null);
+  const first=complete(1200);assert.equal(recordGhost(storage,entry.id,first,m),true);
+  const ghost=bestGhost(storage,entry.id,ch.id,300,true);
+  assert.deepEqual(ghost.times,first.moves.map(m=>m.totalMs));
+  assert.equal(ghostHopCount(ghost,1199),0);assert.equal(ghostHopCount(ghost,1200),1);
+  assert.equal(ghostHopCount(ghost,900000),ch.minHops);
+  assert.equal(ghostSplit(ghost,complete(1000)),-200*ch.minHops);
+  assert.equal(recordGhost(storage,entry.id,complete(1500),m),false);
+  assert.equal(recordGhost(storage,entry.id,complete(1000),m),true);
+  assert.equal(ghost.times[0],1200);
+  assert.equal(bestGhost(storage,entry.id,ch.id,180,true),null);
+  assert.equal(bestGhost(storage,entry.id,ch.id,300,false),null);
+  assert.equal(bestGhost(storage,entry.id,ch.id,300,true,'hardcore'),null);
+  assert.ok(!data.get(GHOST_KEY).includes(ch.start));
+  data.set(GHOST_KEY,JSON.stringify({schemaVersion:1,records:[{...ghost,times:[20,10]}]}));assert.equal(readGhosts(storage).length,0);
+  assert.ok(clearGhosts(storage));
+});

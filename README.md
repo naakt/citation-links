@@ -74,6 +74,10 @@ Open **Academic career** on the main menu to see your research rank, XP and prog
 
 The career screen also tracks seven local badges: **Perfect Prediction**, **The Optimal Path** (10 distinct optimal challenges), **Speed Scholar** (a four-hop challenge in 30 seconds), **No Assistance**, **The Comeback** (win after a dead-end return), **The Curator** (50 unique papers) and **Dedicated Researcher** (seven different UTC daily-challenge days). The results screen announces newly unlocked badges. Badges are cosmetic, independent of XP and scoring, and can be reset separately. The daily challenge is evaluated at race start, even across midnight. Only completed public races count.
 
+## Personal ghost racing
+
+After a completed real-paper race, the browser saves its fastest transition times for the exact collection, challenge, timer and final-paper hint. On challenge review, select **Race against my fastest recorded time** to compare against that ghost. Live bars show hop counts, and a split compares the same hop ordinal (not distance from the target). No ghost paper titles or choices are revealed. The results show the finish-time difference and optional split table, including the ghost's assistance settings. Fictional practice is excluded; personal bibliographies are supported locally. Clear ghosts independently in the Lending log. Ghost racing changes neither Race Cost nor challenge sharing.
+
 ## Deploy and play locally
 
 ### 1. Get the code
