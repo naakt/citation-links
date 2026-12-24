@@ -85,6 +85,12 @@ def main():
                 expect(page.locator("#setup")).to_be_hidden()
                 expect(page.locator("#race")).to_be_hidden()
                 expect(page.locator("#menu-play")).to_be_visible()
+                page.locator("#menu-career").click()
+                expect(page.locator("#career")).to_be_visible()
+                expect(page.locator("#career-xp")).to_have_text("0 XP · Rank 1 of 7")
+                page.reload()
+                expect(page.locator("#career")).to_be_visible()
+                page.locator("#career-back").click()
                 for menu_id in ("menu-play","menu-help","menu-settings","menu-leaderboard"):
                     assert page.locator("#"+menu_id).bounding_box()["height"]>=44
                 page.locator("#menu-settings").click()
@@ -277,6 +283,8 @@ def main():
                 expect(page.locator("#cost-route-detail")).to_contain_text(f"{challenge['minHops']} shortest")
                 expect(page.locator("#timeline tr")).to_have_count(len(route))
                 expect(page.locator("#reading-list .reading-paper")).to_have_count(len(route)+1)
+                expect(page.locator("#result-career")).to_be_visible()
+                expect(page.locator("#result-career-xp")).to_have_text(f"+{25*challenge['minHops']+50} XP")
                 expect(page.locator("#dossier-scope")).to_contain_text("not total worldwide")
                 expect(page.locator("#dossier-unreached")).to_be_hidden()
                 theme.select_option("light");verify_theme("light","#193B32")

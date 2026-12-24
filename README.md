@@ -66,6 +66,10 @@ After a win or timeout, the reading list shows each real paper’s references an
 
 Your browser retains fastest and slowest completed times, lowest Race Cost and completed-race counts for each comparable challenge (both hint modes, with adjusted cost and mode labels), independently of the 50-entry recent history. Your favorite linking paper is the most frequently chosen intermediate paper in completed real-paper races in the selected snapshot. Practice, expired and quit races do not contribute. Records are bounded, stored locally without cookies, not verified or shared, and can be cleared together. See [retention and migration details](docs/LITE.md#browser-local-leaderboard).
 
+## Academic career
+
+Open **Academic career** on the main menu to see your research rank, XP and progress towards the next rank. Your first completed public challenge in a pinned snapshot awards 25 XP per shortest-route hop (50–150); your first optimal finish adds 50 XP, even on a later retry. Repeated finishes cannot farm XP. Fictional practice, personal bibliographies, abandoned and timed-out races do not contribute. The race report shows new XP. Reset career progress separately from the lending log. Ranks are fictional, browser-local and independent of Race Cost.
+
 ## Deploy and play locally
 
 ### 1. Get the code

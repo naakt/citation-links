@@ -311,3 +311,11 @@ body[data-view="settings"] .topinner nav,body[data-view="help"] .topinner nav{di
   .lending-card .ledger-stats{grid-column:2;grid-row:1}
   .setup-secondary-actions>*{flex:1 1 155px}
 }
+
+/* Career progress stays separate from competitive scores. */
+.career-card{max-width:680px;display:grid;gap:12px}
+.career-card progress{width:100%;height:18px;accent-color:var(--teal)}
+.career-card #career-rank{font-size:clamp(1.45rem,4vw,2.1rem);margin:0}
+.career-card button{justify-self:start}
+.career-result{margin-bottom:18px}
+.career-result strong{color:var(--teal);white-space:nowrap}
