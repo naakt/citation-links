@@ -73,6 +73,7 @@
           <label for="challenge-select">Challenge</label><select id="challenge-select" disabled></select>
           </article>
           <article class="panel challenge-panel"><h2>Race settings</h2>
+            <label for="modifier-select">Challenge modifier</label><select id="modifier-select" aria-describedby="modifier-help modifier-count" disabled><option value="standard">Standard</option><option value="references">Citation Purist · references only</option><option value="citing">Forward in Time · citing papers only</option><option value="no-repeats">No Repeats</option><option value="limited">Limited Hops</option><option value="blind">Blind Navigation</option><option value="hardcore">Hardcore</option><option value="historical">Historical Research · through 2019</option></select><p class="muted small" id="modifier-help"></p><p id="modifier-count" class="muted small" role="status"></p>
             <label for="duration-select">Time limit</label><select id="duration-select"><option value="180">3 minutes</option><option value="300" selected>5 minutes</option><option value="600">10 minutes</option><option value="900">15 minutes</option></select>
             <p class="muted small">The timer begins only when you select Play on the next screen.</p>
           </article>
@@ -85,13 +86,13 @@
           <article class="panel challenge-panel">
             <h2>Research trail</h2>
           <div class="journey"><div class="paper-preview"><div class="route-label"><span class="dot start-dot"></span> START PAPER</div><h3 id="start-title">—</h3><p id="start-meta" class="muted"></p></div><div class="route-connector"><span>↓</span><span id="challenge-mode">Citation path</span></div><div class="paper-preview target"><div class="route-label"><span class="dot target-dot"></span> TARGET PAPER</div><h3 id="target-title">—</h3><p id="target-meta" class="muted"></p></div></div>
-            <dl class="challenge-summary"><div><dt>Shortest possible route</dt><dd id="min-hops">—</dd></div><div><dt>Time limit</dt><dd id="review-duration">—</dd></div></dl>
-          <button type="button" class="secondary wide" id="share-button" disabled>Copy challenge link</button><p class="muted small" id="local-share-note" hidden>Personal bibliography challenges are local only and cannot be shared as challenge links.</p>
+            <dl class="challenge-summary"><div><dt>Shortest possible route</dt><dd id="min-hops">—</dd></div><div><dt>Modifier</dt><dd id="review-modifier">Standard</dd></div><div><dt>Time limit</dt><dd id="review-duration">—</dd></div></dl>
+          <p id="review-rule" class="muted small"></p><button type="button" class="secondary wide" id="share-button" disabled>Copy challenge link</button><p class="muted small" id="local-share-note" hidden>Personal bibliography challenges are local only and cannot be shared as challenge links.</p>
           </article>
           <article class="panel challenge-panel">
             <h2>Hints &amp; prediction</h2>
           <label for="hint-select">Final-paper hint</label><select id="hint-select" aria-describedby="hint-help" disabled><option value="on">On — highlight and pin to top</option><option value="off">Off — unassisted (20% time-penalty credit)</option></select>
-          <p id="hint-help" class="muted small">Turn off the hint to find the destination yourself. The choice is fixed for the race; only successful finishes earn the credit.</p>
+          <p id="modifier-hint-note" class="muted small" hidden>Hardcore fixes this setting to Off and disables all link assistance.</p><p id="hint-help" class="muted small">Turn off the hint to find the destination yourself. The choice is fixed for the race; only successful finishes earn the credit.</p>
           <section class="prediction-setup" id="prediction-setup" aria-labelledby="prediction-heading">
             <h3 id="prediction-heading">Hop prediction for Race Cost <span class="muted small">(optional)</span></h3>
             <label for="prediction-guess">How many citation hops will you take to reach the destination?</label>
@@ -112,17 +113,17 @@
     <section id="career" class="menu-subscreen" aria-labelledby="career-title" hidden>
       <div class="screen-heading"><div><h1 id="career-title" tabindex="-1">Academic career</h1><p class="intro">Build your research experience by exploring new citation challenges.</p></div><button type="button" class="ghost" id="career-back">← Main menu</button></div>
       <article class="panel career-card"><p class="eyebrow">YOUR RESEARCH RANK</p><h2 id="career-rank">Undergraduate Researcher</h2><p id="career-xp"></p><progress id="career-progress" max="1" value="0" aria-label="Progress toward the next research rank"></progress><p id="career-next" class="muted small"></p><p id="career-completed"></p>
-        <p class="muted small">Earn 25 XP per shortest-route hop (50–150 XP) for your first win on each public challenge, plus 50 XP for your first optimal finish. Repeats, fictional practice, personal collections and incomplete races do not earn XP. Ranks are fictional and do not change Race Cost or award academic qualifications.</p>
+        <p class="muted small">Earn 25 XP per shortest-route hop (50–150 XP) for your first win on each public challenge, plus 50 XP for your first optimal finish. Repeats, modified races, fictional practice, personal collections and incomplete races do not earn XP. Ranks are fictional and do not change Race Cost or award academic qualifications.</p>
         <button type="button" class="secondary" id="career-clear">Reset career progress</button>
       </article>
-      <article class="panel achievements-panel" aria-labelledby="achievement-title"><div class="section-head"><div><h2 id="achievement-title">Achievements</h2><p id="achievement-count" class="muted small"></p></div><button id="achievements-clear" type="button" class="secondary">Reset achievements</button></div><div id="achievement-list" class="achievement-grid"></div><p class="muted small">Only completed public academic races count. Badges are cosmetic and saved locally.</p></article>
+      <article class="panel achievements-panel" aria-labelledby="achievement-title"><div class="section-head"><div><h2 id="achievement-title">Achievements</h2><p id="achievement-count" class="muted small"></p></div><button id="achievements-clear" type="button" class="secondary">Reset achievements</button></div><div id="achievement-list" class="achievement-grid"></div><p class="muted small">Only completed standard public academic races count. Badges are cosmetic and saved locally.</p></article>
     </section>
     <section id="leaderboard" class="menu-subscreen" aria-labelledby="leaderboard-title" hidden>
       <div class="screen-heading"><div><h1 id="leaderboard-title" tabindex="-1">Lending log</h1><p class="intro">Your local leaderboard and research borrowing history.</p></div><button type="button" class="ghost" id="leaderboard-back">← Main menu</button></div>
       <div class="lending-cover">
           <article class="panel lending-card"><div class="section-head"><h2>Borrower’s record</h2><button class="text-btn" type="button" id="clear-scores">Clear</button></div>
           <p class="muted small">Private to this browser. Not verified rankings.</p>
-          <p class="muted small" id="leader-scope">Select a challenge to view records.</p>
+          <label for="leader-modifier">Record category</label><select id="leader-modifier"><option value="standard">Standard</option><option value="references">Citation Purist</option><option value="citing">Forward in Time</option><option value="no-repeats">No Repeats</option><option value="limited">Limited Hops</option><option value="blind">Blind Navigation</option><option value="hardcore">Hardcore</option><option value="historical">Historical Research</option></select><p class="muted small" id="leader-scope">Select a challenge to view records.</p>
           <dl class="leader-records"><div><dt>Fastest finish</dt><dd id="leader-fastest">—</dd></div><div><dt>Slowest finish</dt><dd id="leader-slowest">—</dd></div><div><dt>Best race cost</dt><dd id="leader-cost">—</dd></div><div><dt>Completed races</dt><dd id="leader-finishes">0</dd></div></dl>
           <h3 class="leader-subhead">Favorite linking paper</h3><p class="leader-favorite" id="favorite-paper">No linking-paper selections recorded yet.</p><p class="muted small" id="favorite-count">Counts intermediate papers chosen in completed real-paper races; not the required destination.</p>
           <h3 class="leader-subhead">Recent entries · completed races</h3><div id="score-list" class="score-list"></div><button id="ghost-clear" type="button" class="secondary wide">Clear personal ghosts</button></article>
@@ -132,10 +133,11 @@
       <div class="race-sticky" id="race-sticky"><div class="race-head"><div><p class="eyebrow" id="race-corpus"></p><h1 id="race-title" tabindex="-1">Race in progress</h1></div><button id="leave-button" type="button" class="secondary">Quit race</button></div>
       
       <div class="metric-strip"><div><span>TIME LEFT</span><strong id="clock" aria-label="Time left">0:00</strong></div><div><span>HOPS TAKEN</span><strong id="hop-count">0</strong></div><div><span>SHORTEST ROUTE</span><strong id="race-min">—</strong></div></div><div class="mobile-objective"><span>DESTINATION</span><strong id="mobile-target"></strong></div></div>
+      <p class="prediction-banner" id="race-rule" hidden></p>
       <p class="prediction-banner" id="race-prediction" hidden role="status"></p>
       <section id="ghost-race" class="panel ghost-race" aria-labelledby="ghost-race-title" hidden><h2 id="ghost-race-title">Personal ghost race</h2><div class="ghost-grid"><div><strong>You</strong><p id="ghost-player"></p><progress id="ghost-player-bar" max="1" value="0" aria-label="Player hops taken"></progress></div><div><strong>Fastest ghost</strong><p id="ghost-count"></p><progress id="ghost-bar" max="1" value="0" aria-label="Ghost hops taken"></progress></div></div><p id="ghost-split" class="muted small"></p></section>
       <section id="unreachable-warning" class="notice error" hidden aria-label="Citation dead end">
-        <p role="status"><strong>Citation dead end.</strong> There is no legal path to the destination from this paper in the selected direction.</p>
+        <p role="status"><strong>Citation dead end.</strong> There is no legal path to the destination from this paper under the current race rules.</p>
         <p id="backtrack-help" class="small" role="status"></p>
         <div class="actions"><button id="backtrack-button" type="button" class="primary" aria-describedby="backtrack-help" hidden>← Back to previous paper</button><button id="restart-dead-end" type="button" class="secondary">Restart challenge</button></div>
       </section>
@@ -155,7 +157,7 @@
         <div class="graph-scroll" id="race-graph" tabindex="0" role="region" aria-label="Scrollable citation route diagram"></div>
       </article>
     </section>
-    <section id="results" hidden aria-labelledby="results-title"><div class="race-head"><div><p class="eyebrow">RACE SUMMARY</p><h1 id="results-title" tabindex="-1"></h1><p id="result-caption" class="muted"></p></div><button type="button" class="secondary" id="home-button">New challenge</button></div>
+    <section id="results" hidden aria-labelledby="results-title"><div class="race-head"><div><p class="eyebrow">RACE SUMMARY</p><h1 id="results-title" tabindex="-1"></h1><p id="result-caption" class="muted"></p><p id="result-mode" class="muted small"></p></div><button type="button" class="secondary" id="home-button">New challenge</button></div>
       <button type="button" class="primary" id="review-button" hidden>Review my route →</button>
       <div id="report-content"><div class="metric-strip"><div><span>ELAPSED</span><strong id="result-time">—</strong></div><div><span>HOPS</span><strong id="result-hops">—</strong></div><div><span>AVERAGE HOP</span><strong id="result-average">—</strong></div></div>
       <section class="panel cost-panel" aria-labelledby="cost-heading">

@@ -20,7 +20,7 @@ The fictional tutorial is assisted, disables paid link hints, rescue and hop pre
 
 ### Start a normal race
 
-1. On the library-themed main menu select **Play**. Choose the active academic collection, fictional practice, or a playable personal bibliography if you have created one. Select a specific challenge, **Daily challenge** (same UTC-day challenge for that snapshot), or **Shuffle**. Adjust **Maximum shuffle hops** if desired, and choose a 3-, 5-, 10- or 15-minute time limit. Select **Review challenge**.
+1. On the library-themed main menu select **Play**. Choose the active academic collection, fictional practice, or a playable personal bibliography if you have created one. Select a specific challenge, **Daily challenge** (same UTC-day challenge for that snapshot), or **Shuffle**. Adjust **Maximum shuffle hops** if desired, choose a **Challenge modifier**, and choose a 3-, 5-, 10- or 15-minute time limit. Select **Review challenge**.
 2. On the second screen, review the starting paper, destination, citation direction and shortest route. Choose the final-paper hint and optionally an **Hop prediction** for a Race Cost adjustment. Use the catalogue back button to change the collection or time. The separate **Lending log** opens local records from the main menu or either setup screen. Select **Play — Start race** at the bottom to start the timer. Copying a challenge link or navigating settings never starts a race.
 3. Look at the current paper and destination. The citation list contains only reachable papers: **Reference** means the current paper cites that paper; **Citing paper** means it cites the current paper and is permitted only in two-way challenges. Search by title, author or year and choose any legal citation. The search filters adjacent links, not the entire catalogue. Clear a filter if it hides your desired option.
 4. Check the time remaining, actual hops, shortest route and text route list. Use **Show route graph** to view your journey: solid arrows show actual travel (including cycles), dashed arrows are available next hops. On mobile the entire graph initially fits; tap or use +/− to zoom and **Fit** to reset. If a directed detour becomes unreachable, select **Back to previous paper** to retrace one step; the dead end and return remain in the route graph and transition timeline. Each return counts as a hop, and the timer continues. Restart is still available if you want to abandon the current route. Paid assistance can narrow links but increases Race Cost.
@@ -48,7 +48,7 @@ Shuffle chooses an available shortest-route length with equal probability, then 
 
 ## Race cost (lower wins)
 
-For completed races, Race Cost v4 combines **60% path efficiency** and **40% elapsed time**, on a 0–1,000 point base penalty scale. A shortest possible route incurs no path penalty; time is measured against the selected race limit. A significantly faster detour can beat a slower shortest route. For example, on a four-hop optimum and five-minute limit, 4 hops in 90 seconds costs 120 points, 5 hops in 30 seconds costs 160, and 4 hops in 150 seconds costs 200. Turn **Final-paper hint** off before starting for a 20% credit on the rounded time penalty (lower cost is better); with the hint on, the target is highlighted and pinned first whenever it is a legal, matching citation. Off keeps normal alphabetical order and removes the live graph target marker. The setting is fixed for the race and included in copied challenge links. During a normal race, the optional link hint removes floor(30% of all legal options) for +50 cost, once per paper visit. At 3× the challenge’s shortest route, automatic rescue removes floor(80%) at every remaining paper, charging +150 cost once if links are actually removed. Both preserve at least one shortest next hop; penalties are added to the base cost even above 1,000. Optional hop predictions adjust the completed race cost as above. Guided practice always uses the final-paper hint, but disables paid hints, rescue and hop predictions. Only compare results using the same pinned challenge, dataset version, time limit and scoring version. Ties favor fewer hops, then faster elapsed time. Expired/quit races are not scored; fictional practice is unranked and never saved. Scores remain unverified and browser-local; the VPS dashboard is unchanged. See [the full formula](docs/LITE.md#race-cost-v4).
+For completed races, Race Cost v4 combines **60% path efficiency** and **40% elapsed time**, on a 0–1,000 point base penalty scale. A shortest possible route incurs no path penalty; time is measured against the selected race limit. A significantly faster detour can beat a slower shortest route. For example, on a four-hop optimum and five-minute limit, 4 hops in 90 seconds costs 120 points, 5 hops in 30 seconds costs 160, and 4 hops in 150 seconds costs 200. Turn **Final-paper hint** off before starting for a 20% credit on the rounded time penalty (lower cost is better); with the hint on, the target is highlighted and pinned first whenever it is a legal, matching citation. Off keeps normal alphabetical order and removes the live graph target marker. The setting is fixed for the race and included in copied challenge links. During a normal race, the optional link hint removes floor(30% of all legal options) for +50 cost, once per paper visit. At 3× the challenge’s shortest route, automatic rescue removes floor(80%) at every remaining paper, charging +150 cost once if links are actually removed. Both preserve at least one shortest next hop; penalties are added to the base cost even above 1,000. Optional hop predictions adjust the completed race cost as above. Guided practice always uses the final-paper hint, but disables paid hints, rescue and hop predictions. Only compare results using the same pinned challenge, dataset version, modifier, time limit and scoring version. Ties favor fewer hops, then faster elapsed time. Expired/quit races are not scored; fictional practice is unranked and never saved. Scores remain unverified and browser-local; the VPS dashboard is unchanged. See [the full formula](docs/LITE.md#race-cost-v4).
 
 ## Library appearance
 
@@ -68,15 +68,32 @@ Your browser retains fastest and slowest completed times, lowest Race Cost and c
 
 ## Academic career
 
-Open **Academic career** on the main menu to see your research rank, XP and progress towards the next rank. Your first completed public challenge in a pinned snapshot awards 25 XP per shortest-route hop (50–150); your first optimal finish adds 50 XP, even on a later retry. Repeated finishes cannot farm XP. Fictional practice, personal bibliographies, abandoned and timed-out races do not contribute. The race report shows new XP. Reset career progress separately from the lending log. Ranks are fictional, browser-local and independent of Race Cost.
+Open **Academic career** on the main menu to see your research rank, XP and progress towards the next rank. Your first completed public challenge in a pinned snapshot awards 25 XP per shortest-route hop (50–150); your first optimal finish adds 50 XP, even on a later retry. Repeated finishes cannot farm XP. Modified races, fictional practice, personal bibliographies, abandoned and timed-out races do not contribute. The race report shows new XP. Reset career progress separately from the lending log. Ranks are fictional, browser-local and independent of Race Cost.
 
 ### Achievements
 
-The career screen also tracks seven local badges: **Perfect Prediction**, **The Optimal Path** (10 distinct optimal challenges), **Speed Scholar** (a four-hop challenge in 30 seconds), **No Assistance**, **The Comeback** (win after a dead-end return), **The Curator** (50 unique papers) and **Dedicated Researcher** (seven different UTC daily-challenge days). The results screen announces newly unlocked badges. Badges are cosmetic, independent of XP and scoring, and can be reset separately. The daily challenge is evaluated at race start, even across midnight. Only completed public races count.
+The career screen also tracks seven local badges: **Perfect Prediction**, **The Optimal Path** (10 distinct optimal challenges), **Speed Scholar** (a four-hop challenge in 30 seconds), **No Assistance**, **The Comeback** (win after a dead-end return), **The Curator** (50 unique papers) and **Dedicated Researcher** (seven different UTC daily-challenge days). The results screen announces newly unlocked badges. Badges are cosmetic, independent of XP and scoring, and can be reset separately. The daily challenge is evaluated at race start, even across midnight. Only completed standard public races count.
 
 ## Personal ghost racing
 
-After a completed real-paper race, the browser saves its fastest transition times for the exact collection, challenge, timer and final-paper hint. On challenge review, select **Race against my fastest recorded time** to compare against that ghost. Live bars show hop counts, and a split compares the same hop ordinal (not distance from the target). No ghost paper titles or choices are revealed. The results show the finish-time difference and optional split table, including the ghost's assistance settings. Fictional practice is excluded; personal bibliographies are supported locally. Clear ghosts independently in the Lending log. Ghost racing changes neither Race Cost nor challenge sharing.
+After a completed real-paper race, the browser saves its fastest transition times for the exact collection, challenge, timer, modifier and final-paper hint. On challenge review, select **Race against my fastest recorded time** to compare against that ghost. Live bars show hop counts, and a split compares the same hop ordinal (not distance from the target). No ghost paper titles or choices are revealed. The results show the finish-time difference and optional split table, including the ghost's assistance settings. Fictional practice and Blind Navigation are excluded; personal bibliographies are supported locally. Clear ghosts independently in the Lending log. Ghost racing changes neither Race Cost nor challenge sharing.
+
+## Challenge modifiers
+
+On the catalogue step, select one optional modifier. The challenge selector, Daily challenge and balanced Shuffle use only pairs that are solvable under the chosen rules. Changing modifiers recalculates shortest routes and eligible shuffle lengths, without changing any pinned dataset.
+
+| Mode | Rules | Eligible active academic challenges |
+|---|---|---:|
+| Standard | Original challenge directions and assistance | 500 |
+| Citation Purist | References only | 158 |
+| Forward in Time | Citing papers only | 6 |
+| No Repeats | A paper may be visited once; no backtrack, link hints or rescue | 500 |
+| Limited Hops | Shortest route + 2 hops; no link hints or rescue | 500 |
+| Blind Navigation | Shortest route hidden during race; no link hints, rescue or ghost | 500 |
+| Hardcore | Final-paper hint, manual hints, rescue and backtrack disabled | 500 |
+| Historical Research | All papers must have a known publication year of 2019 or earlier; no link hints or rescue | 17 |
+
+Limited Hops ends without a score if the budget is exhausted before reaching the target. No Repeats and Hardcore may reach an unrecoverable detour; restart or quit rather than breaking their rules. Shared public links pin the modifier; old links remain Standard. Select **Record category** in the Lending log to browse separate local records. Modified races never mix with Standard scores and do not earn career XP or achievement milestones. Guided practice always uses Standard; its previous modifier is restored afterward. No new backend, datasets, or dependencies.
 
 ## Deploy and play locally
 
@@ -102,6 +119,10 @@ python3 -m unittest discover -s tools/lite/tests -p 'test_*.py'
 node --check public-dashboard/play/app.mjs
 node --check public-dashboard/play/route-graph.mjs
 node --check public-dashboard/play/bibliography.mjs
+node --check public-dashboard/play/progression.mjs
+node --check public-dashboard/play/achievements.mjs
+node --check public-dashboard/play/ghost.mjs
+node --check public-dashboard/play/core.mjs
 node --check public-dashboard/dashboard.js
 ```
 

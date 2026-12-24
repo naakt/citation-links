@@ -737,3 +737,74 @@ test('ghost snapshots retain fastest times, isolate exact scope and reveal only 
   data.set(GHOST_KEY,JSON.stringify({schemaVersion:1,records:[{...ghost,times:[20,10]}]}));assert.equal(readGhosts(storage).length,0);
   assert.ok(clearGhosts(storage));
 });
+
+import {MODIFIERS,modifiedChallenge,modifierChallenges,raceCanReach,leaderboardKey} from '../../../public-dashboard/play/core.mjs';
+function auditDistance(data,c,modifier){
+  const adj=new Map(data.papers.map(p=>[p.id,[]]));
+  const years=new Map(data.papers.map(p=>[p.id,p.year]));
+  const direction=modifier==='references'?'references':modifier==='citing'?'citing':c.direction;
+  const allowed=id=>modifier!=='historical'||Number.isInteger(years.get(id))&&years.get(id)<=2019;
+  for(const [a,b] of data.edges){
+    if(!allowed(a)||!allowed(b))continue;
+    if(direction!=='citing')adj.get(a).push(b);
+    if(direction!=='references')adj.get(b).push(a);
+  }
+  if(!allowed(c.start)||!allowed(c.target))return null;
+  const seen=new Set([c.start]),queue=[[c.start,0]];
+  for(let i=0;i<queue.length;i++){const [id,n]=queue[i];if(id===c.target)return n;for(const next of adj.get(id))if(!seen.has(next)){seen.add(next);queue.push([next,n+1]);}}
+  return null;
+}
+test('every modifier pool, including archived datasets, exposes only independently verified solvable challenges with correct minima',()=>{
+  for(const e of manifest.datasets){
+    const data=JSON.parse(readFileSync(new URL(e.file,root),'utf8')),m=graphModel(data);
+    for(const mode of Object.keys(MODIFIERS)){
+      const pool=modifierChallenges(m,mode),byId=new Map(pool.map(c=>[c.id,c]));
+      for(const c of data.challenges){
+        const expected=auditDistance(data,c,mode);
+        if(expected===null||expected<2)assert.equal(byId.has(c.id),false,e.id+' '+mode+' '+c.id);
+        else assert.equal(byId.get(c.id)?.minHops,expected,e.id+' '+mode+' '+c.id);
+      }
+    }
+  }
+});
+test('modifiers enforce engine direction, no repeats, historical dates and hop budgets; hardcore denies assistance',()=>{
+  const [entry,m]=models.find(([e])=>e.corpus==='arxiv');
+  const ch=[...m.challenges.values()].find(c=>c.direction==='both'&&c.minHops>=2);
+  const next=linked(m,ch.start,'both').find(x=>x.paper.id!==ch.target).paper.id;
+  let r=newRace(m,ch,300,0,true,true,null,'no-repeats');
+  r=move(m,r,next,1000);assert.ok(!legalRaceLinks(m,r).some(x=>x.paper.id===ch.start));assert.throws(()=>move(m,r,ch.start,2000),/twice/);assert.equal(backtrackTarget(m,r),null);assert.equal(manualHintRemovalCount(m,r),0);
+  r=newRace(m,ch,300,0,true,true,null,'limited');assert.equal(r.hopBudget,ch.minHops+2);
+  for(let i=0;i<r.hopBudget;i++)r=move(m,r,i%2===0?next:ch.start,(i+1)*1000);
+  assert.equal(r.status,'failed');assert.equal(completedRaceCost(r),null);assert.equal(move(m,r,next,9900),r);
+  if(ch.minHops>2)assert.throws(()=>newRace(m,ch,300,0,true,true,ch.minHops+3,'limited'));
+  const strict=newRace(m,ch,300,0,true,true,null,'hardcore');assert.equal(strict.targetHint,false);assert.equal(strict.linkHints,false);assert.equal(backtrackTarget(m,strict),null);
+  for(const mode of ['references','citing','historical']){
+    const variant=modifierChallenges(m,mode)[0];assert.ok(variant,mode);
+    r=newRace(m,m.challenges.get(variant.id),300,0,true,true,null,mode);
+    assert.ok(raceCanReach(m,r));
+    while(r.status==='running'){
+      const choices=legalRaceLinks(m,r);
+      if(mode==='references')assert.ok(choices.every(x=>m.outgoing.get(r.current).has(x.paper.id)));
+      if(mode==='citing')assert.ok(choices.every(x=>m.incoming.get(r.current).has(x.paper.id)));
+      if(mode==='historical')assert.ok(choices.every(x=>x.paper.year<=2019));
+      const remaining=auditDistance(m.data,{...r.challenge,start:r.current},mode);
+      const next=choices.find(x=>auditDistance(m.data,{...r.challenge,start:x.paper.id},mode)===remaining-1);
+      assert.ok(next,mode);r=move(m,r,next.paper.id,(r.moves.length+1)*1000);
+    }
+    assert.equal(r.status,'complete');assert.equal(r.moves.length,variant.minHops);
+  }
+});
+test('modifier scopes never change standard records, career or achievements; shares pin rules',()=>{
+  const [entry,m]=models.find(([e])=>e.corpus==='arxiv'),ch=[...m.challenges.values()][0];
+  const store=new Map(),storage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)};
+  let r=newRace(m,ch,300,0,true,true,null,'hardcore');
+  while(r.status==='running'){const remaining=shortest(m,r.current,ch.target,ch.direction);const v=linked(m,r.current,ch.direction).find(x=>shortest(m,x.paper.id,ch.target,ch.direction)===remaining-1).paper.id;r=move(m,r,v,(r.moves.length+1)*1000);}
+  assert.ok(recordScore(storage,entry.id,r,m));assert.equal(readLeaderboard(storage).records.length,0);assert.equal(readLeaderboard(storage,'hardcore').records.length,1);
+  assert.ok(store.has(leaderboardKey('hardcore')));assert.ok(!store.has(LEADERBOARD_KEY));
+  assert.equal(recordProgression(storage,entry.id,r,m),null);assert.equal(recordAchievements(storage,entry.id,r,m,new Date()),null);
+  assert.ok(recordGhost(storage,entry.id,r,m));assert.ok(bestGhost(storage,entry.id,ch.id,300,false,'hardcore'));assert.equal(bestGhost(storage,entry.id,ch.id,300,false),null);
+  const link=shareFragment(entry.id,ch.id,300,true,'hardcore');assert.deepEqual(parseFragment(link),{version:entry.id,challenge:ch.id,duration:300,targetHint:false,modifier:'hardcore'});
+  for(const invalid of ['&modifier=bad','&modifier=hardcore','&modifier=__proto__'])assert.throws(()=>parseFragment(link+invalid));
+  assert.throws(()=>shareFragment(entry.id,ch.id,300,true,'unknown'));
+  assert.ok(clearLeaderboard(storage));assert.equal(readLeaderboard(storage,'hardcore').records.length,0);
+});
