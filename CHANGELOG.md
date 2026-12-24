@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add seven local academic achievement badges with progress indicators, newly unlocked badges in race results, bounded unique paper/challenge/day retention and separate reset.
+
 - Add a browser-local academic career with seven fictional ranks, unique-challenge XP, one-time optimal-route bonuses, a career screen and post-race feedback. No changes to Race Cost or public data.
 
 - Add a dead-end backtrack action that returns to the previous unresolved paper without resetting the timer or removing the detour. Count the return as a hop, mark it in the route history, timeline and graph, preserve scoring and leave restart optional.

@@ -319,3 +319,14 @@ body[data-view="settings"] .topinner nav,body[data-view="help"] .topinner nav{di
 .career-card button{justify-self:start}
 .career-result{margin-bottom:18px}
 .career-result strong{color:var(--teal);white-space:nowrap}
+
+.achievements-panel{margin-top:18px;display:grid;gap:12px}
+.achievement-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
+.achievement-card{border:1px solid var(--line);border-radius:8px;padding:14px;display:grid;gap:9px;background:var(--panel2)}
+.achievement-card h3{font-size:1.04rem}
+.achievement-card progress{width:100%;height:12px;accent-color:var(--teal)}
+.achievement-state{font-size:.82rem;font-weight:700;color:var(--muted)}
+.achievement-card[data-unlocked="true"]{border:2px solid var(--teal)}
+.achievement-card[data-unlocked="true"] .achievement-state{color:var(--teal)}
+#new-achievement-list{margin:8px 0;padding-left:22px}
+@media(max-width:520px){.achievements-panel .section-head{flex-wrap:wrap}}
