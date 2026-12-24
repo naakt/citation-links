@@ -667,3 +667,23 @@ test('career XP is separate, bounded and awarded only once per public challenge 
   assert.equal(clearProgression(storage),true);assert.equal(careerProgress(readProgression(storage)).xp,0);
   data.set(PROGRESSION_KEY,'{broken');assert.equal(careerProgress(readProgression(storage)).xp,0);
 });
+
+import {ACHIEVEMENTS_KEY,readAchievements,achievementProgress,recordAchievements,clearAchievements} from '../../../public-dashboard/play/achievements.mjs';
+test('achievement milestones deduplicate challenges, paper visits and UTC days; exclude practice and incomplete races',()=>{
+  const [entry,m]=models.find(([e])=>e.corpus==='arxiv');
+  const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+  const day=new Date('2026-12-25T23:59:59Z'),ch=dailyChallenge(entry.id,[...m.challenges.values()],day);
+  let r=newRace(m,ch,300,0,false,true,ch.minHops);
+  assert.equal(recordAchievements(storage,entry.id,r,m,day),null);
+  while(r.status==='running'){const remaining=shortest(m,r.current,ch.target,ch.direction);const v=linked(m,r.current,ch.direction).find(x=>shortest(m,x.paper.id,ch.target,ch.direction)===remaining-1).paper.id;r=move(m,r,v,(r.moves.length+1)*1000);}
+  const unlocked=recordAchievements(storage,entry.id,r,m,day);
+  assert.ok(unlocked.some(a=>a.id==='prediction'));assert.ok(unlocked.some(a=>a.id==='unassisted'));
+  assert.deepEqual(recordAchievements(storage,entry.id,r,m,day),[]);
+  const badges=achievementProgress(readAchievements(storage));
+  assert.equal(badges.find(a=>a.id==='daily').value,1);assert.equal(badges.find(a=>a.id==='optimal').value,1);
+  assert.equal(badges.find(a=>a.id==='curator').value,ch.minHops+1);
+  assert.equal(recordAchievements(storage,demo.id,r,m,day),null);
+  data.set(ACHIEVEMENTS_KEY,JSON.stringify({schemaVersion:1,flags:['prediction','prediction','invalid'],days:['2026-02-31','2026-02-28','2026-02-28']}));
+  assert.deepEqual(readAchievements(storage).flags,['prediction']);assert.deepEqual(readAchievements(storage).days,['2026-02-28']);
+  assert.ok(clearAchievements(storage));assert.equal(achievementProgress(readAchievements(storage)).filter(a=>a.unlocked).length,0);
+});

@@ -1,3 +1,4 @@
+import {ACHIEVEMENTS_KEY,readAchievements,achievementProgress,recordAchievements,clearAchievements} from './achievements.mjs';
 import {PROGRESSION_KEY,readProgression,careerProgress,recordProgression,clearProgression} from './progression.mjs';
 import {DURATIONS,THEME_KEY,normalizeTheme,readThemePreference,saveThemePreference,VERSION_RE,graphModel,paperCitationCounts,linked,shortest,newRace,expire,move,backtrackTarget,backtrack,report,formatTime,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,readLeaderboard,recordScore,personalRecords,favoritePaper,clearLeaderboard,raceCost,completedRaceCost,COST_LIMIT,SCORE_KEY,LEADERBOARD_KEY,PRACTICE_ROUTE,PRACTICE_STEPS,raceLinks,canReach,readBounded,legalRaceLinks,manualHintRemovalCount,useLinkHint,rescueActive,rescueThreshold,assistancePenalty,MANUAL_HINT_COST,RESCUE_COST} from './core.mjs';
 import {routeGraph,renderRouteGraph,createGraphViewport} from './route-graph.mjs';
@@ -28,7 +29,7 @@ let baseEntry=null,baseData=null,bibliography=null,localCollection=null,bibBusy=
 let practice=false,step=-1,visibleLimit=60,savedResult=false,noticeTimer=null;
 let tourTargets=[],tourPrimary=null,tourFrame=0,tourFeedback='';
 let prePractice=null,interaction='keyboard',copyReturn=null;
-let predictionChallenge=null;
+let predictionChallenge=null,raceStartDate=null;
 document.addEventListener('pointerdown',event=>{interaction=event.pointerType==='touch'||event.pointerType==='pen'?'touch':'pointer';},true);
 document.addEventListener('keydown',()=>{interaction='keyboard';},true);
 const touch=()=>interaction==='touch';
@@ -89,6 +90,15 @@ function renderCareer(){
   $('career-progress').max=p.goal;$('career-progress').value=p.progress;
   $('career-next').textContent=p.next?p.remaining+' XP to '+p.next:'Highest rank reached';
   $('career-completed').textContent=p.challenges.toLocaleString()+' distinct public challenges completed';
+  const badges=achievementProgress(readAchievements(storage));
+  $('achievement-count').textContent=badges.filter(a=>a.unlocked).length+' of '+badges.length+' unlocked';
+  const list=$('achievement-list');list.replaceChildren();
+  for(const badge of badges){
+    const card=node('article',undefined,'achievement-card');card.dataset.unlocked=String(badge.unlocked);
+    const progress=node('progress');progress.max=badge.goal;progress.value=badge.value;progress.setAttribute('aria-label',badge.title+' progress');
+    card.append(node('h3',badge.title),node('p',badge.description,'muted small'),progress,node('p',badge.unlocked?'Unlocked':badge.value+' / '+badge.goal,'achievement-state'));
+    list.append(card);
+  }
 }
 $('menu-career').addEventListener('click',()=>navigateIdle('career'));
 $('career-back').addEventListener('click',goMenu);
@@ -97,7 +107,12 @@ $('career-clear').addEventListener('click',()=>{
     if(clearProgression(storage))renderCareer();else notice('Career progress could not be cleared.',true);
   }
 });
-window.addEventListener('storage',event=>{if(event.key===null||event.key===PROGRESSION_KEY)renderCareer();});
+$('achievements-clear').addEventListener('click',()=>{
+  if(confirm('Reset your achievement badges and milestones? Other local records will not change.')){
+    if(clearAchievements(storage))renderCareer();else notice('Achievements could not be cleared.',true);
+  }
+});
+window.addEventListener('storage',event=>{if(event.key===null||[PROGRESSION_KEY,ACHIEVEMENTS_KEY].includes(event.key))renderCareer();});
 $('menu-leaderboard').addEventListener('click',()=>openLeaderboard('menu'));
 $('setup-log').addEventListener('click',()=>openLeaderboard('setup'));
 $('leaderboard-back').addEventListener('click',()=>{
@@ -496,8 +511,9 @@ function startRace(){
     }
   }
   race=newRace(model,selected,currentDuration(),performance.now(),practice||currentHint(),!practice,predictedHops);
+  raceStartDate=new Date();
   input.value='';
-  savedResult=false;$('result-career').hidden=true;visibleLimit=60;$('filter').value='';clearTour();
+  savedResult=false;$('result-career').hidden=true;$('new-achievements').hidden=true;visibleLimit=60;$('filter').value='';clearTour();
   if(practice)step=0;display('race');$('race-title').textContent=practice?'Guided practice':'Race in progress';$('race-corpus').textContent=entry.title+(practice?' · fictional':' · '+hintLabel(race.targetHint));
   $('mobile-target').textContent=model.papers.get(selected.target).title;
   $('race-target').textContent=model.papers.get(selected.target).title;$('race-target-meta').textContent=metadata(model.papers.get(selected.target));$('race-min').textContent=selected.minHops;
@@ -690,6 +706,9 @@ function renderReport(){
     $('reading-list').append(card);
   }
   if(!savedResult){
+    const unlocked=recordAchievements(storage,entry.id,race,model,raceStartDate);
+    $('new-achievements').hidden=!unlocked?.length;
+    $('new-achievement-list').replaceChildren(...(unlocked??[]).map(a=>node('li',a.title)));
     const progress=recordProgression(storage,entry.id,race,model);
     $('result-career').hidden=!progress;
     if(progress){

@@ -70,6 +70,10 @@ Your browser retains fastest and slowest completed times, lowest Race Cost and c
 
 Open **Academic career** on the main menu to see your research rank, XP and progress towards the next rank. Your first completed public challenge in a pinned snapshot awards 25 XP per shortest-route hop (50–150); your first optimal finish adds 50 XP, even on a later retry. Repeated finishes cannot farm XP. Fictional practice, personal bibliographies, abandoned and timed-out races do not contribute. The race report shows new XP. Reset career progress separately from the lending log. Ranks are fictional, browser-local and independent of Race Cost.
 
+### Achievements
+
+The career screen also tracks seven local badges: **Perfect Prediction**, **The Optimal Path** (10 distinct optimal challenges), **Speed Scholar** (a four-hop challenge in 30 seconds), **No Assistance**, **The Comeback** (win after a dead-end return), **The Curator** (50 unique papers) and **Dedicated Researcher** (seven different UTC daily-challenge days). The results screen announces newly unlocked badges. Badges are cosmetic, independent of XP and scoring, and can be reset separately. The daily challenge is evaluated at race start, even across midnight. Only completed public races count.
+
 ## Deploy and play locally
 
 ### 1. Get the code

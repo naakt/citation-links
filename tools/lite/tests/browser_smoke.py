@@ -88,6 +88,7 @@ def main():
                 page.locator("#menu-career").click()
                 expect(page.locator("#career")).to_be_visible()
                 expect(page.locator("#career-xp")).to_have_text("0 XP · Rank 1 of 7")
+                expect(page.locator("#achievement-count")).to_have_text("0 of 7 unlocked")
                 page.reload()
                 expect(page.locator("#career")).to_be_visible()
                 page.locator("#career-back").click()
@@ -413,6 +414,7 @@ def main():
                 for hop in route:
                     bet.locator(f'[data-paper-id="{hop}"]').click()
                 expect(bet.locator("#prediction-outcome")).to_have_text("Prediction correct!")
+                expect(bet.locator("#new-achievement-list")).to_contain_text("Perfect Prediction")
                 expect(bet.locator("#cost-prediction")).to_have_text("−25 points")
                 time_cost=int(bet.locator("#cost-time").inner_text().split(" / ")[0])
                 expect(bet.locator("#result-cost")).to_have_text(f"{time_cost-25} / 1000")
