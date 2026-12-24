@@ -45,18 +45,29 @@ export function hopPredictionOutcome(predictedHops,actualHops,optimalHops){
     penalty:Math.min(PREDICTION_MAX_PENALTY,Math.abs(difference)*PREDICTION_ERROR_COST)};
 }
 export function graphModel(data) {
-  if (data.schemaVersion!==1 || !Array.isArray(data.papers) || !Array.isArray(data.edges) || !Array.isArray(data.challenges)) throw Error('Unsupported dataset');
-  const papers=new Map(data.papers.map(p=>[p.id,p]));
-  if(papers.size!==data.papers.length || papers.size>10000 || data.edges.length>100000) throw Error('Dataset exceeds game limits');
+  if(data?.schemaVersion!==1||!Array.isArray(data.papers)||!Array.isArray(data.edges)||!Array.isArray(data.challenges))throw Error('Unsupported dataset');
+  // Bound allocation before indexing; the publication gate is stricter, but
+  // a malformed local or downloaded snapshot must not crash the browser.
+  if(data.papers.length<2||data.papers.length>10000||data.edges.length>100000||!data.challenges.length||data.challenges.length>500)throw Error('Dataset exceeds game limits');
+  const validText=(v,limit)=>typeof v==='string'&&v.length>0&&v.length<=limit;
+  const papers=new Map();
+  for(const p of data.papers){
+    if(!p||!validText(p.id,128)||!validText(p.title,400)||papers.has(p.id))throw Error('Invalid or duplicate paper');
+    papers.set(p.id,p);
+  }
   const outgoing=new Map([...papers.keys()].map(id=>[id,new Set()]));
   const incoming=new Map([...papers.keys()].map(id=>[id,new Set()]));
-  for (const [a,b] of data.edges) {
-    if(!papers.has(a)||!papers.has(b)||a===b)throw Error('Invalid edge');
-    outgoing.get(a).add(b); incoming.get(b).add(a);
+  for(const edge of data.edges){
+    if(!Array.isArray(edge)||edge.length!==2)throw Error('Invalid edge');
+    const [a,b]=edge;
+    if(!papers.has(a)||!papers.has(b)||a===b||outgoing.get(a).has(b))throw Error('Invalid or duplicate edge');
+    outgoing.get(a).add(b);incoming.get(b).add(a);
   }
-  const challenges=new Map(data.challenges.map(c=>[c.id,c]));
-  if(!challenges.size||challenges.size!==data.challenges.length) throw Error('Invalid challenges');
-  for(const c of challenges.values()) if(!papers.has(c.start)||!papers.has(c.target)||c.start===c.target||!['both','references'].includes(c.direction))throw Error('Invalid challenge endpoints');
+  const challenges=new Map();
+  for(const c of data.challenges){
+    if(!c||!validText(c.id,128)||challenges.has(c.id)||!papers.has(c.start)||!papers.has(c.target)||c.start===c.target||!['both','references'].includes(c.direction)||!Number.isSafeInteger(c.minHops)||c.minHops<1||c.minHops>=papers.size)throw Error('Invalid challenge');
+    challenges.set(c.id,c);
+  }
   return {data,papers,outgoing,incoming,challenges,neighbors:new Map(),reachability:new Map()};
 }
 /** Snapshot-local citation degrees, independent of route traversal or race direction. */
@@ -152,8 +163,10 @@ export async function readBounded(response,limit) {
   }catch(error){try{await reader.cancel();}catch{}throw error;}
   finally{reader.releaseLock();}
 }
-export function shortest(model,start,target,direction,allowed=()=>true) {
-  if(!model.papers.has(start)||!model.papers.has(target)||!allowed(start)||!allowed(target))return null;
+export function shortest(model,start,target,direction,allowed=null) {
+  if(!model.papers.has(start)||!model.papers.has(target))return null;
+  if(!allowed)return targetDistances(model,target,direction).get(start)??null;
+  if(!allowed(start)||!allowed(target))return null;
   const d=new Map([[start,0]]), q=[start];
   for(let i=0;i<q.length;i++) {
     const u=q[i];if(u===target)return d.get(u);
@@ -235,9 +248,11 @@ function recordTransition(model,r,destination,now,isBacktrack=false){
 export function report(model,race,now=race.endAt??race.startAt) {
   const route=[race.challenge.start,...race.moves.map(m=>m.to)];
   const papers=[...new Set(route)].map(id=>model.papers.get(id));
-  const times=race.moves.map(m=>m.ms);
-  return {status:race.status,elapsedMs:Math.max(0,Math.round((race.endAt??now)-race.startAt)),hops:times.length,
-    fastest:times.length?Math.min(...times):null,slowest:times.length?Math.max(...times):null,average:times.length?Math.round(times.reduce((a,b)=>a+b,0)/times.length):null,route,papers,moves:race.moves};
+  let fastest=Infinity,slowest=0,total=0;
+  for(const m of race.moves){fastest=Math.min(fastest,m.ms);slowest=Math.max(slowest,m.ms);total+=m.ms;}
+  const hops=race.moves.length;
+  return {status:race.status,elapsedMs:Math.max(0,Math.round((race.endAt??now)-race.startAt)),hops,
+    fastest:hops?fastest:null,slowest:hops?slowest:null,average:hops?Math.round(total/hops):null,route,papers,moves:race.moves};
 }
 export function formatTime(ms,precise=false) {
   if(ms===null||!Number.isFinite(ms))return '—';
@@ -271,9 +286,10 @@ export function shareFragment(version,id,duration,targetHint=true,modifier='stan
 }
 export function parseFragment(fragment) {
   if(!fragment||fragment==='#')return null;
+  if(typeof fragment!=='string'||fragment.length>512)throw Error('Malformed share link');
   const p=new URLSearchParams(fragment.replace(/^#/,''));
   const keys=[...p.keys()],modifier=p.get('modifier')??'standard';
-  if(new Set(keys).size!==keys.length||keys.some(k=>!['dataset','challenge','seconds','hint','modifier'].includes(k))||keys.length!==3+Number(p.has('hint'))+Number(p.has('modifier'))||(p.has('hint')&&p.get('hint')!=='off')||!validModifier(modifier)||!VERSION_RE.test(p.get('dataset')||'')||!CHALLENGE_RE.test(p.get('challenge')||'')||!DURATIONS.includes(Number(p.get('seconds'))))throw Error('Malformed share link');
+  if(new Set(keys).size!==keys.length||keys.some(k=>!['dataset','challenge','seconds','hint','modifier'].includes(k))||keys.length!==3+Number(p.has('hint'))+Number(p.has('modifier'))||(p.has('hint')&&p.get('hint')!=='off')||!validModifier(modifier)||!VERSION_RE.test(p.get('dataset')||'')||!CHALLENGE_RE.test(p.get('challenge')||'')||!DURATIONS.map(String).includes(p.get('seconds')))throw Error('Malformed share link');
   return {version:p.get('dataset'),challenge:p.get('challenge'),duration:Number(p.get('seconds')),targetHint:modifier!=='hardcore'&&!p.has('hint'),...(modifier!=='standard'?{modifier}:{})};
 }
 // Race cost v4: v3 cost with a bounded, symmetric hop-prediction adjustment.
@@ -355,8 +371,9 @@ function scoredRecord(r){
 }
 function isBetter(a,b,duration){
   if(!a)return false;if(!b)return true;
-  return raceCost({...a,duration}).total<raceCost({...b,duration}).total||
-    (raceCost({...a,duration}).total===raceCost({...b,duration}).total&&
+  const ac=raceCost({...a,duration}).total,bc=raceCost({...b,duration}).total;
+  return ac<bc||
+    (ac===bc&&
       (a.hops<b.hops||(a.hops===b.hops&&a.elapsedMs<b.elapsedMs)));
 }
 function addRecord(board,r){

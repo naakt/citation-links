@@ -54,6 +54,14 @@ class PublicationTests(unittest.TestCase):
         validate_stats(data)
         with self.assertRaises(ValueError):publication_gate(data)
 
+    def test_doi_path_normalization_is_rejected(self):
+        for doi in ['10.1234/one/../two','10.1234/one/./two','10.1234/one/%2e%2e/two']:
+            data=stats()
+            data['hardestTargets']=[{**aggregate(),'doi':doi}]
+            with self.subTest(doi=doi),self.assertRaises(ValueError):validate_stats(data)
+            self.assertFalse(dataset.valid_doi(doi))
+        self.assertTrue(dataset.valid_doi('10.1234/a.b/c'))
+
     def test_duplicate_and_nonfinite_json(self):
         with self.assertRaises(ValueError):json.loads('{"a":1,"a":2}',object_pairs_hook=no_duplicate_keys)
         with self.assertRaises(ValueError):json.loads('{"a":NaN}',parse_constant=reject_constant)

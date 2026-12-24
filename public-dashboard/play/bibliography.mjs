@@ -18,6 +18,9 @@ function text(value,limit,required=false){
 export function canonicalPaperURL(input){
   if(typeof input!=='string'||input.length>300||CONTROL.test(input))return null;
   let value=input.trim();
+  // URL parsing normalizes dot segments and backslashes. Reject these before
+  // parsing so a paper identifier cannot silently become a different path.
+  if(/[%\\]/.test(value)||/(?:^|\/)\.{1,2}(?:\/|$)/.test(value))return null;
   // Only bibliographic identifiers, never arbitrary URLs, query strings or credentials.
   if(/^https:\/\//i.test(value)){
     let u;try{u=new URL(value);}catch{return null;}
@@ -63,7 +66,8 @@ export function readBibliography(storage){
   const raw=storage.getItem(BIB_KEY);
   if(raw===null||raw===undefined)return empty();
   if(typeof raw!=='string'||raw.length>MAX_CHARS)fail('Local bibliography exceeds its storage limit.');
-  return cleanBibliography(JSON.parse(raw));
+  let parsed;try{parsed=JSON.parse(raw);}catch{fail('Saved bibliography is not valid JSON.');}
+  return cleanBibliography(parsed);
 }
 export function saveBibliography(storage,value){
   const clean=cleanBibliography(value),raw=JSON.stringify(clean);
@@ -118,10 +122,10 @@ export async function buildLocalCollection(baseEntry,base,bib){
   // Round-robin across added papers, retaining different lengths and directions.
   // Every challenge involves an added paper as a start or destination.
   const pools=local.map(p=>{
-    const groups=[];
+    const groups=[],twoWay=distances(both,p.id);
     for(const [adj,direction,reverse] of [[both,'both',false],[inc,'references',true],[both,'both',true],[out,'references',false]]){
       const buckets=new Map();
-      for(const [other,minHops] of distances(adj,p.id)){
+      for(const [other,minHops] of (adj===both?twoWay:distances(adj,p.id))){
         if(!buckets.has(minHops))buckets.set(minHops,[]);
         const list=buckets.get(minHops);
         if(list.length<12)list.push({start:reverse?other:p.id,target:reverse?p.id:other,direction,minHops});
