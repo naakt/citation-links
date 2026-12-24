@@ -337,3 +337,7 @@ same-name artifact after a retry. The deploy job has only read access to Actions
 metadata in addition to its existing deployment permissions; no new write
 privileges are granted. A failed availability check stops publication without
 changing the current Pages release. Retry a failed job after checking status.
+
+## Academic career
+
+Career progression uses the independent, browser-local `research-race-lite-progression-v1` key, with a bounded 2,000-entry ledger keyed by pinned public snapshot and challenge ID (not duration or hint setting). Each unique challenge earns 25 XP per verified shortest hop, clamped to 50–150; a first optimal finish adds 50 XP once. No retroactive XP, XP for private/fictional tasks, or changes to Race Cost. The seven fictional ranks unlock at 0, 200, 600, 1,200, 2,200, 3,600 and 5,500 XP. At capacity existing entries can still earn their optimal bonus; new entries do not displace old ones. Malformed or unavailable storage is handled without affecting the race. Career reset is independent of scores.

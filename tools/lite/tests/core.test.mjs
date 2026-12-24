@@ -644,3 +644,26 @@ test('expired dead-end return cannot evade timeout; filtering or a valid route c
   assert.equal(backtrackTarget(returnModel,r),null);
   assert.equal(backtrack(returnModel,r,1003),r);
 });
+
+import {PROGRESSION_KEY,readProgression,careerProgress,recordProgression,clearProgression} from '../../../public-dashboard/play/progression.mjs';
+test('career XP is separate, bounded and awarded only once per public challenge and optimal finish',()=>{
+  const [entry,m]=models.find(([e])=>e.corpus==='arxiv');
+  const ch=[...m.challenges.values()].find(c=>c.direction==='both');
+  const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+  const finish=(detour=false)=>{
+    let r=newRace(m,ch,300,0);let t=0;
+    if(detour){const v=linked(m,ch.start,'both').find(x=>x.paper.id!==ch.target).paper.id;r=move(m,r,v,++t*1000);r=move(m,r,ch.start,++t*1000);}
+    while(r.status==='running'){const remaining=shortest(m,r.current,ch.target,ch.direction);const v=linked(m,r.current,ch.direction).find(x=>shortest(m,x.paper.id,ch.target,ch.direction)===remaining-1).paper.id;r=move(m,r,v,++t*1000);}
+    return r;
+  };
+  assert.equal(recordProgression(storage,entry.id,newRace(m,ch,300,0),m),null);
+  const first=recordProgression(storage,entry.id,finish(true),m);assert.equal(first.earned,25*ch.minHops);
+  assert.equal(recordProgression(storage,entry.id,finish(true),m).earned,0);
+  assert.equal(recordProgression(storage,entry.id,finish(),m).earned,50);
+  assert.equal(recordProgression(storage,entry.id,finish(),m).earned,0);
+  assert.equal(careerProgress(readProgression(storage)).challenges,1);
+  assert.equal(recordProgression(storage,demo.id,finish(),m),null);
+  assert.equal(recordProgression(storage,'local-'+'a'.repeat(24),finish(),m),null);
+  assert.equal(clearProgression(storage),true);assert.equal(careerProgress(readProgression(storage)).xp,0);
+  data.set(PROGRESSION_KEY,'{broken');assert.equal(careerProgress(readProgression(storage)).xp,0);
+});
