@@ -1,9 +1,9 @@
-import {DURATIONS,VERSION_RE,completedRaceCost} from './core.mjs';
+import {DURATIONS,VERSION_RE,completedRaceCost,validModifier} from './core.mjs';
 export const GHOST_KEY='research-race-lite-ghosts-v1';
 const MAX_RECORDS=64,MAX_HOPS=256,MAX_CHARS=200000;
 const validVersion=v=>typeof v==='string'&&(VERSION_RE.test(v)&&!v.startsWith('demo-')||/^local-[0-9a-f]{24}$/.test(v));
 export function ghostScope(version,challenge,duration,targetHint,modifier='standard'){
-  if(!validVersion(version)||!/^c-[0-9a-f]{20}$/.test(challenge)||!DURATIONS.includes(duration)||typeof targetHint!=='boolean'||!/^[a-z-]{1,30}$/.test(modifier))return null;
+  if(!validVersion(version)||!/^c-[0-9a-f]{20}$/.test(challenge)||!DURATIONS.includes(duration)||typeof targetHint!=='boolean'||!validModifier(modifier))return null;
   return version+'|'+challenge+'|'+duration+'|'+(targetHint?'on':'off')+'|'+modifier;
 }
 function decode(item){

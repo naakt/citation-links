@@ -276,3 +276,15 @@ node --check public-dashboard/dashboard.js
 Local results: Pages validator passed; 35 Node and 17 Python tests passed; all three syntax checks passed. The local browser smoke test could not launch because the Chromium wrapper's binary was missing; the PR workflow includes the browser integration gate.
 
 For future datasets, repeat both stages: confirm each directed citation against primary bibliography evidence, then independently verify every challenge's exact minimum route under its permitted direction. Graph connectivity alone does not establish academic citation authenticity. Keep historical dataset IDs unchanged, and do not invent edges to fill missing hop buckets.
+
+## Modifier solvability audit
+
+The original bibliographic records, citation facts and immutable snapshots are unchanged. The engine now independently checks all 700 canonical challenges across all eight modes against a separate breadth-first search in the regression suite. Only eligible pairs with a route of at least two hops are listed. Counts (snapshot × modifier):
+
+| Snapshot | Standard | References | Citing | No repeats | Limited | Blind | Hardcore | Historical (through 2019) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Active academic | 500 | 158 | 6 | 500 | 500 | 500 | 500 | 17 |
+| Archived academic | 120 | 34 | 5 | 120 | 120 | 120 | 120 | 64 |
+| Fictional practice | 80 | 37 | 9 | 80 | 80 | 80 | 80 | 0 |
+
+No Repeats has a simple shortest path by definition. Limited allows two more moves than that path. Blind and Hardcore preserve the underlying route direction. No fictional paper is eligible for Historical because none meets the 2019 cutoff. The user can change the modifier or collection rather than receiving an invalid task. Counts reflect verified snapshot links, not the global literature.
