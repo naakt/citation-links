@@ -198,6 +198,80 @@ def explore_hubs(browser, url, entry, graph, manifest):
     touch.close()
     print("Citation explorer directions, pagination, integrity retry, keyboard, touch, fit/zoom and storage isolation passed.")
 
+def explore_papers(browser,url,entry,graph,manifest):
+    context=browser.new_context(viewport={"width":1280,"height":920},has_touch=True)
+    page=context.new_page()
+    errors=[]
+    page.on("pageerror",lambda e: errors.append(str(e)))
+    page.goto(url.removesuffix("play/"))
+    expect(page.locator("#landing-paper")).to_be_visible()
+    page.evaluate("localStorage.setItem('test-paper-sentinel','unchanged')")
+    before=page.evaluate("JSON.stringify(Object.entries(localStorage).sort())")
+    page.locator("#landing-paper").click()
+    expect(page.locator("#paper-dataset")).to_have_value(entry["id"])
+    expect(page.locator("#paper-search")).to_be_enabled()
+    incoming,outgoing=defaultdict(set),defaultdict(set)
+    titles={p["id"]:p["title"] for p in graph["papers"]}
+    for a,b in graph["edges"]:
+        outgoing[a].add(b);incoming[b].add(a)
+    selected=next(p["id"] for p in graph["papers"] if incoming[p["id"]] and outgoing[p["id"]])
+    page.locator("#paper-search").fill(titles[selected])
+    result=page.locator("#paper-matches button").filter(has_text=titles[selected])
+    expect(result.first).to_be_visible()
+    # Find exact paper if a title is contained in another title.
+    page.locator("#paper-matches button").filter(has=page.get_by_text(titles[selected],exact=True)).first.click()
+    expect(page.locator("#paper-center-title")).to_have_text(titles[selected])
+    expect(page.locator("#paper-out-count")).to_have_text(str(len(outgoing[selected])))
+    expect(page.locator("#paper-in-count")).to_have_text(str(len(incoming[selected])))
+    expect(page.locator("#paper-distinct-count")).to_have_text(str(len(outgoing[selected]|incoming[selected])))
+    actual_out=page.locator("#paper-out-list button").evaluate_all("(nodes)=>nodes.map(n=>n.dataset.paperId)")
+    actual_in=page.locator("#paper-in-list button").evaluate_all("(nodes)=>nodes.map(n=>n.dataset.paperId)")
+    neighbors=page.locator(".paper-connection-node").evaluate_all("(nodes)=>nodes.map(n=>n.dataset.paperId)")
+    assert set(neighbors)==outgoing[selected]|incoming[selected]
+    assert set(actual_out)==outgoing[selected] and set(actual_in)==incoming[selected]
+    actual_edges=page.locator(".paper-network-edge").evaluate_all("(es)=>es.map(e=>[e.dataset.from,e.dataset.to])")
+    assert set(map(tuple,actual_edges))=={(selected,b) for b in outgoing[selected]}|{(a,selected) for a in incoming[selected]}
+    first=page.locator(".paper-connection-node").first
+    next_paper=first.get_attribute("data-paper-id")
+    first.hover()
+    expect(page.locator("#paper-neighbor-title")).to_have_text(titles[next_paper])
+    first.focus();first.press("Enter")
+    expect(first).to_have_attribute("aria-pressed","true")
+    page.locator("#paper-neighbor-open").click()
+    expect(page.locator("#paper-center-title")).to_have_text(titles[next_paper])
+    page.reload()
+    expect(page.locator("#paper-center-title")).to_have_text(titles[next_paper])
+    page.locator("#paper-search").fill("no matching paper xyz 123")
+    expect(page.locator("#paper-no-matches")).to_be_visible()
+    page.locator("#paper-search").fill("")
+    expect(page.locator("#paper-matches button")).to_have_count(12)
+    page.locator("#paper-search-next").click()
+    expect(page.locator("#paper-search-page")).to_contain_text("2 /")
+    page.set_viewport_size({"width":360,"height":800})
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+    page.locator("#paper-zoom-in").tap()
+    expect(page.locator("#paper-zoom-level")).to_have_text("150%")
+    assert page.locator("#paper-network").evaluate("e => e.parentElement.scrollWidth > e.parentElement.clientWidth")
+    page.locator("#paper-zoom-fit").tap()
+    expect(page.locator("#paper-zoom-level")).to_have_text("Fit")
+    demo=next(e for e in manifest["datasets"] if e["corpus"]=="demo")
+    page.locator("#paper-dataset").select_option(demo["id"])
+    expect(page.locator("#paper-status")).to_contain_text("Fictional practice")
+    expect(page.locator("#paper-results")).to_be_hidden()
+    page.locator("#paper-search").fill("Bee Navigation")
+    page.locator("#paper-matches button").first.click()
+    expect(page.locator("#paper-center-title")).to_contain_text("Bee Navigation")
+    assert page.evaluate("JSON.stringify(Object.entries(localStorage).sort())")==before
+    page.goto(url+"explore.html")
+    expect(page.locator(".hub-node").first).to_be_visible()
+    hub=page.locator(".hub-node").first;hubid=hub.get_attribute("data-hub-id")
+    hub.click()
+    page.locator("#explore-inspect").click()
+    expect(page.locator("#paper-center-title")).to_have_text(titles[hubid])
+    assert not errors,errors
+    context.close()
+    print("Individual paper exploration search, arrows, lists, navigation, mobile zoom and storage isolation passed.")
+
 def main():
     with tempfile.TemporaryDirectory() as temp:
         dest=Path(temp)/"project-name"
@@ -216,6 +290,7 @@ def main():
                     options["executable_path"]=os.environ["CHROMIUM_EXECUTABLE"]
                 browser=pw.chromium.launch(**options)
                 explore_hubs(browser,url,entry,graph,manifest)
+                explore_papers(browser,url,entry,graph,manifest)
                 context=browser.new_context(permissions=["clipboard-read","clipboard-write"],viewport={"width":1280,"height":920})
                 page=context.new_page()
                 errors=[]

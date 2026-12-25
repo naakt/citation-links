@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Explore outgoing references and incoming citations for individual papers in the Research Race Lite public catalogues.">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Explore paper connections — Research Race Lite</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./explore.css">
+  <script type="module" src="./paper.mjs"></script>
+</head>
+<body data-view="explore">
+  <header class="topbar"><div class="shell topinner"><a class="wordmark" href="./">RESEARCH<span>RACE</span> <small>LITE</small></a><nav aria-label="Main"><a class="explore-back" href="./">← Main menu</a></nav></div></header>
+  <main class="shell menu-subscreen">
+    <div class="screen-heading"><div><h1>Explore paper connections</h1><p class="intro">Choose a paper and inspect every direct citation in this collection.</p></div></div>
+    <nav class="explore-switch" aria-label="Citation exploration modes"><a href="./explore.html" class="secondary">Citation hubs</a><a href="./paper.html" class="primary" aria-current="page">Paper connections</a></nav>
+    <section class="panel explore-controls" aria-labelledby="paper-filters-heading">
+      <h2 id="paper-filters-heading">Find a paper</h2>
+      <label for="paper-dataset">Paper collection</label><select id="paper-dataset" disabled><option>Loading collections…</option></select>
+      <p id="paper-status" role="status">Loading catalogue…</p>
+      <button id="paper-retry" type="button" class="secondary" hidden>Retry loading</button>
+      <label for="paper-search">Search title, author, year or paper ID</label>
+      <input id="paper-search" type="search" maxlength="400" autocomplete="off" placeholder="Search papers" disabled>
+      <details id="paper-search-results" open hidden>
+        <summary>Matching papers <span id="paper-search-count" aria-live="polite"></span></summary>
+        <ul class="paper-search-list" id="paper-matches"></ul>
+        <p id="paper-no-matches" class="muted" hidden>No matching papers. Try a different search.</p>
+        <div class="explore-pages paper-pagination"><button id="paper-search-prev" class="secondary" type="button" aria-label="Previous search page">←</button><span id="paper-search-page" aria-live="polite"></span><button id="paper-search-next" class="secondary" type="button" aria-label="Next search page">→</button></div>
+      </details>
+      <p id="paper-selection-message" class="muted small" role="status"></p>
+    </section>
+    <section class="panel explore-results" id="paper-results" aria-labelledby="paper-center-title" hidden>
+      <div class="paper-center">
+        <p class="route-label">Selected paper</p>
+        <h2 id="paper-center-title" tabindex="-1"></h2>
+        <p id="paper-center-meta" class="muted small"></p>
+      </div>
+      <div class="paper-count-strip">
+        <div><span>Outgoing references</span><strong id="paper-out-count"></strong></div>
+        <div><span>Incoming citing papers</span><strong id="paper-in-count"></strong></div>
+        <div><span>Distinct linked papers</span><strong id="paper-distinct-count"></strong></div>
+      </div>
+      <div class="section-head explore-head"><div><h3>Direct citation network</h3><p class="muted small" id="paper-graph-summary" role="status"></p></div><div class="explore-pages"><button id="paper-graph-prev" type="button" class="secondary" aria-label="Previous connection page">←</button><span id="paper-graph-page" aria-live="polite"></span><button id="paper-graph-next" type="button" class="secondary" aria-label="Next connection page">→</button></div></div>
+      <div class="paper-legend"><span><i class="paper-swatch outgoing" aria-hidden="true"></i>Outgoing: selected → reference</span><span><i class="paper-swatch incoming" aria-hidden="true"></i>Incoming: citing paper → selected</span></div>
+      <p class="muted small">Numbers match the paper lists below. A reciprocal relationship has two arrows. Counts refer to this snapshot, not global citations.</p>
+      <div id="paper-visual" class="explore-visual">
+        <div class="explore-chart">
+          <div class="graph-zoom" role="group" aria-label="Paper graph zoom">
+            <button type="button" class="secondary graph-zoom-btn" id="paper-zoom-out" aria-label="Zoom out" disabled>−</button>
+            <span class="graph-zoom-level" id="paper-zoom-level" aria-live="polite">Fit</span>
+            <button type="button" class="secondary graph-zoom-btn" id="paper-zoom-in" aria-label="Zoom in">+</button>
+            <button type="button" class="secondary graph-zoom-btn" id="paper-zoom-fit" disabled>Fit</button>
+          </div>
+          <div class="explore-graph-scroll" tabindex="0" role="region" aria-label="Direct citations, scroll within graph when zoomed"><svg id="paper-network" data-zoom="0" xmlns="http://www.w3.org/2000/svg" aria-label="Direct paper citation network" role="group"></svg></div>
+        </div>
+        <aside class="explore-details" aria-label="Connected paper details">
+          <h3>Connected paper</h3><p id="paper-neighbor-prompt" class="muted">Hover, focus or tap a numbered node to see its title, authors and relationship.</p>
+          <div id="paper-neighbor" hidden>
+            <div aria-live="polite"><h4 id="paper-neighbor-title"></h4><p id="paper-neighbor-meta" class="muted small"></p><p id="paper-neighbor-relation" class="paper-relation"></p></div>
+            <button id="paper-neighbor-open" type="button" class="secondary wide">Explore this paper</button>
+          </div>
+        </aside>
+      </div>
+      <p id="paper-isolated" class="muted" hidden>No direct references or citing papers are recorded for this paper in the selected snapshot.</p>
+      <div class="paper-lists">
+        <section aria-labelledby="paper-out-heading"><h3 id="paper-out-heading">Outgoing references <span id="paper-list-out-count"></span></h3><p class="muted small">Papers cited by the selected paper.</p><ul id="paper-out-list" class="paper-link-list"></ul><p class="muted small" id="paper-out-empty" hidden></p></section>
+        <section aria-labelledby="paper-in-heading"><h3 id="paper-in-heading">Incoming citing papers <span id="paper-list-in-count"></span></h3><p class="muted small">Papers that cite the selected paper.</p><ul id="paper-in-list" class="paper-link-list"></ul><p class="muted small" id="paper-in-empty" hidden></p></section>
+      </div>
+      <p class="muted small">Select a paper name in either list to make it the new center of the network.</p>
+    </section>
+    <p class="explore-footer small">Untimed exploration · No race scores, experience, achievements, or personal bibliography changes.</p>
+    <noscript><p>Enable JavaScript to explore paper connections.</p></noscript>
+  </main>
+</body>
+</html>

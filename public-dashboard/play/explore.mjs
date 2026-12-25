@@ -32,6 +32,7 @@ function showDetails(id){
   $('explore-paper-title').textContent=n.paper.title;
   $('explore-paper-meta').textContent=[n.paper.authors||'Authors unavailable',n.paper.year||'Year unavailable'].join(' · ');
   $('explore-out').textContent=n.references;$('explore-in').textContent=n.citing;$('explore-both').textContent=n.both;
+  $('explore-inspect').href='./paper.html?'+new URLSearchParams({dataset:$('explore-dataset').value,paper:id});
   const neighbors=new Set();
   for(const [a,b] of rendered.edges){
     if(a===id&&(direction()==='both'||direction()==='references'))neighbors.add(b);

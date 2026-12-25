@@ -78,3 +78,50 @@ export async function fetchExplorationGraph(entry,signal){
     model.challenges.size!==entry.challengeCount)throw Error('Dataset contents do not match manifest.');
   return model;
 }
+
+// Separate bounded views for an individual paper. Indexing and links stay local
+// to the same verified snapshot; no search or citation requests leave the site.
+export const PAPER_SEARCH_PAGE_SIZE=12;
+export const PAPER_CONNECTION_PAGE_SIZE=12;
+const paperOrder=(a,b)=>a.title.localeCompare(b.title)||a.id.localeCompare(b.id);
+export function paperSearchIndex(model){
+  return [...model.papers.values()].sort(paperOrder).map(paper=>({
+    paper,text:[paper.title,paper.authors,paper.year,paper.id].filter(v=>v!=null).join(' ').toLowerCase()
+  }));
+}
+function boundedPage(items,page,size){
+  const count=Math.max(1,Math.ceil(items.length/size));
+  const index=Math.max(0,Math.min(Number.isSafeInteger(page)?page:0,count-1));
+  return {index,count,total:items.length,offset:index*size,items:items.slice(index*size,(index+1)*size)};
+}
+export function paperSearchPage(index,query='',page=0){
+  const tokens=String(query).trim().toLowerCase().slice(0,400).split(/\s+/).filter(Boolean);
+  return boundedPage(index.filter(row=>tokens.every(token=>row.text.includes(token))).map(row=>row.paper),page,PAPER_SEARCH_PAGE_SIZE);
+}
+export function paperConnections(model,id){
+  const paper=model.papers.get(id);
+  if(!paper)throw Error('Paper was not found in this collection.');
+  const out=model.outgoing.get(id),inc=model.incoming.get(id);
+  const papers=[...new Set([...out,...inc])].map(key=>model.papers.get(key)).sort(paperOrder);
+  return {paper,outgoing:out.size,incoming:inc.size,neighbors:papers.map((neighbor,i)=>({
+    paper:neighbor,id:neighbor.id,number:i+1,outgoing:out.has(neighbor.id),incoming:inc.has(neighbor.id)
+  }))};
+}
+export function paperConnectionPage(connections,page=0){
+  const result=boundedPage(connections.neighbors,page,PAPER_CONNECTION_PAGE_SIZE);
+  const edges=[];
+  for(const node of result.items){
+    if(node.outgoing)edges.push({from:connections.paper.id,to:node.id,direction:'outgoing'});
+    if(node.incoming)edges.push({from:node.id,to:connections.paper.id,direction:'incoming'});
+  }
+  return {...result,edges};
+}
+export function paperConnectionLayout(center,neighbors){
+  const width=700,height=470,cx=width/2,cy=height/2;
+  const nodes=[{id:center.id,paper:center,x:cx,y:cy,radius:47,center:true}];
+  for(const [i,node] of neighbors.entries()){
+    const angle=-Math.PI/2+2*Math.PI*i/neighbors.length;
+    nodes.push({...node,x:cx+270*Math.cos(angle),y:cy+174*Math.sin(angle),radius:25});
+  }
+  return {width,height,nodes};
+}

@@ -30,3 +30,9 @@ Both the public dashboard root and the Lite game main menu now expose an explici
 ## Integration with code-audit follow-ups
 
 PR #48 was reconciled with the merged audit tracker [#35](https://github.com/naakt/citation-links/pull/35) and subsequent accessibility, privacy, scoring and reproducible-CI changes on main. The all-module syntax loop and local-state allowlist entry are retained; only the four explorer assets are added to the strict Pages allowlist. No changes were made to protected Race Cost v5/v4 history, evidence, timers or dataset bytes. Real-device and screen-reader sign-off and repository owner security checks remain independent manual tasks.
+
+## Individual paper connections
+
+`play/paper.html` and `paper.mjs` reuse the hash-verified immutable public catalogue, bounded response reader and theme. The search indexes title, authors, year and paper ID once per collection. The selected paper is centered in a paged direct-neighbor graph, with solid outgoing references and dashed incoming citations. Reciprocal links have distinct curved arrows, one node, and the same ordinal in both direction-specific lists. All neighbors and search matches are accessible through 12-item pages; full-snapshot counts are never clipped. Node details support keyboard, pointer and touch; selecting a linked title re-centers the diagram. The public query parameters are checked against the manifest and loaded model before selection. No race state, personal bibliography, datasets or storage writes are introduced.
+
+Engine tests cover reciprocal, isolated, high-degree, paged, and every retained snapshot's exact incident edges; browser integration tests search, reload, navigate, switch collections, compare displayed counts/edges/lists, exercise keyboard and mobile zoom, and verify storage isolation.
