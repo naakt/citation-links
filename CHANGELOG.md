@@ -10,6 +10,8 @@
 
 - Replay completed real-paper races against the verified citation graph before recording local rewards; validate moves, hints, modifiers and timing with bounded evidence.
 
+- Introduce Race Cost v5: show a positive time reward that decreases as elapsed time increases, correct the unassisted credit to reward faster finishes, preserve historical v4 best scores separately and keep assistance and prediction penalties.
+
 - Document the P1 security and publication control verification from PR #35, including owner-only ruleset, secret scanning and historical scan sign-off. No runtime or repository settings changed.
 
 - Add seven independently solvability-checked challenge modifiers with directional/visit/year/budget enforcement, separated local leaderboard scopes, modifier-aware share URLs and balanced Shuffle, and preserve the Standard tutorial/score experience.
