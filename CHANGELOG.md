@@ -10,6 +10,8 @@
 
 - Replay completed real-paper races against the verified citation graph before recording local rewards; validate moves, hints, modifiers and timing with bounded evidence.
 
+- Document the P1 security and publication control verification from PR #35, including owner-only ruleset, secret scanning and historical scan sign-off. No runtime or repository settings changed.
+
 - Add seven independently solvability-checked challenge modifiers with directional/visit/year/budget enforcement, separated local leaderboard scopes, modifier-aware share URLs and balanced Shuffle, and preserve the Standard tutorial/score experience.
 
 - Add optional personal ghost races with scoped fastest replay times, live hop counts and post-race split comparison. Keep paper identities hidden and preserve Race Cost, practice and local privacy.

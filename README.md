@@ -103,6 +103,10 @@ Completed real-paper runs are replayed against the pinned citation graph before 
 
 The repository includes an isolated, tested [ranked server reference](docs/RANKED_SERVER_REFERENCE.md). It requires real server-provided authentication, trusted pinned datasets and atomic session transactions, rejects spoofed/out-of-order actions, and measures time and computes score on the server. It is not imported or published by Lite. No live backend, identity provider, cookie, token or registration is included.
 
+## Repository security
+
+See the [owner security and publication checklist](docs/SECURITY_OWNER_CHECKLIST.md) for verified CI controls, pending owner-only repository settings, private historical scan guidance, and the empty public-data gate.
+
 ## Deploy and play locally
 
 ### 1. Get the code
