@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add read-only citation hub exploration with prominent Explore citation hubs buttons on both the public landing page and Lite game menu, verified public catalogues, selectable direction and minimum distinct neighbor count (default 4), bounded directed graph pages and hover/focus/tap paper details. Preserve immutable datasets, race state and local privacy.
+
 - Complete audit measurement coverage with comparable indexing-memory samples, Chromium heap/DOM diagnostics, and browser opt-out, export, delete-all and unsupported-Web-Locks regressions. Clarify replay-backed versus archived data.
 
 - Add isolated, tested server-side ranked verification reference requiring real authentication and atomic session adapters; explicitly unused and excluded from Lite publication.

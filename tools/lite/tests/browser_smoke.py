@@ -59,6 +59,90 @@ def lending_log(page):
         page.locator("#setup-log").click()
     expect(page.locator("#leaderboard")).to_be_visible()
 
+def explore_hubs(browser, url, entry, graph, manifest):
+    context=browser.new_context(viewport={"width":1280,"height":920})
+    page=context.new_page()
+    errors=[]
+    page.on("pageerror",lambda e: errors.append(str(e)))
+    landing=url.removesuffix("play/")
+    page.goto(landing)
+    expect(page.get_by_role("link",name="Play Research Race Lite")).to_be_visible()
+    cta=page.get_by_role("link",name="Explore citation hubs")
+    expect(cta).to_be_visible()
+    assert cta.bounding_box()["height"]>=44
+    assert cta.evaluate("(a)=>a.getBoundingClientRect().bottom<=innerHeight")
+    cta.click()
+    expect(page).to_have_url(url+"explore.html")
+    expect(page.locator("#explore-direction")).to_be_enabled()
+    page.locator(".explore-back").click()
+    expect(page.locator("#menu-explore")).to_be_visible()
+    expect(page.locator("#menu-leaderboard")).to_be_enabled()
+    # Read-only explorer must not mutate otherwise unrelated local records.
+    page.evaluate("localStorage.setItem('test-explorer-sentinel','unchanged')")
+    before=page.evaluate("JSON.stringify(Object.entries(localStorage).sort())")
+    page.locator("#menu-explore").click()
+    expect(page.locator("#explore-dataset")).to_have_value(entry["id"])
+    expect(page.locator("#explore-minimum")).to_have_value("4")
+    incoming,outgoing=defaultdict(set),defaultdict(set)
+    for a,b in graph["edges"]:
+        outgoing[a].add(b);incoming[b].add(a)
+    for direction,counts in [
+        ("both",{p["id"]:len(incoming[p["id"]]|outgoing[p["id"]]) for p in graph["papers"]}),
+        ("references",{p["id"]:len(outgoing[p["id"]]) for p in graph["papers"]}),
+        ("citing",{p["id"]:len(incoming[p["id"]]) for p in graph["papers"]})]:
+        page.locator("#explore-direction").select_option(direction)
+        nodes=page.locator(".hub-node")
+        expect(nodes).to_have_count(sum(v>=4 for v in counts.values()))
+        actual=nodes.evaluate_all("(nodes)=>Object.fromEntries(nodes.map(n=>[n.dataset.hubId,Number(n.dataset.degree)]))")
+        assert actual=={k:v for k,v in counts.items() if v>=4}
+        if actual:
+            first=nodes.first;paper_id=first.get_attribute("data-hub-id")
+            title=next(p["title"] for p in graph["papers"] if p["id"]==paper_id)
+            first.hover()
+            expect(page.locator("#explore-paper-title")).to_have_text(title)
+            expect(page.locator("#explore-out")).to_have_text(str(len(outgoing[paper_id])))
+            expect(page.locator("#explore-in")).to_have_text(str(len(incoming[paper_id])))
+            first.focus();first.press("Enter")
+            expect(first).to_have_attribute("aria-pressed","true")
+    page.locator("#explore-direction").select_option("both")
+    page.locator("#explore-minimum").fill("1")
+    expect(page.locator(".hub-node")).to_have_count(24)
+    page.locator("#explore-next").click()
+    expect(page.locator("#explore-page")).to_contain_text("2 /")
+    page.locator("#explore-minimum").fill("9999")
+    expect(page.locator("#explore-empty")).to_be_visible()
+    page.locator("#explore-minimum").fill("0")
+    expect(page.locator("#explore-minimum")).to_have_attribute("aria-invalid","true")
+    expect(page.locator("#explore-results")).to_be_hidden()
+    page.locator("#explore-minimum").fill("4")
+    demo=next(e for e in manifest["datasets"] if e["corpus"]=="demo")
+    page.locator("#explore-dataset").select_option(demo["id"])
+    expect(page.locator("#explore-status")).to_contain_text("Fictional practice")
+    expect(page.locator("#explore-empty")).to_be_visible()
+    archived=next(e for e in manifest["datasets"] if not e["active"])
+    page.locator("#explore-dataset").select_option(archived["id"])
+    expect(page.locator("#explore-status")).to_contain_text("Archived snapshot")
+    expect(page.locator(".hub-node").first).to_be_visible()
+    # Mobile graph scroll is local; tapping a node reveals the same details.
+    page.set_viewport_size({"width":360,"height":800})
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.locator(".hub-node").first.click()
+    expect(page.locator("#explore-paper")).to_be_visible()
+    assert page.evaluate("JSON.stringify(Object.entries(localStorage).sort())")==before
+    page.locator(".explore-back").click()
+    expect(page.locator("#menu")).to_be_visible()
+    assert not errors,errors
+    # Both links remain easy to find on a narrow landing page.
+    page.goto(landing)
+    expect(page.locator("#landing-explore")).to_be_visible()
+    assert page.locator("#landing-explore").bounding_box()["height"]>=44
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.locator("#landing-explore").click()
+    expect(page).to_have_url(url+"explore.html")
+    expect(page.locator("#explore-direction")).to_be_enabled()
+    assert not errors,errors
+    context.close()
+
 def main():
     with tempfile.TemporaryDirectory() as temp:
         dest=Path(temp)/"project-name"
@@ -76,6 +160,7 @@ def main():
                 if os.environ.get("CHROMIUM_EXECUTABLE"):
                     options["executable_path"]=os.environ["CHROMIUM_EXECUTABLE"]
                 browser=pw.chromium.launch(**options)
+                explore_hubs(browser,url,entry,graph,manifest)
                 context=browser.new_context(permissions=["clipboard-read","clipboard-write"],viewport={"width":1280,"height":920})
                 page=context.new_page()
                 errors=[]

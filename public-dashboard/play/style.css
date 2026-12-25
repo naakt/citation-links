@@ -377,3 +377,6 @@ button,select{max-width:100%;overflow-wrap:anywhere}
   .theme-control select{min-width:0;max-width:100%}
   .metric-strip strong{word-break:break-word}
 }
+
+/* Explore is a static, untimed menu destination. */
+a.menu-choice{text-decoration:none}
