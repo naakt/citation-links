@@ -31,7 +31,16 @@
       <p class="muted small">Node size and number show qualifying link count. Arrows always point from citing paper to its reference. Only links between hubs on this page are drawn; other links still count toward the threshold.</p>
       <div id="explore-empty" class="explore-empty" hidden><h3>No matching hubs</h3><p>Lower the minimum, change direction, or select another collection.</p></div>
       <div id="explore-visual" class="explore-visual">
-        <div class="explore-graph-scroll" tabindex="0" role="region" aria-label="Citation network, scroll sideways on small screens"><svg id="explore-graph" xmlns="http://www.w3.org/2000/svg" aria-label="Qualifying citation hubs" role="group"></svg></div>
+        <div class="explore-chart">
+          <div class="graph-zoom" role="group" aria-label="Citation graph zoom">
+            <button type="button" class="secondary graph-zoom-btn" id="explore-zoom-out" aria-label="Zoom out" disabled>−</button>
+            <span class="graph-zoom-level" id="explore-zoom-level" aria-live="polite">Fit</span>
+            <button type="button" class="secondary graph-zoom-btn" id="explore-zoom-in" aria-label="Zoom in">+</button>
+            <button type="button" class="secondary graph-zoom-btn" id="explore-zoom-fit" disabled>Fit</button>
+            <span class="muted small graph-zoom-hint">Zoom in to inspect nodes; scroll inside the graph.</span>
+          </div>
+          <div class="explore-graph-scroll" tabindex="0" role="region" aria-label="Citation network, scroll when zoomed"><svg id="explore-graph" data-zoom="0" xmlns="http://www.w3.org/2000/svg" aria-label="Qualifying citation hubs" role="group"></svg></div>
+        </div>
         <aside class="explore-details" aria-label="Paper details">
           <h3>Paper details</h3><p id="explore-prompt" class="muted">Hover, focus or tap a node to inspect its paper and links.</p>
           <div id="explore-paper" hidden aria-live="polite">

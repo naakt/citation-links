@@ -10,9 +10,9 @@
 
 ## Implementation and scope
 
-- Entry point: `public-dashboard/play/explore.html`, linked from the game menu. The static page is independent of the race app and uses its theme, graph model and bounded response reader.
+- Entry point: `public-dashboard/play/explore.html`, linked from the public dashboard and game menu. The static page is independent of the race app and uses its theme, graph model and bounded response reader.
 - `explore-core.mjs`: validates public-only manifest paths/counts/hash/byte budgets, verifies immutable downloads, calculates distinct degree in O(V + E), ranks by selected degree and title/id tie-break, and builds 24-node induced graph pages with actual citation directions.
-- `explore.mjs` / `explore.css`: input validation, abortable catalogue switching, load/error/retry states, responsive local graph scrolling, pointer/focus/keyboard details, selected-node edge highlighting, ranked-list access, and no new dependencies or storage writes.
+- `explore.mjs` / `explore.css`: input validation, abortable catalogue switching, load/error/retry states, responsive fitted graph with 150%, 200%, 300% and Fit zoom controls and local scrolling, pointer/focus/keyboard details, selected-node edge highlighting, ranked-list access, and no new dependencies or storage writes.
 - Full-snapshot degrees never depend on the displayed subgraph. At minimum four in both directions, the currently published interdisciplinary arXiv snapshot has 12 matching hubs and 23 directed edges between them; the archive has four hubs and three edges, and fictional practice has no qualifying hubs. Results change with the selected snapshot, threshold and direction.
 - Hub degree is not a guarantee of an optimal move or a measure of route-specific betweenness. Historical, no-repeats, budget and assistance restrictions may narrow the usable choices in a particular race. The graph layout is illustrative; it does not calculate geometric centroids.
 - No local/merged personal catalogue is accessed. No dataset, server, history, race rule, scoring or reward schema is modified. Continue to use HTTPS or localhost and deploy the entire strict public asset tree through Pages.
@@ -20,9 +20,13 @@
 ## Validation
 
 - Engine tests compare all published snapshot degrees with actual race neighbor traversal in all directions, cover reciprocal-link deduplication, inclusive and invalid thresholds, page completeness, edge fidelity, and layout bounds.
-- Chromium smoke coverage exercises the nested Pages path, menu, three directions, node details with hover/focus/tap, paging, empty and invalid inputs, practice/archive switching, mobile overflow, and browser-record isolation.
+- Chromium smoke coverage exercises the nested Pages path, menu, three directions, node details with hover/focus/tap, paging, empty and invalid inputs, practice/archive switching, corrupted snapshot rejection and retry, keyboard list access, 320/360/390px and landscape reflow, 200% text, touch, fitted overview, local zoom and browser-record isolation.
 - Existing Pages tests, unit tests and module syntax checks remain mandatory before publication. Use the README commands and confirm the exact GitHub Actions validation and deployment runs.
 
 ## Landing page discovery
 
 Both the public dashboard root and the Lite game main menu now expose an explicitly labelled **Explore citation hubs** link beside Play. Direct path: `/citation-links/play/explore.html`. This remains a separate untimed page. Browser smoke tests follow both links on the nested Pages path and check visibility, tap area and narrow-screen layout.
+
+## Integration with code-audit follow-ups
+
+PR #48 was reconciled with the merged audit tracker [#35](https://github.com/naakt/citation-links/pull/35) and subsequent accessibility, privacy, scoring and reproducible-CI changes on main. The all-module syntax loop and local-state allowlist entry are retained; only the four explorer assets are added to the strict Pages allowlist. No changes were made to protected Race Cost v5/v4 history, evidence, timers or dataset bytes. Real-device and screen-reader sign-off and repository owner security checks remain independent manual tasks.

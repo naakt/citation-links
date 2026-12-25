@@ -78,11 +78,15 @@ def explore_hubs(browser, url, entry, graph, manifest):
     expect(page.locator("#menu-explore")).to_be_visible()
     expect(page.locator("#menu-leaderboard")).to_be_enabled()
     # Read-only explorer must not mutate otherwise unrelated local records.
-    page.evaluate("localStorage.setItem('test-explorer-sentinel','unchanged')")
+    page.evaluate("""() => {
+      localStorage.setItem('test-explorer-sentinel','unchanged');
+      localStorage.setItem('research-race-lite-theme-v1','dark');
+    }""")
     before=page.evaluate("JSON.stringify(Object.entries(localStorage).sort())")
     page.locator("#menu-explore").click()
     expect(page.locator("#explore-dataset")).to_have_value(entry["id"])
     expect(page.locator("#explore-minimum")).to_have_value("4")
+    expect(page.locator("html")).to_have_attribute("data-theme","dark")
     incoming,outgoing=defaultdict(set),defaultdict(set)
     for a,b in graph["edges"]:
         outgoing[a].add(b);incoming[b].add(a)
@@ -95,6 +99,7 @@ def explore_hubs(browser, url, entry, graph, manifest):
         expect(nodes).to_have_count(sum(v>=4 for v in counts.values()))
         actual=nodes.evaluate_all("(nodes)=>Object.fromEntries(nodes.map(n=>[n.dataset.hubId,Number(n.dataset.degree)]))")
         assert actual=={k:v for k,v in counts.items() if v>=4}
+        assert page.locator(".hub-edge").count()==sum(a in actual and b in actual for a,b in graph["edges"])
         if actual:
             first=nodes.first;paper_id=first.get_attribute("data-hub-id")
             title=next(p["title"] for p in graph["papers"] if p["id"]==paper_id)
@@ -107,6 +112,15 @@ def explore_hubs(browser, url, entry, graph, manifest):
     page.locator("#explore-direction").select_option("both")
     page.locator("#explore-minimum").fill("1")
     expect(page.locator(".hub-node")).to_have_count(24)
+    page.locator("#explore-list-details summary").click()
+    first_list=page.locator("#explore-list button").first
+    first_list.focus()
+    first_title=first_list.locator("span").inner_text()
+    expect(page.locator("#explore-paper-title")).to_have_text(first_title)
+    first_list.press("Enter")
+    expect(first_list).to_be_focused()
+    expect(first_list).to_have_attribute("aria-pressed","true")
+    page.locator("#explore-list-details summary").click()
     page.locator("#explore-next").click()
     expect(page.locator("#explore-page")).to_contain_text("2 /")
     page.locator("#explore-minimum").fill("9999")
@@ -123,11 +137,39 @@ def explore_hubs(browser, url, entry, graph, manifest):
     page.locator("#explore-dataset").select_option(archived["id"])
     expect(page.locator("#explore-status")).to_contain_text("Archived snapshot")
     expect(page.locator(".hub-node").first).to_be_visible()
-    # Mobile graph scroll is local; tapping a node reveals the same details.
+    # Responsive, fitted graph and keyboard controls at narrow widths and enlarged text.
+    for width,height in [(320,720),(360,800),(390,844),(844,390)]:
+        page.set_viewport_size({"width":width,"height":height})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        assert page.locator(".explore-graph-scroll").evaluate("e => e.scrollWidth <= e.clientWidth + 1")
     page.set_viewport_size({"width":360,"height":800})
-    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.evaluate("document.documentElement.style.fontSize='200%'")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    page.evaluate("document.documentElement.style.fontSize=''")
+    page.locator("#explore-zoom-in").click()
+    expect(page.locator("#explore-zoom-level")).to_have_text("150%")
+    assert page.locator(".explore-graph-scroll").evaluate("e => e.scrollWidth > e.clientWidth")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    page.locator("#explore-zoom-fit").click()
+    expect(page.locator("#explore-zoom-level")).to_have_text("Fit")
+    assert page.locator(".explore-graph-scroll").evaluate("e => e.scrollWidth <= e.clientWidth + 1")
     page.locator(".hub-node").first.click()
     expect(page.locator("#explore-paper")).to_be_visible()
+    assert page.evaluate("JSON.stringify(Object.entries(localStorage).sort())")==before
+
+    # A same-length corrupted snapshot must fail closed; retry the immutable original.
+    def corrupt(route):
+        response=route.fetch()
+        body=response.body()
+        route.fulfill(response=response,body=(b" " if body[:1]!=b" " else b"x")+body[1:])
+    active_pattern="**/"+entry["file"]
+    page.route(active_pattern,corrupt)
+    page.locator("#explore-dataset").select_option(entry["id"])
+    expect(page.locator("#explore-status")).to_contain_text("checksum did not match")
+    expect(page.locator("#explore-results")).to_be_hidden()
+    page.unroute(active_pattern,corrupt)
+    page.locator("#explore-retry").click()
+    expect(page.locator(".hub-node").first).to_be_visible()
     assert page.evaluate("JSON.stringify(Object.entries(localStorage).sort())")==before
     page.locator(".explore-back").click()
     expect(page.locator("#menu")).to_be_visible()
@@ -142,6 +184,19 @@ def explore_hubs(browser, url, entry, graph, manifest):
     expect(page.locator("#explore-direction")).to_be_enabled()
     assert not errors,errors
     context.close()
+
+    touch=browser.new_context(viewport={"width":360,"height":800},is_mobile=True,has_touch=True)
+    mobile=touch.new_page()
+    mobile.goto(url)
+    mobile.locator("#menu-explore").tap()
+    expect(mobile.locator(".hub-node").first).to_be_visible()
+    mobile.locator("#explore-zoom-in").tap()
+    mobile.locator(".hub-node").first.tap()
+    expect(mobile.locator("#explore-paper")).to_be_visible()
+    expect(mobile.locator(".hub-node").first).to_have_attribute("aria-pressed","true")
+    assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    touch.close()
+    print("Citation explorer directions, pagination, integrity retry, keyboard, touch, fit/zoom and storage isolation passed.")
 
 def main():
     with tempfile.TemporaryDirectory() as temp:

@@ -10,7 +10,19 @@
 .explore-visual{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1fr);gap:14px;align-items:start;margin:15px 0}
 .explore-graph-scroll{overflow:auto;max-width:100%;border:1px solid var(--line);border-radius:9px;background:var(--graph-bg)}
 .explore-graph-scroll:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
-#explore-graph{display:block;width:100%;min-width:760px;height:auto}
+.explore-chart{min-width:0;max-width:100%}
+.explore-chart .graph-zoom{margin:0 0 9px}
+#explore-graph{display:block;width:100%;min-width:0;height:auto;max-width:none}
+#explore-graph[data-zoom="1"]{width:150%}
+#explore-graph[data-zoom="2"]{width:200%}
+#explore-graph[data-zoom="3"]{width:300%}
+#explore-graph[data-zoom="0"]{margin-inline:auto}
+.explore-graph-scroll{max-height:min(65dvh,590px);overscroll-behavior:contain}
+.explore-counts dt,.explore-counts dd{min-width:0;overflow-wrap:anywhere}
+.explore-list button[aria-pressed="true"]{border:2px solid var(--focus)}
+#explore-list-details summary{cursor:pointer;min-height:44px;padding-block:10px}
+.explore-filters select,.explore-filters input{min-width:0}
+.explore-results,.explore-controls,.explore-details{overflow-wrap:anywhere}
 .hub-edge{fill:none;stroke:var(--graph-option);stroke-width:1.55;opacity:.63}
 .hub-edge.highlight{stroke:var(--graph-travel);stroke-width:2.5;opacity:1}
 .hub-edge.dim{opacity:.13}
@@ -32,5 +44,5 @@
 .explore-list button{display:flex;justify-content:space-between;gap:14px;width:100%;min-height:44px;text-align:left;overflow-wrap:anywhere}
 .explore-list button span:first-child{min-width:0}
 .explore-footer{color:var(--shell-muted);margin:18px 0}
-@media(max-width:850px){.explore-visual{grid-template-columns:1fr}.explore-filters{grid-template-columns:1fr 1fr}.explore-filters>div:first-child{grid-column:1/-1}}
-@media(max-width:450px){.explore-filters{grid-template-columns:1fr}.explore-filters>div:first-child{grid-column:auto}.explore-pages{flex-wrap:wrap}}
+@media(max-width:850px){.explore-visual{grid-template-columns:minmax(0,1fr)}.explore-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.explore-filters>div:first-child{grid-column:1/-1}}
+@media(max-width:450px){.explore-filters{grid-template-columns:minmax(0,1fr)}.explore-filters>div:first-child{grid-column:auto}.explore-pages{flex-wrap:wrap}}

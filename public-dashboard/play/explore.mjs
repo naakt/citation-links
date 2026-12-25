@@ -1,5 +1,5 @@
 import {readThemePreference,THEME_KEY} from './core.mjs';
-import {fetchExplorationManifest,fetchExplorationGraph,hubDegrees,rankHubs,hubPage,hubLayout,HUB_PAGE_SIZE} from './explore-core.mjs';
+import {fetchExplorationManifest,fetchExplorationGraph,hubDegrees,rankHubs,hubPage,hubLayout} from './explore-core.mjs';
 const $=id=>document.getElementById(id);
 const svgNS='http://www.w3.org/2000/svg';
 function svg(tag,attrs={}){
@@ -16,7 +16,9 @@ function theme(){
 theme();
 window.addEventListener('storage',e=>{if(e.key===null||e.key===THEME_KEY)theme();});
 let entries=[],model=null,degrees=[],ranked=[],page=0,controller=null,generation=0;
-let pinned=null,current=null,rendered=null,groups=new Map(),lines=[];
+let pinned=null,current=null,rendered=null,groups=new Map(),listButtons=new Map(),lines=[];
+let zoom=0;
+const ZOOM_LABELS=['Fit','150%','200%','300%'];
 const direction=()=>$('explore-direction').value;
 const lock=locked=>{for(const id of ['explore-direction','explore-minimum'])$(id).disabled=locked;};
 function status(message,retry=false){$('explore-status').textContent=message;$('explore-retry').hidden=!retry;}
@@ -37,6 +39,7 @@ function showDetails(id){
   }
   $('explore-drawn').textContent=neighbors.size+' of '+n[direction()]+' neighbors in this direction connect to visible hubs.';
   for(const [key,g] of groups){g.classList.toggle('active',key===id);g.setAttribute('aria-pressed',String(key===pinned));}
+  for(const [key,button] of listButtons)button.setAttribute('aria-pressed',String(key===pinned));
   for(const {line,from,to} of lines){const related=from===id||to===id;line.classList.toggle('highlight',related);line.classList.toggle('dim',!related);}
 }
 function restoreDetails(){
@@ -54,8 +57,20 @@ function edgePath(a,b,reciprocal){
   const end=[b.x+(mx-b.x)/bd*(b.radius+6),b.y+(my-b.y)/bd*(b.radius+6)];
   return 'M '+start.join(' ')+' Q '+mx+' '+my+' '+end.join(' ');
 }
+function setZoom(next){
+  const graph=$('explore-graph'),viewport=graph.parentElement;
+  const fractionX=(viewport.scrollLeft+viewport.clientWidth/2)/Math.max(1,viewport.scrollWidth);
+  const fractionY=(viewport.scrollTop+viewport.clientHeight/2)/Math.max(1,viewport.scrollHeight);
+  zoom=Math.max(0,Math.min(ZOOM_LABELS.length-1,next));
+  graph.dataset.zoom=String(zoom);
+  $('explore-zoom-level').textContent=ZOOM_LABELS[zoom];
+  $('explore-zoom-out').disabled=zoom===0;$('explore-zoom-in').disabled=zoom===ZOOM_LABELS.length-1;
+  $('explore-zoom-fit').disabled=zoom===0;
+  viewport.scrollLeft=zoom?Math.max(0,fractionX*viewport.scrollWidth-viewport.clientWidth/2):0;
+  viewport.scrollTop=zoom?Math.max(0,fractionY*viewport.scrollHeight-viewport.clientHeight/2):0;
+}
 function drawGraph(result){
-  clearDetails();groups=new Map();lines=[];rendered=result;
+  clearDetails();groups=new Map();listButtons=new Map();lines=[];rendered=result;
   const chart=$('explore-graph'),list=$('explore-list');chart.replaceChildren();list.replaceChildren();
   const layout=hubLayout(result.nodes,direction());chart.setAttribute('viewBox','0 0 '+layout.width+' '+layout.height);
   const defs=svg('defs'),marker=svg('marker',{id:'hub-arrow',viewBox:'0 0 10 10',refX:'9',refY:'5',markerWidth:'6',markerHeight:'6',orient:'auto-start-reverse'});
@@ -81,12 +96,12 @@ function drawGraph(result){
     });
     g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(n.id);}});
     const li=el('li',''),button=el('button','');button.type='button';button.className='secondary';
-    button.append(el('span',n.paper.title),el('strong',String(n[direction()])));button.setAttribute('aria-label',label);
-    button.addEventListener('focus',()=>showDetails(n.id));button.addEventListener('click',()=>{pick(n.id);g.focus();});
+    button.append(el('span',n.paper.title),el('strong',String(n[direction()])));button.setAttribute('aria-label',label);button.setAttribute('aria-pressed','false');listButtons.set(n.id,button);
+    button.addEventListener('focus',()=>showDetails(n.id));button.addEventListener('click',()=>pick(n.id));
     li.append(button);list.append(li);
   }
   list.start=result.index*HUB_PAGE_SIZE+1;
-  const viewport=chart.parentElement;viewport.scrollLeft=Math.max(0,(viewport.scrollWidth-viewport.clientWidth)/2);
+  setZoom(0);
 }
 function renderPage(){
   const result=hubPage(model,ranked,page);page=result.index;
@@ -141,5 +156,8 @@ $('explore-direction').addEventListener('change',filter);
 $('explore-minimum').addEventListener('input',filter);
 $('explore-prev').addEventListener('click',()=>{page--;renderPage();});
 $('explore-next').addEventListener('click',()=>{page++;renderPage();});
+$('explore-zoom-in').addEventListener('click',()=>setZoom(zoom+1));
+$('explore-zoom-out').addEventListener('click',()=>setZoom(zoom-1));
+$('explore-zoom-fit').addEventListener('click',()=>setZoom(0));
 $('explore-retry').addEventListener('click',()=>entries.length?loadGraph():init());
 init();
