@@ -300,6 +300,12 @@ optimal next step; restarting is an explicit new race with a fresh timer.
 
 Run `node tools/lite/tests/benchmark_engine.mjs` for all published snapshots, synthetic 10,000-paper hub and 100,000-edge graph, and 10,000-hop report timings. Browser smoke generates a temporary, hash-pinned fixture at the supported graph cap, exercises desktop and 4× CPU-throttled 360px mobile Chromium, checks bounded results and export, and prints descriptive timings. See [performance evaluation](PERFORMANCE_QA.md). No hard CI milliseconds threshold is assumed; real-device profiling remains recommended.
 
+### Accessibility and record scope
+
+The route diagram includes a keyboard-operable **Text route graph** alternative with start/current context, directed edge counts, available choices, backtrack markers and 40-direction pagination. The complete sequence and timing remain available in the paginated results and downloadable text dossier. Keyboard activation of Show route graph focuses its text-summary control; Back to citations returns focus to the filter. Current-paper changes are announced politely; the timer is not an every-tick live announcement. The lending log labels snapshot identity, challenge, duration and mode, distinguishes historical cost formulas, and explains that ghost pace compares elapsed timestamps rather than cost.
+
+Automated browser QA covers 320/360/390px and landscape, keyboard selection from review to report, both palettes, contrast of semantic text and focus tokens (4.5:1 text, 3:1 focus), no document overflow, 200% root text scaling and graph fit/zoom. This is not a full WCAG certification. Manually verify actual screen-reader announcements and focus order, native mobile pinch/browser zoom with large system fonts, and hardware touch on iOS/Android before claiming accessibility conformance.
+
 ### Mobile layout and navigation (M01–M05/U-02–U-05)
 
 Narrow screens keep a compact sticky timer, hop count, shortest route, destination

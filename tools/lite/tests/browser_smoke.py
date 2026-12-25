@@ -980,7 +980,7 @@ def main():
                 mobile=browser.new_context(is_mobile=True,has_touch=True,viewport={"width":390,"height":844}).new_page()
                 mobile.goto(url)
                 expect(mobile.locator("#menu")).to_be_visible()
-                for width,height in [(320,640),(390,844),(667,375),(844,390)]:
+                for width,height in [(320,640),(360,800),(390,844),(667,375),(844,390)]:
                     mobile.set_viewport_size({"width":width,"height":height})
                     assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth"),("menu",width,height)
                 mobile.set_viewport_size({"width":390,"height":844})
@@ -1184,6 +1184,48 @@ def main():
                 expect(a.locator("#notice")).to_contain_text("was reset")
                 expect(b.locator("#leader-finishes")).to_have_text("0")
                 concurrent.close()
+                keyboard=browser.new_context(viewport={"width":360,"height":800}).new_page()
+                keyboard.goto(shared)
+                expect(keyboard.locator("#start-button")).to_be_enabled()
+                keyboard.locator("#start-button").focus()
+                keyboard.keyboard.press("Enter")
+                expect(keyboard.locator("#filter")).to_be_focused()
+                keyboard.locator("#race-graph-toggle").focus()
+                keyboard.keyboard.press("Enter")
+                expect(keyboard.locator("#race-graph-text summary")).to_be_focused()
+                keyboard.keyboard.press("Enter")
+                expect(keyboard.locator("#race-graph-text-list li").first).to_contain_text("Available next hop")
+                keyboard.locator("#graph-back").focus()
+                keyboard.keyboard.press("Enter")
+                expect(keyboard.locator("#filter")).to_be_focused()
+                for hop in route:
+                    keyboard.locator(f'[data-paper-id="{hop}"]').focus()
+                    keyboard.keyboard.press("Enter")
+                expect(keyboard.locator("#results-title")).to_be_focused()
+                keyboard.locator("#results-graph-toggle").focus()
+                # A live graph stays open across results; close then reopen to focus the text summary.
+                if keyboard.locator("#results-graph-toggle").get_attribute("aria-expanded")=="true":
+                    keyboard.keyboard.press("Enter")
+                keyboard.keyboard.press("Enter")
+                expect(keyboard.locator("#results-graph-text summary")).to_be_focused()
+                keyboard.keyboard.press("Enter")
+                expect(keyboard.locator("#results-graph-text-list li").first).to_contain_text("travelled")
+                for mode in ["light","dark"]:
+                    keyboard.locator("#theme-select").select_option(mode)
+                    # Verify semantic text/focus colors against panel and shell.
+                    ratios=keyboard.evaluate("""() => {
+                      const s=getComputedStyle(document.documentElement);
+                      const lum=name=>{const h=s.getPropertyValue(name).trim().replace('#','');const v=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2]};
+                      return [['--text','--panel'],['--muted','--panel'],['--shell-text','--bg'],['--focus','--panel'],['--shell-focus','--bg']].map(([a,b])=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05));
+                    }""")
+                    assert min(ratios[:3])>=4.5 and min(ratios[3:])>=3,ratios
+                    for width,height in [(320,640),(360,800),(390,844),(667,375)]:
+                        keyboard.set_viewport_size({"width":width,"height":height})
+                        assert keyboard.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                keyboard.set_viewport_size({"width":390,"height":844})
+                keyboard.evaluate("document.documentElement.style.fontSize='200%'")
+                assert keyboard.evaluate("document.documentElement.scrollWidth <= innerWidth"), keyboard.evaluate("""() => [...document.querySelectorAll('body *')].filter(el=>el.getBoundingClientRect().right>innerWidth+1&&getComputedStyle(el).position!=='fixed'&&el.getBoundingClientRect().width>0).slice(0,20).map(el=>[el.tagName,el.id,el.className.toString(),Math.round(el.getBoundingClientRect().right)])""")
+                keyboard.context.close()
                 # Synthetic fixture exists only in the temporary HTTP tree.
                 # Exercise the supported graph cap and a 60-hop report under
                 # desktop and 4x throttled mobile Chromium.
