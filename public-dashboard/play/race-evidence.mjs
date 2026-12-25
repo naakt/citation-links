@@ -1,5 +1,5 @@
 /** A local replay proves rule consistency, NOT who played or real elapsed time. */
-import {DURATIONS,validModifier,newRace,move,backtrack,useLinkHint,completedRaceCost,modifiedChallenge,shortest} from './core.mjs';
+import {COST_VERSION,DURATIONS,validModifier,newRace,move,backtrack,useLinkHint,completedRaceCost,modifiedChallenge,shortest} from './core.mjs';
 
 export const EVIDENCE_VERSION=1;
 export const MAX_EVIDENCE_HOPS=1024;
@@ -12,7 +12,7 @@ const fields=['schemaVersion','version','challenge','duration','modifier','targe
 
 /** Reject implausible/malformed evidence before allocating or replaying. */
 export function evidenceShape(e){
-  if(!shape(e,fields)||e.schemaVersion!==EVIDENCE_VERSION||typeof e.version!=='string'||!VERSION.test(e.version)||
+  if(!(shape(e,fields)||shape(e,[...fields,"costVersion"])&&e.costVersion===COST_VERSION)||e.schemaVersion!==EVIDENCE_VERSION||typeof e.version!=='string'||!VERSION.test(e.version)||
     typeof e.challenge!=='string'||!CHALLENGE.test(e.challenge)||!DURATIONS.includes(e.duration)||!validModifier(e.modifier)||
     typeof e.targetHint!=='boolean'||(e.modifier==='hardcore'&&e.targetHint)||
     !(e.predictedHops===null||Number.isSafeInteger(e.predictedHops)&&e.predictedHops>0)||!isoDate(e.startedAt)||
@@ -39,7 +39,7 @@ export function verifyRaceEvidence(e,version,model){
   try{
     const challenge=model.challenges.get(e.challenge),configured=modifiedChallenge(model,challenge,e.modifier);
     if(!configured||configured.minHops<1||(e.modifier!=='historical'&&shortest(model,configured.start,configured.target,configured.direction)!==configured.minHops))return null;
-    let race=newRace(model,challenge,e.duration,0,e.targetHint,true,e.predictedHops,e.modifier),hintIndex=0;
+    let race={...newRace(model,challenge,e.duration,0,e.targetHint,true,e.predictedHops,e.modifier),costVersion:e.costVersion??4},hintIndex=0;
     for(let i=0;i<e.moves.length;i++){
       if(race.status!=='running')return null;
       const hint=e.hints[hintIndex];
@@ -64,7 +64,7 @@ export function makeRaceEvidence(version,race,model,startedAt){
   const e={schemaVersion:EVIDENCE_VERSION,version,challenge:race.challenge.id,duration:race.duration,
     modifier:race.modifier??'standard',targetHint:race.targetHint,predictedHops:race.predictedHops??null,
     startedAt:startedAt.toISOString(),moves:race.moves.map(m=>[m.to,m.at-race.startAt,Boolean(m.backtrack)]),
-    hints:(race.hintEvents??[]).map(h=>[...h])};
+    hints:(race.hintEvents??[]).map(h=>[...h]),...(race.costVersion===4?{}:{costVersion:COST_VERSION})};
   const verified=verifyRaceEvidence(e,version,model);
   if(!verified||verified.race.manualHints!==race.manualHints||verified.race.rescueUsed!==race.rescueUsed||
     verified.race.endAt!==race.endAt-race.startAt||verified.race.current!==race.current)return null;

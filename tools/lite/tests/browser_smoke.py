@@ -279,7 +279,7 @@ def main():
                 expect(page.locator("#cost-time")).to_have_text(re.compile(r"^\d+ / 400$"))
                 finished_time=page.locator("#result-time").inner_text()
                 total=int(page.locator("#result-cost").inner_text().split(" / ")[0])
-                time_cost=int(page.locator("#cost-time").inner_text().split(" / ")[0])
+                time_cost=400-int(page.locator("#cost-time").inner_text().split(" / ")[0])
                 assert total==time_cost and 0<=total<=400
                 expect(page.locator("#cost-route-detail")).to_contain_text(f"{challenge['minHops']} shortest")
                 expect(page.locator("#timeline tr")).to_have_count(len(route))
@@ -302,7 +302,7 @@ def main():
                 page.locator("#result-copy").click()
                 expect(page.locator("#notice")).to_contain_text("Result and pinned challenge link copied")
                 result=page.evaluate("navigator.clipboard.readText()")
-                assert shared in result and "unverified" in result and "Race cost v4:" in result and "path 0/600" in result
+                assert shared in result and "unverified" in result and "Race cost v5:" in result and "path 0/600" in result
                 page.reload()
                 expect(page.locator("#start-button")).to_be_enabled()
                 expect(page.locator("#score-list .score")).to_have_count(1)
@@ -375,11 +375,12 @@ def main():
                 target.click()
                 expect(hard.locator("#results")).to_be_visible()
                 expect(hard.locator("#result-hint-mode")).to_contain_text("Unassisted")
-                time_penalty=int(hard.locator("#cost-time").inner_text().split(" / ")[0])
-                hint_credit=int(time_penalty*.2+.5)
+                time_reward=int(hard.locator("#cost-time").inner_text().split(" / ")[0])
+                time_penalty=400-time_reward
+                hint_credit=int(time_reward*.2+.5)
                 assert hint_credit>0
                 expect(hard.locator("#cost-hint")).to_have_text(f"−{hint_credit} points")
-                expect(hard.locator("#result-cost")).to_have_text(f"{time_penalty-hint_credit} / 1000")
+                expect(hard.locator("#result-cost")).to_have_text(f"{max(0,time_penalty-hint_credit)} / 1000")
                 hard.locator("#result-copy").click()
                 expect(hard.locator("#notice")).to_contain_text("Result and pinned challenge link copied")
                 copied=hard.evaluate("navigator.clipboard.readText()")
@@ -424,7 +425,7 @@ def main():
                 expect(bet.locator("#prediction-outcome")).to_have_text("Prediction correct!")
                 expect(bet.locator("#new-achievement-list")).to_contain_text("Perfect Prediction")
                 expect(bet.locator("#cost-prediction")).to_have_text("−25 points")
-                time_cost=int(bet.locator("#cost-time").inner_text().split(" / ")[0])
+                time_cost=400-int(bet.locator("#cost-time").inner_text().split(" / ")[0])
                 expect(bet.locator("#result-cost")).to_have_text(f"{time_cost-25} / 1000")
                 bet.locator("#result-copy").click()
                 expect(bet.locator("#notice")).to_contain_text("Result and pinned challenge link copied")

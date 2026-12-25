@@ -9,7 +9,11 @@ export const EVIDENCE_FORMAT_KEY='research-race-lite-evidence-format';
 const GENESIS='0'.repeat(64),HASH=/^[a-f0-9]{64}$/;
 export const MAX_RECORDS=1000,MAX_CHARS=1500000;
 export const CATEGORIES=Object.freeze(['scores','career','achievements','ghosts']);
-const canonical=e=>JSON.stringify([e.schemaVersion,e.version,e.challenge,e.duration,e.modifier,e.targetHint,e.predictedHops,e.startedAt,e.moves,e.hints]);
+const identity=e=>[e.schemaVersion,e.version,e.challenge,e.duration,e.modifier,e.targetHint,e.predictedHops,e.startedAt,e.moves,e.hints];
+// Preserve the v4 canonical bytes for previously sealed evidence. New proofs
+// commit scoring version to the integrity chain without changing old hashes.
+const canonical=e=>JSON.stringify([...identity(e),...(e.costVersion===undefined?[]:[e.costVersion])]);
+const duplicateKey=e=>JSON.stringify(identity(e));
 const allowedCategories=e=>['scores',...(e.version.startsWith('local-')||e.modifier!=='standard'?[]:['career','achievements']),
   ...(e.modifier==='blind'||e.moves.length>256?[]:['ghosts'])];
 const empty=()=>({rows:[],rejected:0,unreadable:false});
@@ -58,7 +62,7 @@ export async function readEvidence(storage){
         if(row.previous!==previous||!HASH.test(row.hash)||await digest(previous,row)!==row.hash)return {...empty(),unreadable:true};
         previous=row.hash;
       }
-      const key=canonical(row.evidence);if(seen.has(key)){if(sealed)return {...empty(),unreadable:true};rejected++;continue;}
+      const key=duplicateKey(row.evidence);if(seen.has(key)){if(sealed)return {...empty(),unreadable:true};rejected++;continue;}
       seen.add(key);rows.push({evidence:row.evidence,categories:[...row.categories]});
     }
     if(sealed&&data.head!==previous)return {...empty(),unreadable:true};
@@ -100,7 +104,7 @@ export async function sealLegacyEvidence(storage){
 export async function saveEvidence(storage,evidence,model){
   if(!verifyRaceEvidence(evidence,evidence?.version,model))return {ok:false,reason:'invalid'};
   return mutate(storage,rows=>{
-    if(rows.some(row=>canonical(row.evidence)===canonical(evidence)))return {ok:false,reason:'duplicate'};
+    if(rows.some(row=>duplicateKey(row.evidence)===duplicateKey(evidence)))return {ok:false,reason:'duplicate'};
     return {ok:true,rows:[...rows,{evidence,categories:allowedCategories(evidence)}]};
   });
 }
