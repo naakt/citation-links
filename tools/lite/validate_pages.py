@@ -91,7 +91,7 @@ def validate(root=ROOT/'public-dashboard'):
         if p.is_file(): actual.add(p.relative_to(root).as_posix())
     manifest=validate_site(root/'play')
     expected={'index.html','style.css','dashboard.js','data/stats.json',
-              'play/index.html','play/style.css','play/app.mjs','play/core.mjs','play/route-graph.mjs','play/bibliography.mjs','play/progression.mjs','play/race-evidence.mjs','play/evidence-store.mjs','play/achievements.mjs','play/ghost.mjs','play/manifest.json'}
+              'play/index.html','play/style.css','play/app.mjs','play/core.mjs','play/route-graph.mjs','play/bibliography.mjs','play/progression.mjs','play/race-evidence.mjs','play/evidence-store.mjs','play/achievements.mjs','play/ghost.mjs','play/local-state.mjs','play/manifest.json'}
     expected|={'play/'+x['file'] for x in manifest['datasets']}
     require(actual==expected, 'Public tree differs from allowlist (paths withheld)')
     stats=root/'data'/'stats.json'
