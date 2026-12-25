@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reduce large browser-local evidence replay blocking by reusing validated in-memory score boards and scheduling replay in short slices. Reject stale projections after local data changes; preserve scoring, integrity and record limits. Add mixed-version differential tests and a 1,000-record benchmark.
+
 - Add read-only citation hub exploration from the public landing page and game menu with verified public catalogues, selectable incoming/outgoing/distinct link threshold (default 4), bounded directed graph pages, hover/focus/tap paper details, fitted/zoomable mobile graphs and an accessible ranked list. Preserve race state, scores, local privacy and immutable datasets.
 
 - Complete audit measurement coverage with comparable indexing-memory samples, Chromium heap/DOM diagnostics, and browser opt-out, export, delete-all and unsupported-Web-Locks regressions. Clarify replay-backed versus archived data.
