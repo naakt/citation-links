@@ -1,0 +1,16 @@
+# Ranked server reference — not used by Lite
+
+`tools/lite/ranked-reference/verifier.mjs` is an isolated Node.js reference implementation, exercised by the engine tests. **It is not a running backend, is not imported by the browser, and is not included in the GitHub Pages artifact.** Lite remains anonymous and browser-local: no account, token, cookie, identity endpoint, API call, or remote score submission is required. There is no production authentication provider or session store configured here.
+
+## Trust boundary
+
+- A server adapter must authenticate the real request through a verified session or identity provider and return an opaque subject. Never pass a browser-supplied user identifier, role, or authentication flag as that adapter's result. The reference refuses to initialize without the auth, independently verified pinned-model, and durable transaction adapters.
+- Only digest-verified public snapshot versions are eligible; no private bibliography enters ranked play. The loader must retrieve bytes and the expected digest from a trusted server manifest; the verifier independently checks the full SHA-256 digest and version prefix, size limits, graph shape and corpus before use. The same game engine checks challenge solvability, mode, direction, timing, prediction, hop budget, assistance and backtrack rights.
+- The server creates a random session identifier, binds it to the authenticated subject, and independently measures elapsed time. Each move, hint or backtrack must be authenticated, bound to that session, and use the exact next sequence. No client elapsed times, supplied totals or final achievement flags are accepted. Completion and scoring occur once in the same atomic transaction. Expired and invalid sessions cannot score.
+- Server timing measures the observed arrival/processing interval, including network latency; it cannot establish that a human rather than automation chose the moves. A production fairness policy must address latency, bots, reconnects and outages explicitly.
+
+## Before any real deployment
+
+Implement and review a real identity provider/session adapter (verify signature, issuer, audience, expiry and relevant revocation; server-held session identifiers; HTTPS, secure cookie attributes and CSRF protection if cookie-based). Add authorization and rate limits for every endpoint; bounded request bodies, replay protection, durable atomic session storage, transaction isolation, expiry/cleanup and a unique completion constraint; disaster recovery, abuse monitoring and privacy-conscious retention. The reference pins the score version in each session and rejects continuation after a version change; persist the server scoring rules/version with completed records. Keep credentials and user data outside repository and Pages output. Restrict CORS and validate provenance; do not use client-side secrets or a public signing key as a shared secret. Conduct a separate threat-model and deployment review before opening any endpoint.
+
+The test suite uses only in-memory fixture identities and transactions to exercise fail-closed authentication, identity binding, wrong/out-of-order and concurrent duplicate actions, invalid moves, server-clock expiry and single completion. It does not claim to validate a real identity provider, database or production deployment.

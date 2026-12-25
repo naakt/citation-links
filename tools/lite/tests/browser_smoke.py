@@ -2,6 +2,7 @@
 Set CHROMIUM_EXECUTABLE for an existing Chromium installation. No internet used.
 """
 import json
+import hashlib
 import os
 import re
 import shutil
@@ -279,7 +280,7 @@ def main():
                 expect(page.locator("#cost-time")).to_have_text(re.compile(r"^\d+ / 400$"))
                 finished_time=page.locator("#result-time").inner_text()
                 total=int(page.locator("#result-cost").inner_text().split(" / ")[0])
-                time_cost=int(page.locator("#cost-time").inner_text().split(" / ")[0])
+                time_cost=400-int(page.locator("#cost-time").inner_text().split(" / ")[0])
                 assert total==time_cost and 0<=total<=400
                 expect(page.locator("#cost-route-detail")).to_contain_text(f"{challenge['minHops']} shortest")
                 expect(page.locator("#timeline tr")).to_have_count(len(route))
@@ -302,7 +303,7 @@ def main():
                 page.locator("#result-copy").click()
                 expect(page.locator("#notice")).to_contain_text("Result and pinned challenge link copied")
                 result=page.evaluate("navigator.clipboard.readText()")
-                assert shared in result and "unverified" in result and "Race cost v4:" in result and "path 0/600" in result
+                assert shared in result and "unverified" in result and "Race cost v5:" in result and "path 0/600" in result
                 page.reload()
                 expect(page.locator("#start-button")).to_be_enabled()
                 expect(page.locator("#score-list .score")).to_have_count(1)
@@ -315,6 +316,14 @@ def main():
                 expect(page.locator("#leader-fastest")).to_have_text(finished_time)
                 expect(page.locator("#leader-slowest")).to_have_text(finished_time)
                 expect(page.locator("#leader-cost")).to_have_text(f"{total} / 1000")
+                expect(page.locator("#leader-finishes")).to_have_text("1")
+                # Editing a legacy reward total cannot change the evidence-backed career.
+                page.evaluate("""({version,challenge})=>localStorage.setItem('research-race-lite-progression-v1',JSON.stringify({schemaVersion:1,entries:[{key:version+'|'+challenge,base:150,optimal:true}]}))""",{"version":entry["id"],"challenge":challenge["id"]})
+                page.goto(url+"#career");page.reload()
+                expect(page.locator("#career-integrity-status")).to_contain_text("1 locally replayed")
+                expect(page.locator("#career-xp")).to_have_text(f"{25*challenge['minHops']+50} XP · Rank 1 of 7" if 25*challenge['minHops']+50<200 else f"{25*challenge['minHops']+50} XP · Rank 2 of 7")
+                page.goto(shared);page.reload()
+                expect(page.locator("#start-button")).to_be_enabled()
                 expect(page.locator("#leader-finishes")).to_have_text("1")
                 lending_log(page)
                 expect(page.locator("#leader-finishes")).to_be_visible()
@@ -367,11 +376,12 @@ def main():
                 target.click()
                 expect(hard.locator("#results")).to_be_visible()
                 expect(hard.locator("#result-hint-mode")).to_contain_text("Unassisted")
-                time_penalty=int(hard.locator("#cost-time").inner_text().split(" / ")[0])
-                hint_credit=int(time_penalty*.2+.5)
+                time_reward=int(hard.locator("#cost-time").inner_text().split(" / ")[0])
+                time_penalty=400-time_reward
+                hint_credit=int(time_reward*.2+.5)
                 assert hint_credit>0
                 expect(hard.locator("#cost-hint")).to_have_text(f"−{hint_credit} points")
-                expect(hard.locator("#result-cost")).to_have_text(f"{time_penalty-hint_credit} / 1000")
+                expect(hard.locator("#result-cost")).to_have_text(f"{max(0,time_penalty-hint_credit)} / 1000")
                 hard.locator("#result-copy").click()
                 expect(hard.locator("#notice")).to_contain_text("Result and pinned challenge link copied")
                 copied=hard.evaluate("navigator.clipboard.readText()")
@@ -416,7 +426,7 @@ def main():
                 expect(bet.locator("#prediction-outcome")).to_have_text("Prediction correct!")
                 expect(bet.locator("#new-achievement-list")).to_contain_text("Perfect Prediction")
                 expect(bet.locator("#cost-prediction")).to_have_text("−25 points")
-                time_cost=int(bet.locator("#cost-time").inner_text().split(" / ")[0])
+                time_cost=400-int(bet.locator("#cost-time").inner_text().split(" / ")[0])
                 expect(bet.locator("#result-cost")).to_have_text(f"{time_cost-25} / 1000")
                 bet.locator("#result-copy").click()
                 expect(bet.locator("#notice")).to_contain_text("Result and pinned challenge link copied")
@@ -437,6 +447,8 @@ def main():
                 expect(bet.locator("#cost-prediction")).to_have_text("+25 points")
                 expect(bet.locator("#ghost-result")).to_be_visible()
                 expect(bet.locator("#ghost-finish")).to_contain_text("faster than your ghost")
+                expect(bet.locator("#ghost-splits tr")).to_have_count(0)
+                bet.locator("#ghost-split-details summary").click()
                 expect(bet.locator("#ghost-splits tr")).to_have_count(minimum)
                 bet.locator("#home-button").click()
                 challenge_page(bet)
@@ -474,6 +486,67 @@ def main():
                 expect(bet.locator("#prediction-outcome")).to_have_text("More hops than predicted")
                 expect(bet.locator("#cost-prediction")).to_have_text("+50 points")
                 bet.context.close()
+
+                # Modified challenges pin their rules, restrict navigation and keep rank scopes separate.
+                mod=browser.new_context(viewport={"width":390,"height":844},is_mobile=True,has_touch=True).new_page()
+                mod.goto(shared+"&modifier=hardcore")
+                expect(mod.locator("#start-button")).to_be_enabled()
+                expect(mod.locator("#review-modifier")).to_have_text("Hardcore")
+                expect(mod.locator("#hint-select")).to_have_value("off")
+                expect(mod.locator("#hint-select")).to_be_disabled()
+                mod.locator("#start-button").click()
+                expect(mod.locator("#link-assistance")).to_be_hidden()
+                for hop in route:
+                    mod.locator(f'[data-paper-id="{hop}"]').click()
+                expect(mod.locator("#results-title")).to_have_text("Destination reached")
+                expect(mod.locator("#result-mode")).to_contain_text("Hardcore")
+                expect(mod.locator("#result-career")).to_be_hidden()
+                mod.locator("#home-button").click()
+                expect(mod.locator("#leader-finishes")).to_have_text("1")
+                lending_log(mod)
+                mod.locator("#leader-modifier").select_option("standard")
+                expect(mod.locator("#leader-finishes")).to_have_text("0")
+                back_from_log(mod)
+                catalogue_page(mod)
+                mod.locator("#modifier-select").select_option("no-repeats")
+                mod.locator("#challenge-select").select_option(two["id"])
+                challenge_page(mod)
+                mod.locator("#start-button").click()
+                mod.locator(f'[data-paper-id="{two_route[0]}"]').click()
+                expect(mod.locator(f'[data-paper-id="{two["start"]}"]')).to_have_count(0)
+                expect(mod.locator("#link-assistance")).to_be_hidden()
+                mod.once("dialog",lambda dialog:dialog.accept())
+                mod.locator("#leave-button").click()
+                catalogue_page(mod)
+                mod.locator("#modifier-select").select_option("limited")
+                mod.locator("#challenge-select").select_option(two["id"])
+                challenge_page(mod)
+                mod.locator("#start-button").click()
+                for hop in [two_route[0],two["start"]]*2:
+                    mod.locator(f'[data-paper-id="{hop}"]').click()
+                expect(mod.locator("#results-title")).to_have_text("Hop budget exhausted")
+                expect(mod.locator("#result-cost")).to_have_text("Not scored")
+                mod.locator("#home-button").click()
+                catalogue_page(mod)
+                mod.locator("#modifier-select").select_option("blind")
+                challenge_page(mod)
+                mod.locator("#start-button").click()
+                expect(mod.locator("#race-min")).to_have_text("Hidden")
+                expect(mod.locator("#link-assistance")).to_be_hidden()
+                expect(mod.locator("#ghost-race")).to_be_hidden()
+                mod.once("dialog",lambda dialog:dialog.accept())
+                mod.locator("#leave-button").click()
+                catalogue_page(mod)
+                mod.locator("#modifier-select").select_option("historical")
+                demo_id=next(e["id"] for e in manifest["datasets"] if e["corpus"]=="demo")
+                mod.locator("#dataset-select").select_option(demo_id)
+                expect(mod.locator("#modifier-count")).to_contain_text("0 solvable challenges")
+                expect(mod.locator("#setup-next")).to_be_disabled()
+                expect(mod.locator("#modifier-select")).to_be_enabled()
+                mod.locator("#modifier-select").select_option("standard")
+                expect(mod.locator("#setup-next")).to_be_enabled()
+                assert mod.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                mod.context.close()
 
                 # Paid hint and automatic rescue on a real two-way mobile challenge.
                 neighbors=defaultdict(set)
@@ -596,16 +669,36 @@ def main():
                 expect(local.locator("#notice")).to_contain_text("Local result copied")
                 copied_local=local.evaluate("navigator.clipboard.readText()")
                 assert "no shareable challenge link" in copied_local and "Hop prediction: Prediction correct!" in copied_local
+                # Clipboard fallback must not retain private results after closing or navigation.
+                local.evaluate("""Object.defineProperty(navigator.clipboard,'writeText',{configurable:true,value:()=>Promise.reject(new Error('Fixture permission denied'))})""")
+                local.locator("#result-copy").click()
+                expect(local.locator("#copy-fallback")).to_be_visible()
+                assert "Synthetic bibliography fixture" in local.locator("#copy-text").input_value()
+                local.locator("#close-copy").click()
+                expect(local.locator("#copy-fallback")).to_be_hidden()
+                expect(local.locator("#copy-text")).to_have_value("")
+                local.locator("#result-copy").click()
+                expect(local.locator("#copy-fallback")).to_be_visible()
                 local.locator("#home-button").click()
+                expect(local.locator("#copy-fallback")).to_be_hidden()
+                expect(local.locator("#copy-text")).to_have_value("")
                 expect(local.locator("#score-list .score").first).to_contain_text("My bibliography")
                 local.goto(url+"#settings");local.reload()
                 expect(local.locator("#bib-play")).to_be_enabled()
                 local.locator("#bib-play").click()
                 expect(local.locator("#dataset-select")).to_have_value(local_version)
+                # Another tab deletes the collection while the first tab is in setup.
+                # The first tab must invalidate its selected local snapshot automatically.
+                sibling=local.context.new_page()
+                sibling.goto(url+"#settings")
+                expect(sibling.locator("#bib-papers .bib-item")).to_have_count(1)
+                sibling.once("dialog",lambda d:d.accept())
+                sibling.locator("#bib-papers button").click()
+                expect(sibling.locator("#bib-papers .bib-item")).to_have_count(0)
+                expect(local.locator("#dataset-select option[value^='local-']")).to_have_count(0)
+                expect(local.locator("#dataset-kind")).to_have_text("arXiv papers")
+                sibling.close()
                 local.goto(url+"#settings");local.reload()
-                expect(local.locator("#bib-papers .bib-item")).to_have_count(1)
-                local.once("dialog",lambda d:d.accept())
-                local.locator("#bib-papers button").click()
                 expect(local.locator("#bib-papers .bib-item")).to_have_count(0)
                 expect(local.locator("#bib-citations .bib-item")).to_have_count(0)
                 expect(local.locator("#bib-play")).to_be_disabled()
@@ -855,6 +948,13 @@ def main():
                 expect(check.locator("#menu")).to_be_visible()
                 expect(check.locator("#race")).to_be_hidden()
                 check.context.close()
+                # Public dashboard applies its own download cap, independent of CI.
+                stats=browser.new_context().new_page()
+                stats.route("**/data/stats.json",lambda r:r.fulfill(status=200,body='{"schemaVersion":1}'+(' '*262144),content_type="application/json"))
+                stats.goto(url.rsplit("play/",1)[0])
+                expect(stats.locator("#updated")).to_contain_text("Snapshot exceeds size limit")
+                expect(stats.locator("#leaders")).to_contain_text("No qualifying public data")
+                stats.context.close()
                 # Extra bytes must fail closed even when the response is valid JSON prefix.
                 oversized=browser.new_context().new_page()
                 oversized.route("**/"+entry["file"],lambda r:r.fulfill(status=200,body=(dest/"play"/entry["file"]).read_bytes()+b" "))
@@ -880,7 +980,7 @@ def main():
                 mobile=browser.new_context(is_mobile=True,has_touch=True,viewport={"width":390,"height":844}).new_page()
                 mobile.goto(url)
                 expect(mobile.locator("#menu")).to_be_visible()
-                for width,height in [(320,640),(390,844),(667,375),(844,390)]:
+                for width,height in [(320,640),(360,800),(390,844),(667,375),(844,390)]:
                     mobile.set_viewport_size({"width":width,"height":height})
                     assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth"),("menu",width,height)
                 mobile.set_viewport_size({"width":390,"height":844})
@@ -1046,6 +1146,172 @@ def main():
                 expect(page.locator("#favorite-paper")).to_have_text("No linking-paper selections recorded yet.")
                 assert page.evaluate("localStorage.getItem('research-race-lite-leaderboard-v1')===null && localStorage.getItem('research-race-lite-scores-v1')===null")
                 assert page.evaluate("localStorage.getItem('research-race-lite-theme-v1')")== "dark"
+                # Tampering with the sealed ledger invalidates every remaining reward.
+                page.evaluate("""()=>{const key='research-race-lite-evidence-v1';const data=JSON.parse(localStorage.getItem(key));data.rows[0].evidence.moves[0][1]++;localStorage.setItem(key,JSON.stringify(data));}""")
+                page.goto(url+"#career");page.reload()
+                expect(page.locator("#career-integrity-status")).to_contain_text("could not be read")
+                expect(page.locator("#career-xp")).to_have_text("0 XP · Rank 1 of 7")
+                page.locator("#career-back").click()
+                page.locator("#menu-leaderboard").click()
+                page.once("dialog",lambda dialog:dialog.accept())
+                page.locator("#clear-evidence").click()
+                expect(page.locator("#record-integrity-status")).to_contain_text("0 locally replayed")
+                assert page.evaluate("localStorage.getItem('research-race-lite-evidence-v1')===null && localStorage.getItem('research-race-lite-theme-v1')==='dark'")
+                # Independent tabs must not overwrite wins; an in-flight race
+                # from before a reset must not resurrect cleared records.
+                concurrent=browser.new_context()
+                a,b=concurrent.new_page(),concurrent.new_page()
+                for tab in [a,b]:
+                    tab.goto(shared)
+                    expect(tab.locator("#start-button")).to_be_enabled()
+                    tab.locator("#start-button").click()
+                for hop in route:
+                    a.locator(f'[data-paper-id="{hop}"]').click()
+                    b.locator(f'[data-paper-id="{hop}"]').click()
+                for tab in [a,b]:
+                    expect(tab.locator("#results")).to_be_visible()
+                    expect(tab.locator("#leader-finishes")).to_have_text("2")
+                a.locator("#home-button").click()
+                challenge_page(a)
+                a.locator("#start-button").click()
+                b.locator("#home-button").click()
+                lending_log(b)
+                b.once("dialog",lambda dialog: dialog.accept())
+                b.locator("#clear-scores").click()
+                expect(b.locator("#leader-finishes")).to_have_text("0")
+                for hop in route:
+                    a.locator(f'[data-paper-id="{hop}"]').click()
+                expect(a.locator("#notice")).to_contain_text("was reset")
+                expect(b.locator("#leader-finishes")).to_have_text("0")
+                concurrent.close()
+                # Idle Back/Forward restores views without auto-starting.
+                hist=browser.new_context().new_page()
+                hist.goto(url)
+                hist.locator("#menu-play").click()
+                expect(hist.locator("#catalogue-step")).to_be_visible()
+                expect(hist.locator("#setup-next")).to_be_enabled()
+                hist.locator("#setup-next").click()
+                expect(hist.locator("#challenge-step")).to_be_visible()
+                hist.evaluate("history.back()")
+                expect(hist.locator("#catalogue-step")).to_be_visible()
+                hist.evaluate("history.forward()")
+                expect(hist.locator("#challenge-step")).to_be_visible()
+                expect(hist.locator("#race")).to_be_hidden()
+                hist.locator("#start-button").click()
+                expect(hist.locator("#race")).to_be_visible()
+                current=hist.locator("#current-title").inner_text()
+                hops=hist.locator("#hop-count").inner_text()
+                hist.once("dialog",lambda d:d.dismiss())
+                hist.evaluate("history.back()")
+                expect(hist.locator("#race")).to_be_visible()
+                assert hist.locator("#current-title").inner_text()==current
+                assert hist.locator("#hop-count").inner_text()==hops
+                hist.once("dialog",lambda d:d.accept())
+                hist.evaluate("history.back()")
+                expect(hist.locator("#challenge-step")).to_be_visible(timeout=30000)
+                expect(hist.locator("#race")).to_be_hidden()
+                hist.context.close()
+                keyboard=browser.new_context(viewport={"width":360,"height":800}).new_page()
+                keyboard.goto(shared)
+                expect(keyboard.locator("#start-button")).to_be_enabled()
+                keyboard.locator("#start-button").focus()
+                keyboard.keyboard.press("Enter")
+                expect(keyboard.locator("#filter")).to_be_focused()
+                keyboard.locator("#race-graph-toggle").focus()
+                keyboard.keyboard.press("Enter")
+                expect(keyboard.locator("#race-graph-text summary")).to_be_focused()
+                keyboard.keyboard.press("Enter")
+                expect(keyboard.locator("#race-graph-text-list li").first).to_contain_text("Available next hop")
+                keyboard.locator("#graph-back").focus()
+                keyboard.keyboard.press("Enter")
+                expect(keyboard.locator("#filter")).to_be_focused()
+                for hop in route:
+                    keyboard.locator(f'[data-paper-id="{hop}"]').focus()
+                    keyboard.keyboard.press("Enter")
+                expect(keyboard.locator("#results-title")).to_be_focused()
+                keyboard.locator("#results-graph-toggle").focus()
+                # A live graph stays open across results; close then reopen to focus the text summary.
+                if keyboard.locator("#results-graph-toggle").get_attribute("aria-expanded")=="true":
+                    keyboard.keyboard.press("Enter")
+                keyboard.keyboard.press("Enter")
+                expect(keyboard.locator("#results-graph-text summary")).to_be_focused()
+                keyboard.keyboard.press("Enter")
+                expect(keyboard.locator("#results-graph-text-list li").first).to_contain_text("travelled")
+                for mode in ["light","dark"]:
+                    keyboard.locator("#theme-select").select_option(mode)
+                    # Verify semantic text/focus colors against panel and shell.
+                    ratios=keyboard.evaluate("""() => {
+                      const s=getComputedStyle(document.documentElement);
+                      const lum=name=>{const h=s.getPropertyValue(name).trim().replace('#','');const v=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2]};
+                      return [['--text','--panel'],['--muted','--panel'],['--shell-text','--bg'],['--focus','--panel'],['--shell-focus','--bg']].map(([a,b])=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05));
+                    }""")
+                    assert min(ratios[:3])>=4.5 and min(ratios[3:])>=3,ratios
+                    for width,height in [(320,640),(360,800),(390,844),(667,375)]:
+                        keyboard.set_viewport_size({"width":width,"height":height})
+                        assert keyboard.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                keyboard.set_viewport_size({"width":390,"height":844})
+                keyboard.evaluate("document.documentElement.style.fontSize='200%'")
+                assert keyboard.evaluate("document.documentElement.scrollWidth <= innerWidth"), keyboard.evaluate("""() => [...document.querySelectorAll('body *')].filter(el=>el.getBoundingClientRect().right>innerWidth+1&&getComputedStyle(el).position!=='fixed'&&el.getBoundingClientRect().width>0).slice(0,20).map(el=>[el.tagName,el.id,el.className.toString(),Math.round(el.getBoundingClientRect().right)])""")
+                keyboard.context.close()
+                # Synthetic fixture exists only in the temporary HTTP tree.
+                # Exercise the supported graph cap and a 60-hop report under
+                # desktop and 4x throttled mobile Chromium.
+                n=10000
+                fixture_papers=[{"id":f"P{i}","title":f"Paper {i:05d}","authors":"Synthetic","year":2020} for i in range(n)]
+                fixture_edges=[[f"P{i}",f"P{i+1}"] for i in range(60)]
+                fixture_edges.extend([["P61",f"P{i}"] for i in range(62,n)])
+                for step in range(1,12):
+                    for i in range(62,n):
+                        if len(fixture_edges)==100000: break
+                        fixture_edges.append([f"P{i}",f"P{62+(i-62+step)%(n-62)}"])
+                    if len(fixture_edges)==100000: break
+                chain_id="c-"+"a"*20
+                hub_id="c-"+"b"*20
+                fixture={"schemaVersion":1,"corpus":"demo","sourceNote":"Synthetic performance fixture","papers":fixture_papers,"edges":fixture_edges,"challenges":[
+                    {"id":chain_id,"start":"P0","target":"P60","direction":"references","minHops":60},
+                    {"id":hub_id,"start":"P61","target":"P9999","direction":"references","minHops":1}]}
+                encoded=json.dumps(fixture,separators=(",",":")).encode()
+                digest=hashlib.sha256(encoded).hexdigest()
+                fixture_id="demo-"+digest[:24]
+                fixture_path=f"datasets/{fixture_id}.json"
+                (dest/"play"/fixture_path).write_bytes(encoded)
+                manifest["datasets"].append({"id":fixture_id,"file":fixture_path,"sha256":digest,"bytes":len(encoded),"corpus":"demo","title":"Synthetic performance test","active":True,"paperCount":n,"edgeCount":len(fixture_edges),"challengeCount":2})
+                (dest/"play/manifest.json").write_text(json.dumps(manifest))
+                for mobile_fixture in [False,True]:
+                    perf_context=browser.new_context(viewport={"width":360 if mobile_fixture else 1280,"height":800},is_mobile=mobile_fixture,has_touch=mobile_fixture,accept_downloads=True)
+                    perf=perf_context.new_page()
+                    if mobile_fixture:
+                        cdp=perf_context.new_cdp_session(perf)
+                        cdp.send("Emulation.setCPUThrottlingRate",{"rate":4})
+                    t=time.perf_counter()
+                    perf.goto(url+f"#dataset={fixture_id}&challenge={hub_id}&seconds=900")
+                    expect(perf.locator("#start-button")).to_be_enabled(timeout=30000)
+                    perf.locator("#start-button").click()
+                    expect(perf.locator("#links .link-button")).to_have_count(60)
+                    perf.locator("#filter").fill("Paper 09999")
+                    expect(perf.locator("#links .link-button")).to_have_count(1)
+                    print(f"10k/100k {'4x mobile' if mobile_fixture else 'desktop'} load/start/filter seconds: {time.perf_counter()-t:.3f}")
+                    perf.locator('[data-paper-id="P9999"]').click()
+                    expect(perf.locator("#results")).to_be_visible()
+                    if mobile_fixture:
+                        perf.goto(url+f"#dataset={fixture_id}&challenge={chain_id}&seconds=900");perf.reload()
+                        expect(perf.locator("#start-button")).to_be_enabled(timeout=30000)
+                        perf.locator("#start-button").click()
+                        for i in range(1,61):
+                            perf.locator(f'[data-paper-id="P{i}"]').click()
+                        expect(perf.locator("#timeline tr")).to_have_count(40)
+                        expect(perf.locator("#timeline-page-status")).to_have_text("1–40 of 60")
+                        expect(perf.locator("#reading-list .reading-paper")).to_have_count(12)
+                        perf.locator("#timeline-next").click()
+                        expect(perf.locator("#timeline tr")).to_have_count(20)
+                        expect(perf.locator("#timeline-page-status")).to_have_text("41–60 of 60")
+                        perf.locator("#dossier-next").click()
+                        expect(perf.locator("#dossier-page-status")).to_have_text("13–24 of 61")
+                        with perf.expect_download() as downloaded:
+                            perf.locator("#dossier-export").click()
+                        full=downloaded.value.path().read_text()
+                        assert "60. Paper 00059 → Paper 00060" in full and "Complete reading dossier" in full
+                    perf_context.close()
                 assert not errors,errors
                 browser.close()
         finally:

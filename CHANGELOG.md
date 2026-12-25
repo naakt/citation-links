@@ -2,11 +2,37 @@
 
 ## Unreleased
 
+- Add isolated, tested server-side ranked verification reference requiring real authentication and atomic session adapters; explicitly unused and excluded from Lite publication.
+
+- Seal the local evidence ledger with SHA-256 links, fail closed on corruption or downgrade, provide explicit recovery and serialize supported cross-tab writes.
+
+- Derive XP, achievements, lending-log records and ghost timings from replay-validated browser-only evidence; archive older aggregate-only history separately, retain independent resets and reject duplicate records.
+
+- Replay completed real-paper races against the verified citation graph before recording local rewards; validate moves, hints, modifiers and timing with bounded evidence.
+
+- Pin CI Node and browser-test runtime dependencies, check the installed environment, syntax-check all Lite modules, and publish descriptive benchmark output without brittle timing gates. Record verified desktop/throttled mobile measurements.
+
+- Add guarded same-document Back/Forward for idle navigation and challenge review, prevent history navigation from silently resetting an active race, and verify speed, assistance, backtrack and UTC daily badge boundaries.
+
+- Add a keyboard-readable graph alternative with bounded direction pages, improve focus contrast and narrow-screen reflow, announce current paper changes, and clarify leaderboard and ghost scope. Extend keyboard/mobile/contrast checks.
+
+- Bound long result timelines and dossiers with accessible pagination, defer ghost split work until expansion, summarize long SVG labels, and add full plain-text dossier download. Benchmark published and maximum-size synthetic graphs; exercise desktop and CPU-throttled mobile Chromium.
+
+- Serialize cooperating tabs’ local writes and resets with Web Locks, prevent stale race saves after resets, provide save opt-out, storage inventory, JSON export and delete-all, and purge private collection records when bibliography content is removed. Unsupported browsers are read-only for saved data.
+
+- Introduce Race Cost v5: show a positive time reward that decreases as elapsed time increases, correct the unassisted credit to reward faster finishes, preserve historical v4 best scores separately and keep assistance and prediction penalties.
+
+- Document the P1 security and publication control verification from PR #35, including owner-only ruleset, secret scanning and historical scan sign-off. No runtime or repository settings changed.
+
+- Add seven independently solvability-checked challenge modifiers with directional/visit/year/budget enforcement, separated local leaderboard scopes, modifier-aware share URLs and balanced Shuffle, and preserve the Standard tutorial/score experience.
+
 - Add optional personal ghost races with scoped fastest replay times, live hop counts and post-race split comparison. Keep paper identities hidden and preserve Race Cost, practice and local privacy.
 
 - Add seven local academic achievement badges with progress indicators, newly unlocked badges in race results, bounded unique paper/challenge/day retention and separate reset.
 
 - Add a browser-local academic career with seven fictional ranks, unique-challenge XP, one-time optimal-route bonuses, a career screen and post-race feedback. No changes to Race Cost or public data.
+
+- Harden local bibliography and copy privacy, reject malformed graph/DOI/share data, and bound dashboard responses. Refresh personal collections across tabs without changing an active race; reduce repeated graph indexing, shortest-path searches and leaderboard decoding. Add regression tests for these cases.
 
 - Add a dead-end backtrack action that returns to the previous unresolved paper without resetting the timer or removing the detour. Count the return as a hop, mark it in the route history, timeline and graph, preserve scoring and leave restart optional.
 

@@ -1,6 +1,6 @@
 # Code audit follow-up plan — 2026-12-25
 
-Status: proposed, not implemented. Companion to the December code audit (#32) and the career, achievement and ghost feature reviews (#31, #33, #34). Priorities are descending; a verification item is not evidence of an actual vulnerability. Preserve static GitHub Pages, no backend or new network transmission of user data, and existing pinned challenge / Race Cost compatibility.
+Status: original proposal retained below; see implementation status at the end. Companion to the December code audit (#32) and the career, achievement and ghost feature reviews (#31, #33, #34). Priorities are descending; a verification item is not evidence of an actual vulnerability. Preserve static GitHub Pages, no backend or new network transmission of user data, and existing pinned challenge / Race Cost compatibility.
 
 ## P1 — Repository and publication security verification (owner action)
 - Verify branch protection/rulesets require the exact proposed-merge `validate` workflow, limit bypasses, and require review for higher-risk data, CI and deployment changes. No accessible rulesets were returned during this audit; classic branch settings could not be verified. Do not equate inaccessible settings with missing protection.
@@ -43,3 +43,21 @@ Acceptance: route and score regression tests plus documented game rules; no new 
 - Keep README, Lite documentation, CHANGELOG, dataset rules and test instructions consistent with each accepted feature.
 
 Suggested order: owner controls verification; local data lifecycle and transactional storage; performance measurements; mobile/a11y improvements; navigation/game semantics and CI reproducibility. Split into small independently tested PRs, and re-check concurrent main changes before each merge. Do not implement speculative infrastructure or scoring changes solely because they appear in this proposal.
+
+
+## Implementation status — 2026-12-25
+
+The proposed runtime and documentation phases were implemented separately, reconciled with merged anti-cheat PRs #38, #41, #42 and #45, tested on their exact proposed merge revisions, and merged into main. The production Pages workflow [51758185708](https://github.com/naakt/citation-links/actions/runs/51758185708) passed validation and deployment for commit `980d707cf31007a72da27725b4f72eb4ca7de4883e81faab2dc45dd3632e086e`.
+
+| Priority | Feature | Implementation |
+|---|---|---|
+| P1 | Repository owner security verification checklist | [#37](https://github.com/naakt/citation-links/pull/37) — documentation merged, owner settings/historical scan remain unverified |
+| Requested scoring correction | Higher reward for faster finishes, versioned historical evidence | [#39](https://github.com/naakt/citation-links/pull/39) — merged |
+| P2 | Serialized local saves, reset epochs, privacy and private collection deletion | [#40](https://github.com/naakt/citation-links/pull/40) — merged |
+| P2 | Pagination, deferred splits, benchmark and full dossier export | [#43](https://github.com/naakt/citation-links/pull/43) — merged |
+| P2 | Keyboard graph alternative, focus, contrast and mobile reflow | [#44](https://github.com/naakt/citation-links/pull/44) — merged |
+| P3 | Guarded history and milestone boundary tests | [#46](https://github.com/naakt/citation-links/pull/46) — merged |
+| P3 | Pinned validation environment and descriptive measurements | [#47](https://github.com/naakt/citation-links/pull/47) — merged |
+| Supplemental QA | Memory/DOM measurements and privacy fallback/browser regression | [#49](https://github.com/naakt/citation-links/pull/49) — separate QA-only follow-up |
+
+Remaining sign-off: the owner must verify GitHub branch/ruleset and secret-scanning settings and perform the private historical scan ([checklist](SECURITY_OWNER_CHECKLIST.md)); browser emulation is not hardware or screen-reader certification, so manually verify real devices and assistive technology. Discipline achievements await verified subject tags. No speculative backend, new public data or telemetry was enabled. Race Cost v5 was an explicit user-requested change; v4 evidence keeps its original hash and historical formula.

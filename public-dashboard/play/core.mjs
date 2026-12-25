@@ -11,6 +11,21 @@ export function saveThemePreference(storage,value){
 
 export const VERSION_RE = /^(computer|arxiv|demo)-[0-9a-f]{24}$/;
 const CHALLENGE_RE = /^c-[0-9a-f]{20}$/;
+export const MODIFIERS=Object.freeze({
+  standard:Object.freeze({label:'Standard',description:'Original citation directions and assistance.'}),
+  references:Object.freeze({label:'Citation Purist',description:'Follow references only.'}),
+  citing:Object.freeze({label:'Forward in Time',description:'Follow citing papers only (reverse citation links).'}),
+  'no-repeats':Object.freeze({label:'No Repeats',description:'Do not visit any paper twice. Link hints, rescue and backtracking are disabled.'}),
+  limited:Object.freeze({label:'Limited Hops',description:'Reach the destination within the shortest route plus two hops. Link hints and rescue are disabled.'}),
+  blind:Object.freeze({label:'Blind Navigation',description:'Hide the shortest route during play. Link hints, rescue and live ghosts are disabled.'}),
+  hardcore:Object.freeze({label:'Hardcore',description:'No final-paper hint, link hints, rescue or backtracking.'}),
+  historical:Object.freeze({label:'Historical Research',description:'Traverse only papers published by 2019. Link hints and rescue are disabled.'})
+});
+export const validModifier=m=>typeof m==='string'&&Object.hasOwn(MODIFIERS,m);
+const noLinkHelp=m=>['no-repeats','limited','blind','hardcore','historical'].includes(m);
+const noReturn=m=>['no-repeats','hardcore'].includes(m);
+const historicalPaper=(model,id)=>Number.isInteger(model.papers.get(id)?.year)&&model.papers.get(id).year<=2019;
+
 // Optional per-run hop prediction. The shortest route establishes a realistic
 // range; actual movement remains unlimited. No separate points balance.
 export const PREDICTION_EXACT_CREDIT=25;
@@ -30,18 +45,29 @@ export function hopPredictionOutcome(predictedHops,actualHops,optimalHops){
     penalty:Math.min(PREDICTION_MAX_PENALTY,Math.abs(difference)*PREDICTION_ERROR_COST)};
 }
 export function graphModel(data) {
-  if (data.schemaVersion!==1 || !Array.isArray(data.papers) || !Array.isArray(data.edges) || !Array.isArray(data.challenges)) throw Error('Unsupported dataset');
-  const papers=new Map(data.papers.map(p=>[p.id,p]));
-  if(papers.size!==data.papers.length || papers.size>10000 || data.edges.length>100000) throw Error('Dataset exceeds game limits');
+  if(data?.schemaVersion!==1||!Array.isArray(data.papers)||!Array.isArray(data.edges)||!Array.isArray(data.challenges))throw Error('Unsupported dataset');
+  // Bound allocation before indexing; the publication gate is stricter, but
+  // a malformed local or downloaded snapshot must not crash the browser.
+  if(data.papers.length<2||data.papers.length>10000||data.edges.length>100000||!data.challenges.length||data.challenges.length>500)throw Error('Dataset exceeds game limits');
+  const validText=(v,limit)=>typeof v==='string'&&v.length>0&&v.length<=limit;
+  const papers=new Map();
+  for(const p of data.papers){
+    if(!p||!validText(p.id,128)||!validText(p.title,400)||papers.has(p.id))throw Error('Invalid or duplicate paper');
+    papers.set(p.id,p);
+  }
   const outgoing=new Map([...papers.keys()].map(id=>[id,new Set()]));
   const incoming=new Map([...papers.keys()].map(id=>[id,new Set()]));
-  for (const [a,b] of data.edges) {
-    if(!papers.has(a)||!papers.has(b)||a===b)throw Error('Invalid edge');
-    outgoing.get(a).add(b); incoming.get(b).add(a);
+  for(const edge of data.edges){
+    if(!Array.isArray(edge)||edge.length!==2)throw Error('Invalid edge');
+    const [a,b]=edge;
+    if(!papers.has(a)||!papers.has(b)||a===b||outgoing.get(a).has(b))throw Error('Invalid or duplicate edge');
+    outgoing.get(a).add(b);incoming.get(b).add(a);
   }
-  const challenges=new Map(data.challenges.map(c=>[c.id,c]));
-  if(!challenges.size||challenges.size!==data.challenges.length) throw Error('Invalid challenges');
-  for(const c of challenges.values()) if(!papers.has(c.start)||!papers.has(c.target)||c.start===c.target||!['both','references'].includes(c.direction))throw Error('Invalid challenge endpoints');
+  const challenges=new Map();
+  for(const c of data.challenges){
+    if(!c||!validText(c.id,128)||challenges.has(c.id)||!papers.has(c.start)||!papers.has(c.target)||c.start===c.target||!['both','references'].includes(c.direction)||!Number.isSafeInteger(c.minHops)||c.minHops<1||c.minHops>=papers.size)throw Error('Invalid challenge');
+    challenges.set(c.id,c);
+  }
   return {data,papers,outgoing,incoming,challenges,neighbors:new Map(),reachability:new Map()};
 }
 /** Snapshot-local citation degrees, independent of route traversal or race direction. */
@@ -56,7 +82,7 @@ export function linked(model,id,direction='both') {
   const key=direction+'|'+id;
   if(model.neighbors.has(key))return model.neighbors.get(key);
   const out=model.outgoing.get(id), inc=model.incoming.get(id);
-  const ids=new Set(out);
+  const ids=new Set(direction==='citing'?inc:out);
   if(direction==='both')for(const v of inc)ids.add(v);
   const items=Object.freeze([...ids].map(v=>Object.freeze({paper:model.papers.get(v),relation:out.has(v)&&inc.has(v)?'Both directions':out.has(v)?'Reference':'Citing paper'}))
     .sort((a,b)=>a.paper.title.localeCompare(b.paper.title)||a.paper.id.localeCompare(b.paper.id)));
@@ -72,8 +98,8 @@ function targetDistances(model,target,direction) {
     distances=new Map([[target,0]]);const queue=[target];
     for(let i=0;i<queue.length;i++){
       const id=queue[i],next=distances.get(id)+1;
-      for(const from of model.incoming.get(id))if(!distances.has(from)){distances.set(from,next);queue.push(from);}
-      if(direction==='both')for(const from of model.outgoing.get(id))if(!distances.has(from)){distances.set(from,next);queue.push(from);}
+      if(direction!=='citing')for(const from of model.incoming.get(id))if(!distances.has(from)){distances.set(from,next);queue.push(from);}
+      if(direction!=='references')for(const from of model.outgoing.get(id))if(!distances.has(from)){distances.set(from,next);queue.push(from);}
     }
     if(model.reachability.size>=8)model.reachability.delete(model.reachability.keys().next().value);
     model.reachability.set(key,distances);
@@ -101,9 +127,9 @@ function reduction(model,race,percent){
 }
 export function legalRaceLinks(model,race){
   const all=linked(model,race.current,race.challenge.direction);
-  if(!race.hiddenLinks.length)return all;
-  const hidden=new Set(race.hiddenLinks);
-  return all.filter(x=>!hidden.has(x.paper.id));
+  if(!race.hiddenLinks.length&&!['no-repeats','historical'].includes(race.modifier))return all;
+  const hidden=new Set(race.hiddenLinks),visited=race.modifier==='no-repeats'?new Set([race.challenge.start,...race.moves.map(m=>m.to)]):null;
+  return all.filter(x=>!hidden.has(x.paper.id)&&!visited?.has(x.paper.id)&&(race.modifier!=='historical'||historicalPaper(model,x.paper.id)));
 }
 export function manualHintRemovalCount(model,race){
   if(!race.linkHints||race.status!=='running'||rescueActive(race)||race.hiddenLinks.length)return 0;
@@ -115,7 +141,8 @@ export function useLinkHint(model,race,now){
   if(!manualHintRemovalCount(model,r))return r;
   const previous=r.moves.at(-1)?.at??r.startAt;
   if(!Number.isFinite(now)||now<previous)throw Error('Invalid hint time');
-  return {...r,hiddenLinks:reduction(model,r,MANUAL_HINT_PERCENT),manualHints:r.manualHints+1};
+  return {...r,hiddenLinks:reduction(model,r,MANUAL_HINT_PERCENT),manualHints:r.manualHints+1,
+    hintEvents:[...(r.hintEvents??[]),[r.moves.length,now-r.startAt]]};
 }
 function applyRescue(model,race){
   if(!rescueActive(race))return race;
@@ -137,19 +164,45 @@ export async function readBounded(response,limit) {
   }catch(error){try{await reader.cancel();}catch{}throw error;}
   finally{reader.releaseLock();}
 }
-export function shortest(model,start,target,direction) {
+export function shortest(model,start,target,direction,allowed=null) {
+  if(!model.papers.has(start)||!model.papers.has(target))return null;
+  if(!allowed)return targetDistances(model,target,direction).get(start)??null;
+  if(!allowed(start)||!allowed(target))return null;
   const d=new Map([[start,0]]), q=[start];
   for(let i=0;i<q.length;i++) {
     const u=q[i];if(u===target)return d.get(u);
-    const ids=new Set(model.outgoing.get(u));
+    const ids=new Set(direction==='citing'?model.incoming.get(u):model.outgoing.get(u));
     if(direction==='both')for(const v of model.incoming.get(u))ids.add(v);
-    for(const v of ids)if(!d.has(v)){d.set(v,d.get(u)+1);q.push(v);}
+    for(const v of ids)if(!d.has(v)&&allowed(v)){d.set(v,d.get(u)+1);q.push(v);}
   }
   return null;
 }
-export function newRace(model,challenge,duration,now,targetHint=true,linkHints=true,predictedHops=null) {
-  if(!model.challenges.has(challenge.id)||model.challenges.get(challenge.id)!==challenge||!DURATIONS.includes(duration)||!Number.isFinite(now)||typeof targetHint!=='boolean'||typeof linkHints!=='boolean'||(!linkHints&&predictedHops!==null)||!validHopPrediction(predictedHops,challenge.minHops))throw Error('Invalid race');
-  return {challenge,duration,targetHint,linkHints,predictedHops,manualHints:0,rescueUsed:false,hiddenLinks:[],startAt:now,deadline:now+duration*1000,current:challenge.start,moves:[],status:'running',endAt:null};
+/** Derive from the immutable, verified dataset challenge; never advertise an impossible variant. */
+export function modifiedChallenge(model,challenge,modifier='standard'){
+  if(!validModifier(modifier)||!challenge||model.challenges.get(challenge.id)!==challenge)return null;
+  if(modifier==='standard')return challenge;
+  const direction=modifier==='references'?'references':modifier==='citing'?'citing':challenge.direction;
+  const allowed=modifier==='historical'?id=>historicalPaper(model,id):undefined;
+  const minHops=shortest(model,challenge.start,challenge.target,direction,allowed);
+  // Maintain the existing two-or-more-hop challenge convention.
+  if(minHops===null||minHops<2)return null;
+  return {...challenge,direction,minHops};
+}
+export function modifierChallenges(model,modifier='standard'){
+  return [...model.challenges.values()].map(c=>modifiedChallenge(model,c,modifier)).filter(Boolean);
+}
+export function raceCanReach(model,race){
+  const m=race.modifier??'standard',c=race.challenge;
+  if(!['no-repeats','historical','limited'].includes(m))return canReach(model,race.current,c.target,c.direction);
+  const visited=m==='no-repeats'?new Set([c.start,...race.moves.map(x=>x.to)]):null;
+  visited?.delete(race.current);
+  const remaining=shortest(model,race.current,c.target,c.direction,id=>!visited?.has(id)&&(m!=='historical'||historicalPaper(model,id)));
+  return remaining!==null&&(m!=='limited'||remaining<=race.hopBudget-race.moves.length);
+}
+export function newRace(model,challenge,duration,now,targetHint=true,linkHints=true,predictedHops=null,modifier='standard') {
+  const configured=modifiedChallenge(model,challenge,modifier);
+  if(!configured||!DURATIONS.includes(duration)||!Number.isFinite(now)||typeof targetHint!=='boolean'||typeof linkHints!=='boolean'||(!linkHints&&predictedHops!==null)||!validHopPrediction(predictedHops,configured.minHops)||(modifier==='limited'&&predictedHops!==null&&predictedHops>configured.minHops+2))throw Error('Invalid race');
+  return {challenge:configured,costVersion:COST_VERSION,modifier,hopBudget:modifier==='limited'?configured.minHops+2:null,duration,targetHint:modifier==='hardcore'?false:targetHint,linkHints:linkHints&&!noLinkHelp(modifier),predictedHops,manualHints:0,hintEvents:[],rescueUsed:false,hiddenLinks:[],startAt:now,deadline:now+duration*1000,current:configured.start,moves:[],status:'running',endAt:null};
 }
 export function expire(race,now) {
   return race.status==='running'&&now>=race.deadline?{...race,status:'timeout',endAt:race.deadline}:race;
@@ -158,14 +211,17 @@ export function move(model,race,destination,now) {
   const r=expire(race,now);
   if(r.status!=='running')return r;
   const from=r.current;
-  if(!model.outgoing.get(from).has(destination)&&!(r.challenge.direction==='both'&&model.incoming.get(from).has(destination)))throw Error('Only adjacent citation links are legal');
+  const direction=r.challenge.direction;
+  if(!(direction!=='citing'&&model.outgoing.get(from).has(destination))&&!(direction!=='references'&&model.incoming.get(from).has(destination)))throw Error('Only adjacent citation links are legal');
+  if(r.modifier==='no-repeats'&&(destination===r.challenge.start||r.moves.some(m=>m.to===destination)))throw Error('No Repeats forbids visiting a paper twice');
+  if(r.modifier==='historical'&&!historicalPaper(model,destination))throw Error('Historical Research requires a publication year of 2019 or earlier');
   if(r.hiddenLinks.includes(destination))throw Error('That citation was removed by a link hint');
   return recordTransition(model,r,destination,now);
 }
 // A return retraces the most recent unresolved excursion, rather than the
 // last chronological hop (which would bounce between two dead-end papers).
 export function backtrackTarget(model,race){
-  if(race.status!=='running'||!race.moves.length||canReach(model,race.current,race.challenge.target,race.challenge.direction))return null;
+  if(race.status!=='running'||!race.moves.length||noReturn(race.modifier)||raceCanReach(model,race))return null;
   const trail=[];
   for(const m of race.moves){
     if(m.backtrack)trail.pop();
@@ -187,14 +243,24 @@ function recordTransition(model,r,destination,now,isBacktrack=false){
   const finished=destination===r.challenge.target;
   const transition={from:r.current,to:destination,at:now,ms:Math.round(now-previous),totalMs:Math.round(now-r.startAt)};
   if(isBacktrack)transition.backtrack=true;
-  return applyRescue(model,{...r,current:destination,hiddenLinks:[],moves:[...r.moves,transition],status:finished?'complete':'running',endAt:finished?now:null});
+  const exhausted=!finished&&r.hopBudget!==null&&r.hopBudget!==undefined&&r.moves.length+1>=r.hopBudget;
+  return applyRescue(model,{...r,current:destination,hiddenLinks:[],moves:[...r.moves,transition],status:finished?'complete':exhausted?'failed':'running',endAt:finished||exhausted?now:null});
 }
 export function report(model,race,now=race.endAt??race.startAt) {
   const route=[race.challenge.start,...race.moves.map(m=>m.to)];
   const papers=[...new Set(route)].map(id=>model.papers.get(id));
-  const times=race.moves.map(m=>m.ms);
-  return {status:race.status,elapsedMs:Math.max(0,Math.round((race.endAt??now)-race.startAt)),hops:times.length,
-    fastest:times.length?Math.min(...times):null,slowest:times.length?Math.max(...times):null,average:times.length?Math.round(times.reduce((a,b)=>a+b,0)/times.length):null,route,papers,moves:race.moves};
+  let fastest=Infinity,slowest=0,total=0;
+  for(const m of race.moves){fastest=Math.min(fastest,m.ms);slowest=Math.max(slowest,m.ms);total+=m.ms;}
+  const hops=race.moves.length;
+  return {status:race.status,elapsedMs:Math.max(0,Math.round((race.endAt??now)-race.startAt)),hops,
+    fastest:hops?fastest:null,slowest:hops?slowest:null,average:hops?Math.round(total/hops):null,route,papers,moves:race.moves};
+}
+/** Bound visible result lists without losing the underlying ordered data. */
+export function pageSlice(items,page=0,size=40){
+  if(!Array.isArray(items)||!Number.isSafeInteger(size)||size<1)throw Error('Invalid result page');
+  const pages=Math.max(1,Math.ceil(items.length/size)),index=Math.max(0,Math.min(pages-1,Number.isSafeInteger(page)?page:0));
+  const start=index*size,end=Math.min(items.length,start+size);
+  return {items:items.slice(start,end),start,end,index,pages,total:items.length};
 }
 export function formatTime(ms,precise=false) {
   if(ms===null||!Number.isFinite(ms))return '—';
@@ -222,44 +288,50 @@ export function randomChallenge(challenges,previous,maxHops=Infinity,rng=Math.ra
   const pool=alternatives.length?alternatives:bucket;
   return pool[Math.floor(rng()*pool.length)];
 }
-export function shareFragment(version,id,duration,targetHint=true) {
-  if(!VERSION_RE.test(version)||!CHALLENGE_RE.test(id)||!DURATIONS.includes(duration)||typeof targetHint!=='boolean')throw Error('Invalid challenge link');
-  return '#'+new URLSearchParams({dataset:version,challenge:id,seconds:String(duration),...(!targetHint?{hint:'off'}:{})});
+export function shareFragment(version,id,duration,targetHint=true,modifier='standard') {
+  if(!VERSION_RE.test(version)||!CHALLENGE_RE.test(id)||!DURATIONS.includes(duration)||typeof targetHint!=='boolean'||!validModifier(modifier))throw Error('Invalid challenge link');
+  return '#'+new URLSearchParams({dataset:version,challenge:id,seconds:String(duration),...(!targetHint||modifier==='hardcore'?{hint:'off'}:{}),...(modifier!=='standard'?{modifier}:{})});
 }
 export function parseFragment(fragment) {
   if(!fragment||fragment==='#')return null;
+  if(typeof fragment!=='string'||fragment.length>512)throw Error('Malformed share link');
   const p=new URLSearchParams(fragment.replace(/^#/,''));
-  const keys=[...p.keys()];
-  if(new Set(keys).size!==keys.length||keys.length!==(p.has('hint')?4:3)||(p.has('hint')&&p.get('hint')!=='off')||!VERSION_RE.test(p.get('dataset')||'')||!CHALLENGE_RE.test(p.get('challenge')||'')||!DURATIONS.includes(Number(p.get('seconds'))))throw Error('Malformed share link');
-  return {version:p.get('dataset'),challenge:p.get('challenge'),duration:Number(p.get('seconds')),targetHint:!p.has('hint')};
+  const keys=[...p.keys()],modifier=p.get('modifier')??'standard';
+  if(new Set(keys).size!==keys.length||keys.some(k=>!['dataset','challenge','seconds','hint','modifier'].includes(k))||keys.length!==3+Number(p.has('hint'))+Number(p.has('modifier'))||(p.has('hint')&&p.get('hint')!=='off')||!validModifier(modifier)||!VERSION_RE.test(p.get('dataset')||'')||!CHALLENGE_RE.test(p.get('challenge')||'')||!DURATIONS.map(String).includes(p.get('seconds')))throw Error('Malformed share link');
+  return {version:p.get('dataset'),challenge:p.get('challenge'),duration:Number(p.get('seconds')),targetHint:modifier!=='hardcore'&&!p.has('hint'),...(modifier!=='standard'?{modifier}:{})};
 }
-// Race cost v4: v3 cost with a bounded, symmetric hop-prediction adjustment.
-export const COST_VERSION=4;
+// Race Cost v5 rewards time remaining; v4 remains readable for historical records.
+export const COST_VERSION=5;
 export const NO_HINT_DISCOUNT=0.2;
 export const COST_LIMIT=1000;
-export function raceCost({optimalHops,hops,elapsedMs,duration,targetHint=true,manualHints=0,rescueUsed=false,predictedHops=null}={}){
-  if(!Number.isSafeInteger(optimalHops)||optimalHops<=0||!Number.isSafeInteger(hops)||hops<optimalHops||
+export function raceCost({optimalHops,hops,elapsedMs,duration,targetHint=true,manualHints=0,rescueUsed=false,predictedHops=null,costVersion=COST_VERSION}={}){
+  if(![4,COST_VERSION].includes(costVersion)||!Number.isSafeInteger(optimalHops)||optimalHops<=0||!Number.isSafeInteger(hops)||hops<optimalHops||
      typeof targetHint!=='boolean'||!Number.isSafeInteger(manualHints)||manualHints<0||manualHints>hops||manualHints>optimalHops*RESCUE_MULTIPLIER||typeof rescueUsed!=='boolean'||(rescueUsed&&hops<=optimalHops*RESCUE_MULTIPLIER)||!DURATIONS.includes(duration)||!Number.isSafeInteger(elapsedMs)||elapsedMs<0||elapsedMs>duration*1000||!validHopPrediction(predictedHops,optimalHops))return null;
   const pathCost=Math.round(600*(1-optimalHops/hops));
   const timeCost=Math.round(400*elapsedMs/(duration*1000));
-  const hintCredit=targetHint?0:Math.round(timeCost*NO_HINT_DISCOUNT);
+  const timeReward=400-timeCost;
+  const hintCredit=targetHint?0:Math.round((costVersion===4?timeCost:timeReward)*NO_HINT_DISCOUNT);
   const assistCost=assistancePenalty({manualHints,rescueUsed});
-  const base=pathCost+timeCost-hintCredit+assistCost;
+  const base=Math.max(0,pathCost+timeCost-hintCredit)+assistCost;
   const outcome=hopPredictionOutcome(predictedHops,hops,optimalHops);
   const predictionPenalty=outcome?.penalty??0;
   // Exact guesses earn at most 25 cost credit, never a negative total and
   // never any extra credit for choosing more hops.
   const predictionCredit=outcome?.outcome==='exact'?Math.min(PREDICTION_EXACT_CREDIT,base):0;
-  return {version:COST_VERSION,pathCost,timeCost,hintCredit,assistCost,predictionPenalty,predictionCredit,
+  return {version:costVersion,pathCost,timeCost,timeReward,hintCredit,assistCost,predictionPenalty,predictionCredit,
     total:base+predictionPenalty-predictionCredit};
 }
 export function completedRaceCost(race){
   if(race?.status!=='complete'||!Number.isFinite(race.startAt)||!Number.isFinite(race.endAt)||!Number.isFinite(race.deadline)||race.endAt<race.startAt||race.endAt>=race.deadline)return null;
   return raceCost({optimalHops:race.challenge.minHops,hops:race.moves.length,
-    elapsedMs:Math.round(race.endAt-race.startAt),duration:race.duration,targetHint:race.targetHint,manualHints:race.manualHints,rescueUsed:race.rescueUsed,predictedHops:race.predictedHops??null});
+    elapsedMs:Math.round(race.endAt-race.startAt),duration:race.duration,costVersion:race.costVersion??COST_VERSION,targetHint:race.targetHint,manualHints:race.manualHints,rescueUsed:race.rescueUsed,predictedHops:race.predictedHops??null});
 }
 export const SCORE_KEY='research-race-lite-scores-v1'; // legacy, read on migration only
 export const LEADERBOARD_KEY='research-race-lite-leaderboard-v1';
+export function leaderboardKey(modifier='standard'){
+  if(!validModifier(modifier))throw Error('Invalid leaderboard mode');
+  return modifier==='standard'?LEADERBOARD_KEY:LEADERBOARD_KEY+'-'+modifier;
+}
 const MAX_RECENT=50, MAX_RECORDS=2000, MAX_COLLECTIONS=4, MAX_PAPERS=10000, MAX_LOCAL_CHARS=2000000;
 const realVersion=v=>typeof v==='string'&&(VERSION_RE.test(v)&&!v.startsWith('demo-')||/^local-[0-9a-f]{24}$/.test(v));
 const validScope=r=>r&&realVersion(r.version)&&typeof r.challenge==='string'&&CHALLENGE_RE.test(r.challenge)&&DURATIONS.includes(r.duration);
@@ -275,7 +347,7 @@ function cleanRows(rows){
     const item={version:r.version,challenge:r.challenge,duration:r.duration,elapsedMs:r.elapsedMs,
       hops:r.hops,target:r.target,date:r.date};
     const scored=scoredRecord(r);
-    if(scored){item.costVersion=COST_VERSION;item.optimalHops=scored.optimalHops;item.targetHint=scored.targetHint;item.manualHints=scored.manualHints;item.rescueUsed=scored.rescueUsed;item.predictedHops=scored.predictedHops;}
+    if(scored){item.costVersion=scored.costVersion;item.optimalHops=scored.optimalHops;item.targetHint=scored.targetHint;item.manualHints=scored.manualHints;item.rescueUsed=scored.rescueUsed;item.predictedHops=scored.predictedHops;}
     else if(r.costVersion!==undefined||r.optimalHops!==undefined||r.targetHint!==undefined||r.manualHints!==undefined||r.rescueUsed!==undefined||r.predictedHops!==undefined)continue;
     valid.push(item);
     if(valid.length===MAX_RECENT)break;
@@ -290,35 +362,39 @@ const scopeKey=r=>r.version+'|'+r.challenge+'|'+r.duration;
 const emptyBoard=()=>({schemaVersion:1,history:[],legacy:[],records:[],favorites:[]});
 function scoreInputs(r){
   if(!r)return null;
-  if(r.costVersion===COST_VERSION||r.costVersion===3){
+  if([3,4,COST_VERSION].includes(r.costVersion)){
     if(typeof r.targetHint!=='boolean'||!Number.isSafeInteger(r.manualHints)||typeof r.rescueUsed!=='boolean')return null;
     if(r.costVersion===3&&r.predictedHops!==undefined)return null;
-    if(r.costVersion===COST_VERSION&&r.predictedHops!==null&&!Number.isSafeInteger(r.predictedHops))return null;
-    return {targetHint:r.targetHint,manualHints:r.manualHints,rescueUsed:r.rescueUsed,predictedHops:r.costVersion===3?null:r.predictedHops};
+    if(r.costVersion!==3&&r.predictedHops!==null&&!Number.isSafeInteger(r.predictedHops))return null;
+    return {costVersion:r.costVersion===COST_VERSION?COST_VERSION:4,targetHint:r.targetHint,manualHints:r.manualHints,rescueUsed:r.rescueUsed,predictedHops:r.costVersion===3?null:r.predictedHops};
   }
   if(r.manualHints!==undefined||r.rescueUsed!==undefined||r.predictedHops!==undefined)return null;
-  if(r.costVersion===2&&typeof r.targetHint==='boolean')return {targetHint:r.targetHint,manualHints:0,rescueUsed:false,predictedHops:null};
-  if((r.costVersion===1||r.costVersion===undefined)&&r.targetHint===undefined)return {targetHint:true,manualHints:0,rescueUsed:false,predictedHops:null};
+  if(r.costVersion===2&&typeof r.targetHint==='boolean')return {costVersion:4,targetHint:r.targetHint,manualHints:0,rescueUsed:false,predictedHops:null};
+  if((r.costVersion===1||r.costVersion===undefined)&&r.targetHint===undefined)return {costVersion:4,targetHint:true,manualHints:0,rescueUsed:false,predictedHops:null};
   return null;
 }
 function scoredRecord(r){
   const inputs=scoreInputs(r);
   return inputs&&raceCost({...r,...inputs})?
-    {elapsedMs:r.elapsedMs,hops:r.hops,optimalHops:r.optimalHops,costVersion:COST_VERSION,...inputs}:null;
+    {elapsedMs:r.elapsedMs,hops:r.hops,optimalHops:r.optimalHops,...inputs}:null;
 }
 function isBetter(a,b,duration){
   if(!a)return false;if(!b)return true;
-  return raceCost({...a,duration}).total<raceCost({...b,duration}).total||
-    (raceCost({...a,duration}).total===raceCost({...b,duration}).total&&
+  if(a.costVersion!==b.costVersion)return a.costVersion>b.costVersion;
+  const ac=raceCost({...a,duration}).total,bc=raceCost({...b,duration}).total;
+  return ac<bc||
+    (ac===bc&&
       (a.hops<b.hops||(a.hops===b.hops&&a.elapsedMs<b.elapsedMs)));
 }
 function addRecord(board,r){
   const key=scopeKey(r),i=board.records.findIndex(x=>scopeKey(x)===key);
   const old=i<0?null:board.records.splice(i,1)[0],best=scoredRecord(r);
+  const previousLegacy=old?.best?.costVersion===4?old.best:old?.legacyBest;
+  const legacyBest=best?.costVersion===4&&isBetter(best,previousLegacy,r.duration)?best:previousLegacy??null;
   board.records.unshift({version:r.version,challenge:r.challenge,duration:r.duration,
     fastestMs:Math.min(r.elapsedMs,old?.fastestMs??r.elapsedMs),slowestMs:Math.max(r.elapsedMs,old?.slowestMs??r.elapsedMs),
     finishes:Math.min(Number.MAX_SAFE_INTEGER,(old?.finishes??0)+1),
-    best:isBetter(best,old?.best,r.duration)?best:old?.best??null});
+    best:isBetter(best,old?.best,r.duration)?best:old?.best??null,legacyBest});
   board.records.length=Math.min(board.records.length,MAX_RECORDS);
 }
 function decodeBoard(raw){
@@ -330,8 +406,9 @@ function decodeBoard(raw){
        r.fastestMs>r.slowestMs||!positive(r.finishes))continue;
     scopes.add(scopeKey(r));
     const best=scoredRecord({...r.best,duration:r.duration});
+    const legacyBest=scoredRecord({...r.legacyBest,duration:r.duration});
     board.records.push({version:r.version,challenge:r.challenge,duration:r.duration,fastestMs:r.fastestMs,
-      slowestMs:r.slowestMs,finishes:r.finishes,best:best&&best.elapsedMs>=r.fastestMs&&best.elapsedMs<=r.slowestMs?best:null});
+      slowestMs:r.slowestMs,finishes:r.finishes,best:best&&best.elapsedMs>=r.fastestMs&&best.elapsedMs<=r.slowestMs?best:null,legacyBest:legacyBest?.costVersion===4&&legacyBest.elapsedMs>=r.fastestMs&&legacyBest.elapsedMs<=r.slowestMs?legacyBest:null});
   }
   for(const g of raw.favorites.slice(0,MAX_COLLECTIONS)){
     if(!g||!realVersion(g.version)||versions.has(g.version)||!Array.isArray(g.counts))continue;
@@ -344,9 +421,10 @@ function decodeBoard(raw){
   return board;
 }
 /** Browser-only, bounded migration of prior 50 finishes. No invented popularity data. */
-export function readLeaderboard(storage){
-  try{const b=decodeBoard(readLocal(storage,LEADERBOARD_KEY));if(b)return b;}catch{}
+export function readLeaderboard(storage,modifier='standard'){
+  try{const b=decodeBoard(readLocal(storage,leaderboardKey(modifier)));if(b)return b;}catch{}
   const board=emptyBoard();
+  if(modifier!=='standard')return board;
   try{board.history=cleanRows(readLocal(storage,SCORE_KEY));}catch{}
   board.legacy=board.history.filter(r=>r.costVersion===undefined);
   for(const r of board.history.slice().reverse())addRecord(board,r);
@@ -371,35 +449,39 @@ export function recordScore(storage,version,race,model,date=new Date()) {
   const r=report(model,race);
   const item={version,challenge:race.challenge.id,duration:race.duration,elapsedMs:r.elapsedMs,hops:r.hops,
     target:model.papers.get(race.challenge.target).title,date:date.toISOString(),
-    costVersion:COST_VERSION,optimalHops:race.challenge.minHops,targetHint:race.targetHint!==false,manualHints:race.manualHints,rescueUsed:race.rescueUsed,predictedHops:race.predictedHops??null};
+    costVersion:cost.version,optimalHops:race.challenge.minHops,targetHint:race.targetHint!==false,manualHints:race.manualHints,rescueUsed:race.rescueUsed,predictedHops:race.predictedHops??null};
   if(!cleanRows([item]).length)return false;
   try{
-    const board=readLeaderboard(storage);board.history.unshift(item);board.history.length=Math.min(board.history.length,MAX_RECENT);
+    const modifier=race.modifier??'standard';
+    const board=readLeaderboard(storage,modifier);board.history.unshift(item);board.history.length=Math.min(board.history.length,MAX_RECENT);
     addRecord(board,item);addFavorites(board,version,race,model);
     let json=JSON.stringify(board);
     // Keep the most recently played snapshot and challenge records when nearing storage limits.
     while(json.length>MAX_LOCAL_CHARS&&board.favorites.length>1){board.favorites.pop();json=JSON.stringify(board);}
     while(json.length>MAX_LOCAL_CHARS&&board.records.length>1){board.records.pop();json=JSON.stringify(board);}
     if(json.length>MAX_LOCAL_CHARS)return false;
-    storage.setItem(LEADERBOARD_KEY,json);return true;
+    storage.setItem(leaderboardKey(modifier),json);return true;
   }catch{return false;}
 }
-export function bestScore(scores,version,id,duration,optimalHops) {
+export function bestScore(scores,version,id,duration,optimalHops,scoreVersion=null) {
   return scores.filter(s=>s.version===version&&s.challenge===id&&s.duration===duration)
     .map(s=>{
       const inputs=scoreInputs(s);
       return {...s,...inputs,cost:inputs?raceCost({...s,optimalHops:optimalHops??s.optimalHops,...inputs}):null};
     })
-    .filter(s=>s.cost)
-    .sort((a,b)=>a.cost.total-b.cost.total||a.hops-b.hops||a.elapsedMs-b.elapsedMs)[0]||null;
+    .filter(s=>s.cost&&(scoreVersion===null||s.cost.version===scoreVersion))
+    .sort((a,b)=>b.cost.version-a.cost.version||a.cost.total-b.cost.total||a.hops-b.hops||a.elapsedMs-b.elapsedMs)[0]||null;
 }
 /** Best/slowest finish and lowest cost for the exact challenge/time/snapshot. */
 export function personalRecords(board,version,id,duration,optimalHops){
   const r=board.records.find(s=>s.version===version&&s.challenge===id&&s.duration===duration);
   if(!r)return null;
   const aggregate=r.best&&r.best.optimalHops===optimalHops?[{...r.best,version,challenge:id,duration}]:[];
-  const best=bestScore([...aggregate,...board.history,...board.legacy],version,id,duration,optimalHops);
-  return {fastestMs:r.fastestMs,slowestMs:r.slowestMs,finishes:r.finishes,best};
+  if(r.legacyBest&&r.legacyBest.optimalHops===optimalHops)aggregate.push({...r.legacyBest,version,challenge:id,duration});
+  const candidates=[...aggregate,...board.history,...board.legacy];
+  const best=bestScore(candidates,version,id,duration,optimalHops);
+  const legacyBest=bestScore(candidates,version,id,duration,optimalHops,4);
+  return {fastestMs:r.fastestMs,slowestMs:r.slowestMs,finishes:r.finishes,best,legacyBest};
 }
 export function favoritePaper(board,version,model){
   if(!realVersion(version)||!model||model.data.corpus==='demo')return null;
@@ -413,7 +495,7 @@ export function favoritePaper(board,version,model){
 }
 export function clearLeaderboard(storage){
   // Clear legacy first, so a failed second deletion cannot re-import old scores later.
-  try{storage.removeItem(SCORE_KEY);storage.removeItem(LEADERBOARD_KEY);return true;}catch{return false;}
+  try{storage.removeItem(SCORE_KEY);for(const modifier of Object.keys(MODIFIERS))storage.removeItem(leaderboardKey(modifier));return true;}catch{return false;}
 }
 export const PRACTICE_ROUTE=['DEMO_0','DEMO_2','DEMO_4','DEMO_6','DEMO_7'];
 // Each guided action is a real citation hop. Filtering is optional, never a gate.

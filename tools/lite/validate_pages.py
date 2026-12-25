@@ -4,7 +4,7 @@ from datetime import datetime
 import json
 import math
 import re
-from dataset import validate_site, require, ROOT, DOI
+from dataset import validate_site, require, ROOT, valid_doi
 from public_text import public_text
 
 MIN_ROOMS = 5
@@ -56,7 +56,7 @@ def validate_stats(d):
                 require(public_text(item['title'],1,400),'Invalid target title')
                 require(item['year'] is None or count(item['year'],1000,2100),'Invalid target year')
                 doi=item['doi']
-                require(doi is None or (public_text(doi,1,240) and DOI.fullmatch(doi)),'Invalid target DOI')
+                require(doi is None or (public_text(doi,1,240) and valid_doi(doi)),'Invalid target DOI')
                 require(count(item['races'],MIN_ROOMS),'Insufficient qualifying rooms')
                 if collection=='hardestTargets':
                     require(count(item['attempts'],max(MIN_ATTEMPTS,item['races'])) and count(item['finishes'],0,item['attempts']),'Invalid attempts or finishes')
@@ -91,7 +91,7 @@ def validate(root=ROOT/'public-dashboard'):
         if p.is_file(): actual.add(p.relative_to(root).as_posix())
     manifest=validate_site(root/'play')
     expected={'index.html','style.css','dashboard.js','data/stats.json',
-              'play/index.html','play/style.css','play/app.mjs','play/core.mjs','play/route-graph.mjs','play/bibliography.mjs','play/progression.mjs','play/achievements.mjs','play/ghost.mjs','play/manifest.json'}
+              'play/index.html','play/style.css','play/app.mjs','play/core.mjs','play/route-graph.mjs','play/bibliography.mjs','play/progression.mjs','play/race-evidence.mjs','play/evidence-store.mjs','play/achievements.mjs','play/ghost.mjs','play/local-state.mjs','play/manifest.json'}
     expected|={'play/'+x['file'] for x in manifest['datasets']}
     require(actual==expected, 'Public tree differs from allowlist (paths withheld)')
     stats=root/'data'/'stats.json'

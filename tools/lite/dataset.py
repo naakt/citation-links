@@ -46,12 +46,17 @@ def valid_id(corpus, value):
     return isinstance(value, str) and len(value)<=100 and bool(ID_PATTERNS[corpus].fullmatch(value))
 
 
+def valid_doi(value):
+    return (isinstance(value,str) and len(value)<=240 and bool(DOI.fullmatch(value))
+            and not any(part in ('.','..') for part in value.split('/')))
+
+
 def lookup_url(corpus, paper_id, doi=None):
     if corpus == 'demo':
         return None
     if isinstance(doi, str):
         d = re.sub(r'^https?://(?:dx\.)?doi\.org/|^doi:\s*', '', doi.strip(), flags=re.I)
-        if DOI.fullmatch(d) and len(d)<=240:
+        if valid_doi(d):
             return 'https://doi.org/' + d
     if corpus=='arxiv':
         return 'https://arxiv.org/abs/' + paper_id[6:]
@@ -150,7 +155,7 @@ def validate_graph(g):
         if corpus=='demo':
             require(url is None,'Fictional DOI link forbidden')
         else:
-            require(isinstance(url,str) and (url==lookup_url(corpus,pid) or url.startswith('https://doi.org/') and len(url)<=256 and DOI.fullmatch(url[16:]) and public_text(url,1,256)), 'Invalid paper link')
+            require(isinstance(url,str) and (url==lookup_url(corpus,pid) or url.startswith('https://doi.org/') and len(url)<=256 and valid_doi(url[16:]) and public_text(url,1,256)), 'Invalid paper link')
         if p['excerpt'] is None:
             require(p['excerptKind'] is None and p['excerptSource'] is None,'Invalid missing excerpt')
         else:

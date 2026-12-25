@@ -11,7 +11,7 @@ const scopePattern=/^(?:arxiv|computer)-[0-9a-f]{24}\|c-[0-9a-f]{20}$/;
 const empty=()=>({schemaVersion:1,entries:[]});
 export function eligibleResearchRace(version,race,model){
   return typeof version==='string'&&VERSION_RE.test(version)&&/^(arxiv|computer)-/.test(version)
-    &&version.startsWith(model?.data?.corpus+'-')&&completedRaceCost(race)!==null;
+    &&version.startsWith(model?.data?.corpus+'-')&&(race?.modifier??'standard')==='standard'&&completedRaceCost(race)!==null;
 }
 export function readProgression(storage){
   try{
