@@ -2,7 +2,7 @@
 
 A static, browser-based academic citation racing game for GitHub Pages. Navigate from a starting paper to a target by following citation links before time runs out.
 
-**Play:** [Research Race Lite](https://naakt.github.io/citation-links/play/) · **Explore:** [Citation hubs](https://naakt.github.io/citation-links/play/explore.html) (available once GitHub Pages deployment succeeds).
+**Play:** [Research Race Lite](https://naakt.github.io/citation-links/play/) · **Explore:** [Citation hubs](https://naakt.github.io/citation-links/play/explore.html) · [Paper connections](https://naakt.github.io/citation-links/play/paper.html) (available once GitHub Pages deployment succeeds).
 
 ## How to play
 
@@ -49,6 +49,10 @@ Choose **Explore citation hubs** on the public landing page or Lite game main me
 The largest, numbered nodes have more choices. Arrows always represent actual citations (citing paper → reference); only edges between hubs on the current graph page are drawn. Hover a node or focus/tap it to inspect the title, authors, year and all three directional counts. The graph initially fits its viewport; use +, − and Fit to zoom without page-wide scrolling. The ranked list provides a keyboard-accessible text alternative, and graph pages of up to 24 hubs let you browse every match. No matches? Lower the minimum or change direction.
 
 These are snapshot-local connectivity hubs, not worldwide citation counts or guaranteed shortest-path papers. The explorer does not start races, read personal bibliographies, or change scores, XP, achievements, ghost records or evidence. See [exploration design and validation](docs/EXPLORATION.md).
+
+## Explore individual paper connections
+
+From the public dashboard choose **Explore paper connections**, or open **Paper connections** beside **Citation hubs** in the game explorer. Pick a verified collection and search by title, author, year or paper ID. Select a match to see the paper at the center, with solid outgoing reference arrows and dashed incoming citation arrows. Reciprocal neighbors are drawn once with two arrows. Both lists display paper titles and metadata; the same number identifies the node in the graph and list. Click any listed paper or use **Explore this paper** from a node or hub to make that paper the new center. All neighbors are available on bounded pages and the graph starts fitted, with zoom and keyboard/touch controls. Counts are snapshot-local; the explorer is untimed and read-only. The URL pins the public collection and selected paper so it can be reopened.
 
 ## Balanced Shuffle
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add individual-paper citation exploration with verified-catalogue search, directional graphs and paper lists, reciprocal edges, direct links from the hub explorer, paged results, mobile zoom, and public pinned paper URLs.
+
 - Reduce large browser-local evidence replay blocking by reusing validated in-memory score boards and scheduling replay in short slices. Reject stale projections after local data changes; preserve scoring, integrity and record limits. Add mixed-version differential tests and a 1,000-record benchmark.
 
 - Add read-only citation hub exploration from the public landing page and game menu with verified public catalogues, selectable incoming/outgoing/distinct link threshold (default 4), bounded directed graph pages, hover/focus/tap paper details, fitted/zoomable mobile graphs and an accessible ranked list. Preserve race state, scores, local privacy and immutable datasets.

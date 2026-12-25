@@ -1148,3 +1148,42 @@ test('exploration agrees with every published snapshot and direction; every hub 
     }
   }
 });
+
+import {paperSearchIndex,paperSearchPage,paperConnections,paperConnectionPage,paperConnectionLayout,PAPER_SEARCH_PAGE_SIZE,PAPER_CONNECTION_PAGE_SIZE} from '../../../public-dashboard/play/explore-core.mjs';
+test('individual paper counts reciprocal citations once, preserves arrows and pages every neighbor',()=>{
+  const papers=Array.from({length:31},(_,i)=>({id:'p'+i,title:'Paper '+String(i).padStart(2,'0'),authors:'Example Author',year:2020}));
+  const edges=papers.slice(1,30).flatMap(({id},i)=>i===0?[['p0',id],[id,'p0']]:i%2?[['p0',id]]:[[id,'p0']]);
+  const m=graphModel({schemaVersion:1,corpus:'demo',papers,edges,challenges:[{id:'one',start:'p0',target:'p1',direction:'both',minHops:1}]});
+  const result=paperConnections(m,'p0');
+  assert.equal(result.outgoing,m.outgoing.get('p0').size);assert.equal(result.incoming,m.incoming.get('p0').size);
+  assert.equal(result.neighbors.length,29);assert.equal(result.neighbors.filter(n=>n.incoming&&n.outgoing).length,1);
+  const all=[],actual=[];
+  for(let i=0;i<paperConnectionPage(result).count;i++){
+    const page=paperConnectionPage(result,i);
+    assert.ok(page.items.length<=PAPER_CONNECTION_PAGE_SIZE);
+    all.push(...page.items);actual.push(...page.edges.map(e=>[e.from,e.to].join('|')));
+    const layout=paperConnectionLayout(result.paper,page.items);
+    assert.equal(layout.nodes[0].center,true);
+    for(const n of layout.nodes)assert.ok(n.x-n.radius>=0&&n.x+n.radius<=layout.width&&n.y-n.radius>=0&&n.y+n.radius<=layout.height);
+  }
+  assert.deepEqual(all,result.neighbors);assert.deepEqual(new Set(actual),new Set(edges.map(e=>e.join('|'))));
+  assert.equal(paperConnections(m,'p30').neighbors.length,0);
+  assert.throws(()=>paperConnections(m,'missing'));
+  const search=paperSearchIndex(m);
+  assert.equal(paperSearchPage(search,'AUTHOR 2020').total,31);
+  assert.equal(paperSearchPage(search,'paper 05').items[0].id,'p5');
+  assert.equal(paperSearchPage(search,'nonexistent').total,0);
+  assert.equal(paperSearchPage(search,'',500).items.length,31%PAPER_SEARCH_PAGE_SIZE);
+});
+test('individual paper explorer matches all actual edges in every retained public snapshot',()=>{
+  for(const entry of manifest.datasets){
+    const m=graphModel(JSON.parse(readFileSync(new URL(entry.file,root),'utf8')));
+    for(const id of m.papers.keys()){
+      const c=paperConnections(m,id);
+      const all=[];
+      for(let i=0;i<paperConnectionPage(c).count;i++)all.push(...paperConnectionPage(c,i).edges.map(e=>[e.from,e.to].join('|')));
+      assert.deepEqual(new Set(all),new Set(m.data.edges.filter(([a,b])=>a===id||b===id).map(e=>e.join('|'))));
+      assert.equal(c.neighbors.length,linked(m,id,'both').length);
+    }
+  }
+});
