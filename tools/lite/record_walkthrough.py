@@ -146,7 +146,10 @@ def capture(work):
             expect(page.locator("#results")).to_be_visible()
             expect(page.locator("#result-hops")).to_have_text(str(len(route)))
             shot("08  RACE COMPLETE", "Review elapsed time, hops and Race Cost. Lower cost is better.", 6, top=True)
-            page.locator("#results-graph-toggle").click()
+            # A graph opened during the race stays open on the results screen.
+            # Only toggle if needed; a second click would hide the desired graph.
+            if not page.locator("#results-graph-panel").is_visible():
+                page.locator("#results-graph-toggle").click()
             expect(page.locator("#results-graph-panel")).to_be_visible()
             shot("08  REVIEW YOUR ROUTE", "Inspect your completed citation graph and transition timeline.", 5, "#results-graph")
             page.locator("#main-menu-button").click()
