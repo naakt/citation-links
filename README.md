@@ -95,6 +95,10 @@ On the catalogue step, select one optional modifier. The challenge selector, Dai
 
 Limited Hops ends without a score if the budget is exhausted before reaching the target. No Repeats and Hardcore may reach an unrecoverable detour; restart or quit rather than breaking their rules. Shared public links pin the modifier; old links remain Standard. Select **Record category** in the Lending log to browse separate local records. Modified races never mix with Standard scores and do not earn career XP or achievement milestones. Guided practice always uses Standard; its previous modifier is restored afterward. No new backend, datasets, or dependencies.
 
+## Local race integrity
+
+Completed real-paper runs are replayed against the pinned citation graph before any local score, XP, achievement or ghost is recorded. Illegal links, backtracks, timing, predictions and assistance are rejected; exceptionally long runs (over 1,024 hops) remain reviewable but cannot be verified for rewards. Browser-local verification is a consistency check, not proof of identity or actual play. Existing records are not authenticated, and no accounts, cookies, secrets or server calls are required.
+
 ## Deploy and play locally
 
 ### 1. Get the code
