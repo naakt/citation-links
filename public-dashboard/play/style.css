@@ -340,5 +340,43 @@ body[data-view="settings"] .topinner nav,body[data-view="help"] .topinner nav{di
 #ghost-bar{accent-color:var(--yellow)}
 #ghost-result details{margin-top:10px}
 
+/* Accessible graph alternative, focus visibility and narrow/zoomed reflow. */
+:where(button,input,select,textarea,a,summary,[tabindex="0"]):focus-visible{outline:3px solid var(--focus);outline-offset:3px;box-shadow:0 0 0 2px var(--panel)}
+:where(.topbar,.splash-content,.screen-heading,.race-head,.play-footer) :focus-visible{outline-color:var(--shell-focus);box-shadow:0 0 0 2px var(--bg)}
+.graph-text{margin-top:12px;min-width:0;overflow-wrap:anywhere}
+.graph-text summary,.cost-explanation summary,#ghost-split-details summary,.bibliography-panel summary{display:list-item;cursor:pointer;min-height:44px;padding:10px 0}
+.graph-text-list{margin:8px 0;padding-inline-start:24px}
+.graph-text-list li{padding-block:5px}
+.result-pagination{align-items:center}
+.result-pagination button,.graph-text button{min-height:44px;min-width:44px}
+#leader-cost-version{font-size:.8rem;font-weight:400;line-height:1.35;overflow-wrap:anywhere}
+#privacy-inventory{padding-inline-start:22px;overflow-wrap:anywhere}
+#privacy-inventory li{margin-block:8px}
+#auto-save{width:1.25rem;height:1.25rem;min-height:0;vertical-align:middle;accent-color:var(--teal)}
+button,select{max-width:100%;overflow-wrap:anywhere}
+@media(max-width:520px){
+  .actions>*{min-width:0;max-width:100%}
+  .graph-zoom-hint{min-width:0;flex-basis:100%}
+  .play-footer .primary{gap:8px;min-width:0}
+  .menu-choice>span:first-child{min-width:0;overflow-wrap:anywhere}
+}
+@media(max-width:520px){
+  .cost-total,.career-result strong,.theme-control label{white-space:normal;overflow-wrap:anywhere}
+  .cost-breakdown{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+  .graph-zoom{flex-wrap:wrap}
+  .topinner>*{min-width:0;max-width:100%}
+}
+/* At 200% root text size, remove intrinsic min-content width from responsive
+   tracks; only the explicitly scrollable table/diagram may overflow internally. */
+@media(max-width:820px){
+  .setup-grid,.race-grid,.report-grid,.reading-grid,.settings-grid,.help-grid,.wizard-grid{grid-template-columns:minmax(0,1fr)}
+  .panel,.report-grid>*,.reading-grid>*,.metric-strip>div,.race-head>*,.screen-heading>*,.section-head>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+  .race-head,.section-head,.topinner,.theme-control{flex-wrap:wrap}
+  .table-wrap,.graph-scroll{min-width:0;max-width:100%;overflow:auto}
+  .footer a,.wordmark,.cost-total,.metric-strip strong{white-space:normal;overflow-wrap:anywhere}
+  .theme-control select{min-width:0;max-width:100%}
+  .metric-strip strong{word-break:break-word}
+}
+
 /* Explore is a static, untimed menu destination. */
 a.menu-choice{text-decoration:none}

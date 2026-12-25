@@ -22,3 +22,7 @@
 - Engine tests compare all published snapshot degrees with actual race neighbor traversal in all directions, cover reciprocal-link deduplication, inclusive and invalid thresholds, page completeness, edge fidelity, and layout bounds.
 - Chromium smoke coverage exercises the nested Pages path, menu, three directions, node details with hover/focus/tap, paging, empty and invalid inputs, practice/archive switching, mobile overflow, and browser-record isolation.
 - Existing Pages tests, unit tests and module syntax checks remain mandatory before publication. Use the README commands and confirm the exact GitHub Actions validation and deployment runs.
+
+## Landing page discovery
+
+Both the public dashboard root and the Lite game main menu now expose an explicitly labelled **Explore citation hubs** link beside Play. Direct path: `/citation-links/play/explore.html`. This remains a separate untimed page. Browser smoke tests follow both links on the nested Pages path and check visibility, tap area and narrow-screen layout.

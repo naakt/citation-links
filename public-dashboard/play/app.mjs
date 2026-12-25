@@ -1,6 +1,7 @@
+import {POLICY_KEY,LOCAL_KEYS,readPolicy,rotatePolicy,maySave,withLocalWrite,supportsLocalWrites,purgePrivateResults,inventory,exportLocalState} from './local-state.mjs';
 import {makeRaceEvidence} from './race-evidence.mjs';
 import {EVIDENCE_KEY,EVIDENCE_FORMAT_KEY,memoryStorage,readEvidence,sealLegacyEvidence,saveEvidence,clearEvidenceCategory,clearLocalEvidence,clearAllEvidence,projectEvidence} from './evidence-store.mjs';
-import {MODIFIERS,validModifier,modifiedChallenge,modifierChallenges,raceCanReach} from './core.mjs';
+import {pageSlice,MODIFIERS,validModifier,modifiedChallenge,modifierChallenges,raceCanReach} from './core.mjs';
 import {bestGhost,ghostHopCount,ghostSplit,clearGhosts} from './ghost.mjs';
 import {readAchievements,achievementProgress,clearAchievements} from './achievements.mjs';
 import {readProgression,careerProgress,clearProgression} from './progression.mjs';
@@ -10,6 +11,7 @@ import {maxPredictedHops,validHopPrediction,hopPredictionOutcome,PREDICTION_EXAC
 import {BIB_KEY,readBibliography,saveBibliography,clearBibliography,addLocalPaper,removeLocalPaper,addLocalCitation,removeLocalCitation,buildLocalCollection} from './bibliography.mjs';
 const $=id=>document.getElementById(id);
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
+const locks=navigator.locks;
 const storage={getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v),removeItem:k=>localStorage.removeItem(k)};
 // The previous retry prediction is not a hop forecast; never reuse it.
 try{sessionStorage.removeItem('research-race-lite-attempt-prediction-v1');}catch{}
@@ -22,7 +24,7 @@ function applyTheme(preference){
 applyTheme(readThemePreference(storage));
 for(const id of ['theme-select','settings-theme-select'])$(id).addEventListener('change',()=>{
   const value=normalizeTheme($(id).value);
-  applyTheme(value);saveThemePreference(storage,value);
+  applyTheme(value);withLocalWrite(locks,()=>saveThemePreference(storage,value)).catch(()=>notice('Theme changed for this tab only; safe local saving is unavailable.'));
 });
 window.addEventListener('storage',event=>{
   if(event.key===null||event.key===THEME_KEY)applyTheme(readThemePreference(storage));
@@ -43,7 +45,7 @@ function refreshProofs(){
       renderCareer();refreshScores();updateBest();renderGhostSetup();return cached.result;
     }
     let state=await readEvidence(storage);
-    if(state.needsSeal){
+    if(state.needsSeal&&supportsLocalWrites(locks)){
       const sealed=await sealLegacyEvidence(storage);
       state=sealed.ok?await readEvidence(storage):{rows:[],rejected:0,unreadable:true};
       try{raw=storage.getItem(EVIDENCE_KEY);marker=storage.getItem(EVIDENCE_FORMAT_KEY);}catch{}
@@ -66,36 +68,89 @@ function refreshProofs(){
   proofRefresh=proofRefresh.then(update,update);return proofRefresh;
 }
 async function resetCategory(category,clearLegacy){
-  const result=await clearEvidenceCategory(storage,category);
-  if(!result.ok){notice('Local evidence could not be changed. Retry or clear all verified evidence.',true);return;}
-  if(!clearLegacy(storage))notice('Legacy records could not be cleared.',true);
-  await refreshProofs();
+  await resetLocal(async()=>{
+    const result=await clearEvidenceCategory(storage,category);
+    if(!result.ok)throw Error('Local evidence could not be changed. Retry or clear all verified evidence.');
+    return clearLegacy(storage);
+  },refreshProofs);
 }
 function currentLeaderboard(){const mode=currentModifier();if(leaderboardMode!==mode){leaderboardSnapshot=null;leaderboardMode=mode;}return leaderboardSnapshot??=readLeaderboard(proofStorage,mode);}
 function invalidateLeaderboard(){leaderboardSnapshot=null;leaderboardMode=null;}
 let practice=false,step=-1,visibleLimit=60,savedResult=false,noticeTimer=null;
 let tourTargets=[],tourPrimary=null,tourFrame=0,tourFeedback='';
 let prePractice=null,interaction='keyboard',copyReturn=null,copyGeneration=0;
+let raceSaveEpoch=null,reportSnapshot=null,reportPages={timeline:0,dossier:0};
 let predictionChallenge=null,raceStartDate=null,activeGhost=null,ghostDraftKey=null,challengePool=[];
 document.addEventListener('pointerdown',event=>{interaction=event.pointerType==='touch'||event.pointerType==='pen'?'touch':'pointer';},true);
 document.addEventListener('keydown',()=>{interaction='keyboard';},true);
 const touch=()=>interaction==='touch';
+let graphText=null,graphTextPage=0;
 let graphOpen=false,loadAbort=null,linkFrame=0,lastLinkRender=null,lastGraphRender=null;
 const controls=['dataset-select','challenge-select','shuffle-max','daily-button','random-button','duration-select','hint-select','start-button','share-button','setup-next'];
 function notice(message,error=false){
   clearTimeout(noticeTimer);$('notice').hidden=!message;$('notice').textContent=message||'';$('notice').classList.toggle('error',error);
   if(message&&!error)noticeTimer=setTimeout(()=>{$('notice').hidden=true;},5000);
 }
+function renderPrivacy(){
+  const p=readPolicy(storage),supported=supportsLocalWrites(locks);
+  $('auto-save').checked=p?.save===true;$('auto-save').disabled=!supported;
+  $('privacy-delete-all').disabled=!supported||bibBusy;
+  $('privacy-status').textContent=!supported?'Safe writes unavailable (Web Locks unsupported). Play is still available; use browser settings to delete site data.':!p?'Invalid save preference; automatic saving is disabled. Change the preference to recover.':p.save?'Automatic race saving is on.':'Automatic race saving is off. Existing records remain until deleted.';
+  const list=$('privacy-inventory');list.replaceChildren();
+  try{for(const g of inventory(storage)){const li=node('li',g.name+' · '+Math.ceil(g.bytes/1024)+' KiB');li.append(node('p',g.limit,'muted small'));list.append(li);}}
+  catch{list.append(node('li','Stored sizes unavailable.'));}
+}
+async function resetLocal(clear,after=()=>{}){
+  try{
+    await withLocalWrite(locks,async()=>{rotatePolicy(storage);if(await clear()===false)throw Error('Local data could not be completely cleared.');});
+    await after();renderPrivacy();
+  }catch(error){notice(error.message,true);}
+}
+$('auto-save').addEventListener('change',async()=>{
+  const save=$('auto-save').checked;
+  try{await withLocalWrite(locks,()=>rotatePolicy(storage,save));}
+  catch(error){notice(error.message,true);}
+  renderPrivacy();
+});
+function downloadText(text,name,type='text/plain'){
+  const url=URL.createObjectURL(new Blob([text],{type}));
+  const a=node('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+$('privacy-export').addEventListener('click',()=>{
+  try{downloadText(exportLocalState(storage),'research-race-local-data.json','application/json');}
+  catch(error){notice(error.message,true);}
+});
+$('privacy-delete-all').addEventListener('click',()=>{
+  if(!confirm('Delete all local race data, career, achievements, ghosts, bibliography and appearance? Your save preference is retained; races already running will not save.'))return;
+  resetLocal(async()=>{if(!await clearAllEvidence(storage))return false;for(const key of LOCAL_KEYS)if(![POLICY_KEY,EVIDENCE_FORMAT_KEY,EVIDENCE_KEY].includes(key))storage.removeItem(key);return true;},async()=>{
+    raceSaveEpoch=null;applyTheme('system');projectionCache=null;await refreshProofs();bibDirty=true;await prepareBibliography();
+  });
+});
+window.addEventListener('storage',event=>{
+  if(event.key===null||event.key===POLICY_KEY){raceSaveEpoch=null;if(view==='settings')renderPrivacy();}
+  else if(LOCAL_KEYS.includes(event.key)){if(view==='settings')renderPrivacy();if(view==='leaderboard')updateBest();if(view==='career')renderCareer();}
+});
 let setupStep='catalogue',logReturn='menu';
 const screens=['menu','help','settings','setup','leaderboard','career','race','results'];
 const idleHashes={menu:'',help:'#how-to-play',settings:'#settings',setup:'#play',leaderboard:'#lending-log',career:'#career'};
+let idleUrl=location.href,idleState={rr:1,view:'menu',step:'catalogue'},guardUrl=null,restoringHistory=false;
+function writeIdleHistory(url,next,step='catalogue',mode='replace'){
+  idleUrl=String(url);idleState={rr:1,view:next,step};
+  history[mode==='push'?'pushState':'replaceState'](idleState,'',idleUrl);
+}
+function guardRaceHistory(){
+  if(guardUrl)return;
+  guardUrl=location.href;
+  history.pushState({rr:1,guard:true},'',guardUrl);
+}
+
 function display(next){
   closeCopy(false);
   view=next;document.body.dataset.view=next;document.body.classList.toggle('race-active',next==='race');
   for(const name of screens)$(name).hidden=name!==next;
   window.scrollTo(0,0);
 }
-function setSetupStep(next,{focus=true,updateHash=true}={}){
+function setSetupStep(next,{focus=true,updateHash=true,historyMode='replace'}={}){
   if(setupStep!==next)closeCopy(false);
   setupStep=next;$('catalogue-step').hidden=next!=='catalogue';$('challenge-step').hidden=next!=='challenge';
   $('review-duration').textContent=currentDuration()/60+' minutes';
@@ -104,7 +159,7 @@ function setSetupStep(next,{focus=true,updateHash=true}={}){
     // Public review URLs preserve the exact challenge; never put personal collection details in the URL.
     url.hash=next==='challenge'&&entry&&selected&&entry.corpus!=='local'&&!practice?
       shareFragment(entry.id,selected.id,currentDuration(),currentHint(),currentModifier()):'#play';
-    history.replaceState(null,'',url);
+    writeIdleHistory(url,'setup',next,historyMode);
   }
   if(focus)window.scrollTo(0,0);
   if(focus)$(next==='catalogue'?'setup-title':'challenge-title').focus({preventScroll:true});
@@ -114,13 +169,13 @@ function openLeaderboard(from){
   logReturn=from; $('leaderboard-back').textContent=from==='setup'?'← Race setup':'← Main menu';
   navigateIdle('leaderboard');refreshScores();updateBest();
 }
-function navigateIdle(next){
+function navigateIdle(next,{historyMode='push'}={}){
   if(!Object.hasOwn(idleHashes,next)||view==='race'||practice||(view==='settings'&&bibBusy))return;
   // Keep the static application at one Pages URL; named fragments restore idle screens
   // on reload, while existing pinned dataset/challenge fragments remain supported.
-  const url=new URL(location.href);url.hash=idleHashes[next];history.replaceState(null,'',url);
-  display(next);if(next==='setup')setSetupStep('catalogue');else $(next+'-title').focus({preventScroll:true});lockSetup();
-  if(next==='settings'||bibDirty)prepareBibliography();
+  const url=new URL(location.href);url.hash=idleHashes[next];writeIdleHistory(url,next,'catalogue',historyMode);
+  display(next);if(next==='setup')setSetupStep('catalogue',{updateHash:false});else $(next+'-title').focus({preventScroll:true});lockSetup();
+  if(next==='settings'){renderPrivacy();prepareBibliography();}else if(bibDirty)prepareBibliography();
   if(next==='career')renderCareer();
 }
 async function goMenu(){
@@ -167,11 +222,11 @@ window.addEventListener('storage',event=>{if(event.key===null||event.key===EVIDE
 $('menu-leaderboard').addEventListener('click',()=>openLeaderboard('menu'));
 $('setup-log').addEventListener('click',()=>openLeaderboard('setup'));
 $('leaderboard-back').addEventListener('click',()=>{
-  if(logReturn==='setup'){display('setup');setSetupStep(setupStep);lockSetup();}
+  if(logReturn==='setup'){display('setup');setSetupStep(setupStep,{historyMode:'push'});lockSetup();}
   else navigateIdle('menu');
 });
-$('setup-next').addEventListener('click',()=>{if(view==='setup'&&!loading&&selected)setSetupStep('challenge');});
-$('challenge-back').addEventListener('click',()=>{if(!practice)setSetupStep('catalogue');});
+$('setup-next').addEventListener('click',()=>{if(view==='setup'&&!loading&&selected)setSetupStep('challenge',{historyMode:'push'});});
+$('challenge-back').addEventListener('click',()=>{if(!practice)setSetupStep('catalogue',{historyMode:'push'});});
 $('menu-help').addEventListener('click',()=>navigateIdle('help'));
 $('menu-settings').addEventListener('click',()=>navigateIdle('settings'));
 $('help-play').addEventListener('click',()=>navigateIdle('setup'));
@@ -291,7 +346,7 @@ function renderGhostSetup(){
   if(key!==ghostDraftKey){toggle.checked=false;ghostDraftKey=key;}
   $('ghost-setup').hidden=practice||entry?.corpus==='demo'||currentModifier()==='blind';
   toggle.disabled=!ghost||loading;
-  $('ghost-setup-status').textContent=ghost?'Fastest saved ghost: '+formatTime(ghost.times.at(-1),true)+' · '+ghost.times.length+' hops · '+helpLabel(ghost)+'.':'Finish this exact challenge and time/hint setting to unlock a ghost.';
+  $('ghost-setup-status').textContent=ghost?'Fastest saved ghost: '+formatTime(ghost.times.at(-1),true)+' · '+ghost.times.length+' hops · '+helpLabel(ghost)+'.':'Finish this exact snapshot, challenge, modifier, time limit and final-paper hint setting to unlock a ghost.';
 }
 let lastGhostLive=null;
 function renderGhostLive(){
@@ -310,11 +365,15 @@ function renderGhostLive(){
 }
 function renderGhostResult(){
   const panel=$('ghost-result');panel.hidden=!activeGhost;
+  $('ghost-split-details').open=false;$('ghost-splits').replaceChildren();
   if(!activeGhost)return;
   const elapsed=Math.round(race.endAt-race.startAt),difference=elapsed-activeGhost.times.at(-1);
   $('ghost-finish').textContent=race.status==='complete'?(difference===0?'Matched your ghost time':formatTime(Math.abs(difference),true)+(difference<0?' faster than your ghost':' slower than your ghost')):'Race not completed; ghost time unchanged.';
-  $('ghost-detail').textContent='Ghost: '+formatTime(activeGhost.times.at(-1),true)+' · '+activeGhost.times.length+' hops · '+helpLabel(activeGhost)+'. Player: '+race.moves.length+' hops. Split times compare hop numbers, not paper identities.';
-  const tbody=$('ghost-splits');tbody.replaceChildren();
+  $('ghost-detail').textContent='Ghost: '+formatTime(activeGhost.times.at(-1),true)+' · '+activeGhost.times.length+' hops · '+helpLabel(activeGhost)+'. Player: '+race.moves.length+' hops. Split times compare hop numbers, not paper identities. Ghosts use elapsed time, not Race Cost.';
+}
+function renderGhostSplits(){
+  if(view!=='results'||!race||!activeGhost||!$('ghost-split-details').open||$('ghost-splits').children.length)return;
+  const tbody=$('ghost-splits');
   for(let i=0;i<Math.max(race.moves.length,activeGhost.times.length);i++){
     // The full race timeline remains available; keep this comparison bounded.
     if(i>=256)break;
@@ -322,6 +381,7 @@ function renderGhostResult(){
     const tr=node('tr');tr.append(node('td',String(i+1)),node('td',player===undefined?'—':formatTime(player,true)),node('td',ghost===undefined?'—':formatTime(ghost,true)),node('td',player===undefined||ghost===undefined?'—':(player<ghost?'−':player>ghost?'+':'')+formatTime(Math.abs(player-ghost),true)));tbody.append(tr);
   }
 }
+$('ghost-split-details').addEventListener('toggle',renderGhostSplits);
 $('ghost-clear').addEventListener('click',()=>{
   if(confirm('Clear all personal ghost replays in this browser? Race scores and career progress will remain.')){
     resetCategory('ghosts',clearGhosts);
@@ -401,15 +461,16 @@ function updateBest(){
   const b=scope?.best;
   if(view==='leaderboard'){
     const old=selected&&entry?personalRecords(readLeaderboard(storage,currentModifier()),entry.id,selected.id,currentDuration(),selected.minHops):null;
-    $('legacy-leader').textContent=old?old.finishes.toLocaleString()+' previous finishes · fastest '+formatTime(old.fastestMs,true)+' · slowest '+formatTime(old.slowestMs,true)+' (unverified, not included).':'No archived records for the selected scope.';
+    $('legacy-leader').textContent=old?old.finishes.toLocaleString()+' previous finishes · fastest '+formatTime(old.fastestMs,true)+' · slowest '+formatTime(old.slowestMs,true)+(old.best?' · Cost v'+old.best.cost.version+': '+costLabel(old.best.cost):'')+' (unverified, not included).':'No archived records for the selected scope.';
   }
   $('review-duration').textContent=currentDuration()/60+' minutes';
-  $('personal-best').textContent=b?'Lowest local cost: '+costLabel(b.cost)+' · '+formatTime(b.elapsedMs,true)+' · '+b.hops+' hops · '+hintLabel(b.targetHint)+' · '+helpLabel(b)+predictionLabel(b):entry?.corpus==='demo'?'Practice races are not added to local scores.':'No local finish yet for this challenge and time limit.';
+  $('personal-best').textContent=b?'Lowest local cost: '+costLabel(b.cost)+' · v'+b.cost.version+' · '+formatTime(b.elapsedMs,true)+' · '+b.hops+' hops · '+hintLabel(b.targetHint)+' · '+helpLabel(b)+predictionLabel(b):entry?.corpus==='demo'?'Practice races are not added to local scores.':'No local finish yet for this challenge and time limit.';
   $('leader-fastest').textContent=scope?formatTime(scope.fastestMs,true):'—';
   $('leader-slowest').textContent=scope?formatTime(scope.slowestMs,true):'—';
   $('leader-cost').textContent=b?costLabel(b.cost):'—';
+  $('leader-cost-version').textContent=b?'Race Cost v'+b.cost.version+(scope?.legacyBest&&b.cost.version!==4?' · Previous v4 best: '+costLabel(scope.legacyBest.cost):''):'';
   $('leader-finishes').textContent=scope?scope.finishes.toLocaleString():'0';
-  $('leader-scope').textContent=entry?.corpus==='demo'?'Fictional practice is unranked.':'Selected challenge: '+(selected&&model?model.papers.get(selected.start).title+' → '+model.papers.get(selected.target).title:'None')+' · '+(entry?.title||'Collection loading')+' · '+currentDuration()/60+'-minute limit · '+MODIFIERS[currentModifier()].label+(currentModifier()==='hardcore'?' · final-paper hint off.':' · both hint settings.');
+  $('leader-scope').textContent=entry?.corpus==='demo'?'Fictional practice is unranked.':'Selected challenge: '+(selected&&model?model.papers.get(selected.start).title+' → '+model.papers.get(selected.target).title:'None')+' · '+(entry?.title||'Collection loading')+(entry?' ('+entry.id+')':'')+' · '+currentDuration()/60+'-minute limit · '+MODIFIERS[currentModifier()].label+(currentModifier()==='hardcore'?' · final-paper hint off.':' · both hint settings.');
   const favorite=entry&&model?favoritePaper(board,entry.id,model):null;
   $('favorite-paper').textContent=favorite?favorite.title:'No linking-paper selections recorded yet.';
   $('favorite-count').textContent=favorite?favorite.count.toLocaleString()+' intermediate selection'+(favorite.count===1?'':'s')+' in this collection version.':'Counts intermediate papers chosen in completed real-paper races; not the required destination.';
@@ -421,10 +482,10 @@ function refreshScores(){
   for(const r of recent){
     const el=node('div',undefined,'score');
     const knownOptimal=r.version===entry?.id?challengePool.find(c=>c.id===r.challenge)?.minHops:undefined;
-    const cost=raceCost({...r,optimalHops:knownOptimal??r.optimalHops});
+    const cost=raceCost({...r,costVersion:r.costVersion??4,optimalHops:knownOptimal??r.optimalHops});
     const date=node('time',r.date.slice(0,10),'ledger-date');date.dateTime=r.date.slice(0,10);
     const paper=node('div',undefined,'ledger-paper');paper.append(node('strong',r.target),node('small',hintLabel(r.targetHint)+' · '+helpLabel(r)+predictionLabel(r)+(r.version.startsWith('local-')?' · My bibliography':'')));
-    const stats=node('div',undefined,'ledger-stats');stats.append(node('strong',formatTime(r.elapsedMs,true)),node('small',r.hops+' hops · '+(cost?'Cost '+costLabel(cost):'Cost unavailable')));
+    const stats=node('div',undefined,'ledger-stats');stats.append(node('strong',formatTime(r.elapsedMs,true)),node('small',r.hops+' hops · '+(cost?'Cost v'+cost.version+' · '+costLabel(cost):'Cost unavailable')));
     el.append(date,paper,stats);
     parent.append(el);
   }
@@ -492,13 +553,15 @@ function bibMessage(message,error=false){
   $('bib-status').classList.toggle('error',error);
 }
 function lockBibliography(){
+  const readOnly=!supportsLocalWrites(locks);
   const blocked=bibBusy||!bibReady;
-  for(const id of ['bib-url','bib-title','bib-authors','bib-year','bib-add-paper'])$(id).disabled=blocked;
-  for(const id of ['bib-citing','bib-cited','bib-add-link'])$(id).disabled=blocked||!bibliography?.papers.length;
-  $('bib-clear').disabled=bibBusy||!baseData||(!bibliography?.papers.length&&!bibliography?.edges.length&&bibReady);
+  for(const id of ['bib-url','bib-title','bib-authors','bib-year','bib-add-paper'])$(id).disabled=readOnly||blocked;
+  for(const id of ['bib-citing','bib-cited','bib-add-link'])$(id).disabled=readOnly||blocked||!bibliography?.papers.length;
+  $('bib-clear').disabled=readOnly||bibBusy||!baseData||(!bibliography?.papers.length&&!bibliography?.edges.length&&bibReady);
   for(const id of ['settings-back','settings-done'])$(id).disabled=bibBusy;
   $('bib-play').disabled=blocked||!localCollection;
-  for(const b of document.querySelectorAll('#bib-papers button,#bib-citations button'))b.disabled=blocked;
+  for(const b of document.querySelectorAll('#bib-papers button,#bib-citations button'))b.disabled=readOnly||blocked;
+  $('privacy-delete-all').disabled=readOnly||bibBusy;
 }
 function renderBibliography(){
   if(!bibliography||!baseData){lockBibliography();return;}
@@ -517,7 +580,7 @@ function renderBibliography(){
     const row=node('div',undefined,'bib-item'),info=node('div'),remove=node('button','Remove','secondary');
     const link=node('a',p.url);link.href=p.url;link.target='_blank';link.rel='noopener noreferrer';
     info.append(node('strong',p.title),node('small',metadata(p)),link,node('small',localCollection?.playableIds.has(p.id)?'Playable in local challenges':'Saved · no playable route yet'));
-    remove.type='button';remove.setAttribute('aria-label','Remove '+p.title);remove.addEventListener('click',()=>{if(confirm('Remove this paper and its local citations?'))changeBibliography(b=>removeLocalPaper(b,p.id));});
+    remove.type='button';remove.setAttribute('aria-label','Remove '+p.title);remove.addEventListener('click',()=>{if(confirm('Remove this paper and its local citations? All private collection records and ghosts will also be cleared.'))changeBibliography(b=>removeLocalPaper(b,p.id));});
     row.append(info,remove);$('bib-papers').append(row);
   }
   for(const [from,to] of bibliography.edges){
@@ -562,17 +625,20 @@ async function prepareBibliography(){
   }finally{bibBusy=false;lockBibliography();lockSetup();}
 }
 async function changeBibliography(transform,{clear=false}={}){
-  if(bibBusy||!baseData||view!=='settings'||!bibReady&&!clear)return false;
+  if(!supportsLocalWrites(locks)||bibBusy||!baseData||view!=='settings'||!bibReady&&!clear)return false;
   bibBusy=true;lockBibliography();lockSetup();
   try{
-    if(clear){bibDirty=false;const removed=await clearLocalEvidence(storage);await rebuildBibliography(clearBibliography(storage),null);bibLoadedRaw=null;if(!removed.ok)notice('Bibliography cleared, but local race evidence could not be removed; use Clear all verified evidence.',true);return true;}
-    const raw=storage.getItem(BIB_KEY);
-    const candidate=await transform(readBibliography({getItem:()=>raw}));
-    const next=await buildLocalCollection(baseEntry,baseData,candidate);
-    // Best-effort optimistic conflict check, not an atomic multi-tab transaction.
-    if(storage.getItem(BIB_KEY)!==raw){bibDirty=true;throw Error('Bibliography changed in another tab. Review the refreshed collection and try again.');}
-    const value=saveBibliography(storage,candidate);
-    await rebuildBibliography(value,next);bibLoadedRaw=JSON.stringify(value);return true;
+    const result=await withLocalWrite(locks,async()=>{
+      if(clear){rotatePolicy(storage);const removed=await clearLocalEvidence(storage);if(!removed.ok)throw Error('Private race evidence could not be removed. Clear all verified evidence first.');purgePrivateResults(storage);return {value:clearBibliography(storage),next:null,raw:null};}
+      const raw=storage.getItem(BIB_KEY),previous=readBibliography({getItem:()=>raw});
+      const candidate=await transform(previous);
+      const next=await buildLocalCollection(baseEntry,baseData,candidate);
+      if(candidate.papers.length<previous.papers.length||candidate.edges.length<previous.edges.length){rotatePolicy(storage);const removed=await clearLocalEvidence(storage);if(!removed.ok)throw Error('Private race evidence could not be removed. Clear all verified evidence first.');purgePrivateResults(storage);}
+      const value=saveBibliography(storage,candidate);
+      return {value,next,raw:JSON.stringify(value)};
+    });
+    bibDirty=false;await rebuildBibliography(result.value,result.next);bibLoadedRaw=result.raw;
+    invalidateLeaderboard();refreshScores();updateBest();renderPrivacy();return true;
   }catch(error){bibMessage(error.message||'Unable to save bibliography in this browser.',true);return false;}
   finally{
     bibBusy=false;lockBibliography();lockSetup();
@@ -644,7 +710,7 @@ function raceTour(focus=false,feedback){
 async function practiceStart(){
   if(view==='race'||loading||practice)return;
   if(!prePractice&&entry)prePractice={version:entry.id,challenge:selected?.id??null,duration:currentDuration(),targetHint:currentHint(),shuffleCap:$('shuffle-max').value,returnView:view==='help'?'help':'setup',returnStep:setupStep,modifier:currentModifier(),predictionDraft:$('prediction-guess').value};
-  clearTour();$('modifier-select').value='standard';practice=true;step=-1;display('setup');const demo=entries.find(e=>e.corpus==='demo'&&e.active);
+  guardRaceHistory();clearTour();$('modifier-select').value='standard';practice=true;step=-1;display('setup');const demo=entries.find(e=>e.corpus==='demo'&&e.active);
   if(!demo){practice=false;notice('No practice snapshot is published.',true);lockSetup();return;}
   if(!await loadVersion(demo.id)){practice=false;returnHome();return;}
   const canned=[...model.challenges.values()].find(c=>c.start===PRACTICE_ROUTE[0]&&c.target===PRACTICE_ROUTE.at(-1)&&c.direction==='both');
@@ -670,10 +736,12 @@ function startRace(){
       input.focus();return;
     }
   }
+  if(!practice)setSetupStep('challenge',{focus:false});
+  guardRaceHistory();
   race=newRace(model,original,currentDuration(),performance.now(),practice||currentHint(),!practice,predictedHops,modifier);
-  raceStartDate=new Date();activeGhost=$('ghost-enabled').checked?setupGhost():null;
+  raceSaveEpoch=readPolicy(storage)?.epoch??null;raceStartDate=new Date();activeGhost=$('ghost-enabled').checked?setupGhost():null;
   input.value='';
-  savedResult=false;$('result-career').hidden=true;$('new-achievements').hidden=true;visibleLimit=60;$('filter').value='';clearTour();
+  savedResult=false;reportSnapshot=null;$('result-career').hidden=true;$('new-achievements').hidden=true;visibleLimit=60;$('filter').value='';clearTour();
   if(practice)step=0;display('race');$('race-title').textContent=practice?'Guided practice':'Race in progress';$('race-corpus').textContent=entry.title+(practice?' · fictional':' · '+hintLabel(race.targetHint)+' · '+MODIFIERS[modifier].label);
   $('mobile-target').textContent=model.papers.get(selected.target).title;
   $('race-target').textContent=model.papers.get(selected.target).title;$('race-target-meta').textContent=metadata(model.papers.get(selected.target));$('race-min').textContent=modifier==='blind'?'Hidden':selected.minHops;
@@ -727,6 +795,7 @@ function refreshRouteGraph(){
   if(lastGraphRender?.race===race&&lastGraphRender?.view===view&&lastGraphRender?.key===choiceKey)return;
   lastGraphRender={race,view,key:choiceKey};
   const graph=routeGraph(model,race,choices);
+  graphText={view,graph};graphTextPage=0;renderGraphText();
   const directions=graph.edges.filter(e=>e.count).length;
   $(view+'-graph-summary').textContent=graph.visitedCount+' visited '+(graph.visitedCount===1?'paper':'papers')+' · '+race.moves.length+' hops across '+directions+' travelled '+(directions===1?'direction':'directions')+(live?' · '+graph.choiceCount+' of '+all.length+' adjacent choices shown':'');
   if(graph.nodes.length>250||graph.edges.length>1000){
@@ -734,10 +803,31 @@ function refreshRouteGraph(){
   }else renderRouteGraph($(view+'-graph'),graph,view+'-network');
   graphViewports[view].refresh();
 }
+function renderGraphText(){
+  if(!graphText||graphText.view!==view||!$(view+'-graph-text').open)return;
+  const {graph}=graphText,page=pageSlice(graph.edges,graphTextPage,40);
+  graphTextPage=page.index;
+  const list=$(view+'-graph-text-list');list.replaceChildren();
+  $(view+'-graph-text-context').textContent='Start: '+model.papers.get(race.challenge.start).title+' · Current / last: '+model.papers.get(race.current).title+' · '+graph.visitedCount+' distinct visited papers.';
+  for(const e of page.items){
+    const from=model.papers.get(e.from).title,to=model.papers.get(e.to).title;
+    const steps=e.steps.slice(0,20).map(n=>'#'+n).join(', ');
+    const detail=e.count?e.count+' travelled '+(e.count===1?'hop':'hops')+' · '+steps+(e.steps.length>20?' and '+(e.steps.length-20)+' more':'')+(e.backtrackSteps.length?' · '+e.backtrackSteps.length+' dead-end return(s)':''):'Available next hop, not travelled';
+    list.append(node('li',from+' → '+to+' · '+detail+(e.available&&e.count?' · Currently available':'')));
+  }
+  if(!page.total)list.append(node('li','No transitions yet.'));
+  $(view+'-graph-text-status').textContent=page.total?(page.start+1)+'–'+page.end+' of '+page.total+' directions':'No directions';
+  $(view+'-graph-text-previous').disabled=page.index===0;$(view+'-graph-text-next').disabled=page.index===page.pages-1;
+  $(view+'-graph-text-pages').hidden=page.pages===1;
+}
+for(const name of ['race','results']){
+  $(name+'-graph-text').addEventListener('toggle',()=>{if(view===name)renderGraphText();});
+  for(const [suffix,delta] of [['previous',-1],['next',1]])$(name+'-graph-text-'+suffix).addEventListener('click',()=>{graphTextPage+=delta;renderGraphText();});
+}
 function toggleRouteGraph(){
   if(!race||!['race','results'].includes(view))return;
   graphOpen=!graphOpen;lastGraphRender=null;refreshRouteGraph();
-  if(graphOpen){graphViewports[view].reset();$(view+'-graph-panel').scrollIntoView({block:'start',behavior:'instant'});}
+  if(graphOpen){graphViewports[view].reset();$(view+'-graph-panel').scrollIntoView({block:'start',behavior:'instant'});if(interaction==='keyboard')$(view+'-graph-text').querySelector('summary').focus({preventScroll:true});}
 }
 $('race-graph-toggle').addEventListener('click',toggleRouteGraph);
 $('results-graph-toggle').addEventListener('click',toggleRouteGraph);
@@ -800,7 +890,7 @@ function follow(id){
 function resultText(){
   const r=report(model,race);
   const cost=completedRaceCost(race);
-  const costText=cost?'Race cost v'+cost.version+': '+costLabel(cost)+' (lower is better; path '+cost.pathCost+'/600, time '+cost.timeCost+'/400, unassisted credit −'+cost.hintCredit+', assistance +'+cost.assistCost+', prediction penalty +'+cost.predictionPenalty+', prediction credit −'+cost.predictionCredit+'; shortest '+race.challenge.minHops+' hops)\n':'Race cost: not scored (target not reached within the race rules).\n';
+  const costText=cost?'Race cost v'+cost.version+': '+costLabel(cost)+' (lower is better; path '+cost.pathCost+'/600, time reward '+cost.timeReward+'/400, time penalty '+cost.timeCost+'/400, unassisted credit −'+cost.hintCredit+', assistance +'+cost.assistCost+', prediction penalty +'+cost.predictionPenalty+', prediction credit −'+cost.predictionCredit+'; shortest '+race.challenge.minHops+' hops)\n':'Race cost: not scored (target not reached within the race rules).\n';
   const prediction=describePrediction(race,cost);
   const predicted=prediction?'Hop prediction: '+prediction.label+' — '+prediction.detail+'\n':'';
   const returns=r.moves.filter(m=>m.backtrack).length;
@@ -818,40 +908,21 @@ function safeLink(p){
   }catch{}
   return null;
 }
-function renderReport(){
-  const r=report(model,race);
-  $('result-mode').textContent=MODIFIERS[race.modifier].label+' · '+directionLabel(race.challenge.direction);
-  $('result-time').textContent=formatTime(r.elapsedMs,true);$('result-hops').textContent=r.hops;$('result-average').textContent=formatTime(r.average,true);
-  const cost=completedRaceCost(race);
-  renderPredictionReport(cost);renderGhostResult();
-  $('result-cost').textContent=cost?costLabel(cost):'Not scored';
-  $('cost-breakdown').hidden=!cost;
-  $('cost-path').textContent=cost?cost.pathCost+' / 600':'—';
-  $('cost-time').textContent=cost?cost.timeCost+' / 400':'—';
-  $('cost-hint-component').hidden=!cost||race.targetHint;
-  $('cost-hint').textContent=cost?'−'+cost.hintCredit+' points':'—';
-  $('cost-assist-component').hidden=!cost||!cost.assistCost;
-  $('cost-assist').textContent=cost?'+'+cost.assistCost+' points':'—';
-  $('cost-prediction-component').hidden=!cost||race.predictedHops===null;
-  $('cost-prediction').textContent=cost?(cost.predictionPenalty?'+'+cost.predictionPenalty:'−'+cost.predictionCredit)+' points':'—';
-  $('cost-prediction-detail').textContent=race.predictedHops===null?'':'Predicted '+guessText(race.predictedHops)+' · actual '+guessText(r.hops);
-  $('cost-assist-detail').textContent=helpLabel(race)+' · '+race.manualHints+' × '+MANUAL_HINT_COST+(race.rescueUsed?' + '+RESCUE_COST:'');
-  $('result-hint-mode').textContent='Final-paper hint: '+hintLabel(race.targetHint)+' · '+helpLabel(race);
-  $('cost-route-detail').textContent=r.hops+' hops taken · '+race.challenge.minHops+' shortest';
-  $('cost-time-detail').textContent=formatTime(r.elapsedMs,true)+' elapsed · '+race.duration/60+' min limit';
-  $('cost-note').textContent=cost?(entry.corpus==='demo'?'Practice cost — unranked and not saved.':entry.corpus==='local'?'Cost v'+cost.version+' · personal collection; compare the same local version, challenge and time limit. Browser-measured, unverified.':'Cost v'+cost.version+' · compare the same pinned challenge, modifier and time limit. Browser-measured, unverified.'):'No cost is awarded: the target must be reached within the race rules.';
-  $('timing-details').textContent=r.hops?'Fastest: '+formatTime(r.fastest,true)+' · Slowest: '+formatTime(r.slowest,true):'No citation transitions were recorded.';
+function renderReportPage(kind){
+  if(!reportSnapshot||view!=='results')return;
+  const r=reportSnapshot,isAcademic=['arxiv','computer','local'].includes(model.data.corpus);
+  const page=pageSlice(kind==='timeline'?r.moves:r.papers,reportPages[kind],kind==='timeline'?40:12);
+  reportPages[kind]=page.index;
+  $(kind+'-pagination').hidden=page.pages===1;
+  $(kind+'-page-status').textContent=page.total?(page.start+1)+'–'+page.end+' of '+page.total:'No items';
+  $(kind+'-previous').disabled=page.index===0;$(kind+'-next').disabled=page.index===page.pages-1;
+  if(kind==='timeline'){
   const tbody=$('timeline');tbody.replaceChildren();
-  for(const [i,m] of r.moves.entries()){const tr=node('tr');tr.append(node('td','#'+(i+1)+' · '+model.papers.get(m.from).title+' → '+model.papers.get(m.to).title+(m.backtrack?' (Backtrack)':'')),node('td',formatTime(m.ms,true)),node('td',formatTime(m.totalMs,true)));tbody.append(tr);}
+  for(const [offset,m] of page.items.entries()){const tr=node('tr');tr.append(node('td','#'+(page.start+offset+1)+' · '+model.papers.get(m.from).title+' → '+model.papers.get(m.to).title+(m.backtrack?' (Backtrack)':'')),node('td',formatTime(m.ms,true)),node('td',formatTime(m.totalMs,true)));tbody.append(tr);}
   if(!r.moves.length){const tr=node('tr'),td=node('td','No hops before time expired.');td.colSpan=3;tr.append(td);tbody.append(tr);}
-  const isAcademic=['arxiv','computer','local'].includes(model.data.corpus);
-  $('dossier-source').textContent=entry.title+' · '+entry.id;
-  $('dossier-scope').textContent=isAcademic?(entry.corpus==='local'?'Counts reflect the public base and your user-entered citations, not worldwide counts.':'Counts reflect links captured in this dataset version, not total worldwide references or citations.'):'Fictional practice: these papers and links are synthetic, not academic citation statistics.';
-  $('dossier-last').textContent=model.papers.get(race.current).title;
-  $('dossier-target').textContent=model.papers.get(race.challenge.target).title;
-  $('dossier-unreached').hidden=race.status==='complete';
+  }else{
   $('reading-list').replaceChildren();
-  for(const p of r.papers){
+  for(const p of page.items){
     const card=node('div',undefined,'reading-paper');card.dataset.readingPaper=p.id;
     card.append(node('h3',p.title),node('p',metadata(p),'muted'));
     if(isAcademic){
@@ -866,36 +937,88 @@ function renderReport(){
     const link=safeLink(p);if(link){const a=node('a','Open paper ↗');a.href=link;a.target='_blank';a.rel='noopener noreferrer';card.append(a);}
     $('reading-list').append(card);
   }
+  }
+}
+for(const kind of ['timeline','dossier'])for(const [suffix,delta] of [['previous',-1],['next',1]])$(kind+'-'+suffix).addEventListener('click',()=>{reportPages[kind]+=delta;renderReportPage(kind);});
+$('dossier-export').addEventListener('click',()=>{
+  if(view!=='results'||!reportSnapshot)return;
+  const r=reportSnapshot;
+  const lines=[resultText(),'','Complete transition timeline',...r.moves.map((m,i)=>(i+1)+'. '+model.papers.get(m.from).title+' → '+model.papers.get(m.to).title+(m.backtrack?' (Backtrack)':'')+' | '+formatTime(m.ms,true)+' | total '+formatTime(m.totalMs,true)),'','Complete reading dossier'];
+  for(const p of r.papers){
+    const c=paperCitationCounts(model,p.id);lines.push('',p.title,metadata(p));
+    if(entry.corpus!=='demo'&&c)lines.push('Snapshot references: '+c.references+' | Citing papers: '+c.citedBy);
+    if(p.excerpt)lines.push(p.excerptKind+': '+p.excerpt,'Source: '+p.excerptSource);
+    const link=safeLink(p);if(link)lines.push(link);
+  }
+  try{downloadText(lines.join('\n'),'research-race-dossier.txt');}catch(error){notice(error.message,true);}
+});
+function renderReport(){
+  const r=report(model,race);
+  $('result-mode').textContent=MODIFIERS[race.modifier].label+' · '+directionLabel(race.challenge.direction);
+  $('result-time').textContent=formatTime(r.elapsedMs,true);$('result-hops').textContent=r.hops;$('result-average').textContent=formatTime(r.average,true);
+  const cost=completedRaceCost(race);
+  renderPredictionReport(cost);renderGhostResult();
+  $('result-cost').textContent=cost?costLabel(cost):'Not scored';
+  $('cost-breakdown').hidden=!cost;
+  $('cost-path').textContent=cost?cost.pathCost+' / 600':'—';
+  $('cost-time').textContent=cost?cost.timeReward+' / 400':'—';
+  $('cost-hint-component').hidden=!cost||race.targetHint;
+  $('cost-hint').textContent=cost?'−'+cost.hintCredit+' points':'—';
+  $('cost-assist-component').hidden=!cost||!cost.assistCost;
+  $('cost-assist').textContent=cost?'+'+cost.assistCost+' points':'—';
+  $('cost-prediction-component').hidden=!cost||race.predictedHops===null;
+  $('cost-prediction').textContent=cost?(cost.predictionPenalty?'+'+cost.predictionPenalty:'−'+cost.predictionCredit)+' points':'—';
+  $('cost-prediction-detail').textContent=race.predictedHops===null?'':'Predicted '+guessText(race.predictedHops)+' · actual '+guessText(r.hops);
+  $('cost-assist-detail').textContent=helpLabel(race)+' · '+race.manualHints+' × '+MANUAL_HINT_COST+(race.rescueUsed?' + '+RESCUE_COST:'');
+  $('result-hint-mode').textContent='Final-paper hint: '+hintLabel(race.targetHint)+' · '+helpLabel(race);
+  $('cost-route-detail').textContent=r.hops+' hops taken · '+race.challenge.minHops+' shortest';
+  $('cost-time-detail').textContent=formatTime(r.elapsedMs,true)+' elapsed · '+race.duration/60+' min limit'+(cost?' · Time penalty '+cost.timeCost:'');
+  $('cost-note').textContent=cost?(entry.corpus==='demo'?'Practice cost — unranked and not saved.':entry.corpus==='local'?'Cost v'+cost.version+' · personal collection; compare the same local version, challenge and time limit. Browser-measured, unverified.':'Cost v'+cost.version+' · compare the same pinned challenge, modifier and time limit. Browser-measured, unverified.'):'No cost is awarded: the target must be reached within the race rules.';
+  $('timing-details').textContent=r.hops?'Fastest: '+formatTime(r.fastest,true)+' · Slowest: '+formatTime(r.slowest,true):'No citation transitions were recorded.';
+  reportSnapshot=r;reportPages={timeline:0,dossier:0};
+  const isAcademic=['arxiv','computer','local'].includes(model.data.corpus);
+  $('dossier-source').textContent=entry.title+' · '+entry.id;
+  $('dossier-scope').textContent=isAcademic?(entry.corpus==='local'?'Counts reflect the public base and your user-entered citations, not worldwide counts.':'Counts reflect links captured in this dataset version, not total worldwide references or citations.'):'Fictional practice: these papers and links are synthetic, not academic citation statistics.';
+  $('dossier-last').textContent=model.papers.get(race.current).title;
+  $('dossier-target').textContent=model.papers.get(race.challenge.target).title;
+  $('dossier-unreached').hidden=race.status==='complete';
+  renderReportPage('timeline');renderReportPage('dossier');
   if(!savedResult){
     savedResult=true;
     $('result-career').hidden=true;$('new-achievements').hidden=true;
-    if(race.status==='complete'&&entry.corpus!=='demo')saveCompletedEvidence(entry,model,race,raceStartDate);
+    if(race.status==='complete'&&entry.corpus!=='demo')saveCompletedEvidence(entry,model,race,raceStartDate,raceSaveEpoch,bibLoadedRaw);
   }
   $('result-copy').textContent=entry.corpus==='local'?'Copy local result':'Copy result and challenge link';
   refreshScores();updateBest();$('report-content').hidden=false;$('review-button').hidden=true;refreshRouteGraph();
 }
-async function saveCompletedEvidence(finishedEntry,finishedModel,finishedRace,startDate){
-  if(finishedEntry.corpus==='local'){
-    try{if(storage.getItem(BIB_KEY)!==bibLoadedRaw){notice('Race complete. The personal collection changed, so its race evidence was not saved.');return;}}catch{return;}
-  }
+async function saveCompletedEvidence(finishedEntry,finishedModel,finishedRace,startDate,epoch,localRaw){
   const proof=makeRaceEvidence(finishedEntry.id,finishedRace,finishedModel,startDate);
   if(!proof){notice('Race complete. This route could not be locally validated for records; copy your result if desired.');return;}
-  await refreshProofs();
-  const before=careerProgress(readProgression(proofStorage));
-  const beforeBadges=new Set(achievementProgress(readAchievements(proofStorage)).filter(x=>x.unlocked).map(x=>x.id));
-  if(finishedEntry.corpus==='local'){try{if(storage.getItem(BIB_KEY)!==bibLoadedRaw)return;}catch{return;}}
-  const result=await saveEvidence(storage,proof,finishedModel);
-  await refreshProofs();
-  if(view!=='results'||race!==finishedRace)return;
-  if(!result.ok){notice(result.reason==='duplicate'?'This exact race evidence is already recorded.':'Race complete. Local evidence was not saved ('+result.reason+'); copy your result if desired.');return;}
-  if(finishedEntry.corpus==='local'||finishedRace.modifier!=='standard')return;
-  const after=careerProgress(readProgression(proofStorage)),earned=Math.max(0,after.xp-before.xp);
-  const unlocked=achievementProgress(readAchievements(proofStorage)).filter(x=>x.unlocked&&!beforeBadges.has(x.id));
-  $('new-achievements').hidden=!unlocked.length;
-  $('new-achievement-list').replaceChildren(...unlocked.map(a=>node('li',a.title)));
-  $('result-career').hidden=false;
-  $('result-career-xp').textContent=earned?'+'+earned+' XP':'0 new XP';
-  $('result-career-detail').textContent=(before.rank!==after.rank?'Promoted to ':'Career rank: ')+after.rank+' · '+after.xp+' total XP';
+  try{
+    const outcome=await withLocalWrite(locks,async()=>{
+      if(!maySave(storage,epoch))return {skipped:true};
+      if(finishedEntry.corpus==='local'&&storage.getItem(BIB_KEY)!==localRaw)return {skipped:true};
+      await refreshProofs();
+      const before=careerProgress(readProgression(proofStorage));
+      const beforeBadges=new Set(achievementProgress(readAchievements(proofStorage)).filter(x=>x.unlocked).map(x=>x.id));
+      const result=await saveEvidence(storage,proof,finishedModel);
+      await refreshProofs();
+      const after=careerProgress(readProgression(proofStorage)),unlocked=achievementProgress(readAchievements(proofStorage)).filter(x=>x.unlocked&&!beforeBadges.has(x.id));
+      return {result,before,after,unlocked};
+    });
+    renderPrivacy();
+    if(view!=='results'||race!==finishedRace)return;
+    if(outcome.skipped){notice('Race complete. Automatic saving is off or saved data was reset.');return;}
+    const {result,before,after,unlocked}=outcome;
+    if(!result.ok){notice(result.reason==='duplicate'?'This exact race evidence is already recorded.':'Race complete. Local evidence was not saved ('+result.reason+'); copy your result if desired.');return;}
+    if(finishedEntry.corpus==='local'||finishedRace.modifier!=='standard')return;
+    const earned=Math.max(0,after.xp-before.xp);
+    $('new-achievements').hidden=!unlocked.length;
+    $('new-achievement-list').replaceChildren(...unlocked.map(a=>node('li',a.title)));
+    $('result-career').hidden=false;
+    $('result-career-xp').textContent=earned?'+'+earned+' XP':'0 new XP';
+    $('result-career-detail').textContent=(before.rank!==after.rank?'Promoted to ':'Career rank: ')+after.rank+' · '+after.xp+' total XP';
+  }catch(error){if(view==='results'&&race===finishedRace)notice(error.message,true);}
 }
 function finish(guided=false){
   if(view!=='race')return;clearTour();display('results');
@@ -909,14 +1032,15 @@ function finish(guided=false){
   }else{practice=false;step=-1;renderReport();$('results-title').focus({preventScroll:true});}
   lockSetup();
 }
-async function returnHome(restore=true){
+async function returnHome(restore=true,updateHash=true){
+  guardUrl=null;
   cancelAnimationFrame(linkFrame);linkFrame=0;lastLinkRender=null;lastGraphRender=null;
-  $('review-button').disabled=false;clearTour();practice=false;step=-1;race=null;graphOpen=false;display('setup');setSetupStep('challenge',{focus:false});for(const viewport of Object.values(graphViewports))viewport.reset();refreshRouteGraph();refreshScores();lockSetup();
+  $('review-button').disabled=false;clearTour();practice=false;step=-1;race=null;reportSnapshot=null;graphOpen=false;graphText=null;for(const name of ['race','results']){$(name+'-graph-text').open=false;$(name+'-graph-text-list').replaceChildren();}display('setup');setSetupStep('challenge',{focus:false,updateHash});for(const viewport of Object.values(graphViewports))viewport.reset();refreshRouteGraph();refreshScores();lockSetup();
   if(restore!==false&&prePractice){
     const saved=prePractice;prePractice=null;$('modifier-select').value=saved.modifier||'standard';$('duration-select').value=String(saved.duration);$('hint-select').value=saved.targetHint?'on':'off';await loadVersion(saved.version,saved.challenge,saved.shuffleCap);updateBest();
     if(selected&&saved.predictionDraft!==''&&validHopPrediction(Number(saved.predictionDraft),selected.minHops))$('prediction-guess').value=saved.predictionDraft;
-    if(saved.returnView==='help'){navigateIdle('help');return;}
-    setSetupStep(saved.returnStep||'catalogue',{focus:false});
+    if(saved.returnView==='help'){if(updateHash)navigateIdle('help');return;}
+    setSetupStep(saved.returnStep||'catalogue',{focus:false,updateHash});
   }
   if(bibDirty&&!practice)await prepareBibliography();
   if(restore!==false&&view==='setup')$(setupStep==='catalogue'?'setup-title':'challenge-title').focus({preventScroll:true});
@@ -977,8 +1101,7 @@ $('replay-button').addEventListener('click',restartSameRace);
 $('clear-scores').addEventListener('click',()=>{if(confirm('Clear all local Research Race Lite records, recent finishes and favorite-paper statistics across every modifier on this browser? Ghosts and career progress are separate.')){resetCategory('scores',clearLeaderboard);}});
 $('clear-evidence').addEventListener('click',async()=>{
   if(confirm('Clear ALL verified races, scores, career XP, achievements and ghosts? This cannot be undone. Bibliography and theme remain.')){
-    if(await clearAllEvidence(storage)){clearLeaderboard(storage);clearProgression(storage);clearAchievements(storage);clearGhosts(storage);await refreshProofs();}
-    else notice('Local evidence could not be cleared.',true);
+    await resetLocal(async()=>{if(!await clearAllEvidence(storage))return false;const scores=clearLeaderboard(storage),career=clearProgression(storage),badges=clearAchievements(storage),ghosts=clearGhosts(storage);return scores&&career&&badges&&ghosts;},refreshProofs);
   }
 });
 $('close-copy').addEventListener('click',()=>closeCopy());
@@ -989,10 +1112,53 @@ setInterval(()=>{
   renderClock();
 },200);
 
+async function restoreHistory(target,state){
+  const hash=new URL(target).hash,screen=Object.keys(idleHashes).find(name=>idleHashes[name]===hash);
+  if(screen){
+    // Private review history holds no paper ID or metadata; only an in-memory selection can restore it.
+    if(screen==='setup'&&state?.rr===1&&state.step==='challenge'&&model&&selected){
+      display('setup');setSetupStep('challenge',{updateHash:false});writeIdleHistory(target,'setup','challenge');lockSetup();
+    }else{
+      navigateIdle(screen,{historyMode:'replace'});
+      if(screen==='leaderboard'){logReturn='menu';$('leaderboard-back').textContent='← Main menu';refreshScores();updateBest();}
+    }
+    return;
+  }
+  let pinned;
+  try{pinned=parseFragment(hash);}catch(error){navigateIdle('setup',{historyMode:'replace'});notice(error.message+' — choose a fresh challenge.',true);return;}
+  const record=entries.find(e=>e.id===pinned.version);
+  if(!record){navigateIdle('setup',{historyMode:'replace'});notice('Shared snapshot no longer available. Choose a fresh challenge.',true);return;}
+  display('setup');setSetupStep('catalogue',{focus:false,updateHash:false});
+  $('modifier-select').value=pinned.modifier||'standard';$('duration-select').value=String(pinned.duration);$('hint-select').value=pinned.targetHint?'on':'off';
+  $('prediction-guess').value='';
+  const loaded=await loadVersion(record.id,pinned.challenge);
+  if(loaded&&selected?.id===pinned.challenge){setSetupStep('challenge',{updateHash:false});writeIdleHistory(target,'setup','challenge');}
+  else {setSetupStep('catalogue');notice('The selected challenge is unavailable. Choose a fresh challenge.',true);}
+  lockSetup();
+}
+window.addEventListener('popstate',async event=>{
+  const target=location.href,state=event.state;
+  if(restoringHistory||loading||view==='settings'&&bibBusy){
+    history.pushState(view==='race'||practice?{rr:1,guard:true}:idleState,'',guardUrl||idleUrl);
+    notice('Please wait for the collection or settings update to finish.');return;
+  }
+  restoringHistory=true;
+  try{
+    if(view==='race'||practice){
+      // Restore the same-document guard before asking; cancellation preserves
+      // the live route, deadline, filter and prediction without starting a new race.
+      history.pushState({rr:1,guard:true},'',guardUrl||idleUrl);
+      if(!confirm(practice?'Leave guided practice?':'Quit this race? It will not be added to your scores.'))return;
+      await returnHome(true,false);
+    }else if(view==='results')await returnHome(true,false);
+    guardUrl=null;
+    await restoreHistory(target,state);
+  }finally{restoringHistory=false;}
+});
 async function init(){
   const initialHash=location.hash;
   const initialScreen=Object.keys(idleHashes).find(name=>idleHashes[name]===initialHash);
-  display(initialScreen||'setup');renderCareer();loading=true;lockSetup();refreshScores();
+  display(initialScreen||'setup');writeIdleHistory(location.href,initialScreen||'setup','catalogue');renderCareer();renderPrivacy();loading=true;lockSetup();refreshScores();
   try{
     const r=await fetch('./manifest.json',{cache:'no-cache'});if(!r.ok)throw Error('Could not load the public manifest');
     entries=validateManifest(JSON.parse(new TextDecoder().decode(await readBounded(r,65536))));
@@ -1004,7 +1170,7 @@ async function init(){
     if(pinned&&!record){notice('Shared snapshot no longer available. A current dataset is selected instead; choose a fresh challenge.',true);pinned=null;}
     if(pinned){$('modifier-select').value=pinned.modifier||'standard';$('duration-select').value=String(pinned.duration);$('hint-select').value=pinned.targetHint?'on':'off';}
     const loaded=await loadVersion(record?.id||defaultEntry.id,pinned?.challenge);
-    if(pinned&&loaded&&selected?.id===pinned.challenge&&view==='setup')setSetupStep('challenge',{focus:false,updateHash:false});
+    if(pinned&&loaded&&selected?.id===pinned.challenge&&view==='setup'){setSetupStep('challenge',{focus:false,updateHash:false});writeIdleHistory(location.href,'setup','challenge');}
     if(baseEntry)await prepareBibliography();else bibMessage('No academic base collection is available.',true);
   }catch(e){loading=false;lockSetup();notice(e.message+' — try reloading the page.',true);}
 }

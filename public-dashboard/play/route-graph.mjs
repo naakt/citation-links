@@ -114,7 +114,7 @@ export function renderRouteGraph(container,graph,prefix){
   const layout=layoutRouteGraph(graph);
   const svg=svgElement('svg',{class:'route-network',viewBox:`0 0 ${layout.width} ${layout.height}`,width:layout.width,height:layout.height,role:'img','aria-labelledby':prefix+'-title '+prefix+'-desc'});
   svg.append(svgElement('title',{id:prefix+'-title'},'Citation race route graph'),
-    svgElement('desc',{id:prefix+'-desc'},'Unique visited papers with visit numbers (start #0), numbered arrows for chronological travel hops, and dashed unnumbered options. Return hops are marked with a return arrow, and are not claims of citation links. Full repeated-hop and visit numbers are in the labels and transition timeline.'));
+    svgElement('desc',{id:prefix+'-desc'},'Unique visited papers with visit numbers (start #0), numbered arrows for chronological travel hops, and dashed unnumbered options. Return hops are marked with a return arrow, and are not claims of citation links. Graph labels summarize long histories. All hop numbers are available in the paginated transition timeline and complete dossier download.'));
   const defs=svgElement('defs');
   for(const kind of ['travel','option']){
     const marker=svgElement('marker',{id:prefix+'-'+kind,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:8,markerHeight:8,orient:'auto-start-reverse'});
@@ -124,9 +124,9 @@ export function renderRouteGraph(container,graph,prefix){
   const papers=new Map(layout.nodes.map(n=>[n.id,n]));
   for(const e of layout.edges){
     const kind=e.count?'travel':'option';
-    const group=svgElement('g',{class:'network-edge '+kind,'data-from':e.from,'data-to':e.to,'data-count':e.count,'data-steps':e.steps.join(','),'data-backtrack-steps':e.backtrackSteps.join(','),'data-route':e.kind});
-    const full=e.steps.map(n=>'#'+n).join(', ');
-    group.append(svgElement('title',{},papers.get(e.from).title+' → '+papers.get(e.to).title+(e.count?' · Hop'+(e.count===1?' ':'s ')+full+' · '+e.count+' traversal'+(e.count===1?'':'s')+(e.backtrackSteps.length?' · Dead-end return '+e.backtrackSteps.map(n=>'#'+n).join(', ')+' (not a citation)':''):' · Available next hop (not yet travelled)')));
+    const group=svgElement('g',{class:'network-edge '+kind,'data-from':e.from,'data-to':e.to,'data-count':e.count,'data-steps':e.steps.slice(0,100).join(','),'data-backtrack-steps':e.backtrackSteps.slice(0,100).join(','),'data-route':e.kind});
+    const full=stepList(e.steps,100);
+    group.append(svgElement('title',{},papers.get(e.from).title+' → '+papers.get(e.to).title+(e.count?' · Hop'+(e.count===1?' ':'s ')+full+' · '+e.count+' traversal'+(e.count===1?'':'s')+(e.backtrackSteps.length?' · Dead-end return '+stepList(e.backtrackSteps,100)+' (not a citation)':''):' · Available next hop (not yet travelled)')));
     group.append(svgElement('path',{class:'network-arrow',d:e.d,'marker-end':`url(#${prefix}-${kind})`}));
     if(e.count){
       const label=stepList(e.steps,3,e.backtrackSteps)+(e.count>1?' · ×'+e.count:'');
@@ -136,9 +136,9 @@ export function renderRouteGraph(container,graph,prefix){
   }
   for(const n of layout.nodes){
     const status=[n.start?'START':'',n.current?'CURRENT':'',n.target?'TARGET':'',!n.visited?'AVAILABLE':''].filter(Boolean).join(' · ')||'VISITED';
-    const g=svgElement('g',{class:'network-node'+(n.visited?' visited':' adjacent')+(n.current?' current':'')+(n.target?' target-node':''),'data-graph-paper':n.id,'data-visits':n.visits.join(','),transform:`translate(${n.x} ${n.y})`});
+    const g=svgElement('g',{class:'network-node'+(n.visited?' visited':' adjacent')+(n.current?' current':'')+(n.target?' target-node':''),'data-graph-paper':n.id,'data-visits':n.visits.slice(0,100).join(','),transform:`translate(${n.x} ${n.y})`});
     const visitText=n.visited?'Visit'+(n.visits.length===1?' ':'s ')+stepList(n.visits):'Not visited';
-    const fullVisit=n.visited?' — Visit'+(n.visits.length===1?' ':'s ')+n.visits.map(v=>'#'+v).join(', '):' — Not visited';
+    const fullVisit=n.visited?' — Visit'+(n.visits.length===1?' ':'s ')+stepList(n.visits,100):' — Not visited';
     g.append(svgElement('title',{},n.title+' — '+status.toLowerCase()+fullVisit),svgElement('rect',{class:'network-card',width:n.w,height:n.h,rx:11}),
       svgElement('text',{class:'network-status',x:13,y:20},status),
       svgElement('text',{class:'network-visits',x:13,y:96},visitText));

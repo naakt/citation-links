@@ -202,7 +202,7 @@ export function raceCanReach(model,race){
 export function newRace(model,challenge,duration,now,targetHint=true,linkHints=true,predictedHops=null,modifier='standard') {
   const configured=modifiedChallenge(model,challenge,modifier);
   if(!configured||!DURATIONS.includes(duration)||!Number.isFinite(now)||typeof targetHint!=='boolean'||typeof linkHints!=='boolean'||(!linkHints&&predictedHops!==null)||!validHopPrediction(predictedHops,configured.minHops)||(modifier==='limited'&&predictedHops!==null&&predictedHops>configured.minHops+2))throw Error('Invalid race');
-  return {challenge:configured,modifier,hopBudget:modifier==='limited'?configured.minHops+2:null,duration,targetHint:modifier==='hardcore'?false:targetHint,linkHints:linkHints&&!noLinkHelp(modifier),predictedHops,manualHints:0,hintEvents:[],rescueUsed:false,hiddenLinks:[],startAt:now,deadline:now+duration*1000,current:configured.start,moves:[],status:'running',endAt:null};
+  return {challenge:configured,costVersion:COST_VERSION,modifier,hopBudget:modifier==='limited'?configured.minHops+2:null,duration,targetHint:modifier==='hardcore'?false:targetHint,linkHints:linkHints&&!noLinkHelp(modifier),predictedHops,manualHints:0,hintEvents:[],rescueUsed:false,hiddenLinks:[],startAt:now,deadline:now+duration*1000,current:configured.start,moves:[],status:'running',endAt:null};
 }
 export function expire(race,now) {
   return race.status==='running'&&now>=race.deadline?{...race,status:'timeout',endAt:race.deadline}:race;
@@ -255,6 +255,13 @@ export function report(model,race,now=race.endAt??race.startAt) {
   return {status:race.status,elapsedMs:Math.max(0,Math.round((race.endAt??now)-race.startAt)),hops,
     fastest:hops?fastest:null,slowest:hops?slowest:null,average:hops?Math.round(total/hops):null,route,papers,moves:race.moves};
 }
+/** Bound visible result lists without losing the underlying ordered data. */
+export function pageSlice(items,page=0,size=40){
+  if(!Array.isArray(items)||!Number.isSafeInteger(size)||size<1)throw Error('Invalid result page');
+  const pages=Math.max(1,Math.ceil(items.length/size)),index=Math.max(0,Math.min(pages-1,Number.isSafeInteger(page)?page:0));
+  const start=index*size,end=Math.min(items.length,start+size);
+  return {items:items.slice(start,end),start,end,index,pages,total:items.length};
+}
 export function formatTime(ms,precise=false) {
   if(ms===null||!Number.isFinite(ms))return '—';
   const rounded=Math.max(0,Math.floor(ms)), seconds=Math.floor(rounded/1000);
@@ -293,30 +300,31 @@ export function parseFragment(fragment) {
   if(new Set(keys).size!==keys.length||keys.some(k=>!['dataset','challenge','seconds','hint','modifier'].includes(k))||keys.length!==3+Number(p.has('hint'))+Number(p.has('modifier'))||(p.has('hint')&&p.get('hint')!=='off')||!validModifier(modifier)||!VERSION_RE.test(p.get('dataset')||'')||!CHALLENGE_RE.test(p.get('challenge')||'')||!DURATIONS.map(String).includes(p.get('seconds')))throw Error('Malformed share link');
   return {version:p.get('dataset'),challenge:p.get('challenge'),duration:Number(p.get('seconds')),targetHint:modifier!=='hardcore'&&!p.has('hint'),...(modifier!=='standard'?{modifier}:{})};
 }
-// Race cost v4: v3 cost with a bounded, symmetric hop-prediction adjustment.
-export const COST_VERSION=4;
+// Race Cost v5 rewards time remaining; v4 remains readable for historical records.
+export const COST_VERSION=5;
 export const NO_HINT_DISCOUNT=0.2;
 export const COST_LIMIT=1000;
-export function raceCost({optimalHops,hops,elapsedMs,duration,targetHint=true,manualHints=0,rescueUsed=false,predictedHops=null}={}){
-  if(!Number.isSafeInteger(optimalHops)||optimalHops<=0||!Number.isSafeInteger(hops)||hops<optimalHops||
+export function raceCost({optimalHops,hops,elapsedMs,duration,targetHint=true,manualHints=0,rescueUsed=false,predictedHops=null,costVersion=COST_VERSION}={}){
+  if(![4,COST_VERSION].includes(costVersion)||!Number.isSafeInteger(optimalHops)||optimalHops<=0||!Number.isSafeInteger(hops)||hops<optimalHops||
      typeof targetHint!=='boolean'||!Number.isSafeInteger(manualHints)||manualHints<0||manualHints>hops||manualHints>optimalHops*RESCUE_MULTIPLIER||typeof rescueUsed!=='boolean'||(rescueUsed&&hops<=optimalHops*RESCUE_MULTIPLIER)||!DURATIONS.includes(duration)||!Number.isSafeInteger(elapsedMs)||elapsedMs<0||elapsedMs>duration*1000||!validHopPrediction(predictedHops,optimalHops))return null;
   const pathCost=Math.round(600*(1-optimalHops/hops));
   const timeCost=Math.round(400*elapsedMs/(duration*1000));
-  const hintCredit=targetHint?0:Math.round(timeCost*NO_HINT_DISCOUNT);
+  const timeReward=400-timeCost;
+  const hintCredit=targetHint?0:Math.round((costVersion===4?timeCost:timeReward)*NO_HINT_DISCOUNT);
   const assistCost=assistancePenalty({manualHints,rescueUsed});
-  const base=pathCost+timeCost-hintCredit+assistCost;
+  const base=Math.max(0,pathCost+timeCost-hintCredit)+assistCost;
   const outcome=hopPredictionOutcome(predictedHops,hops,optimalHops);
   const predictionPenalty=outcome?.penalty??0;
   // Exact guesses earn at most 25 cost credit, never a negative total and
   // never any extra credit for choosing more hops.
   const predictionCredit=outcome?.outcome==='exact'?Math.min(PREDICTION_EXACT_CREDIT,base):0;
-  return {version:COST_VERSION,pathCost,timeCost,hintCredit,assistCost,predictionPenalty,predictionCredit,
+  return {version:costVersion,pathCost,timeCost,timeReward,hintCredit,assistCost,predictionPenalty,predictionCredit,
     total:base+predictionPenalty-predictionCredit};
 }
 export function completedRaceCost(race){
   if(race?.status!=='complete'||!Number.isFinite(race.startAt)||!Number.isFinite(race.endAt)||!Number.isFinite(race.deadline)||race.endAt<race.startAt||race.endAt>=race.deadline)return null;
   return raceCost({optimalHops:race.challenge.minHops,hops:race.moves.length,
-    elapsedMs:Math.round(race.endAt-race.startAt),duration:race.duration,targetHint:race.targetHint,manualHints:race.manualHints,rescueUsed:race.rescueUsed,predictedHops:race.predictedHops??null});
+    elapsedMs:Math.round(race.endAt-race.startAt),duration:race.duration,costVersion:race.costVersion??COST_VERSION,targetHint:race.targetHint,manualHints:race.manualHints,rescueUsed:race.rescueUsed,predictedHops:race.predictedHops??null});
 }
 export const SCORE_KEY='research-race-lite-scores-v1'; // legacy, read on migration only
 export const LEADERBOARD_KEY='research-race-lite-leaderboard-v1';
@@ -339,7 +347,7 @@ function cleanRows(rows){
     const item={version:r.version,challenge:r.challenge,duration:r.duration,elapsedMs:r.elapsedMs,
       hops:r.hops,target:r.target,date:r.date};
     const scored=scoredRecord(r);
-    if(scored){item.costVersion=COST_VERSION;item.optimalHops=scored.optimalHops;item.targetHint=scored.targetHint;item.manualHints=scored.manualHints;item.rescueUsed=scored.rescueUsed;item.predictedHops=scored.predictedHops;}
+    if(scored){item.costVersion=scored.costVersion;item.optimalHops=scored.optimalHops;item.targetHint=scored.targetHint;item.manualHints=scored.manualHints;item.rescueUsed=scored.rescueUsed;item.predictedHops=scored.predictedHops;}
     else if(r.costVersion!==undefined||r.optimalHops!==undefined||r.targetHint!==undefined||r.manualHints!==undefined||r.rescueUsed!==undefined||r.predictedHops!==undefined)continue;
     valid.push(item);
     if(valid.length===MAX_RECENT)break;
@@ -354,24 +362,25 @@ const scopeKey=r=>r.version+'|'+r.challenge+'|'+r.duration;
 const emptyBoard=()=>({schemaVersion:1,history:[],legacy:[],records:[],favorites:[]});
 function scoreInputs(r){
   if(!r)return null;
-  if(r.costVersion===COST_VERSION||r.costVersion===3){
+  if([3,4,COST_VERSION].includes(r.costVersion)){
     if(typeof r.targetHint!=='boolean'||!Number.isSafeInteger(r.manualHints)||typeof r.rescueUsed!=='boolean')return null;
     if(r.costVersion===3&&r.predictedHops!==undefined)return null;
-    if(r.costVersion===COST_VERSION&&r.predictedHops!==null&&!Number.isSafeInteger(r.predictedHops))return null;
-    return {targetHint:r.targetHint,manualHints:r.manualHints,rescueUsed:r.rescueUsed,predictedHops:r.costVersion===3?null:r.predictedHops};
+    if(r.costVersion!==3&&r.predictedHops!==null&&!Number.isSafeInteger(r.predictedHops))return null;
+    return {costVersion:r.costVersion===COST_VERSION?COST_VERSION:4,targetHint:r.targetHint,manualHints:r.manualHints,rescueUsed:r.rescueUsed,predictedHops:r.costVersion===3?null:r.predictedHops};
   }
   if(r.manualHints!==undefined||r.rescueUsed!==undefined||r.predictedHops!==undefined)return null;
-  if(r.costVersion===2&&typeof r.targetHint==='boolean')return {targetHint:r.targetHint,manualHints:0,rescueUsed:false,predictedHops:null};
-  if((r.costVersion===1||r.costVersion===undefined)&&r.targetHint===undefined)return {targetHint:true,manualHints:0,rescueUsed:false,predictedHops:null};
+  if(r.costVersion===2&&typeof r.targetHint==='boolean')return {costVersion:4,targetHint:r.targetHint,manualHints:0,rescueUsed:false,predictedHops:null};
+  if((r.costVersion===1||r.costVersion===undefined)&&r.targetHint===undefined)return {costVersion:4,targetHint:true,manualHints:0,rescueUsed:false,predictedHops:null};
   return null;
 }
 function scoredRecord(r){
   const inputs=scoreInputs(r);
   return inputs&&raceCost({...r,...inputs})?
-    {elapsedMs:r.elapsedMs,hops:r.hops,optimalHops:r.optimalHops,costVersion:COST_VERSION,...inputs}:null;
+    {elapsedMs:r.elapsedMs,hops:r.hops,optimalHops:r.optimalHops,...inputs}:null;
 }
 function isBetter(a,b,duration){
   if(!a)return false;if(!b)return true;
+  if(a.costVersion!==b.costVersion)return a.costVersion>b.costVersion;
   const ac=raceCost({...a,duration}).total,bc=raceCost({...b,duration}).total;
   return ac<bc||
     (ac===bc&&
@@ -380,10 +389,12 @@ function isBetter(a,b,duration){
 function addRecord(board,r){
   const key=scopeKey(r),i=board.records.findIndex(x=>scopeKey(x)===key);
   const old=i<0?null:board.records.splice(i,1)[0],best=scoredRecord(r);
+  const previousLegacy=old?.best?.costVersion===4?old.best:old?.legacyBest;
+  const legacyBest=best?.costVersion===4&&isBetter(best,previousLegacy,r.duration)?best:previousLegacy??null;
   board.records.unshift({version:r.version,challenge:r.challenge,duration:r.duration,
     fastestMs:Math.min(r.elapsedMs,old?.fastestMs??r.elapsedMs),slowestMs:Math.max(r.elapsedMs,old?.slowestMs??r.elapsedMs),
     finishes:Math.min(Number.MAX_SAFE_INTEGER,(old?.finishes??0)+1),
-    best:isBetter(best,old?.best,r.duration)?best:old?.best??null});
+    best:isBetter(best,old?.best,r.duration)?best:old?.best??null,legacyBest});
   board.records.length=Math.min(board.records.length,MAX_RECORDS);
 }
 function decodeBoard(raw){
@@ -395,8 +406,9 @@ function decodeBoard(raw){
        r.fastestMs>r.slowestMs||!positive(r.finishes))continue;
     scopes.add(scopeKey(r));
     const best=scoredRecord({...r.best,duration:r.duration});
+    const legacyBest=scoredRecord({...r.legacyBest,duration:r.duration});
     board.records.push({version:r.version,challenge:r.challenge,duration:r.duration,fastestMs:r.fastestMs,
-      slowestMs:r.slowestMs,finishes:r.finishes,best:best&&best.elapsedMs>=r.fastestMs&&best.elapsedMs<=r.slowestMs?best:null});
+      slowestMs:r.slowestMs,finishes:r.finishes,best:best&&best.elapsedMs>=r.fastestMs&&best.elapsedMs<=r.slowestMs?best:null,legacyBest:legacyBest?.costVersion===4&&legacyBest.elapsedMs>=r.fastestMs&&legacyBest.elapsedMs<=r.slowestMs?legacyBest:null});
   }
   for(const g of raw.favorites.slice(0,MAX_COLLECTIONS)){
     if(!g||!realVersion(g.version)||versions.has(g.version)||!Array.isArray(g.counts))continue;
@@ -437,7 +449,7 @@ export function recordScore(storage,version,race,model,date=new Date()) {
   const r=report(model,race);
   const item={version,challenge:race.challenge.id,duration:race.duration,elapsedMs:r.elapsedMs,hops:r.hops,
     target:model.papers.get(race.challenge.target).title,date:date.toISOString(),
-    costVersion:COST_VERSION,optimalHops:race.challenge.minHops,targetHint:race.targetHint!==false,manualHints:race.manualHints,rescueUsed:race.rescueUsed,predictedHops:race.predictedHops??null};
+    costVersion:cost.version,optimalHops:race.challenge.minHops,targetHint:race.targetHint!==false,manualHints:race.manualHints,rescueUsed:race.rescueUsed,predictedHops:race.predictedHops??null};
   if(!cleanRows([item]).length)return false;
   try{
     const modifier=race.modifier??'standard';
@@ -451,22 +463,25 @@ export function recordScore(storage,version,race,model,date=new Date()) {
     storage.setItem(leaderboardKey(modifier),json);return true;
   }catch{return false;}
 }
-export function bestScore(scores,version,id,duration,optimalHops) {
+export function bestScore(scores,version,id,duration,optimalHops,scoreVersion=null) {
   return scores.filter(s=>s.version===version&&s.challenge===id&&s.duration===duration)
     .map(s=>{
       const inputs=scoreInputs(s);
       return {...s,...inputs,cost:inputs?raceCost({...s,optimalHops:optimalHops??s.optimalHops,...inputs}):null};
     })
-    .filter(s=>s.cost)
-    .sort((a,b)=>a.cost.total-b.cost.total||a.hops-b.hops||a.elapsedMs-b.elapsedMs)[0]||null;
+    .filter(s=>s.cost&&(scoreVersion===null||s.cost.version===scoreVersion))
+    .sort((a,b)=>b.cost.version-a.cost.version||a.cost.total-b.cost.total||a.hops-b.hops||a.elapsedMs-b.elapsedMs)[0]||null;
 }
 /** Best/slowest finish and lowest cost for the exact challenge/time/snapshot. */
 export function personalRecords(board,version,id,duration,optimalHops){
   const r=board.records.find(s=>s.version===version&&s.challenge===id&&s.duration===duration);
   if(!r)return null;
   const aggregate=r.best&&r.best.optimalHops===optimalHops?[{...r.best,version,challenge:id,duration}]:[];
-  const best=bestScore([...aggregate,...board.history,...board.legacy],version,id,duration,optimalHops);
-  return {fastestMs:r.fastestMs,slowestMs:r.slowestMs,finishes:r.finishes,best};
+  if(r.legacyBest&&r.legacyBest.optimalHops===optimalHops)aggregate.push({...r.legacyBest,version,challenge:id,duration});
+  const candidates=[...aggregate,...board.history,...board.legacy];
+  const best=bestScore(candidates,version,id,duration,optimalHops);
+  const legacyBest=bestScore(candidates,version,id,duration,optimalHops,4);
+  return {fastestMs:r.fastestMs,slowestMs:r.slowestMs,finishes:r.finishes,best,legacyBest};
 }
 export function favoritePaper(board,version,model){
   if(!realVersion(version)||!model||model.data.corpus==='demo')return null;

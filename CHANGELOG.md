@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- Add read-only citation hub exploration from the main menu with verified public catalogues, selectable incoming/outgoing/distinct link threshold (default 4), bounded directed graph pages, hover/focus/tap paper details and an accessible ranked list. Preserve race state, scores, local privacy and immutable datasets.
+- Add read-only citation hub exploration with prominent Explore citation hubs buttons on both the public landing page and Lite game menu, verified public catalogues, selectable direction and minimum distinct neighbor count (default 4), bounded directed graph pages and hover/focus/tap paper details. Preserve immutable datasets, race state and local privacy.
+
+- Complete audit measurement coverage with comparable indexing-memory samples, Chromium heap/DOM diagnostics, and browser opt-out, export, delete-all and unsupported-Web-Locks regressions. Clarify replay-backed versus archived data.
 
 - Add isolated, tested server-side ranked verification reference requiring real authentication and atomic session adapters; explicitly unused and excluded from Lite publication.
 
@@ -11,6 +13,20 @@
 - Derive XP, achievements, lending-log records and ghost timings from replay-validated browser-only evidence; archive older aggregate-only history separately, retain independent resets and reject duplicate records.
 
 - Replay completed real-paper races against the verified citation graph before recording local rewards; validate moves, hints, modifiers and timing with bounded evidence.
+
+- Pin CI Node and browser-test runtime dependencies, check the installed environment, syntax-check all Lite modules, and publish descriptive benchmark output without brittle timing gates. Record verified desktop/throttled mobile measurements.
+
+- Add guarded same-document Back/Forward for idle navigation and challenge review, prevent history navigation from silently resetting an active race, and verify speed, assistance, backtrack and UTC daily badge boundaries.
+
+- Add a keyboard-readable graph alternative with bounded direction pages, improve focus contrast and narrow-screen reflow, announce current paper changes, and clarify leaderboard and ghost scope. Extend keyboard/mobile/contrast checks.
+
+- Bound long result timelines and dossiers with accessible pagination, defer ghost split work until expansion, summarize long SVG labels, and add full plain-text dossier download. Benchmark published and maximum-size synthetic graphs; exercise desktop and CPU-throttled mobile Chromium.
+
+- Serialize cooperating tabs’ local writes and resets with Web Locks, prevent stale race saves after resets, provide save opt-out, storage inventory, JSON export and delete-all, and purge private collection records when bibliography content is removed. Unsupported browsers are read-only for saved data.
+
+- Introduce Race Cost v5: show a positive time reward that decreases as elapsed time increases, correct the unassisted credit to reward faster finishes, preserve historical v4 best scores separately and keep assistance and prediction penalties.
+
+- Document the P1 security and publication control verification from PR #35, including owner-only ruleset, secret scanning and historical scan sign-off. No runtime or repository settings changed.
 
 - Add seven independently solvability-checked challenge modifiers with directional/visit/year/budget enforcement, separated local leaderboard scopes, modifier-aware share URLs and balanced Shuffle, and preserve the Standard tutorial/score experience.
 

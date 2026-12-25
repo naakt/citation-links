@@ -2,6 +2,7 @@
 Set CHROMIUM_EXECUTABLE for an existing Chromium installation. No internet used.
 """
 import json
+import hashlib
 import os
 import re
 import shutil
@@ -63,7 +64,17 @@ def explore_hubs(browser, url, entry, graph, manifest):
     page=context.new_page()
     errors=[]
     page.on("pageerror",lambda e: errors.append(str(e)))
-    page.goto(url)
+    landing=url.removesuffix("play/")
+    page.goto(landing)
+    expect(page.get_by_role("link",name="Play Research Race Lite")).to_be_visible()
+    cta=page.get_by_role("link",name="Explore citation hubs")
+    expect(cta).to_be_visible()
+    assert cta.bounding_box()["height"]>=44
+    assert cta.evaluate("(a)=>a.getBoundingClientRect().bottom<=innerHeight")
+    cta.click()
+    expect(page).to_have_url(url+"explore.html")
+    expect(page.locator("#explore-direction")).to_be_enabled()
+    page.locator(".explore-back").click()
     expect(page.locator("#menu-explore")).to_be_visible()
     expect(page.locator("#menu-leaderboard")).to_be_enabled()
     # Read-only explorer must not mutate otherwise unrelated local records.
@@ -120,6 +131,15 @@ def explore_hubs(browser, url, entry, graph, manifest):
     assert page.evaluate("JSON.stringify(Object.entries(localStorage).sort())")==before
     page.locator(".explore-back").click()
     expect(page.locator("#menu")).to_be_visible()
+    assert not errors,errors
+    # Both links remain easy to find on a narrow landing page.
+    page.goto(landing)
+    expect(page.locator("#landing-explore")).to_be_visible()
+    assert page.locator("#landing-explore").bounding_box()["height"]>=44
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.locator("#landing-explore").click()
+    expect(page).to_have_url(url+"explore.html")
+    expect(page.locator("#explore-direction")).to_be_enabled()
     assert not errors,errors
     context.close()
 
@@ -345,7 +365,7 @@ def main():
                 expect(page.locator("#cost-time")).to_have_text(re.compile(r"^\d+ / 400$"))
                 finished_time=page.locator("#result-time").inner_text()
                 total=int(page.locator("#result-cost").inner_text().split(" / ")[0])
-                time_cost=int(page.locator("#cost-time").inner_text().split(" / ")[0])
+                time_cost=400-int(page.locator("#cost-time").inner_text().split(" / ")[0])
                 assert total==time_cost and 0<=total<=400
                 expect(page.locator("#cost-route-detail")).to_contain_text(f"{challenge['minHops']} shortest")
                 expect(page.locator("#timeline tr")).to_have_count(len(route))
@@ -368,7 +388,7 @@ def main():
                 page.locator("#result-copy").click()
                 expect(page.locator("#notice")).to_contain_text("Result and pinned challenge link copied")
                 result=page.evaluate("navigator.clipboard.readText()")
-                assert shared in result and "unverified" in result and "Race cost v4:" in result and "path 0/600" in result
+                assert shared in result and "unverified" in result and "Race cost v5:" in result and "path 0/600" in result
                 page.reload()
                 expect(page.locator("#start-button")).to_be_enabled()
                 expect(page.locator("#score-list .score")).to_have_count(1)
@@ -441,11 +461,12 @@ def main():
                 target.click()
                 expect(hard.locator("#results")).to_be_visible()
                 expect(hard.locator("#result-hint-mode")).to_contain_text("Unassisted")
-                time_penalty=int(hard.locator("#cost-time").inner_text().split(" / ")[0])
-                hint_credit=int(time_penalty*.2+.5)
+                time_reward=int(hard.locator("#cost-time").inner_text().split(" / ")[0])
+                time_penalty=400-time_reward
+                hint_credit=int(time_reward*.2+.5)
                 assert hint_credit>0
                 expect(hard.locator("#cost-hint")).to_have_text(f"−{hint_credit} points")
-                expect(hard.locator("#result-cost")).to_have_text(f"{time_penalty-hint_credit} / 1000")
+                expect(hard.locator("#result-cost")).to_have_text(f"{max(0,time_penalty-hint_credit)} / 1000")
                 hard.locator("#result-copy").click()
                 expect(hard.locator("#notice")).to_contain_text("Result and pinned challenge link copied")
                 copied=hard.evaluate("navigator.clipboard.readText()")
@@ -490,7 +511,7 @@ def main():
                 expect(bet.locator("#prediction-outcome")).to_have_text("Prediction correct!")
                 expect(bet.locator("#new-achievement-list")).to_contain_text("Perfect Prediction")
                 expect(bet.locator("#cost-prediction")).to_have_text("−25 points")
-                time_cost=int(bet.locator("#cost-time").inner_text().split(" / ")[0])
+                time_cost=400-int(bet.locator("#cost-time").inner_text().split(" / ")[0])
                 expect(bet.locator("#result-cost")).to_have_text(f"{time_cost-25} / 1000")
                 bet.locator("#result-copy").click()
                 expect(bet.locator("#notice")).to_contain_text("Result and pinned challenge link copied")
@@ -511,6 +532,8 @@ def main():
                 expect(bet.locator("#cost-prediction")).to_have_text("+25 points")
                 expect(bet.locator("#ghost-result")).to_be_visible()
                 expect(bet.locator("#ghost-finish")).to_contain_text("faster than your ghost")
+                expect(bet.locator("#ghost-splits tr")).to_have_count(0)
+                bet.locator("#ghost-split-details summary").click()
                 expect(bet.locator("#ghost-splits tr")).to_have_count(minimum)
                 bet.locator("#home-button").click()
                 challenge_page(bet)
@@ -1042,7 +1065,7 @@ def main():
                 mobile=browser.new_context(is_mobile=True,has_touch=True,viewport={"width":390,"height":844}).new_page()
                 mobile.goto(url)
                 expect(mobile.locator("#menu")).to_be_visible()
-                for width,height in [(320,640),(390,844),(667,375),(844,390)]:
+                for width,height in [(320,640),(360,800),(390,844),(667,375),(844,390)]:
                     mobile.set_viewport_size({"width":width,"height":height})
                     assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth"),("menu",width,height)
                 mobile.set_viewport_size({"width":390,"height":844})
@@ -1219,6 +1242,211 @@ def main():
                 page.locator("#clear-evidence").click()
                 expect(page.locator("#record-integrity-status")).to_contain_text("0 locally replayed")
                 assert page.evaluate("localStorage.getItem('research-race-lite-evidence-v1')===null && localStorage.getItem('research-race-lite-theme-v1')==='dark'")
+                # Independent tabs must not overwrite wins; an in-flight race
+                # from before a reset must not resurrect cleared records.
+                concurrent=browser.new_context()
+                a,b=concurrent.new_page(),concurrent.new_page()
+                for tab in [a,b]:
+                    tab.goto(shared)
+                    expect(tab.locator("#start-button")).to_be_enabled()
+                    tab.locator("#start-button").click()
+                for hop in route:
+                    a.locator(f'[data-paper-id="{hop}"]').click()
+                    b.locator(f'[data-paper-id="{hop}"]').click()
+                for tab in [a,b]:
+                    expect(tab.locator("#results")).to_be_visible()
+                    expect(tab.locator("#leader-finishes")).to_have_text("2")
+                a.locator("#home-button").click()
+                challenge_page(a)
+                a.locator("#start-button").click()
+                b.locator("#home-button").click()
+                lending_log(b)
+                b.once("dialog",lambda dialog: dialog.accept())
+                b.locator("#clear-scores").click()
+                expect(b.locator("#leader-finishes")).to_have_text("0")
+                for hop in route:
+                    a.locator(f'[data-paper-id="{hop}"]').click()
+                expect(a.locator("#notice")).to_contain_text("was reset")
+                expect(b.locator("#leader-finishes")).to_have_text("0")
+                concurrent.close()
+                # Idle Back/Forward restores views without auto-starting.
+                hist=browser.new_context().new_page()
+                hist.goto(url)
+                hist.locator("#menu-play").click()
+                expect(hist.locator("#catalogue-step")).to_be_visible()
+                expect(hist.locator("#setup-next")).to_be_enabled()
+                hist.locator("#setup-next").click()
+                expect(hist.locator("#challenge-step")).to_be_visible()
+                hist.evaluate("history.back()")
+                expect(hist.locator("#catalogue-step")).to_be_visible()
+                hist.evaluate("history.forward()")
+                expect(hist.locator("#challenge-step")).to_be_visible()
+                expect(hist.locator("#race")).to_be_hidden()
+                hist.locator("#start-button").click()
+                expect(hist.locator("#race")).to_be_visible()
+                current=hist.locator("#current-title").inner_text()
+                hops=hist.locator("#hop-count").inner_text()
+                hist.once("dialog",lambda d:d.dismiss())
+                hist.evaluate("history.back()")
+                expect(hist.locator("#race")).to_be_visible()
+                assert hist.locator("#current-title").inner_text()==current
+                assert hist.locator("#hop-count").inner_text()==hops
+                hist.once("dialog",lambda d:d.accept())
+                hist.evaluate("history.back()")
+                expect(hist.locator("#challenge-step")).to_be_visible(timeout=30000)
+                expect(hist.locator("#race")).to_be_hidden()
+                hist.context.close()
+                keyboard=browser.new_context(viewport={"width":360,"height":800}).new_page()
+                keyboard.goto(shared)
+                expect(keyboard.locator("#start-button")).to_be_enabled()
+                keyboard.locator("#start-button").focus()
+                keyboard.keyboard.press("Enter")
+                expect(keyboard.locator("#filter")).to_be_focused()
+                keyboard.locator("#race-graph-toggle").focus()
+                keyboard.keyboard.press("Enter")
+                expect(keyboard.locator("#race-graph-text summary")).to_be_focused()
+                keyboard.keyboard.press("Enter")
+                expect(keyboard.locator("#race-graph-text-list li").first).to_contain_text("Available next hop")
+                keyboard.locator("#graph-back").focus()
+                keyboard.keyboard.press("Enter")
+                expect(keyboard.locator("#filter")).to_be_focused()
+                for hop in route:
+                    keyboard.locator(f'[data-paper-id="{hop}"]').focus()
+                    keyboard.keyboard.press("Enter")
+                expect(keyboard.locator("#results-title")).to_be_focused()
+                keyboard.locator("#results-graph-toggle").focus()
+                # A live graph stays open across results; close then reopen to focus the text summary.
+                if keyboard.locator("#results-graph-toggle").get_attribute("aria-expanded")=="true":
+                    keyboard.keyboard.press("Enter")
+                keyboard.keyboard.press("Enter")
+                expect(keyboard.locator("#results-graph-text summary")).to_be_focused()
+                keyboard.keyboard.press("Enter")
+                expect(keyboard.locator("#results-graph-text-list li").first).to_contain_text("travelled")
+                for mode in ["light","dark"]:
+                    keyboard.locator("#theme-select").select_option(mode)
+                    # Verify semantic text/focus colors against panel and shell.
+                    ratios=keyboard.evaluate("""() => {
+                      const s=getComputedStyle(document.documentElement);
+                      const lum=name=>{const h=s.getPropertyValue(name).trim().replace('#','');const v=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2]};
+                      return [['--text','--panel'],['--muted','--panel'],['--shell-text','--bg'],['--focus','--panel'],['--shell-focus','--bg']].map(([a,b])=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05));
+                    }""")
+                    assert min(ratios[:3])>=4.5 and min(ratios[3:])>=3,ratios
+                    for width,height in [(320,640),(360,800),(390,844),(667,375)]:
+                        keyboard.set_viewport_size({"width":width,"height":height})
+                        assert keyboard.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                keyboard.set_viewport_size({"width":390,"height":844})
+                keyboard.evaluate("document.documentElement.style.fontSize='200%'")
+                assert keyboard.evaluate("document.documentElement.scrollWidth <= innerWidth"), keyboard.evaluate("""() => [...document.querySelectorAll('body *')].filter(el=>el.getBoundingClientRect().right>innerWidth+1&&getComputedStyle(el).position!=='fixed'&&el.getBoundingClientRect().width>0).slice(0,20).map(el=>[el.tagName,el.id,el.className.toString(),Math.round(el.getBoundingClientRect().right)])""")
+                keyboard.context.close()
+                # Opt-out and read-only fallback are exercised with real browser UI.
+                privacy_context=browser.new_context(accept_downloads=True)
+                privacy=privacy_context.new_page()
+                privacy.goto(url+"#settings")
+                expect(privacy.locator("#auto-save")).to_be_checked()
+                privacy.locator("#auto-save").uncheck()
+                expect(privacy.locator("#privacy-status")).to_contain_text("saving is off")
+                privacy.goto(shared);privacy.reload()
+                expect(privacy.locator("#start-button")).to_be_enabled()
+                privacy.locator("#start-button").click()
+                for hop in route: privacy.locator(f'[data-paper-id="{hop}"]').click()
+                expect(privacy.locator("#notice")).to_contain_text("Automatic saving is off")
+                assert privacy.evaluate("localStorage.getItem('research-race-lite-evidence-v1')===null")
+                privacy.goto(url+"#settings");privacy.reload()
+                expect(privacy.locator("#auto-save")).not_to_be_checked()
+                privacy.locator("#auto-save").check()
+                expect(privacy.locator("#privacy-status")).to_contain_text("saving is on")
+                privacy.goto(shared);privacy.reload()
+                expect(privacy.locator("#start-button")).to_be_enabled()
+                privacy.locator("#start-button").click()
+                for hop in route: privacy.locator(f'[data-paper-id="{hop}"]').click()
+                expect(privacy.locator("#leader-finishes")).to_have_text("1")
+                privacy.goto(url+"#settings");privacy.reload()
+                with privacy.expect_download() as exported:
+                    privacy.locator("#privacy-export").click()
+                payload=json.loads(exported.value.path().read_text())
+                assert "research-race-lite-evidence-v1" in payload["values"]
+                privacy.once("dialog",lambda d:d.accept())
+                privacy.locator("#privacy-delete-all").click()
+                privacy.wait_for_function("() => localStorage.getItem('research-race-lite-evidence-v1')===null")
+                expect(privacy.locator("#auto-save")).to_be_checked()
+                privacy_context.close()
+                readonly_context=browser.new_context()
+                readonly_context.add_init_script("Object.defineProperty(navigator,'locks',{value:undefined,configurable:true})")
+                readonly=readonly_context.new_page()
+                readonly.goto(url+"#settings")
+                expect(readonly.locator("#auto-save")).to_be_disabled()
+                expect(readonly.locator("#privacy-status")).to_contain_text("Web Locks unsupported")
+                readonly.goto(shared);readonly.reload()
+                expect(readonly.locator("#start-button")).to_be_enabled()
+                readonly.locator("#start-button").click()
+                for hop in route: readonly.locator(f'[data-paper-id="{hop}"]').click()
+                expect(readonly.locator("#results")).to_be_visible()
+                expect(readonly.locator("#notice")).to_contain_text("read-only")
+                assert readonly.evaluate("localStorage.getItem('research-race-lite-evidence-v1')===null")
+                readonly_context.close()
+                # Synthetic fixture exists only in the temporary HTTP tree.
+                # Exercise the supported graph cap and a 60-hop report under
+                # desktop and 4x throttled mobile Chromium.
+                n=10000
+                fixture_papers=[{"id":f"P{i}","title":f"Paper {i:05d}","authors":"Synthetic","year":2020} for i in range(n)]
+                fixture_edges=[[f"P{i}",f"P{i+1}"] for i in range(60)]
+                fixture_edges.extend([["P61",f"P{i}"] for i in range(62,n)])
+                for step in range(1,12):
+                    for i in range(62,n):
+                        if len(fixture_edges)==100000: break
+                        fixture_edges.append([f"P{i}",f"P{62+(i-62+step)%(n-62)}"])
+                    if len(fixture_edges)==100000: break
+                chain_id="c-"+"a"*20
+                hub_id="c-"+"b"*20
+                fixture={"schemaVersion":1,"corpus":"demo","sourceNote":"Synthetic performance fixture","papers":fixture_papers,"edges":fixture_edges,"challenges":[
+                    {"id":chain_id,"start":"P0","target":"P60","direction":"references","minHops":60},
+                    {"id":hub_id,"start":"P61","target":"P9999","direction":"references","minHops":1}]}
+                encoded=json.dumps(fixture,separators=(",",":")).encode()
+                digest=hashlib.sha256(encoded).hexdigest()
+                fixture_id="demo-"+digest[:24]
+                fixture_path=f"datasets/{fixture_id}.json"
+                (dest/"play"/fixture_path).write_bytes(encoded)
+                manifest["datasets"].append({"id":fixture_id,"file":fixture_path,"sha256":digest,"bytes":len(encoded),"corpus":"demo","title":"Synthetic performance test","active":True,"paperCount":n,"edgeCount":len(fixture_edges),"challengeCount":2})
+                (dest/"play/manifest.json").write_text(json.dumps(manifest))
+                for mobile_fixture in [False,True]:
+                    perf_context=browser.new_context(viewport={"width":360 if mobile_fixture else 1280,"height":800},is_mobile=mobile_fixture,has_touch=mobile_fixture,accept_downloads=True)
+                    perf=perf_context.new_page()
+                    cdp=perf_context.new_cdp_session(perf)
+                    if mobile_fixture:
+                        cdp.send("Emulation.setCPUThrottlingRate",{"rate":4})
+                    before_heap=cdp.send("Runtime.getHeapUsage")["usedSize"]
+                    t=time.perf_counter()
+                    perf.goto(url+f"#dataset={fixture_id}&challenge={hub_id}&seconds=900")
+                    expect(perf.locator("#start-button")).to_be_enabled(timeout=30000)
+                    perf.locator("#start-button").click()
+                    expect(perf.locator("#links .link-button")).to_have_count(60)
+                    perf.locator("#filter").fill("Paper 09999")
+                    expect(perf.locator("#links .link-button")).to_have_count(1)
+                    elapsed=time.perf_counter()-t
+                    heap_delta=cdp.send("Runtime.getHeapUsage")["usedSize"]-before_heap
+                    dom_nodes=perf.evaluate("document.querySelectorAll('*').length")
+                    print(f"10k/100k {'4x mobile' if mobile_fixture else 'desktop'} load/start/filter seconds: {elapsed:.3f}; JS heap delta bytes: {heap_delta}; DOM elements: {dom_nodes}")
+                    perf.locator('[data-paper-id="P9999"]').click()
+                    expect(perf.locator("#results")).to_be_visible()
+                    if mobile_fixture:
+                        perf.goto(url+f"#dataset={fixture_id}&challenge={chain_id}&seconds=900");perf.reload()
+                        expect(perf.locator("#start-button")).to_be_enabled(timeout=30000)
+                        perf.locator("#start-button").click()
+                        for i in range(1,61):
+                            perf.locator(f'[data-paper-id="P{i}"]').click()
+                        expect(perf.locator("#timeline tr")).to_have_count(40)
+                        expect(perf.locator("#timeline-page-status")).to_have_text("1–40 of 60")
+                        expect(perf.locator("#reading-list .reading-paper")).to_have_count(12)
+                        perf.locator("#timeline-next").click()
+                        expect(perf.locator("#timeline tr")).to_have_count(20)
+                        expect(perf.locator("#timeline-page-status")).to_have_text("41–60 of 60")
+                        perf.locator("#dossier-next").click()
+                        expect(perf.locator("#dossier-page-status")).to_have_text("13–24 of 61")
+                        with perf.expect_download() as downloaded:
+                            perf.locator("#dossier-export").click()
+                        full=downloaded.value.path().read_text()
+                        assert "60. Paper 00059 → Paper 00060" in full and "Complete reading dossier" in full
+                    perf_context.close()
                 assert not errors,errors
                 browser.close()
         finally:

@@ -2,7 +2,7 @@
 
 A static, browser-based academic citation racing game for GitHub Pages. Navigate from a starting paper to a target by following citation links before time runs out.
 
-**Play:** [Research Race Lite](https://naakt.github.io/citation-links/play/) (available once GitHub Pages deployment succeeds).
+**Play:** [Research Race Lite](https://naakt.github.io/citation-links/play/) · **Explore:** [Citation hubs](https://naakt.github.io/citation-links/play/explore.html) (available once GitHub Pages deployment succeeds).
 
 ## How to play
 
@@ -44,7 +44,7 @@ For a four-hop optimum and 90-second finish with a 120-point base cost, guessing
 
 ## Explore citation hubs
 
-Choose **Explore** from the main menu for untimed practice. Select a verified public paper collection (active, archived, or clearly labelled fictional practice), choose **Both directions**, **Outgoing · references**, or **Incoming · citing papers**, and enter a minimum link count (default **4**). A paper qualifies if it has at least that many distinct playable neighbors in the selected direction in that snapshot. Reciprocal links count once in Both directions.
+Choose **Explore citation hubs** on the public landing page or Lite game main menu for untimed practice. Select a verified public paper collection (active, archived, or clearly labelled fictional practice), choose **Both directions**, **Outgoing · references**, or **Incoming · citing papers**, and enter a minimum link count (default **4**). A paper qualifies if it has at least that many distinct playable neighbors in the selected direction in that snapshot. Reciprocal links count once in Both directions.
 
 The largest, numbered nodes have more choices. Arrows always represent actual citations (citing paper → reference); only edges between hubs on the current graph page are drawn. Hover a node or focus/tap it to inspect the title, authors, year and all three directional counts. The ranked list provides a text-based alternative, and graph pages of up to 24 hubs let you browse every match. No matches? Lower the minimum or change direction.
 
@@ -56,7 +56,7 @@ Shuffle chooses an available shortest-route length with equal probability, then 
 
 ## Race cost (lower wins)
 
-For completed races, Race Cost v4 combines **60% path efficiency** and **40% elapsed time**, on a 0–1,000 point base penalty scale. A shortest possible route incurs no path penalty; time is measured against the selected race limit. A significantly faster detour can beat a slower shortest route. For example, on a four-hop optimum and five-minute limit, 4 hops in 90 seconds costs 120 points, 5 hops in 30 seconds costs 160, and 4 hops in 150 seconds costs 200. Turn **Final-paper hint** off before starting for a 20% credit on the rounded time penalty (lower cost is better); with the hint on, the target is highlighted and pinned first whenever it is a legal, matching citation. Off keeps normal alphabetical order and removes the live graph target marker. The setting is fixed for the race and included in copied challenge links. During a normal race, the optional link hint removes floor(30% of all legal options) for +50 cost, once per paper visit. At 3× the challenge’s shortest route, automatic rescue removes floor(80%) at every remaining paper, charging +150 cost once if links are actually removed. Both preserve at least one shortest next hop; penalties are added to the base cost even above 1,000. Optional hop predictions adjust the completed race cost as above. Guided practice always uses the final-paper hint, but disables paid hints, rescue and hop predictions. Only compare results using the same pinned challenge, dataset version, modifier, time limit and scoring version. Ties favor fewer hops, then faster elapsed time. Expired/quit races are not scored; fictional practice is unranked and never saved. Scores remain unverified and browser-local; the VPS dashboard is unchanged. See [the full formula](docs/LITE.md#race-cost-v4).
+For completed races, Race Cost v5 combines **60% path efficiency** and **40% elapsed time**, on a 0–1,000 point base penalty scale. A shortest possible route incurs no path penalty; time is measured against the selected race limit. A significantly faster detour can beat a slower shortest route. For example, on a four-hop optimum and five-minute limit, 4 hops in 90 seconds costs 120 points, 5 hops in 30 seconds costs 160, and 4 hops in 150 seconds costs 200. Turn **Final-paper hint** off before starting for a 20% credit on the remaining time reward (400 minus the rounded time penalty) (lower cost is better); with the hint on, the target is highlighted and pinned first whenever it is a legal, matching citation. Off keeps normal alphabetical order and removes the live graph target marker. The setting is fixed for the race and included in copied challenge links. During a normal race, the optional link hint removes floor(30% of all legal options) for +50 cost, once per paper visit. At 3× the challenge’s shortest route, automatic rescue removes floor(80%) at every remaining paper, charging +150 cost once if links are actually removed. Both preserve at least one shortest next hop; penalties are added to the base cost even above 1,000. Optional hop predictions adjust the completed race cost as above. Guided practice always uses the final-paper hint, but disables paid hints, rescue and hop predictions. Only compare results using the same pinned challenge, dataset version, modifier, time limit and scoring version. Ties favor fewer hops, then faster elapsed time. Expired/quit races are not scored; fictional practice is unranked and never saved. Scores remain unverified and browser-local; the VPS dashboard is unchanged. The time reward starts at 400 and falls toward zero as time elapses; legacy v4 best costs remain separately labeled. See [the full formula](docs/LITE.md#race-cost-v5).
 
 ## Library appearance
 
@@ -105,17 +105,21 @@ Limited Hops ends without a score if the budget is exhausted before reaching the
 
 ## Local race integrity
 
-Completed real-paper runs are replayed against the pinned citation graph before any local score, XP, achievement or ghost is recorded. Illegal links, backtracks, timing, predictions and assistance are rejected; exceptionally long runs (over 1,024 hops) remain reviewable but cannot be verified for rewards. Browser-local verification is a consistency check, not proof of identity or actual play. All new local XP, achievements, leaderboards and ghosts are rebuilt from bounded, replayable completion evidence. Older aggregate-only scores and career values are kept as separately labeled, unverified archives; they cannot be promoted into the validated totals. A category reset clears that category independently; Clear all verified evidence removes all new race history and legacy reward stores without deleting bibliography or theme. Clearing a bibliography removes its local race evidence. A versioned SHA-256 hash chain detects accidental and casual changes to race evidence; it does not authenticate a browser owner who can recompute hashes. Supported browsers serialize local ledger writes across tabs using Web Locks; other browsers use a same-tab queue plus best-effort conflict detection. No accounts, cookies, secrets or server calls are required.
+Completed real-paper runs are replayed against the pinned citation graph before any local score, XP, achievement or ghost is recorded. Illegal links, backtracks, timing, predictions and assistance are rejected; exceptionally long runs (over 1,024 hops) remain reviewable but cannot be verified for rewards. Browser-local verification is a consistency check, not proof of identity or actual play. All new local XP, achievements, leaderboards and ghosts are rebuilt from bounded, replayable completion evidence. Older aggregate-only scores and career values are kept as separately labeled, unverified archives; they cannot be promoted into the validated totals. A category reset clears that category independently; Clear all verified evidence removes all new race history and legacy reward stores without deleting bibliography or theme. Clearing a bibliography removes its local race evidence. A versioned SHA-256 hash chain detects accidental and casual changes to race evidence; it does not authenticate a browser owner who can recompute hashes. Supported browsers serialize local ledger writes across tabs using Web Locks; the UI disables unsafe saving on browsers without Web Locks. No accounts, cookies, secrets or server calls are required.
 
 ### Optional future ranked server (not active in Lite)
 
 The repository includes an isolated, tested [ranked server reference](docs/RANKED_SERVER_REFERENCE.md). It requires real server-provided authentication, trusted pinned datasets and atomic session transactions, rejects spoofed/out-of-order actions, and measures time and computes score on the server. It is not imported or published by Lite. No live backend, identity provider, cookie, token or registration is included.
 
+## Repository security
+
+See the [owner security and publication checklist](docs/SECURITY_OWNER_CHECKLIST.md) for verified CI controls, pending owner-only repository settings, private historical scan guidance, and the empty public-data gate.
+
 ## Deploy and play locally
 
 ### 1. Get the code
 
-Install Git, Python 3 and a current browser. Node.js 22 is required for JavaScript validation, but not gameplay. The static game has no build step, npm dependencies, database, API keys or server configuration.
+Install Git, Python 3 and a current browser. Node.js 22 (CI pins 22.23.5) is required for JavaScript validation, but not gameplay. The static game has no build step, npm dependencies, database, API keys or server configuration.
 
 ```bash
 git clone https://github.com/naakt/citation-links.git
@@ -148,7 +152,8 @@ Optional browser integration (the GitHub Pages workflow requires it):
 
 ```bash
 python3 -m venv .lite-test-env
-.lite-test-env/bin/python -m pip install playwright==1.52.0
+.lite-test-env/bin/python -m pip install -r tools/lite/tests/requirements-browser.txt
+.lite-test-env/bin/python -m pip check
 .lite-test-env/bin/python -m playwright install chromium
 .lite-test-env/bin/python tools/lite/tests/browser_smoke.py
 ```
@@ -170,3 +175,13 @@ In the repository's Pages configuration, use **GitHub Actions** as the deploymen
 See [deployment, dataset provenance, exports, rollback, and browser testing](docs/LITE.md), [bibliography and shortest-route audit](docs/BIBLIOGRAPHY_AUDIT.md), [changelog](CHANGELOG.md), and [repository instructions](AGENTS.md).
 
 This repository contains the Lite static edition and its dataset tools only. The separate full VPS edition is not included. The validator rejects nonempty public statistics pending owner review of private export and release safeguards. The dashboard starts with an empty public statistics snapshot; Lite does not submit scores to it.
+
+### Local data and privacy
+
+Settings includes automatic race saving, a category/size inventory, private JSON export and delete-all controls. Current tabs serialize local writes with Web Locks; a reset invalidates already-running races for saving. Browsers without Web Locks remain playable in read-only mode. Removing bibliography content deletes local collection records and ghosts. See [local data lifecycle](docs/LITE.md#browser-local-leaderboard).
+
+Long results use paginated timelines and reading dossiers; **Download complete dossier** preserves the entire route. See [performance validation](docs/PERFORMANCE_QA.md) for before/after timing, memory and DOM measurements.
+
+Use **Text route graph** for a keyboard-readable representation of travelled directions and options. Both themes support keyboard focus and responsive layouts; see the [accessibility checks](docs/LITE.md#accessibility-and-record-scope).
+
+Browser Back/Forward navigates idle screens; it asks before leaving an active race. Reloading discards unfinished races without a score.

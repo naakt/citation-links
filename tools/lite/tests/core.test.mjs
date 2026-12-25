@@ -137,8 +137,8 @@ test('route graph deduplicates cycle nodes, counts reciprocal hops, and preserve
 
 test('race cost v2 assisted mode preserves v1 and rewards both shortest paths and faster finishes',()=>{
   const cost=(hops,elapsedMs)=>raceCost({optimalHops:4,hops,elapsedMs,duration:300});
-  assert.deepEqual(cost(4,90000),{version:COST_VERSION,pathCost:0,timeCost:120,hintCredit:0,assistCost:0,predictionPenalty:0,predictionCredit:0,total:120});
-  assert.deepEqual(cost(6,30000),{version:COST_VERSION,pathCost:200,timeCost:40,hintCredit:0,assistCost:0,predictionPenalty:0,predictionCredit:0,total:240});
+  assert.deepEqual(cost(4,90000),{version:COST_VERSION,pathCost:0,timeCost:120,timeReward:280,hintCredit:0,assistCost:0,predictionPenalty:0,predictionCredit:0,total:120});
+  assert.deepEqual(cost(6,30000),{version:COST_VERSION,pathCost:200,timeCost:40,timeReward:360,hintCredit:0,assistCost:0,predictionPenalty:0,predictionCredit:0,total:240});
   assert.equal(cost(5,30000).total,160);
   assert.equal(cost(4,150000).total,200);
   assert.ok(cost(5,30000).total<cost(4,150000).total,'substantially faster detour may win');
@@ -159,7 +159,7 @@ test('completed races score every hop, including revisits; incomplete runs do no
   const route=['DEMO_2','DEMO_0',...PRACTICE_ROUTE.slice(1)];
   route.forEach((v,i)=>{r=move(practice,r,v,(i+1)*5000);});
   assert.equal(r.status,'complete');assert.equal(r.moves.length,6);
-  assert.deepEqual(completedRaceCost(r),{version:COST_VERSION,pathCost:200,timeCost:40,hintCredit:0,assistCost:0,predictionPenalty:0,predictionCredit:0,total:240});
+  assert.deepEqual(completedRaceCost(r),{version:COST_VERSION,pathCost:200,timeCost:40,timeReward:360,hintCredit:0,assistCost:0,predictionPenalty:0,predictionCredit:0,total:240});
   assert.equal(completedRaceCost({...r,endAt:r.deadline}),null);
 });
 
@@ -264,7 +264,7 @@ test('leaderboard migration keeps legacy times and derives old scores without in
   assert.equal(favoritePaper(board,lbVersion,lbModel),null);
   assert.equal(recordScore(storage,lbVersion,lbFinish(['linkA','target'],30000),lbModel),true);
   board=readLeaderboard(storage);s=personalRecords(board,lbVersion,lbId,300,2);
-  assert.equal(s.finishes,3);assert.equal(s.best.elapsedMs,2000);assert.equal(favoritePaper(board,lbVersion,lbModel).count,1);
+  assert.equal(s.finishes,3);assert.equal(s.best.elapsedMs,30000);assert.equal(s.legacyBest.elapsedMs,2000);assert.equal(favoritePaper(board,lbVersion,lbModel).count,1);
   assert.equal(clearLeaderboard(storage),true);assert.equal(readScores(storage).length,0);assert.equal(readLeaderboard(storage).records.length,0);
   assert.equal(storage.getItem(SCORE_KEY),undefined);assert.equal(storage.getItem(LEADERBOARD_KEY),undefined);
 });
@@ -342,14 +342,14 @@ test('shared URLs retain hint setting; old URLs default assisted; reject invalid
   assert.deepEqual(parseFragment(hard),{version:demo.id,challenge:c.id,duration:300,targetHint:false});
   for(const suffix of ['&hint=bad','&hint=off&hint=off','&extra=off','&seconds=300'])assert.throws(()=>parseFragment(old+suffix));
 });
-test('unassisted credit is rounded 20% of time penalty only, not hops; completed races only',()=>{
+test('unassisted credit is rounded 20% of remaining time reward, not hops; completed races only',()=>{
   const cost=raceCost({optimalHops:4,hops:5,elapsedMs:90000,duration:300,targetHint:false});
-  assert.deepEqual(cost,{version:COST_VERSION,pathCost:120,timeCost:120,hintCredit:24,assistCost:0,predictionPenalty:0,predictionCredit:0,total:216});
+  assert.deepEqual(cost,{version:COST_VERSION,pathCost:120,timeCost:120,timeReward:280,hintCredit:56,assistCost:0,predictionPenalty:0,predictionCredit:0,total:184});
   assert.equal(raceCost({optimalHops:4,hops:4,elapsedMs:0,duration:300,targetHint:false}).total,0);
-  assert.equal(raceCost({optimalHops:4,hops:4,elapsedMs:300000,duration:300,targetHint:false}).hintCredit,80);
+  assert.equal(raceCost({optimalHops:4,hops:4,elapsedMs:300000,duration:300,targetHint:false}).hintCredit,0);
   assert.equal(raceCost({optimalHops:4,hops:4,elapsedMs:90000,duration:300,targetHint:'off'}),null);
   const hard=lbFinish(['linkA','target'],90000,300,false);
-  assert.equal(completedRaceCost(hard).total,96);
+  assert.equal(completedRaceCost(hard).total,64);
   assert.equal(completedRaceCost(expire(newRace(lbModel,lbChallenge,300,0,false),300000)),null);
 });
 test('v1 durable best migrates as assisted, v2 unassisted credit survives history rollover',()=>{
@@ -365,7 +365,7 @@ test('v1 durable best migrates as assisted, v2 unassisted credit survives histor
   board=readLeaderboard(storage);
   const r=personalRecords(board,lbVersion,lbId,300,2);
   assert.equal(r.finishes,54);assert.equal(r.fastestMs,90000);assert.equal(r.slowestMs,120000);
-  assert.equal(r.best.targetHint,false);assert.equal(r.best.cost.total,106);
+  assert.equal(r.best.targetHint,false);assert.equal(r.best.cost.total,80);
   assert.equal(board.history.some(x=>x.targetHint===false),false);
 });
 
@@ -409,13 +409,13 @@ test('manual hint floors 30% of full legal links, keeps a shortest hop and canno
   assert.equal(manualHintRemovalCount(aidModel,r),0);
   assert.equal(useLinkHint(aidModel,r,1100),r);
   r=move(aidModel,r,'target',90000);
-  assert.equal(completedRaceCost(r).total,146);
+  assert.equal(completedRaceCost(r).total,114);
   assert.equal(completedRaceCost(r).assistCost,50);
   const store=lbStorage();assert.ok(recordScore(store,lbVersion,r,aidModel));
   const history=readScores(store);
   assert.equal(history[0].manualHints,1);
   assert.equal(history[0].rescueUsed,false);
-  assert.equal(personalRecords(readLeaderboard(store),lbVersion,aidId,300,2).best.cost.total,146);
+  assert.equal(personalRecords(readLeaderboard(store),lbVersion,aidId,300,2).best.cost.total,114);
 });
 test('automatic rescue starts at exactly 3x shortest hops, floors 80%, retains route and charges once',()=>{
   let r=newRace(aidModel,aidChallenge,300,0);
@@ -513,7 +513,7 @@ test('v3 migration preserves older scores as unpredicted, v4 stores and validate
   const board=readLeaderboard(storage);
   assert.equal(board.history.length,3);
   assert.deepEqual(board.history.map(x=>x.predictedHops),[4,2,null]);
-  assert.ok(board.history.every(x=>x.costVersion===COST_VERSION));
+  assert.ok(board.history.every(x=>x.costVersion===4));
   assert.equal(raceCost(board.history[2]).total,120);
   assert.equal(personalRecords(board,lbVersion,lbId,300,2).best.cost.total,95);
   assert.equal(raceCost(board.history[0]).total,170);
@@ -956,6 +956,117 @@ test('unused ranked server reference fails closed and verifies authenticated, se
   const timed=await server.start(owner,config);now+=300000;
   const expired=await server.step(owner,{...action,sessionId:timed.sessionId});
   assert.equal(expired.status,'timeout');assert.equal(expired.cost,null);
+});
+
+ test('v5 rewards faster finishes in both modes and never mixes historical best costs',()=>{
+  for(const hint of [true,false]){
+    let previous=null;
+    for(let ms=0;ms<=300000;ms+=1000){
+      const score=raceCost({optimalHops:4,hops:5,elapsedMs:ms,duration:300,targetHint:hint});
+      if(previous){assert.ok(score.timeReward<=previous.timeReward);assert.ok(score.total>=previous.total);assert.ok(score.hintCredit<=previous.hintCredit);}
+      previous=score;
+    }
+  }
+  const input={optimalHops:4,hops:4,elapsedMs:90000,duration:300,targetHint:false};
+  assert.equal(raceCost({...input,costVersion:4}).total,96);
+  assert.equal(raceCost(input).total,64);
+  assert.equal(raceCost({...input,elapsedMs:0,manualHints:1}).total,50);
+});
+test('sealed historical v4 evidence retains hash and cost beside v5 proof',async()=>{
+  const [entry,m]=models.find(([e])=>e.corpus==='arxiv'),ch=[...m.challenges.values()][0];
+  const storage=memoryStorage();let r=newRace(m,ch,300,0,false);
+  while(r.status==='running'){const remaining=shortest(m,r.current,ch.target,ch.direction);r=move(m,r,linked(m,r.current,ch.direction).find(x=>shortest(m,x.paper.id,ch.target,ch.direction)===remaining-1).paper.id,(r.moves.length+1)*5000);}
+  const newer=makeRaceEvidence(entry.id,r,m,new Date('2026-12-25T01:00:00.000Z'));
+  const historical={...newer,startedAt:'2026-12-24T01:00:00.000Z'};delete historical.costVersion;
+  const previous='0'.repeat(64),categories=['scores'];
+  const canonical=JSON.stringify([historical.schemaVersion,historical.version,historical.challenge,historical.duration,historical.modifier,historical.targetHint,historical.predictedHops,historical.startedAt,historical.moves,historical.hints]);
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(['research-race-evidence-v2',previous,categories,canonical])));
+  const hash=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+  storage.setItem(EVIDENCE_KEY,JSON.stringify({schemaVersion:2,rows:[{evidence:historical,categories,previous,hash}],head:hash}));
+  storage.setItem(EVIDENCE_FORMAT_KEY,'2');
+  assert.equal((await readEvidence(storage)).unreadable,false);
+  assert.equal(verifyRaceEvidence(historical,entry.id,m).cost.version,4);
+  assert.equal(verifyRaceEvidence(newer,entry.id,m).cost.version,5);
+  assert.ok((await saveEvidence(storage,newer,m)).ok);
+  const p=projectEvidence(await readEvidence(storage),new Map([[entry.id,m]]));
+  const result=personalRecords(readLeaderboard(p.storage),entry.id,ch.id,300,ch.minHops);
+  assert.equal(result.finishes,2);assert.equal(result.best.cost.version,5);assert.equal(result.legacyBest.cost.version,4);
+  assert.equal(JSON.parse(storage.getItem(EVIDENCE_KEY)).rows[0].hash,hash);
+});
+
+import {POLICY_KEY,readPolicy,rotatePolicy,maySave,withLocalWrite,purgePrivateResults,inventory,exportLocalState} from '../../../public-dashboard/play/local-state.mjs';
+test('local lifecycle serializes independent writers and a reset invalidates a queued finish',async()=>{
+  const storage=lbStorage();let tail=Promise.resolve();
+  const locks={request:(key,options,fn)=>{const job=tail.then(fn);tail=job.catch(()=>{});return job;}};
+  const epoch=readPolicy(storage).epoch;
+  await Promise.all([1,2].map(()=>withLocalWrite(locks,()=>recordScore(storage,lbVersion,lbFinish(['linkA','target'],30000),lbModel))));
+  assert.equal(personalRecords(readLeaderboard(storage),lbVersion,lbId,300,2).finishes,2);
+  const reset=withLocalWrite(locks,()=>{rotatePolicy(storage,true,()=> 'reset-1');clearLeaderboard(storage);});
+  const stale=withLocalWrite(locks,()=>maySave(storage,epoch)&&recordScore(storage,lbVersion,lbFinish(['linkA','target'],30000),lbModel));
+  await reset;assert.equal(await stale,false);assert.equal(readLeaderboard(storage).history.length,0);
+  rotatePolicy(storage,false,()=> 'paused');assert.equal(maySave(storage,'paused'),false);
+  storage.setItem(POLICY_KEY,'{broken');assert.equal(readPolicy(storage),null);assert.equal(maySave(storage,'initial'),false);
+  await assert.rejects(withLocalWrite(null,()=>{throw Error('must not run');}),/read-only/);
+});
+test('private data purge keeps public records and exports only owned keys',()=>{
+  const storage=lbStorage(),base={version:lbVersion,challenge:lbId,duration:300,target:'target',date:'2026-01-01',hops:2,elapsedMs:30000};
+  storage.setItem(SCORE_KEY,JSON.stringify([base,{...base,version:'local-'+'a'.repeat(24),target:'Private'}]));
+  storage.setItem('unrelated','secret');
+  purgePrivateResults(storage);
+  assert.equal(readLeaderboard(storage).history.length,1);assert.equal(readLeaderboard(storage).history[0].version,lbVersion);
+  assert.equal(storage.getItem(SCORE_KEY),undefined);
+  assert.ok(inventory(storage).some(g=>g.bytes>0));assert.ok(!exportLocalState(storage).includes('secret'));assert.ok(!exportLocalState(storage).includes('Private'));
+});
+test('epoch guards the sealed evidence ledger against stale race saves',async()=>{
+  const storage=memoryStorage();let queue=Promise.resolve();
+  const locks={request:(key,options,fn)=>{const job=queue.then(fn);queue=job.catch(()=>{});return job;}};
+  const [entry,m]=models.find(([e])=>e.corpus==='arxiv'),ch=[...m.challenges.values()][0];
+  let r=newRace(m,ch,300,0);while(r.status==='running'){const remaining=shortest(m,r.current,ch.target,ch.direction);r=move(m,r,linked(m,r.current,ch.direction).find(x=>shortest(m,x.paper.id,ch.target,ch.direction)===remaining-1).paper.id,(r.moves.length+1)*1000);}
+  const epoch=readPolicy(storage).epoch,p1=makeRaceEvidence(entry.id,r,m,new Date('2026-12-25T01:00:00Z')),p2=makeRaceEvidence(entry.id,r,m,new Date('2026-12-25T01:01:00Z'));
+  const save=p=>withLocalWrite(locks,()=>maySave(storage,epoch)?saveEvidence(storage,p,m):{ok:false,reason:'reset'});
+  const results=await Promise.all([save(p1),save(p2)]);assert.ok(results.every(x=>x.ok));
+  assert.equal((await readEvidence(storage)).rows.length,2);
+  const reset=withLocalWrite(locks,async()=>{rotatePolicy(storage,true,()=> 'reset-new');return clearEvidenceCategory(storage,'scores');});
+  const stale=save({...p2,startedAt:'2026-12-25T01:02:00.000Z'});assert.ok((await reset).ok);assert.equal((await stale).reason,'reset');
+  const projected=projectEvidence(await readEvidence(storage),new Map([[entry.id,m]]));
+  assert.equal(readLeaderboard(projected.storage).records.length,0);assert.ok(careerProgress(readProgression(projected.storage)).xp>0);
+});
+
+import {pageSlice} from '../../../public-dashboard/play/core.mjs';
+test('large report pages preserve every item and bound visible rows',()=>{
+  const data=Array.from({length:10001},(_,i)=>i);
+  for(const size of [40,12]){
+    const all=[]; const first=pageSlice(data,0,size);
+    for(let i=0;i<first.pages;i++){const p=pageSlice(data,i,size);assert.ok(p.items.length<=size);all.push(...p.items);}
+    assert.deepEqual(all,data);assert.equal(pageSlice(data,Infinity,size).index,0);assert.equal(pageSlice(data,99999,size).end,data.length);
+  }
+  assert.deepEqual(pageSlice([],0,40).items,[]);
+});
+
+test('achievement boundaries: four-hop optimum with detour, paid hints, backtrack and UTC start date',()=>{
+  const storage=lbStorage(),id='c-'+'a'.repeat(20);
+  const m=graphModel({schemaVersion:1,corpus:'arxiv',papers:['s','p1','p2','p3','t'].map(id=>({id,title:id})),
+    edges:[['s','p1'],['p1','p2'],['p2','p3'],['p3','t']],challenges:[{id,start:'s',target:'t',direction:'both',minHops:4}]});
+  const ch=m.challenges.get(id),startDate=new Date('2026-12-25T23:59:59Z');
+  function detour(elapsed){
+    let r=newRace(m,ch,300,0,true);
+    ['p1','s','p1','p2','p3','t'].forEach((v,i)=>{r=move(m,r,v,Math.round(elapsed*(i+1)/6));});
+    return r;
+  }
+  recordAchievements(storage,lbVersion,detour(30001),m,startDate);
+  assert.ok(!readAchievements(storage).flags.includes('speed'));
+  recordAchievements(storage,lbVersion,detour(30000),m,startDate);
+  assert.ok(readAchievements(storage).flags.includes('speed'));assert.deepEqual(readAchievements(storage).days,['2026-12-25']);
+  recordAchievements(storage,lbVersion,detour(30000),m,new Date('2026-12-26T00:00:00Z'));
+  assert.deepEqual(readAchievements(storage).days,['2026-12-25','2026-12-26']);
+  let assisted=newRace(aidModel,aidChallenge,300,0,false);
+  assisted=useLinkHint(aidModel,assisted,10);assisted=move(aidModel,assisted,'middle',100);assisted=move(aidModel,assisted,'target',200);
+  recordAchievements(storage,lbVersion,assisted,aidModel,startDate);
+  assert.ok(!readAchievements(storage).flags.includes('unassisted'));
+  let comeback=newRace(returnModel,returnChallenge,300,0,false);
+  comeback=move(returnModel,comeback,'trapA',100);comeback=backtrack(returnModel,comeback,200);comeback=move(returnModel,comeback,'middle',300);comeback=move(returnModel,comeback,'target',400);
+  recordAchievements(storage,lbVersion,comeback,returnModel,startDate);
+  assert.ok(readAchievements(storage).flags.includes('unassisted'));assert.ok(readAchievements(storage).flags.includes('comeback'));
 });
 
 import {hubDegrees,rankHubs,hubPage,hubLayout,HUB_PAGE_SIZE,explorationManifest} from '../../../public-dashboard/play/explore-core.mjs';
