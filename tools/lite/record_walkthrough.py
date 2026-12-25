@@ -104,6 +104,7 @@ def capture(work):
                 path = work / f"screen-{index:02}.png"
                 page.screenshot(path=str(path), animations="disabled")
                 scenes.append((path, heading, caption, seconds, bounds))
+                print(f"Captured scene {index+1}: {heading}", flush=True)
 
             expect(page.locator("#menu-play")).to_be_visible()
             shot("01  START HERE", "Select Play for a research race. How to play opens guided practice.", 5, "#menu-play")
@@ -127,6 +128,10 @@ def capture(work):
             for i, paper_id in enumerate(route):
                 # Search for a real reachable title, never an injected graph or race.
                 page.locator("#filter").fill(titles[paper_id])
+                # The input handler regenerates citation cards on the next
+                # animation frame. Wait for that real UI update before taking
+                # a screenshot or scrolling a card that may be replaced.
+                page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
                 link = f'[data-paper-id="{paper_id}"]'
                 expect(page.locator(link)).to_be_visible()
                 if i == 0:
@@ -195,7 +200,7 @@ def render(scenes, work, output):
     # The inline README animation contains the same complete walkthrough, at a
     # reduced size/frame rate. A click opens the crisp, user-controlled MP4.
     gif = output / "walkthrough-preview.gif"
-    run_ffmpeg("-i", mp4, "-filter_complex",
+    run_ffmpeg("-i", mp4, "-filter_complex_threads", "1", "-filter_complex",
                "fps=1,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=3",
                "-loop", "0", gif)
     verify_media(output)
