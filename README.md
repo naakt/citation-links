@@ -168,3 +168,5 @@ This repository contains the Lite static edition and its dataset tools only. The
 ### Local data and privacy
 
 Settings includes automatic race saving, a category/size inventory, private JSON export and delete-all controls. Current tabs serialize local writes with Web Locks; a reset invalidates already-running races for saving. Browsers without Web Locks remain playable in read-only mode. Removing bibliography content deletes local collection records and ghosts. See [local data lifecycle](docs/LITE.md#browser-local-leaderboard).
+
+Long results use paginated timelines and reading dossiers; **Download complete dossier** preserves the entire route. See [performance validation](docs/PERFORMANCE_QA.md).

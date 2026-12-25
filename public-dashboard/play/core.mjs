@@ -255,6 +255,13 @@ export function report(model,race,now=race.endAt??race.startAt) {
   return {status:race.status,elapsedMs:Math.max(0,Math.round((race.endAt??now)-race.startAt)),hops,
     fastest:hops?fastest:null,slowest:hops?slowest:null,average:hops?Math.round(total/hops):null,route,papers,moves:race.moves};
 }
+/** Bound visible result lists without losing the underlying ordered data. */
+export function pageSlice(items,page=0,size=40){
+  if(!Array.isArray(items)||!Number.isSafeInteger(size)||size<1)throw Error('Invalid result page');
+  const pages=Math.max(1,Math.ceil(items.length/size)),index=Math.max(0,Math.min(pages-1,Number.isSafeInteger(page)?page:0));
+  const start=index*size,end=Math.min(items.length,start+size);
+  return {items:items.slice(start,end),start,end,index,pages,total:items.length};
+}
 export function formatTime(ms,precise=false) {
   if(ms===null||!Number.isFinite(ms))return '—';
   const rounded=Math.max(0,Math.floor(ms)), seconds=Math.floor(rounded/1000);

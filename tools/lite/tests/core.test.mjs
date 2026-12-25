@@ -1031,3 +1031,14 @@ test('epoch guards the sealed evidence ledger against stale race saves',async()=
   const projected=projectEvidence(await readEvidence(storage),new Map([[entry.id,m]]));
   assert.equal(readLeaderboard(projected.storage).records.length,0);assert.ok(careerProgress(readProgression(projected.storage)).xp>0);
 });
+
+import {pageSlice} from '../../../public-dashboard/play/core.mjs';
+test('large report pages preserve every item and bound visible rows',()=>{
+  const data=Array.from({length:10001},(_,i)=>i);
+  for(const size of [40,12]){
+    const all=[]; const first=pageSlice(data,0,size);
+    for(let i=0;i<first.pages;i++){const p=pageSlice(data,i,size);assert.ok(p.items.length<=size);all.push(...p.items);}
+    assert.deepEqual(all,data);assert.equal(pageSlice(data,Infinity,size).index,0);assert.equal(pageSlice(data,99999,size).end,data.length);
+  }
+  assert.deepEqual(pageSlice([],0,40).items,[]);
+});
