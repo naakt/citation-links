@@ -339,3 +339,6 @@ body[data-view="settings"] .topinner nav,body[data-view="help"] .topinner nav{di
 .ghost-grid progress{width:100%;height:13px;accent-color:var(--teal)}
 #ghost-bar{accent-color:var(--yellow)}
 #ghost-result details{margin-top:10px}
+
+/* Explore is a static, untimed menu destination. */
+a.menu-choice{text-decoration:none}

@@ -1,0 +1,80 @@
+/** Read-only snapshot exploration. No race state or browser writes. */
+import {VERSION_RE,graphModel,readBounded} from './core.mjs';
+
+export const HUB_PAGE_SIZE=24;
+export const HUB_DIRECTIONS=Object.freeze(['both','references','citing']);
+
+// Count distinct playable neighbors, exactly as Standard/directional race traversal does.
+// In both mode a reciprocal citation is one possible next paper, not two.
+export function hubDegrees(model){
+  return [...model.papers].map(([id,paper])=>{
+    const out=model.outgoing.get(id),inc=model.incoming.get(id);
+    return {id,paper,references:out.size,citing:inc.size,both:new Set([...out,...inc]).size};
+  });
+}
+export function rankHubs(degrees,direction,minimum){
+  if(!HUB_DIRECTIONS.includes(direction)||!Number.isSafeInteger(minimum)||minimum<1||minimum>9999)
+    throw Error('Choose a whole number from 1 to 9999.');
+  return degrees.filter(row=>row[direction]>=minimum)
+    .sort((a,b)=>b[direction]-a[direction]||a.paper.title.localeCompare(b.paper.title)||a.id.localeCompare(b.id));
+}
+export function hubPage(model,ranked,page=0){
+  const count=Math.max(1,Math.ceil(ranked.length/HUB_PAGE_SIZE));
+  const index=Math.max(0,Math.min(Number.isSafeInteger(page)?page:0,count-1));
+  const nodes=ranked.slice(index*HUB_PAGE_SIZE,(index+1)*HUB_PAGE_SIZE);
+  const ids=new Set(nodes.map(n=>n.id)),edges=[];
+  for(const {id} of nodes) for(const to of model.outgoing.get(id)) if(ids.has(to)) edges.push([id,to]);
+  return {nodes,edges,index,count,total:ranked.length};
+}
+// Place the largest hub centrally and use two deterministic, well-spaced elliptical rings.
+// The layout is a visual overview, not a geographical or distance/centrality calculation.
+export function hubLayout(nodes,direction){
+  const width=760,height=540,cx=width/2,cy=height/2;
+  const max=nodes[0]?.[direction]||1;
+  return {width,height,nodes:nodes.map((n,i)=>{
+    const radius=22+8*Math.sqrt(n[direction]/max);
+    if(i===0)return {...n,x:cx,y:cy,radius};
+    const inner=i<=8,offset=inner?1:9,slots=Math.min(inner?8:15,nodes.length-offset);
+    const angle=-Math.PI/2+2*Math.PI*(i-offset)/slots+(inner?0:Math.PI/15);
+    return {...n,x:cx+Math.cos(angle)*(inner?155:315),y:cy+Math.sin(angle)*(inner?105:210),radius};
+  })};
+}
+
+// Validate the same manifest constraints and immutable bytes as the race loader.
+export function explorationManifest(m){
+  if(m?.schemaVersion!==1||!Array.isArray(m.datasets)||!m.datasets.length||m.datasets.length>60)
+    throw Error('Catalogue manifest is unavailable or invalid.');
+  const ids=new Set();let total=0;
+  for(const e of m.datasets){
+    if(!e||!VERSION_RE.test(e.id)||ids.has(e.id)||e.file!=='datasets/'+e.id+'.json'||!e.id.startsWith(e.corpus+'-')||
+      !/^[a-f0-9]{64}$/.test(e.sha256)||!e.id.endsWith(e.sha256.slice(0,24))||
+      !Number.isInteger(e.bytes)||e.bytes<=0||e.bytes>10*1024*1024||
+      typeof e.active!=='boolean'||typeof e.title!=='string'||e.title.length>100||
+      !Number.isInteger(e.paperCount)||e.paperCount<3||e.paperCount>10000||
+      !Number.isInteger(e.edgeCount)||e.edgeCount<2||e.edgeCount>100000||
+      !Number.isInteger(e.challengeCount)||e.challengeCount<1||e.challengeCount>500)
+      throw Error('Invalid public dataset entry.');
+    total+=e.bytes;ids.add(e.id);
+    if(total>50*1024*1024)throw Error('Catalogue exceeds the retained dataset budget.');
+  }
+  if(!m.datasets.some(e=>e.active))throw Error('No active public collection.');
+  return m.datasets;
+}
+export async function fetchExplorationManifest(signal){
+  const r=await fetch('./manifest.json',{cache:'no-cache',signal});
+  if(!r.ok)throw Error('Catalogue could not be downloaded.');
+  return explorationManifest(JSON.parse(new TextDecoder().decode(await readBounded(r,65536))));
+}
+export async function fetchExplorationGraph(entry,signal){
+  const r=await fetch('./'+entry.file,{cache:'force-cache',signal});
+  if(!r.ok)throw Error('Dataset could not be downloaded.');
+  const bytes=await readBounded(r,entry.bytes);
+  if(bytes.byteLength!==entry.bytes)throw Error('Dataset size differs from manifest.');
+  if(!globalThis.crypto?.subtle)throw Error('Use HTTPS or localhost to verify the dataset.');
+  const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');
+  if(hash!==entry.sha256)throw Error('Dataset checksum did not match; retry after publication finishes.');
+  const model=graphModel(JSON.parse(new TextDecoder().decode(bytes)));
+  if(model.data.corpus!==entry.corpus||model.papers.size!==entry.paperCount||model.data.edges.length!==entry.edgeCount||
+    model.challenges.size!==entry.challengeCount)throw Error('Dataset contents do not match manifest.');
+  return model;
+}

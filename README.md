@@ -42,6 +42,14 @@ On successful completion:
 
 For a four-hop optimum and 90-second finish with a 120-point base cost, guessing 4 gives a final cost of 95; guessing 6 gives 170. A long exact guess cannot earn more credit than a short exact guess. Quits and timeouts are unscored. Predictions lock at Play, are not included in shared challenge URLs, and do not carry into retries or reloads. A new review can set another guess. Personal bibliography races support the same rules; guided practice disables prediction. The old full-attempt forecast has been replaced, with no currency, stakes or prizes.
 
+## Explore citation hubs
+
+Choose **Explore** from the main menu for untimed practice. Select a verified public paper collection (active, archived, or clearly labelled fictional practice), choose **Both directions**, **Outgoing · references**, or **Incoming · citing papers**, and enter a minimum link count (default **4**). A paper qualifies if it has at least that many distinct playable neighbors in the selected direction in that snapshot. Reciprocal links count once in Both directions.
+
+The largest, numbered nodes have more choices. Arrows always represent actual citations (citing paper → reference); only edges between hubs on the current graph page are drawn. Hover a node or focus/tap it to inspect the title, authors, year and all three directional counts. The ranked list provides a text-based alternative, and graph pages of up to 24 hubs let you browse every match. No matches? Lower the minimum or change direction.
+
+These are snapshot-local connectivity hubs, not worldwide citation counts or guaranteed shortest-path papers. The explorer does not start races, read personal bibliographies, or change scores, XP, achievements, ghost records or evidence. See [exploration design and validation](docs/EXPLORATION.md).
+
 ## Balanced Shuffle
 
 Shuffle chooses an available shortest-route length with equal probability, then chooses a verified challenge of that length. The active arXiv collection has 223 two-hop, 123 three-hop and 154 four-hop challenges, so unrestricted Shuffle gives each length a one-third chance. The fictional collection offers 2–6 hops. Missing lengths are skipped; a challenge can repeat if it is the only one at the drawn length. The maximum applies only to Shuffle, not to the daily challenge, direct selection, shared links or actual moves during a race.
@@ -126,6 +134,8 @@ node --test tools/lite/tests/core.test.mjs
 python3 -m unittest discover -s tools/lite/tests -p 'test_*.py'
 node --check public-dashboard/play/app.mjs
 node --check public-dashboard/play/route-graph.mjs
+node --check public-dashboard/play/explore-core.mjs
+node --check public-dashboard/play/explore.mjs
 node --check public-dashboard/play/bibliography.mjs
 node --check public-dashboard/play/progression.mjs
 node --check public-dashboard/play/achievements.mjs
@@ -151,7 +161,7 @@ On Windows, use `py -3` if `python3` is unavailable and `.lite-test-env\Scripts\
 python3 -m http.server 8085 --bind 127.0.0.1 --directory public-dashboard
 ```
 
-Open [http://localhost:8085/play/](http://localhost:8085/play/) in the browser (or [http://localhost:8085/](http://localhost:8085/) for the public statistics dashboard). If port 8085 is occupied, choose a free port and update the URL. Stop the server with Ctrl+C. Do not double-click the HTML via a `file://` URL; the game fetches its datasets and checks their hashes with Web Crypto, so it requires localhost or HTTPS. Local browser records are separate from the GitHub Pages origin, and records are not sent to a server.
+Open [http://localhost:8085/play/](http://localhost:8085/play/) in the browser ([http://localhost:8085/play/explore.html](http://localhost:8085/play/explore.html) for the read-only explorer, or [http://localhost:8085/](http://localhost:8085/) for the public statistics dashboard). If port 8085 is occupied, choose a free port and update the URL. Stop the server with Ctrl+C. Do not double-click the HTML via a `file://` URL; the game fetches its datasets and checks their hashes with Web Crypto, so it requires localhost or HTTPS. Local browser records are separate from the GitHub Pages origin, and records are not sent to a server.
 
 ### 4. Deploy to GitHub Pages
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add read-only citation hub exploration from the main menu with verified public catalogues, selectable incoming/outgoing/distinct link threshold (default 4), bounded directed graph pages, hover/focus/tap paper details and an accessible ranked list. Preserve race state, scores, local privacy and immutable datasets.
+
 - Add isolated, tested server-side ranked verification reference requiring real authentication and atomic session adapters; explicitly unused and excluded from Lite publication.
 
 - Seal the local evidence ledger with SHA-256 links, fail closed on corruption or downgrade, provide explicit recovery and serialize supported cross-tab writes.

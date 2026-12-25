@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Explore citation hubs in the Research Race Lite public paper catalogues.">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Explore citation hubs — Research Race Lite</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./explore.css">
+  <script type="module" src="./explore.mjs"></script>
+</head>
+<body data-view="explore">
+  <header class="topbar"><div class="shell topinner"><a class="wordmark" href="./">RESEARCH<span>RACE</span> <small>LITE</small></a><nav aria-label="Main"><a class="explore-back" href="./">← Main menu</a></nav></div></header>
+  <main class="shell menu-subscreen">
+    <div class="screen-heading"><div><h1>Explore citation hubs</h1><p class="intro">Find well-connected papers and learn where you have more options in a race.</p></div></div>
+    <section class="panel explore-controls" aria-labelledby="filters-heading">
+      <h2 id="filters-heading">Research catalogue</h2>
+      <div class="explore-filters">
+        <div><label for="explore-dataset">Paper collection</label><select id="explore-dataset" disabled><option>Loading collections…</option></select></div>
+        <div><label for="explore-direction">Citation direction</label><select id="explore-direction" disabled><option value="both">Both directions</option><option value="references">Outgoing · references</option><option value="citing">Incoming · citing papers</option></select></div>
+        <div><label for="explore-minimum">Minimum linked papers</label><input id="explore-minimum" type="number" min="1" max="9999" step="1" value="4" inputmode="numeric" disabled></div>
+      </div>
+      <p class="muted small">Counts are distinct papers in this snapshot, not global citation counts. More links means more choices, not necessarily a shorter route to your target.</p>
+      <p id="explore-status" role="status" aria-live="polite">Loading catalogue…</p>
+      <button id="explore-retry" type="button" class="secondary" hidden>Retry loading</button>
+    </section>
+    <section id="explore-results" class="panel explore-results" aria-labelledby="network-heading" hidden>
+      <div class="section-head explore-head"><div><h2 id="network-heading">Citation network</h2><p id="explore-summary" class="muted small" role="status"></p></div><div class="explore-pages"><button id="explore-prev" class="secondary" type="button" aria-label="Previous graph page">←</button><span id="explore-page" aria-live="polite"></span><button id="explore-next" class="secondary" type="button" aria-label="Next graph page">→</button></div></div>
+      <p class="muted small">Node size and number show qualifying link count. Arrows always point from citing paper to its reference. Only links between hubs on this page are drawn; other links still count toward the threshold.</p>
+      <div id="explore-empty" class="explore-empty" hidden><h3>No matching hubs</h3><p>Lower the minimum, change direction, or select another collection.</p></div>
+      <div id="explore-visual" class="explore-visual">
+        <div class="explore-graph-scroll" tabindex="0" role="region" aria-label="Citation network, scroll sideways on small screens"><svg id="explore-graph" xmlns="http://www.w3.org/2000/svg" aria-label="Qualifying citation hubs" role="group"></svg></div>
+        <aside class="explore-details" aria-label="Paper details">
+          <h3>Paper details</h3><p id="explore-prompt" class="muted">Hover, focus or tap a node to inspect its paper and links.</p>
+          <div id="explore-paper" hidden aria-live="polite">
+            <h4 id="explore-paper-title"></h4><p id="explore-paper-meta" class="muted small"></p>
+            <dl class="explore-counts"><div><dt>Outgoing references</dt><dd id="explore-out"></dd></div><div><dt>Incoming citing papers</dt><dd id="explore-in"></dd></div><div><dt>Distinct linked papers</dt><dd id="explore-both"></dd></div></dl>
+            <p id="explore-drawn" class="muted small"></p>
+          </div>
+        </aside>
+      </div>
+      <details id="explore-list-details"><summary>Ranked list of hubs on this page</summary><ol id="explore-list" class="explore-list"></ol></details>
+    </section>
+    <p class="explore-footer small">Untimed practice · No race scores, experience, achievements, or personal bibliography changes.</p>
+    <noscript><p>Enable JavaScript to explore citation hubs.</p></noscript>
+  </main>
+</body>
+</html>

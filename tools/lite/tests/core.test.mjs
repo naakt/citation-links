@@ -957,3 +957,43 @@ test('unused ranked server reference fails closed and verifies authenticated, se
   const expired=await server.step(owner,{...action,sessionId:timed.sessionId});
   assert.equal(expired.status,'timeout');assert.equal(expired.cost,null);
 });
+
+import {hubDegrees,rankHubs,hubPage,hubLayout,HUB_PAGE_SIZE,explorationManifest} from '../../../public-dashboard/play/explore-core.mjs';
+test('exploration counts playable distinct neighbors, including reciprocal links only once',()=>{
+  const m=graphModel({schemaVersion:1,corpus:'demo',papers:['a','b','c','d','e'].map(id=>({id,title:id})),
+    edges:[['a','b'],['b','a'],['a','c'],['d','a'],['e','a']],
+    challenges:[{id:'one',start:'a',target:'b',direction:'both',minHops:1}]});
+  const degrees=hubDegrees(m);
+  const a=degrees.find(row=>row.id==='a');
+  assert.deepEqual([a.references,a.citing,a.both],[2,3,4]);
+  assert.deepEqual(rankHubs(degrees,'both',4).map(n=>n.id),['a']);
+  assert.deepEqual(rankHubs(degrees,'references',3),[]);
+  assert.deepEqual(rankHubs(degrees,'citing',3).map(n=>n.id),['a']);
+  assert.deepEqual(new Set(hubPage(m,rankHubs(degrees,'both',1)).edges.map(e=>e.join('|'))),new Set(m.data.edges.map(e=>e.join('|'))));
+  for(const bad of [0,1.5,NaN,10000])assert.throws(()=>rankHubs(degrees,'both',bad));
+  assert.throws(()=>rankHubs(degrees,'invalid',1));
+});
+test('exploration agrees with every published snapshot and direction; every hub is reachable in bounded pages',()=>{
+  assert.equal(explorationManifest(manifest).length,manifest.datasets.length);
+  assert.throws(()=>explorationManifest({...manifest,datasets:[{...manifest.datasets[0],file:'../private.json'}]}));
+  for(const entry of manifest.datasets){
+    const m=graphModel(JSON.parse(readFileSync(new URL(entry.file,root),'utf8')));
+    const degrees=hubDegrees(m);
+    for(const direction of ['both','references','citing']){
+      for(const row of degrees)assert.equal(row[direction],linked(m,row.id,direction).length);
+      for(const minimum of [1,4,9999]){
+        const ranked=rankHubs(degrees,direction,minimum);
+        const first=hubPage(m,ranked);
+        const all=[];
+        for(let i=0;i<first.count;i++){
+          const page=hubPage(m,ranked,i);assert.ok(page.nodes.length<=HUB_PAGE_SIZE);all.push(...page.nodes);
+          const ids=new Set(page.nodes.map(n=>n.id));
+          assert.deepEqual(new Set(page.edges.map(e=>e.join('|'))),new Set(m.data.edges.filter(([a,b])=>ids.has(a)&&ids.has(b)).map(e=>e.join('|'))));
+          const layout=hubLayout(page.nodes,direction);
+          for(const node of layout.nodes)assert.ok(node.x-node.radius>=0&&node.x+node.radius<=layout.width&&node.y-node.radius>=0&&node.y+node.radius<=layout.height);
+        }
+        assert.deepEqual(all,ranked);assert.equal(ranked.length,degrees.filter(n=>n[direction]>=minimum).length);
+      }
+    }
+  }
+});
