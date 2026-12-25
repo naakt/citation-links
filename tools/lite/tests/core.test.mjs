@@ -1042,3 +1042,29 @@ test('large report pages preserve every item and bound visible rows',()=>{
   }
   assert.deepEqual(pageSlice([],0,40).items,[]);
 });
+
+test('achievement boundaries: four-hop optimum with detour, paid hints, backtrack and UTC start date',()=>{
+  const storage=lbStorage(),id='c-'+'a'.repeat(20);
+  const m=graphModel({schemaVersion:1,corpus:'arxiv',papers:['s','p1','p2','p3','t'].map(id=>({id,title:id})),
+    edges:[['s','p1'],['p1','p2'],['p2','p3'],['p3','t']],challenges:[{id,start:'s',target:'t',direction:'both',minHops:4}]});
+  const ch=m.challenges.get(id),startDate=new Date('2026-12-25T23:59:59Z');
+  function detour(elapsed){
+    let r=newRace(m,ch,300,0,true);
+    ['p1','s','p1','p2','p3','t'].forEach((v,i)=>{r=move(m,r,v,Math.round(elapsed*(i+1)/6));});
+    return r;
+  }
+  recordAchievements(storage,lbVersion,detour(30001),m,startDate);
+  assert.ok(!readAchievements(storage).flags.includes('speed'));
+  recordAchievements(storage,lbVersion,detour(30000),m,startDate);
+  assert.ok(readAchievements(storage).flags.includes('speed'));assert.deepEqual(readAchievements(storage).days,['2026-12-25']);
+  recordAchievements(storage,lbVersion,detour(30000),m,new Date('2026-12-26T00:00:00Z'));
+  assert.deepEqual(readAchievements(storage).days,['2026-12-25','2026-12-26']);
+  let assisted=newRace(aidModel,aidChallenge,300,0,false);
+  assisted=useLinkHint(aidModel,assisted,10);assisted=move(aidModel,assisted,'middle',100);assisted=move(aidModel,assisted,'target',200);
+  recordAchievements(storage,lbVersion,assisted,aidModel,startDate);
+  assert.ok(!readAchievements(storage).flags.includes('unassisted'));
+  let comeback=newRace(returnModel,returnChallenge,300,0,false);
+  comeback=move(returnModel,comeback,'trapA',100);comeback=backtrack(returnModel,comeback,200);comeback=move(returnModel,comeback,'middle',300);comeback=move(returnModel,comeback,'target',400);
+  recordAchievements(storage,lbVersion,comeback,returnModel,startDate);
+  assert.ok(readAchievements(storage).flags.includes('unassisted'));assert.ok(readAchievements(storage).flags.includes('comeback'));
+});

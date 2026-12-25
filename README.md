@@ -172,3 +172,5 @@ Settings includes automatic race saving, a category/size inventory, private JSON
 Long results use paginated timelines and reading dossiers; **Download complete dossier** preserves the entire route. See [performance validation](docs/PERFORMANCE_QA.md).
 
 Use **Text route graph** for a keyboard-readable representation of travelled directions and options. Both themes support keyboard focus and responsive layouts; see the [accessibility checks](docs/LITE.md#accessibility-and-record-scope).
+
+Browser Back/Forward navigates idle screens; it asks before leaving an active race. Reloading discards unfinished races without a score.
