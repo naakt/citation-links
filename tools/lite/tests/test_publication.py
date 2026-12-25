@@ -1,5 +1,7 @@
 import copy
 import json
+import shutil
+import tempfile
 from pathlib import Path
 import sys
 import unittest
@@ -19,6 +21,20 @@ def aggregate():
 class PublicationTests(unittest.TestCase):
     def test_existing_tree(self):
         validate()
+
+    def test_ranked_reference_cannot_enter_lite_artifact(self):
+        repo=Path(__file__).resolve().parents[3]
+        public=repo/'public-dashboard'
+        reference=repo/'tools/lite/ranked-reference/verifier.mjs'
+        self.assertTrue(reference.is_file())
+        for module in (public/'play').glob('*.mjs'):
+            self.assertNotIn('ranked-reference',module.read_text(encoding='utf-8'))
+        with tempfile.TemporaryDirectory() as work:
+            copied=Path(work)/'public-dashboard'
+            shutil.copytree(public,copied)
+            shutil.copy2(reference,copied/'play'/'verifier.mjs')
+            with self.assertRaises(ValueError):
+                validate(copied)
 
     def test_aggregate_shape_not_publication_authority(self):
         data=stats()

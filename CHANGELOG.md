@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add isolated, tested server-side ranked verification reference requiring real authentication and atomic session adapters; explicitly unused and excluded from Lite publication.
+
 - Seal the local evidence ledger with SHA-256 links, fail closed on corruption or downgrade, provide explicit recovery and serialize supported cross-tab writes.
 
 - Derive XP, achievements, lending-log records and ghost timings from replay-validated browser-only evidence; archive older aggregate-only history separately, retain independent resets and reject duplicate records.
