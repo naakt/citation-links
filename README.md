@@ -99,6 +99,10 @@ Limited Hops ends without a score if the budget is exhausted before reaching the
 
 Completed real-paper runs are replayed against the pinned citation graph before any local score, XP, achievement or ghost is recorded. Illegal links, backtracks, timing, predictions and assistance are rejected; exceptionally long runs (over 1,024 hops) remain reviewable but cannot be verified for rewards. Browser-local verification is a consistency check, not proof of identity or actual play. All new local XP, achievements, leaderboards and ghosts are rebuilt from bounded, replayable completion evidence. Older aggregate-only scores and career values are kept as separately labeled, unverified archives; they cannot be promoted into the validated totals. A category reset clears that category independently; Clear all verified evidence removes all new race history and legacy reward stores without deleting bibliography or theme. Clearing a bibliography removes its local race evidence. A versioned SHA-256 hash chain detects accidental and casual changes to race evidence; it does not authenticate a browser owner who can recompute hashes. Supported browsers serialize local ledger writes across tabs using Web Locks; other browsers use a same-tab queue plus best-effort conflict detection. No accounts, cookies, secrets or server calls are required.
 
+### Optional future ranked server (not active in Lite)
+
+The repository includes an isolated, tested [ranked server reference](docs/RANKED_SERVER_REFERENCE.md). It requires real server-provided authentication, trusted pinned datasets and atomic session transactions, rejects spoofed/out-of-order actions, and measures time and computes score on the server. It is not imported or published by Lite. No live backend, identity provider, cookie, token or registration is included.
+
 ## Deploy and play locally
 
 ### 1. Get the code

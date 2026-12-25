@@ -906,3 +906,54 @@ test('SHA-256 chain detects content, order, suffix and category edits; v1 seal a
   assert.equal((await readEvidence(storage)).unreadable,true);
   assert.ok(await clearAllEvidence(storage));assert.equal((await readEvidence(storage)).rows.length,0);
 });
+
+import {createRankedVerifier} from '../ranked-reference/verifier.mjs';
+test('unused ranked server reference fails closed and verifies authenticated, sequenced actions with server time',async()=>{
+  assert.throws(()=>createRankedVerifier(),/trusted server adapters/);
+  const [entry,m]=models.find(([e])=>e.corpus==='arxiv'),ch=[...m.challenges.values()][0];
+  const sessions=new Map();
+  // Test-only identity adapter and atomic transaction model. No real accounts,
+  // secrets, HTTP endpoints, or assertion that a browser-supplied ID authenticates.
+  const owner=Object.freeze({}),other=Object.freeze({});
+  let now=10000,queue=Promise.resolve();
+  const repository={
+    create:async session=>{assert.ok(!sessions.has(session.id));sessions.set(session.id,structuredClone(session));},
+    transact:(id,fn)=>{
+      const next=queue.then(async()=>{const update=await fn(sessions.get(id));sessions.set(id,structuredClone(update.session));return update.result;});
+      queue=next.catch(()=>{});return next;
+    }
+  };
+  const server=createRankedVerifier({authenticate:async context=>context===owner?{subject:'fixture-one'}:context===other?{subject:'fixture-two'}:null,
+    loadTrustedSnapshot:async version=>version===entry.id?{bytes:readFileSync(new URL(entry.file,root)),sha256:entry.sha256}:null,repository,now:()=>now});
+  const config={version:entry.id,challenge:ch.id,duration:300,modifier:'standard',targetHint:false,predictedHops:ch.minHops};
+  await assert.rejects(server.start(null,config),/Authentication required/);
+  await assert.rejects(server.start({subject:'fixture-one'},config),/Authentication required/);
+  await assert.rejects(server.start(owner,{...config,elapsedMs:0}),/Invalid ranked configuration/);
+  await assert.rejects(server.start(owner,{...config,version:'local-'+'a'.repeat(24)}),/Invalid ranked configuration/);
+  const corrupted=createRankedVerifier({authenticate:async()=>({subject:'fixture-one'}),loadTrustedSnapshot:async()=>({bytes:new Uint8Array([0]),sha256:entry.sha256}),repository,now:()=>now});
+  await assert.rejects(corrupted.start(owner,config),/Pinned public snapshot unavailable/);
+  const session=await server.start(owner,config);
+  const action={sessionId:session.sessionId,sequence:1,action:'move',destination:ch.target};
+  await assert.rejects(server.step(other,action),/session unavailable/);
+  await assert.rejects(server.step(owner,{...action,elapsedMs:1}),/Invalid ranked action/);
+  await assert.rejects(server.step(owner,{...action,sequence:2}),/Stale/);
+  await assert.rejects(server.step(owner,action),/adjacent/);
+  let current=ch.start,seq=0,last;
+  while(current!==ch.target){
+    const remaining=shortest(m,current,ch.target,ch.direction);
+    const destination=linked(m,current,ch.direction).find(x=>shortest(m,x.paper.id,ch.target,ch.direction)===remaining-1).paper.id;
+    now+=1000;
+    const req={sessionId:session.sessionId,sequence:++seq,action:'move',destination};
+    if(seq===1){
+      const duplicate=await Promise.allSettled([server.step(owner,req),server.step(owner,req)]);
+      assert.equal(duplicate.filter(r=>r.status==='fulfilled').length,1);last=duplicate.find(r=>r.status==='fulfilled').value;
+    }else last=await server.step(owner,req);
+    current=last.current;
+  }
+  assert.equal(last.status,'complete');assert.equal(last.hops,ch.minHops);
+  assert.deepEqual(last.cost,raceCost({optimalHops:ch.minHops,hops:ch.minHops,elapsedMs:seq*1000,duration:300,targetHint:false,predictedHops:ch.minHops}));
+  await assert.rejects(server.step(owner,{...action,sequence:seq+1}),/Stale or completed/);
+  const timed=await server.start(owner,config);now+=300000;
+  const expired=await server.step(owner,{...action,sessionId:timed.sessionId});
+  assert.equal(expired.status,'timeout');assert.equal(expired.cost,null);
+});
