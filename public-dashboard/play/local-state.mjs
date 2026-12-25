@@ -1,6 +1,7 @@
 import {EVIDENCE_KEY,EVIDENCE_FORMAT_KEY} from './evidence-store.mjs';
 import {MODIFIERS,leaderboardKey,readLeaderboard,SCORE_KEY,THEME_KEY} from './core.mjs';
 import {GHOST_KEY,readGhosts} from './ghost.mjs';
+import {VISUAL_GHOST_KEY,purgePrivateVisualGhosts} from './visual-ghost.mjs';
 import {BIB_KEY} from './bibliography.mjs';
 import {PROGRESSION_KEY} from './progression.mjs';
 import {ACHIEVEMENTS_KEY} from './achievements.mjs';
@@ -13,6 +14,7 @@ export const LOCAL_GROUPS=[
   {name:'Archived career',keys:[PROGRESSION_KEY],limit:'2,000 unique challenge scopes; 300,000 characters'},
   {name:'Archived achievements',keys:[ACHIEVEMENTS_KEY],limit:'10 optimal challenges, 50 papers, 7 UTC days, 4 one-time flags; 300,000 characters'},
   {name:'Archived ghosts',keys:[GHOST_KEY],limit:'64 records; 256 hops each; 200,000 characters'},
+  {name:'Visual ghost cursor recordings',keys:[VISUAL_GHOST_KEY],limit:'8 fastest recorded traces; 250,000 characters total; 256 hops each'},
   {name:'Bibliography',keys:[BIB_KEY],limit:'100 papers; 500 citations; 250,000 characters'},
   {name:'Appearance and save preference',keys:[THEME_KEY,POLICY_KEY],limit:'Two small settings'}
 ];
@@ -47,6 +49,7 @@ export function purgePrivateResults(storage){
     storage.setItem(key,JSON.stringify(board));
   }
   if(storage.getItem(GHOST_KEY)!=null)storage.setItem(GHOST_KEY,JSON.stringify({schemaVersion:1,records:readGhosts(storage).filter(x=>!x.key.startsWith('local-'))}));
+  purgePrivateVisualGhosts(storage);
 }
 export function inventory(storage){
   return LOCAL_GROUPS.map(g=>({...g,bytes:g.keys.reduce((n,k)=>{const v=storage.getItem(k);return n+(typeof v==='string'?2*(k.length+v.length):0);},0)}));

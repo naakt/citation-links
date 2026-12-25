@@ -2,6 +2,7 @@
 Set CHROMIUM_EXECUTABLE for an existing Chromium installation. No internet used.
 """
 import json
+import base64
 import hashlib
 import os
 import re
@@ -1616,6 +1617,62 @@ def main():
                 expect(readonly.locator("#notice")).to_contain_text("read-only")
                 assert readonly.evaluate("localStorage.getItem('research-race-lite-evidence-v1')===null")
                 readonly_context.close()
+                # Optional compact cursor recording, cross-viewport replay,
+                # and strict practice-only eligibility.
+                vg_context=browser.new_context(viewport={"width":1280,"height":920},permissions=["clipboard-read","clipboard-write"])
+                vg=vg_context.new_page()
+                vg.clock.install()
+                vg.goto(shared)
+                expect(vg.locator("#start-button")).to_be_enabled()
+                expect(vg.locator("#visual-record")).to_be_enabled()
+                expect(vg.locator("#visual-record")).not_to_be_checked()
+                expect(vg.locator("#visual-enabled")).to_be_disabled()
+                vg.locator("#visual-record").check()
+                vg.locator("#start-button").click()
+                expect(vg.locator("#visual-ghost-race")).to_contain_text("Recording cursor")
+                for hop in route:
+                    card=vg.locator(f'[data-paper-id="{hop}"]')
+                    card.hover()
+                    vg.clock.fast_forward(4000)
+                    card.click()
+                vg.wait_for_function("() => !!localStorage.getItem('research-race-lite-visual-ghost-v1')")
+                saved_visual=vg.evaluate("localStorage.getItem('research-race-lite-visual-ghost-v1')")
+                packed=json.loads(saved_visual)["records"][0]
+                assert len(packed["points"])%8==0 and set(packed)=={"key","elapsedMs","route","points"}
+                saved_evidence=vg.evaluate("localStorage.getItem('research-race-lite-evidence-v1')")
+                vg.goto(shared);vg.reload()
+                expect(vg.locator("#visual-enabled")).to_be_enabled()
+                expect(vg.locator("#visual-record")).not_to_be_checked()
+                vg.set_viewport_size({"width":390,"height":844})
+                vg.locator("#visual-enabled").check()
+                expect(vg.locator("#visual-record")).to_be_disabled()
+                vg.locator("#visual-opacity").select_option("45")
+                vg.locator("#start-button").click()
+                expect(vg.locator("#visual-ghost-race")).to_contain_text("assisted practice")
+                first_tick=int.from_bytes(base64.b64decode(packed["points"])[:2],"little")&16383
+                vg.clock.fast_forward((first_tick+3)*100)
+                marker=vg.locator(".visual-ghost-marker")
+                expect(marker).to_have_count(1)
+                assert marker.evaluate("(el)=>getComputedStyle(el).pointerEvents==='none' && getComputedStyle(el).opacity==='0.45'")
+                assert marker.evaluate("(el)=>el.parentElement.dataset.paperId")==route[0]
+                vg.locator("#filter").fill("no matching paper xyz")
+                expect(marker).to_have_count(0)
+                vg.locator("#filter").fill("")
+                expect(marker).to_have_count(1)
+                for hop in route: vg.locator(f'[data-paper-id="{hop}"]').click()
+                expect(vg.locator("#result-cost")).to_have_text("Not scored")
+                expect(vg.locator("#cost-note")).to_contain_text("Visual ghost assisted practice")
+                expect(vg.locator("#result-career")).to_be_hidden()
+                assert vg.evaluate("localStorage.getItem('research-race-lite-evidence-v1')")==saved_evidence
+                assert vg.evaluate("localStorage.getItem('research-race-lite-visual-ghost-v1')")==saved_visual
+                vg.locator("#result-copy").click()
+                assert "visual ghost assisted practice" in vg.evaluate("navigator.clipboard.readText()")
+                vg.locator("#home-button").click()
+                lending_log(vg)
+                vg.once("dialog",lambda d:d.accept())
+                vg.locator("#ghost-clear").click()
+                vg.wait_for_function("() => localStorage.getItem('research-race-lite-visual-ghost-v1')===null")
+                vg_context.close()
                 # Synthetic fixture exists only in the temporary HTTP tree.
                 # Exercise the supported graph cap and a 60-hop report under
                 # desktop and 4x throttled mobile Chromium.
