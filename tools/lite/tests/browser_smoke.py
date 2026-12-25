@@ -2,6 +2,7 @@
 Set CHROMIUM_EXECUTABLE for an existing Chromium installation. No internet used.
 """
 import json
+import hashlib
 import os
 import re
 import shutil
@@ -446,6 +447,8 @@ def main():
                 expect(bet.locator("#cost-prediction")).to_have_text("+25 points")
                 expect(bet.locator("#ghost-result")).to_be_visible()
                 expect(bet.locator("#ghost-finish")).to_contain_text("faster than your ghost")
+                expect(bet.locator("#ghost-splits tr")).to_have_count(0)
+                bet.locator("#ghost-split-details summary").click()
                 expect(bet.locator("#ghost-splits tr")).to_have_count(minimum)
                 bet.locator("#home-button").click()
                 challenge_page(bet)
@@ -1181,6 +1184,65 @@ def main():
                 expect(a.locator("#notice")).to_contain_text("was reset")
                 expect(b.locator("#leader-finishes")).to_have_text("0")
                 concurrent.close()
+                # Synthetic fixture exists only in the temporary HTTP tree.
+                # Exercise the supported graph cap and a 60-hop report under
+                # desktop and 4x throttled mobile Chromium.
+                n=10000
+                fixture_papers=[{"id":f"P{i}","title":f"Paper {i:05d}","authors":"Synthetic","year":2020} for i in range(n)]
+                fixture_edges=[[f"P{i}",f"P{i+1}"] for i in range(60)]
+                fixture_edges.extend([["P61",f"P{i}"] for i in range(62,n)])
+                for step in range(1,12):
+                    for i in range(62,n):
+                        if len(fixture_edges)==100000: break
+                        fixture_edges.append([f"P{i}",f"P{62+(i-62+step)%(n-62)}"])
+                    if len(fixture_edges)==100000: break
+                chain_id="c-"+"a"*20
+                hub_id="c-"+"b"*20
+                fixture={"schemaVersion":1,"corpus":"demo","sourceNote":"Synthetic performance fixture","papers":fixture_papers,"edges":fixture_edges,"challenges":[
+                    {"id":chain_id,"start":"P0","target":"P60","direction":"references","minHops":60},
+                    {"id":hub_id,"start":"P61","target":"P9999","direction":"references","minHops":1}]}
+                encoded=json.dumps(fixture,separators=(",",":")).encode()
+                digest=hashlib.sha256(encoded).hexdigest()
+                fixture_id="demo-"+digest[:24]
+                fixture_path=f"datasets/{fixture_id}.json"
+                (dest/"play"/fixture_path).write_bytes(encoded)
+                manifest["datasets"].append({"id":fixture_id,"file":fixture_path,"sha256":digest,"bytes":len(encoded),"corpus":"demo","title":"Synthetic performance test","active":True,"paperCount":n,"edgeCount":len(fixture_edges),"challengeCount":2})
+                (dest/"play/manifest.json").write_text(json.dumps(manifest))
+                for mobile_fixture in [False,True]:
+                    perf_context=browser.new_context(viewport={"width":360 if mobile_fixture else 1280,"height":800},is_mobile=mobile_fixture,has_touch=mobile_fixture,accept_downloads=True)
+                    perf=perf_context.new_page()
+                    if mobile_fixture:
+                        cdp=perf_context.new_cdp_session(perf)
+                        cdp.send("Emulation.setCPUThrottlingRate",{"rate":4})
+                    t=time.perf_counter()
+                    perf.goto(url+f"#dataset={fixture_id}&challenge={hub_id}&seconds=900")
+                    expect(perf.locator("#start-button")).to_be_enabled(timeout=30000)
+                    perf.locator("#start-button").click()
+                    expect(perf.locator("#links .link-button")).to_have_count(60)
+                    perf.locator("#filter").fill("Paper 09999")
+                    expect(perf.locator("#links .link-button")).to_have_count(1)
+                    print(f"10k/100k {'4x mobile' if mobile_fixture else 'desktop'} load/start/filter seconds: {time.perf_counter()-t:.3f}")
+                    perf.locator('[data-paper-id="P9999"]').click()
+                    expect(perf.locator("#results")).to_be_visible()
+                    if mobile_fixture:
+                        perf.goto(url+f"#dataset={fixture_id}&challenge={chain_id}&seconds=900");perf.reload()
+                        expect(perf.locator("#start-button")).to_be_enabled(timeout=30000)
+                        perf.locator("#start-button").click()
+                        for i in range(1,61):
+                            perf.locator(f'[data-paper-id="P{i}"]').click()
+                        expect(perf.locator("#timeline tr")).to_have_count(40)
+                        expect(perf.locator("#timeline-page-status")).to_have_text("1–40 of 60")
+                        expect(perf.locator("#reading-list .reading-paper")).to_have_count(12)
+                        perf.locator("#timeline-next").click()
+                        expect(perf.locator("#timeline tr")).to_have_count(20)
+                        expect(perf.locator("#timeline-page-status")).to_have_text("41–60 of 60")
+                        perf.locator("#dossier-next").click()
+                        expect(perf.locator("#dossier-page-status")).to_have_text("13–24 of 61")
+                        with perf.expect_download() as downloaded:
+                            perf.locator("#dossier-export").click()
+                        full=downloaded.value.path().read_text()
+                        assert "60. Paper 00059 → Paper 00060" in full and "Complete reading dossier" in full
+                    perf_context.close()
                 assert not errors,errors
                 browser.close()
         finally:

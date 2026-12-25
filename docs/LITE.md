@@ -77,7 +77,7 @@ The Appearance control selects Reading Room (green library surroundings and parc
 
 ### Research dossier
 
-The win/timeout report provides unique consulted papers in first-visit order, last paper, and a separate unreached target when applicable. Real-paper cards display the distinct outgoing and incoming counts from the pinned snapshot adjacency sets; these counts do not represent total references or citations worldwide. Zero is valid for an empty set; invalid/missing adjacency is unavailable. Fictional data shows no academic counts. No schema, network or scoring change. See [library UI requirements](LIBRARY_UI_REQUIREMENTS.md).
+The win/timeout report provides unique consulted papers in first-visit order, last paper, and a separate unreached target when applicable. The timeline displays up to 40 transitions at once and the dossier up to 12 paper cards, with labeled page controls. Download complete dossier exports every transition, timing, paper, metadata and available source link as plain text; the user explicitly initiates the local download. Ghost split rows are built only when expanded. Long SVG annotations are summarized; the complete timeline and download preserve the full sequence. Real-paper cards display the distinct outgoing and incoming counts from the pinned snapshot adjacency sets; these counts do not represent total references or citations worldwide. Zero is valid for an empty set; invalid/missing adjacency is unavailable. Fictional data shows no academic counts. No schema, network or scoring change. See [library UI requirements](LIBRARY_UI_REQUIREMENTS.md).
 
 ### Browser-local leaderboard
 
@@ -298,9 +298,7 @@ superseded downloads, and preserves SHA-256 integrity verification. A reverse
 reachability check warns of irreversible directed detours without revealing the
 optimal next step; restarting is an explicit new race with a fresh timer.
 
-Run `node tools/lite/tests/benchmark_engine.mjs` for descriptive synthetic hub
-latency. Real-device DOM/network profiling is still required for the mobile
-milestone; no hard CI milliseconds threshold is assumed.
+Run `node tools/lite/tests/benchmark_engine.mjs` for all published snapshots, synthetic 10,000-paper hub and 100,000-edge graph, and 10,000-hop report timings. Browser smoke generates a temporary, hash-pinned fixture at the supported graph cap, exercises desktop and 4× CPU-throttled 360px mobile Chromium, checks bounded results and export, and prints descriptive timings. See [performance evaluation](PERFORMANCE_QA.md). No hard CI milliseconds threshold is assumed; real-device profiling remains recommended.
 
 ### Mobile layout and navigation (M01–M05/U-02–U-05)
 
