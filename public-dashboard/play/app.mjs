@@ -84,6 +84,7 @@ let predictionChallenge=null,raceStartDate=null,activeGhost=null,ghostDraftKey=n
 document.addEventListener('pointerdown',event=>{interaction=event.pointerType==='touch'||event.pointerType==='pen'?'touch':'pointer';},true);
 document.addEventListener('keydown',()=>{interaction='keyboard';},true);
 const touch=()=>interaction==='touch';
+let graphText=null,graphTextPage=0;
 let graphOpen=false,loadAbort=null,linkFrame=0,lastLinkRender=null,lastGraphRender=null;
 const controls=['dataset-select','challenge-select','shuffle-max','daily-button','random-button','duration-select','hint-select','start-button','share-button','setup-next'];
 function notice(message,error=false){
@@ -334,7 +335,7 @@ function renderGhostSetup(){
   if(key!==ghostDraftKey){toggle.checked=false;ghostDraftKey=key;}
   $('ghost-setup').hidden=practice||entry?.corpus==='demo'||currentModifier()==='blind';
   toggle.disabled=!ghost||loading;
-  $('ghost-setup-status').textContent=ghost?'Fastest saved ghost: '+formatTime(ghost.times.at(-1),true)+' · '+ghost.times.length+' hops · '+helpLabel(ghost)+'.':'Finish this exact challenge and time/hint setting to unlock a ghost.';
+  $('ghost-setup-status').textContent=ghost?'Fastest saved ghost: '+formatTime(ghost.times.at(-1),true)+' · '+ghost.times.length+' hops · '+helpLabel(ghost)+'.':'Finish this exact snapshot, challenge, modifier, time limit and final-paper hint setting to unlock a ghost.';
 }
 let lastGhostLive=null;
 function renderGhostLive(){
@@ -357,7 +358,7 @@ function renderGhostResult(){
   if(!activeGhost)return;
   const elapsed=Math.round(race.endAt-race.startAt),difference=elapsed-activeGhost.times.at(-1);
   $('ghost-finish').textContent=race.status==='complete'?(difference===0?'Matched your ghost time':formatTime(Math.abs(difference),true)+(difference<0?' faster than your ghost':' slower than your ghost')):'Race not completed; ghost time unchanged.';
-  $('ghost-detail').textContent='Ghost: '+formatTime(activeGhost.times.at(-1),true)+' · '+activeGhost.times.length+' hops · '+helpLabel(activeGhost)+'. Player: '+race.moves.length+' hops. Split times compare hop numbers, not paper identities.';
+  $('ghost-detail').textContent='Ghost: '+formatTime(activeGhost.times.at(-1),true)+' · '+activeGhost.times.length+' hops · '+helpLabel(activeGhost)+'. Player: '+race.moves.length+' hops. Split times compare hop numbers, not paper identities. Ghosts use elapsed time, not Race Cost.';
 }
 function renderGhostSplits(){
   if(view!=='results'||!race||!activeGhost||!$('ghost-split-details').open||$('ghost-splits').children.length)return;
@@ -458,7 +459,7 @@ function updateBest(){
   $('leader-cost').textContent=b?costLabel(b.cost):'—';
   $('leader-cost-version').textContent=b?'Race Cost v'+b.cost.version+(scope?.legacyBest&&b.cost.version!==4?' · Previous v4 best: '+costLabel(scope.legacyBest.cost):''):'';
   $('leader-finishes').textContent=scope?scope.finishes.toLocaleString():'0';
-  $('leader-scope').textContent=entry?.corpus==='demo'?'Fictional practice is unranked.':'Selected challenge: '+(selected&&model?model.papers.get(selected.start).title+' → '+model.papers.get(selected.target).title:'None')+' · '+(entry?.title||'Collection loading')+' · '+currentDuration()/60+'-minute limit · '+MODIFIERS[currentModifier()].label+(currentModifier()==='hardcore'?' · final-paper hint off.':' · both hint settings.');
+  $('leader-scope').textContent=entry?.corpus==='demo'?'Fictional practice is unranked.':'Selected challenge: '+(selected&&model?model.papers.get(selected.start).title+' → '+model.papers.get(selected.target).title:'None')+' · '+(entry?.title||'Collection loading')+(entry?' ('+entry.id+')':'')+' · '+currentDuration()/60+'-minute limit · '+MODIFIERS[currentModifier()].label+(currentModifier()==='hardcore'?' · final-paper hint off.':' · both hint settings.');
   const favorite=entry&&model?favoritePaper(board,entry.id,model):null;
   $('favorite-paper').textContent=favorite?favorite.title:'No linking-paper selections recorded yet.';
   $('favorite-count').textContent=favorite?favorite.count.toLocaleString()+' intermediate selection'+(favorite.count===1?'':'s')+' in this collection version.':'Counts intermediate papers chosen in completed real-paper races; not the required destination.';
@@ -781,6 +782,7 @@ function refreshRouteGraph(){
   if(lastGraphRender?.race===race&&lastGraphRender?.view===view&&lastGraphRender?.key===choiceKey)return;
   lastGraphRender={race,view,key:choiceKey};
   const graph=routeGraph(model,race,choices);
+  graphText={view,graph};graphTextPage=0;renderGraphText();
   const directions=graph.edges.filter(e=>e.count).length;
   $(view+'-graph-summary').textContent=graph.visitedCount+' visited '+(graph.visitedCount===1?'paper':'papers')+' · '+race.moves.length+' hops across '+directions+' travelled '+(directions===1?'direction':'directions')+(live?' · '+graph.choiceCount+' of '+all.length+' adjacent choices shown':'');
   if(graph.nodes.length>250||graph.edges.length>1000){
@@ -788,10 +790,31 @@ function refreshRouteGraph(){
   }else renderRouteGraph($(view+'-graph'),graph,view+'-network');
   graphViewports[view].refresh();
 }
+function renderGraphText(){
+  if(!graphText||graphText.view!==view||!$(view+'-graph-text').open)return;
+  const {graph}=graphText,page=pageSlice(graph.edges,graphTextPage,40);
+  graphTextPage=page.index;
+  const list=$(view+'-graph-text-list');list.replaceChildren();
+  $(view+'-graph-text-context').textContent='Start: '+model.papers.get(race.challenge.start).title+' · Current / last: '+model.papers.get(race.current).title+' · '+graph.visitedCount+' distinct visited papers.';
+  for(const e of page.items){
+    const from=model.papers.get(e.from).title,to=model.papers.get(e.to).title;
+    const steps=e.steps.slice(0,20).map(n=>'#'+n).join(', ');
+    const detail=e.count?e.count+' travelled '+(e.count===1?'hop':'hops')+' · '+steps+(e.steps.length>20?' and '+(e.steps.length-20)+' more':'')+(e.backtrackSteps.length?' · '+e.backtrackSteps.length+' dead-end return(s)':''):'Available next hop, not travelled';
+    list.append(node('li',from+' → '+to+' · '+detail+(e.available&&e.count?' · Currently available':'')));
+  }
+  if(!page.total)list.append(node('li','No transitions yet.'));
+  $(view+'-graph-text-status').textContent=page.total?(page.start+1)+'–'+page.end+' of '+page.total+' directions':'No directions';
+  $(view+'-graph-text-previous').disabled=page.index===0;$(view+'-graph-text-next').disabled=page.index===page.pages-1;
+  $(view+'-graph-text-pages').hidden=page.pages===1;
+}
+for(const name of ['race','results']){
+  $(name+'-graph-text').addEventListener('toggle',()=>{if(view===name)renderGraphText();});
+  for(const [suffix,delta] of [['previous',-1],['next',1]])$(name+'-graph-text-'+suffix).addEventListener('click',()=>{graphTextPage+=delta;renderGraphText();});
+}
 function toggleRouteGraph(){
   if(!race||!['race','results'].includes(view))return;
   graphOpen=!graphOpen;lastGraphRender=null;refreshRouteGraph();
-  if(graphOpen){graphViewports[view].reset();$(view+'-graph-panel').scrollIntoView({block:'start',behavior:'instant'});}
+  if(graphOpen){graphViewports[view].reset();$(view+'-graph-panel').scrollIntoView({block:'start',behavior:'instant'});if(interaction==='keyboard')$(view+'-graph-text').querySelector('summary').focus({preventScroll:true});}
 }
 $('race-graph-toggle').addEventListener('click',toggleRouteGraph);
 $('results-graph-toggle').addEventListener('click',toggleRouteGraph);
@@ -998,7 +1021,7 @@ function finish(guided=false){
 }
 async function returnHome(restore=true){
   cancelAnimationFrame(linkFrame);linkFrame=0;lastLinkRender=null;lastGraphRender=null;
-  $('review-button').disabled=false;clearTour();practice=false;step=-1;race=null;reportSnapshot=null;graphOpen=false;display('setup');setSetupStep('challenge',{focus:false});for(const viewport of Object.values(graphViewports))viewport.reset();refreshRouteGraph();refreshScores();lockSetup();
+  $('review-button').disabled=false;clearTour();practice=false;step=-1;race=null;reportSnapshot=null;graphOpen=false;graphText=null;for(const name of ['race','results']){$(name+'-graph-text').open=false;$(name+'-graph-text-list').replaceChildren();}display('setup');setSetupStep('challenge',{focus:false});for(const viewport of Object.values(graphViewports))viewport.reset();refreshRouteGraph();refreshScores();lockSetup();
   if(restore!==false&&prePractice){
     const saved=prePractice;prePractice=null;$('modifier-select').value=saved.modifier||'standard';$('duration-select').value=String(saved.duration);$('hint-select').value=saved.targetHint?'on':'off';await loadVersion(saved.version,saved.challenge,saved.shuffleCap);updateBest();
     if(selected&&saved.predictionDraft!==''&&validHopPrediction(Number(saved.predictionDraft),selected.minHops))$('prediction-guess').value=saved.predictionDraft;
