@@ -837,7 +837,7 @@ test('race evidence replays exact challenge, timing, prediction and assistance; 
   assert.equal(makeRaceEvidence(entry.id,{...r,status:'timeout'},m,date),null);
 });
 
-import {EVIDENCE_KEY,EVIDENCE_FORMAT_KEY,memoryStorage,readEvidence,sealLegacyEvidence,saveEvidence,clearEvidenceCategory,clearAllEvidence,projectEvidence} from '../../../public-dashboard/play/evidence-store.mjs';
+import {EVIDENCE_KEY,EVIDENCE_FORMAT_KEY,memoryStorage,readEvidence,sealLegacyEvidence,saveEvidence,clearEvidenceCategory,clearAllEvidence,projectEvidence,projectEvidenceAsync} from '../../../public-dashboard/play/evidence-store.mjs';
 test('evidence-backed records ignore edited legacy aggregates, deduplicate, recompute rewards and reset independently',async()=>{
   const [entry,m]=models.find(([e])=>e.corpus==='arxiv'),ch=[...m.challenges.values()][0];
   const storage=memoryStorage();let r=newRace(m,ch,300,0,false,true,ch.minHops);
@@ -1067,6 +1067,46 @@ test('achievement boundaries: four-hop optimum with detour, paid hints, backtrac
   comeback=move(returnModel,comeback,'trapA',100);comeback=backtrack(returnModel,comeback,200);comeback=move(returnModel,comeback,'middle',300);comeback=move(returnModel,comeback,'target',400);
   recordAchievements(storage,lbVersion,comeback,returnModel,startDate);
   assert.ok(readAchievements(storage).flags.includes('unassisted'));assert.ok(readAchievements(storage).flags.includes('comeback'));
+});
+
+test('batched replay preserves exact rewards across snapshots, modifiers and scoring versions',async()=>{
+  const publicEntries=manifest.datasets.filter(e=>e.corpus==='arxiv').map(e=>
+    [e,graphModel(JSON.parse(readFileSync(new URL(e.file,root),'utf8')))]);
+  const lookup=new Map(publicEntries.map(([e,m])=>[e.id,m])),reference=memoryStorage(),rows=[];
+  for(let i=0;i<180;i++){
+    const [entry,m]=publicEntries[i%publicEntries.length],pool=[...m.challenges.values()];
+    const ch=pool[Math.floor(i/2)%pool.length],modifier=i%5===0?'no-repeats':'standard';
+    let race=newRace(m,ch,300,0,i%3===0,true,null,modifier);
+    if(i%4===0)race={...race,costVersion:4};
+    while(race.status==='running'){
+      const remaining=shortest(m,race.current,ch.target,race.challenge.direction);
+      const next=legalRaceLinks(m,race).find(x=>shortest(m,x.paper.id,ch.target,race.challenge.direction)===remaining-1);
+      race=move(m,race,next.paper.id,(race.moves.length+1)*(i%7+1)*1000);
+    }
+    const proof=makeRaceEvidence(entry.id,race,m,new Date(Date.UTC(2026,0,1,0,i)));
+    assert.ok(proof);
+    const categories=modifier==='standard'?['scores','career','achievements','ghosts']:['scores','ghosts'];
+    rows.push({evidence:proof,categories});
+    const {race:verified,date}=verifyRaceEvidence(proof,entry.id,m);
+    assert.ok(recordScore(reference,entry.id,verified,m,date));
+    if(categories.includes('career'))recordProgression(reference,entry.id,verified,m);
+    if(categories.includes('achievements'))recordAchievements(reference,entry.id,verified,m,date);
+    recordGhost(reference,entry.id,verified,m);
+  }
+  // An unavailable snapshot and an illegal move contribute no rewards.
+  rows.push({...rows[0],evidence:{...rows[0].evidence,version:'arxiv-'+'0'.repeat(24)}});
+  rows.push({...rows[0],evidence:{...rows[0].evidence,moves:[['missing',1,false]]}});
+  const state={rows,rejected:2,unreadable:false};
+  const sync=projectEvidence(state,lookup);
+  // Force a slice at every row so a queued timer must run; no speed threshold.
+  let yielded=false;setTimeout(()=>{yielded=true;},0);
+  const asyncResult=await projectEvidenceAsync(state,lookup,{sliceMs:0});
+  assert.equal(yielded,true);
+  for(const p of [sync,asyncResult]){
+    assert.equal(p.accepted,180);assert.equal(p.rejected,3);assert.equal(p.unavailable,1);
+    for(const mode of Object.keys(MODIFIERS))assert.deepEqual(readLeaderboard(p.storage,mode),readLeaderboard(reference,mode));
+    for(const key of [PROGRESSION_KEY,ACHIEVEMENTS_KEY,GHOST_KEY])assert.equal(p.storage.getItem(key),reference.getItem(key));
+  }
 });
 
 import {hubDegrees,rankHubs,hubPage,hubLayout,HUB_PAGE_SIZE,explorationManifest} from '../../../public-dashboard/play/explore-core.mjs';

@@ -1,6 +1,6 @@
 /** Browser-local evidence ledger. Nothing here contacts a server. */
 import {evidenceShape,verifyRaceEvidence} from './race-evidence.mjs';
-import {recordScore} from './core.mjs';
+import {createScoreProjectionRecorder} from './core.mjs';
 import {recordProgression} from './progression.mjs';
 import {recordAchievements} from './achievements.mjs';
 import {recordGhost} from './ghost.mjs';
@@ -120,18 +120,42 @@ export async function clearAllEvidence(storage){
 }
 /** Recalculate all derived stores in memory only. Unavailable snapshots are skipped,
  * not silently replaced by the latest collection. No aggregate from disk is trusted. */
+function makeProjection(state,models){
+  const storage=memoryStorage();
+  const recordScore=createScoreProjectionRecorder(storage);
+  let rejected=state.rejected,unavailable=0,accepted=0;
+  return {
+    add({evidence:e,categories:c}){
+      const model=models.get(e.version);
+      if(!model){unavailable++;return;}
+      const valid=verifyRaceEvidence(e,e.version,model);
+      if(!valid){rejected++;return;}
+      const {race,date}=valid;accepted++;
+      if(c.includes('scores'))recordScore(e.version,race,model,date);
+      if(c.includes('career'))recordProgression(storage,e.version,race,model);
+      if(c.includes('achievements'))recordAchievements(storage,e.version,race,model,date);
+      if(c.includes('ghosts'))recordGhost(storage,e.version,race,model);
+    },
+    finish(){return {storage,rejected,unavailable,accepted,unreadable:state.unreadable};}
+  };
+}
 export function projectEvidence(state,models){
-  const storage=memoryStorage();let rejected=state.rejected,unavailable=0,accepted=0;
-  for(const {evidence:e,categories:c} of state.rows){
-    const model=models.get(e.version);
-    if(!model){unavailable++;continue;}
-    const valid=verifyRaceEvidence(e,e.version,model);
-    if(!valid){rejected++;continue;}
-    const {race,date}=valid;accepted++;
-    if(c.includes('scores'))recordScore(storage,e.version,race,model,date);
-    if(c.includes('career'))recordProgression(storage,e.version,race,model);
-    if(c.includes('achievements'))recordAchievements(storage,e.version,race,model,date);
-    if(c.includes('ghosts'))recordGhost(storage,e.version,race,model);
+  const projection=makeProjection(state,models);
+  for(const row of state.rows)projection.add(row);
+  return projection.finish();
+}
+/** The UI publishes only the completed projection, but periodically returns
+ * control to the browser so that navigation, input and race timers can run
+ * even with a full ledger. This changes neither evidence nor score rules. */
+export async function projectEvidenceAsync(state,models,{sliceMs=12}={}){
+  const projection=makeProjection(state,models);
+  let started=performance.now();
+  for(let i=0;i<state.rows.length;i++){
+    projection.add(state.rows[i]);
+    if(i+1<state.rows.length&&performance.now()-started>=sliceMs){
+      await new Promise(resolve=>setTimeout(resolve,0));
+      started=performance.now();
+    }
   }
-  return {storage,rejected,unavailable,accepted,unreadable:state.unreadable};
+  return projection.finish();
 }

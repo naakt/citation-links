@@ -38,3 +38,16 @@ Comparable local Node heap retained during graph indexing (forced GC before and 
 There is no claim of lower indexing memory. The major improvement is bounded rendered result DOM. The benchmark now prints heap and RSS deltas for each fixture; Chromium prints JS heap delta and total DOM element count after load/start/filter under desktop and throttled mobile. CI checks the functional row/card limits rather than flaky memory/time thresholds.
 
 The reconciled production run [51758185708](https://github.com/naakt/citation-links/actions/runs/51758185708) passed the desktop/mobile fixture, with 0.246 s desktop and 0.844 s 4× mobile load/start/filter. Real-device profiling remains recommended.
+
+
+## Full local evidence replay
+
+The benchmark now builds 1,000 distinct legal completions across the active arXiv collection and projects scores, career, achievements and ghosts. This exercises the evidence retention cap without creating actual user data or evaluating wall-clock time as a CI gate.
+
+| Replay (local Node; descriptive single runs) | Wall time |
+|---|---:|
+| Previous synchronous projection | 4,479 ms |
+| Reuse validated in-memory score boards | 2,541 ms |
+| Time-sliced replay, including scheduling | 2,142 ms |
+
+During the sliced run a 10 ms diagnostic timer ran 140 times; a separate run of the committed benchmark measured 1,585 ms synchronous and 1,727 ms sliced with 117 callbacks. the original synchronous path cannot service callbacks until it returns. These timings depend on CPU, runtime, GC and scheduling and are not directly measured on a physical phone. UI replay yields after approximately 12 ms of work, not a hard per-race maximum; one long proof can exceed that budget. No hash, score or retention rules changed. A deterministic differential test compares replay outputs with independently recorded finishes across scoring versions, modifiers and pinned datasets. Browser smoke migrates a 120-entry fixture, checks the complete replay and deletes it. A reset during replay invalidates stale projections.

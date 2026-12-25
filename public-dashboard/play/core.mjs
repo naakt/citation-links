@@ -443,7 +443,7 @@ function addFavorites(board,version,race,model){
   board.favorites.unshift({version,counts:[...counts]});
   board.favorites.length=Math.min(board.favorites.length,MAX_COLLECTIONS);
 }
-export function recordScore(storage,version,race,model,date=new Date()) {
+function writeScore(storage,version,race,model,date,boards) {
   const cost=completedRaceCost(race);
   if(!cost||!realVersion(version)||!version.startsWith(model.data.corpus+'-')||model.data.corpus==='demo'||!model.papers.has(race.challenge.target))return false;
   const r=report(model,race);
@@ -451,17 +451,28 @@ export function recordScore(storage,version,race,model,date=new Date()) {
     target:model.papers.get(race.challenge.target).title,date:date.toISOString(),
     costVersion:cost.version,optimalHops:race.challenge.minHops,targetHint:race.targetHint!==false,manualHints:race.manualHints,rescueUsed:race.rescueUsed,predictedHops:race.predictedHops??null};
   if(!cleanRows([item]).length)return false;
+  const modifier=race.modifier??'standard';
   try{
-    const modifier=race.modifier??'standard';
-    const board=readLeaderboard(storage,modifier);board.history.unshift(item);board.history.length=Math.min(board.history.length,MAX_RECENT);
+    const board=boards?.get(modifier)??readLeaderboard(storage,modifier);board.history.unshift(item);board.history.length=Math.min(board.history.length,MAX_RECENT);
     addRecord(board,item);addFavorites(board,version,race,model);
     let json=JSON.stringify(board);
     // Keep the most recently played snapshot and challenge records when nearing storage limits.
     while(json.length>MAX_LOCAL_CHARS&&board.favorites.length>1){board.favorites.pop();json=JSON.stringify(board);}
     while(json.length>MAX_LOCAL_CHARS&&board.records.length>1){board.records.pop();json=JSON.stringify(board);}
-    if(json.length>MAX_LOCAL_CHARS)return false;
-    storage.setItem(leaderboardKey(modifier),json);return true;
-  }catch{return false;}
+    if(json.length>MAX_LOCAL_CHARS){boards?.delete(modifier);return false;}
+    storage.setItem(leaderboardKey(modifier),json);
+    boards?.set(modifier,board);return true;
+  }catch{boards?.delete(modifier);return false;}
+}
+export function recordScore(storage,version,race,model,date=new Date()){
+  return writeScore(storage,version,race,model,date);
+}
+/** Only for an isolated, in-memory evidence projection. Reuse trusted decoded
+ * boards within one replay, never across persistent storage changes. Keep
+ * per-entry size caps, pruning and scoring identical to recordScore. */
+export function createScoreProjectionRecorder(storage){
+  const boards=new Map();
+  return (version,race,model,date)=>writeScore(storage,version,race,model,date,boards);
 }
 export function bestScore(scores,version,id,duration,optimalHops,scoreVersion=null) {
   return scores.filter(s=>s.version===version&&s.challenge===id&&s.duration===duration)

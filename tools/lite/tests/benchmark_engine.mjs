@@ -1,7 +1,9 @@
 /** Descriptive published and synthetic benchmarks; no wall-clock CI gates. */
 import {performance} from 'node:perf_hooks';
 import {readFileSync} from 'node:fs';
-import {graphModel,linked,move,newRace,filterLinks,report,pageSlice,shortest} from '../../../public-dashboard/play/core.mjs';
+import {graphModel,linked,move,newRace,filterLinks,report,pageSlice,shortest,legalRaceLinks} from '../../../public-dashboard/play/core.mjs';
+import {makeRaceEvidence} from '../../../public-dashboard/play/race-evidence.mjs';
+import {projectEvidence,projectEvidenceAsync,CATEGORIES,MAX_RECORDS} from '../../../public-dashboard/play/evidence-store.mjs';
 import {routeGraph,layoutRouteGraph} from '../../../public-dashboard/play/route-graph.mjs';
 const root=new URL('../../../public-dashboard/play/',import.meta.url);
 const manifest=JSON.parse(readFileSync(new URL('manifest.json',root),'utf8'));
@@ -28,4 +30,27 @@ const model=graphModel({schemaVersion:1,papers,edges:hub,challenges:[c]});
 const chain=Array.from({length:10000},(_,i)=>({from:String(i%2),to:String(1-i%2),ms:1,totalMs:i+1}));
 const race={challenge:c,current:'0',moves:chain,startAt:0,endAt:10000,status:'timeout',targetHint:false};
 const dossier=report(model,race);
-console.log(JSON.stringify({published,synthetic,largeReport:{hops:chain.length,fullTimelineRows:dossier.moves.length,firstPageRows:pageSlice(dossier.moves).items.length,report:measure(()=>report(model,race)),firstPage:measure(()=>pageSlice(dossier.moves)),graph:measure(()=>layoutRouteGraph(routeGraph(model,race))) }},null,2));
+// Fill the real evidence retention limit with deterministic, legal short races.
+const entry=manifest.datasets.find(e=>e.corpus==='arxiv'&&e.active);
+const academic=graphModel(JSON.parse(readFileSync(new URL(entry.file,root),'utf8')));
+const pool=[...academic.challenges.values()],evidenceRows=[];
+for(let i=0;i<MAX_RECORDS;i++){
+  const challenge=pool[i%pool.length];
+  let race=newRace(academic,challenge,[180,300,600,900][Math.floor(i/pool.length)%4],0,true);
+  while(race.status==='running'){
+    const remaining=shortest(academic,race.current,challenge.target,challenge.direction);
+    const next=legalRaceLinks(academic,race).find(x=>shortest(academic,x.paper.id,challenge.target,challenge.direction)===remaining-1);
+    race=move(academic,race,next.paper.id,(race.moves.length+1)*1000);
+  }
+  const proof=makeRaceEvidence(entry.id,race,academic,new Date(Date.UTC(2026,0,1,0,i)));
+  if(!proof)throw Error('Invalid benchmark proof');
+  evidenceRows.push({evidence:proof,categories:CATEGORIES});
+}
+const lookup=new Map([[entry.id,academic]]),state={rows:evidenceRows,rejected:0,unreadable:false};
+let replayStart=performance.now();const syncReplay=projectEvidence(state,lookup),syncMs=performance.now()-replayStart;
+let timerCallbacks=0;const ticker=setInterval(()=>timerCallbacks++,10);
+replayStart=performance.now();const slicedReplay=await projectEvidenceAsync(state,lookup),slicedMs=performance.now()-replayStart;
+clearInterval(ticker);
+if(syncReplay.accepted!==MAX_RECORDS||slicedReplay.accepted!==MAX_RECORDS)throw Error('Incomplete benchmark replay');
+const replay={records:MAX_RECORDS,syncMs,slicedMs,timerCallbacks};
+console.log(JSON.stringify({published,synthetic,replay,largeReport:{hops:chain.length,fullTimelineRows:dossier.moves.length,firstPageRows:pageSlice(dossier.moves).items.length,report:measure(()=>report(model,race)),firstPage:measure(()=>pageSlice(dossier.moves)),graph:measure(()=>layoutRouteGraph(routeGraph(model,race))) }},null,2));

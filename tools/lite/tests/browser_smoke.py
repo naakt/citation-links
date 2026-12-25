@@ -1365,6 +1365,24 @@ def main():
                     privacy.locator("#privacy-export").click()
                 payload=json.loads(exported.value.path().read_text())
                 assert "research-race-lite-evidence-v1" in payload["values"]
+                # Build a deterministic, isolated historical fixture from the real
+                # finish. Lite must migrate and replay the entire ledger before
+                # showing rewards, with no aggregate or dataset edits.
+                privacy.evaluate("""() => {
+                  const key='research-race-lite-evidence-v1';
+                  const row=JSON.parse(localStorage.getItem(key)).rows[0];
+                  const rows=Array.from({length:120},(_,i)=>({
+                    evidence:{...row.evidence,startedAt:new Date(Date.UTC(2026,0,1,0,i)).toISOString()},
+                    categories:row.categories
+                  }));
+                  localStorage.removeItem('research-race-lite-evidence-format');
+                  localStorage.setItem(key,JSON.stringify({schemaVersion:1,rows}));
+                }""")
+                privacy.goto(shared);privacy.reload()
+                expect(privacy.locator("#leader-finishes")).to_have_text("120",timeout=30000)
+                expect(privacy.locator("#record-integrity-status")).to_contain_text("120 locally replayed")
+                assert privacy.evaluate("JSON.parse(localStorage.getItem('research-race-lite-evidence-v1')).schemaVersion===2")
+                privacy.goto(url+"#settings");privacy.reload()
                 privacy.once("dialog",lambda d:d.accept())
                 privacy.locator("#privacy-delete-all").click()
                 privacy.wait_for_function("() => localStorage.getItem('research-race-lite-evidence-v1')===null")

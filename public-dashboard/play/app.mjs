@@ -1,6 +1,6 @@
 import {POLICY_KEY,LOCAL_KEYS,readPolicy,rotatePolicy,maySave,withLocalWrite,supportsLocalWrites,purgePrivateResults,inventory,exportLocalState} from './local-state.mjs';
 import {makeRaceEvidence} from './race-evidence.mjs';
-import {EVIDENCE_KEY,EVIDENCE_FORMAT_KEY,memoryStorage,readEvidence,sealLegacyEvidence,saveEvidence,clearEvidenceCategory,clearLocalEvidence,clearAllEvidence,projectEvidence} from './evidence-store.mjs';
+import {EVIDENCE_KEY,EVIDENCE_FORMAT_KEY,memoryStorage,readEvidence,sealLegacyEvidence,saveEvidence,clearEvidenceCategory,clearLocalEvidence,clearAllEvidence,projectEvidenceAsync} from './evidence-store.mjs';
 import {pageSlice,MODIFIERS,validModifier,modifiedChallenge,modifierChallenges,raceCanReach} from './core.mjs';
 import {bestGhost,ghostHopCount,ghostSplit,clearGhosts} from './ghost.mjs';
 import {readAchievements,achievementProgress,clearAchievements} from './achievements.mjs';
@@ -36,12 +36,12 @@ let leaderboardSnapshot=null,leaderboardMode=null;
 let proofStorage=memoryStorage(),proofRefresh=Promise.resolve(),projectionCache=null;
 const publicModels=new Map();
 function refreshProofs(){
-  const update=async()=>{
+  const update=async(retry=true)=>{
     let raw=null,marker=null,storageReadable=true;
     try{raw=storage.getItem(EVIDENCE_KEY);marker=storage.getItem(EVIDENCE_FORMAT_KEY);}catch{storageReadable=false;}
-    const local=localCollection?.entry.id??null;
+    const local=localCollection?.entry.id??null,catalogue=entries;
     const cached=projectionCache;
-    if(storageReadable&&cached&&cached.raw===raw&&cached.marker===marker&&cached.local===local&&cached.entries===entries){
+    if(storageReadable&&cached&&cached.raw===raw&&cached.marker===marker&&cached.local===local&&cached.entries===catalogue){
       renderCareer();refreshScores();updateBest();renderGhostSetup();return cached.result;
     }
     let state=await readEvidence(storage);
@@ -53,11 +53,24 @@ function refreshProofs(){
     const models=new Map();
     for(const version of new Set(state.rows.map(row=>row.evidence.version))){
       if(version===localCollection?.entry.id){models.set(version,localCollection.model);continue;}
-      const known=entries.find(x=>x.id===version&&x.corpus!=='demo');
+      const known=catalogue.find(x=>x.id===version&&x.corpus!=='demo');
       if(known)try{models.set(version,(await downloadPublic(known)).model);}catch{}
     }
-    const p=projectEvidence(state,models);proofStorage=p.storage;
-    projectionCache=storageReadable&&!p.unavailable&&!p.unreadable?{raw,marker,local,entries,result:p}:null;
+    const p=await projectEvidenceAsync(state,models);
+    // A sliced projection can finish after a cross-tab reset or catalogue
+    // change. Never publish or cache results from an obsolete snapshot.
+    let changed=catalogue!==entries||local!==(localCollection?.entry.id??null);
+    if(storageReadable)try{changed ||= raw!==storage.getItem(EVIDENCE_KEY)||marker!==storage.getItem(EVIDENCE_FORMAT_KEY);}catch{changed=true;}
+    if(changed){
+      projectionCache=null;
+      if(retry)return update(false);
+      // The next storage/collection refresh will rebuild the new snapshot.
+      proofStorage=memoryStorage();invalidateLeaderboard();
+      for(const id of ['record-integrity-status','career-integrity-status'])$(id).textContent='Local records changed during replay. Refreshing on the next local-data check.';
+      renderCareer();refreshScores();updateBest();renderGhostSetup();return null;
+    }
+    proofStorage=p.storage;
+    projectionCache=storageReadable&&!p.unavailable&&!p.unreadable?{raw,marker,local,entries:catalogue,result:p}:null;
     const message=p.unreadable?'Stored race evidence could not be read. Clear all verified evidence to recover.':
       p.accepted+' locally replayed race(s)'+(p.rejected?' · '+p.rejected+' invalid or duplicate excluded':'')+
       (p.unavailable?' · '+p.unavailable+' unavailable snapshot(s)':'')+'. Not independently verified.';
@@ -65,7 +78,7 @@ function refreshProofs(){
     invalidateLeaderboard();renderCareer();refreshScores();updateBest();renderGhostSetup();
     return p;
   };
-  proofRefresh=proofRefresh.then(update,update);return proofRefresh;
+  proofRefresh=proofRefresh.then(()=>update(),()=>update());return proofRefresh;
 }
 async function resetCategory(category,clearLegacy){
   await resetLocal(async()=>{
