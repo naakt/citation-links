@@ -808,3 +808,31 @@ test('modifier scopes never change standard records, career or achievements; sha
   assert.throws(()=>shareFragment(entry.id,ch.id,300,true,'unknown'));
   assert.ok(clearLeaderboard(storage));assert.equal(readLeaderboard(storage,'hardcore').records.length,0);
 });
+
+import {makeRaceEvidence,verifyRaceEvidence,evidenceShape,MAX_EVIDENCE_HOPS} from '../../../public-dashboard/play/race-evidence.mjs';
+test('race evidence replays exact challenge, timing, prediction and assistance; rejects direct tampering',()=>{
+  const [entry,m]=models.find(([e])=>e.corpus==='arxiv');
+  const ch=[...m.challenges.values()].find(c=>c.direction==='both'&&linked(m,c.start,'both').length>=4);
+  const date=new Date('2026-12-25T01:02:03.456Z');
+  let r=newRace(m,ch,300,123.25,true,true,ch.minHops);
+  r=useLinkHint(m,r,125.5);
+  while(r.status==='running'){
+    const remaining=shortest(m,r.current,ch.target,ch.direction);
+    const next=legalRaceLinks(m,r).find(x=>shortest(m,x.paper.id,ch.target,ch.direction)===remaining-1);
+    r=move(m,r,next.paper.id,123.25+(r.moves.length+1)*1000.125);
+  }
+  const proof=makeRaceEvidence(entry.id,r,m,date);
+  assert.ok(proof);assert.equal(proof.hints.length,1);
+  const verified=verifyRaceEvidence(proof,entry.id,m);
+  assert.deepEqual(verified.cost,completedRaceCost(r));assert.equal(verified.race.manualHints,1);
+  for(const patch of [
+    {duration:123},{version:'arxiv-'+'0'.repeat(24)},{challenge:'c-'+'0'.repeat(20)},
+    {moves:[[ch.target,1,false]]},{moves:proof.moves.map((x,i)=>i===0?[x[0],300000,false]:x)},
+    {moves:proof.moves.map((x,i)=>i===1?[x[0],0,false]:x)},
+    {hints:[[0,90000]]},{hints:[[0,1],[0,2]]},{modifier:'hardcore'},
+    {moves:[...proof.moves,[ch.target,299999,false]]},{xp:5500}
+  ])assert.equal(verifyRaceEvidence({...proof,...patch},entry.id,m),null);
+  assert.equal(evidenceShape({...proof,moves:Array(MAX_EVIDENCE_HOPS+1).fill(proof.moves[0])}),false);
+  assert.equal(makeRaceEvidence(entry.id,{...r,manualHints:0},m,date),null);
+  assert.equal(makeRaceEvidence(entry.id,{...r,status:'timeout'},m,date),null);
+});

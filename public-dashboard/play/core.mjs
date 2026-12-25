@@ -141,7 +141,8 @@ export function useLinkHint(model,race,now){
   if(!manualHintRemovalCount(model,r))return r;
   const previous=r.moves.at(-1)?.at??r.startAt;
   if(!Number.isFinite(now)||now<previous)throw Error('Invalid hint time');
-  return {...r,hiddenLinks:reduction(model,r,MANUAL_HINT_PERCENT),manualHints:r.manualHints+1};
+  return {...r,hiddenLinks:reduction(model,r,MANUAL_HINT_PERCENT),manualHints:r.manualHints+1,
+    hintEvents:[...(r.hintEvents??[]),[r.moves.length,now-r.startAt]]};
 }
 function applyRescue(model,race){
   if(!rescueActive(race))return race;
@@ -201,7 +202,7 @@ export function raceCanReach(model,race){
 export function newRace(model,challenge,duration,now,targetHint=true,linkHints=true,predictedHops=null,modifier='standard') {
   const configured=modifiedChallenge(model,challenge,modifier);
   if(!configured||!DURATIONS.includes(duration)||!Number.isFinite(now)||typeof targetHint!=='boolean'||typeof linkHints!=='boolean'||(!linkHints&&predictedHops!==null)||!validHopPrediction(predictedHops,configured.minHops)||(modifier==='limited'&&predictedHops!==null&&predictedHops>configured.minHops+2))throw Error('Invalid race');
-  return {challenge:configured,modifier,hopBudget:modifier==='limited'?configured.minHops+2:null,duration,targetHint:modifier==='hardcore'?false:targetHint,linkHints:linkHints&&!noLinkHelp(modifier),predictedHops,manualHints:0,rescueUsed:false,hiddenLinks:[],startAt:now,deadline:now+duration*1000,current:configured.start,moves:[],status:'running',endAt:null};
+  return {challenge:configured,modifier,hopBudget:modifier==='limited'?configured.minHops+2:null,duration,targetHint:modifier==='hardcore'?false:targetHint,linkHints:linkHints&&!noLinkHelp(modifier),predictedHops,manualHints:0,hintEvents:[],rescueUsed:false,hiddenLinks:[],startAt:now,deadline:now+duration*1000,current:configured.start,moves:[],status:'running',endAt:null};
 }
 export function expire(race,now) {
   return race.status==='running'&&now>=race.deadline?{...race,status:'timeout',endAt:race.deadline}:race;

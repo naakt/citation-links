@@ -361,3 +361,8 @@ The independent engine audit checks every challenge in all three retained datase
 ### Defensive browser validation
 
 Public graph indexing checks paper, edge and challenge bounds before allocation, rejects duplicate or malformed edges and invalid challenge distances, and reuses the verified snapshot model. The public statistics download is independently bounded at 256 KiB and 100 rows per table. Invalid or oversized share fragments and ambiguous DOI paths are rejected. Clipboard fallback text is cleared when dismissed or when navigating away; a delayed permission error cannot restore text into another screen. This does not erase the operating-system clipboard after a successful copy.
+
+
+## Local race evidence (phase 1)
+
+A completion is replayed with the trusted, version-pinned model, original duration, modifier, target-hint setting and prediction. The evidence includes a client UTC start time, ordered destination IDs with exact relative elapsed times and a backtrack flag, and manual hint events (move ordinal and elapsed time). The same engine validates citation adjacency, backtracking, historical cutoff, no-repeat rules, hop budget, time limit and automatic rescue. Race Cost is recomputed; no caller-supplied cost, achievement or XP is accepted as evidence. Bound evidence to 1,024 moves; invalid or oversized evidence cannot award records, but the result remains available. Fictional practice is excluded. No network or credentials are introduced; a browser owner can still fabricate rule-consistent evidence.

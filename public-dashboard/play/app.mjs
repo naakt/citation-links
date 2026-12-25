@@ -1,3 +1,4 @@
+import {makeRaceEvidence,verifyRaceEvidence} from './race-evidence.mjs';
 import {MODIFIERS,validModifier,modifiedChallenge,modifierChallenges,raceCanReach,leaderboardKey} from './core.mjs';
 import {GHOST_KEY,bestGhost,recordGhost,ghostHopCount,ghostSplit,clearGhosts} from './ghost.mjs';
 import {ACHIEVEMENTS_KEY,readAchievements,achievementProgress,recordAchievements,clearAchievements} from './achievements.mjs';
@@ -818,18 +819,21 @@ function renderReport(){
     $('reading-list').append(card);
   }
   if(!savedResult){
-    if(race.modifier!=='blind')recordGhost(storage,entry.id,race,model);
-    const unlocked=recordAchievements(storage,entry.id,race,model,raceStartDate);
+    const evidence=entry.corpus!=='demo'?makeRaceEvidence(entry.id,race,model,raceStartDate):null;
+    const valid=evidence?verifyRaceEvidence(evidence,entry.id,model):null;
+    const verifiedRace=valid?.race;
+    if(verifiedRace&&race.modifier!=='blind')recordGhost(storage,entry.id,verifiedRace,model);
+    const unlocked=verifiedRace?recordAchievements(storage,entry.id,verifiedRace,model,valid.date):null;
     $('new-achievements').hidden=!unlocked?.length;
     $('new-achievement-list').replaceChildren(...(unlocked??[]).map(a=>node('li',a.title)));
-    const progress=recordProgression(storage,entry.id,race,model);
+    const progress=verifiedRace?recordProgression(storage,entry.id,verifiedRace,model):null;
     $('result-career').hidden=!progress;
     if(progress){
       $('result-career-xp').textContent=progress.earned?'+'+progress.earned+' XP':'0 new XP';
       $('result-career-detail').textContent=(progress.promoted?'Promoted to ':'Career rank: ')+progress.progress.rank+' · '+progress.progress.xp+' total XP'+(progress.full?' · Challenge record limit reached.':progress.earned?'':' · XP for this challenge has already been earned.');
       renderCareer();
     }
-    const ok=recordScore(storage,entry.id,race,model);invalidateLeaderboard();savedResult=true;if(!ok&&race.status==='complete'&&entry.corpus!=='demo')notice('Race complete. Local storage was unavailable; copy your result to keep it.');}
+    const ok=verifiedRace&&recordScore(storage,entry.id,verifiedRace,model,valid.date);invalidateLeaderboard();savedResult=true;if(!ok&&race.status==='complete'&&entry.corpus!=='demo')notice(verifiedRace?'Race complete. Local storage was unavailable; copy your result to keep it.':'Race complete. This route could not be locally validated for records; copy your result if desired.');}
   $('result-copy').textContent=entry.corpus==='local'?'Copy local result':'Copy result and challenge link';
   refreshScores();updateBest();$('report-content').hidden=false;$('review-button').hidden=true;refreshRouteGraph();
 }

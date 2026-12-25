@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Replay completed real-paper races against the verified citation graph before recording local rewards; validate moves, hints, modifiers and timing with bounded evidence.
+
 - Add seven independently solvability-checked challenge modifiers with directional/visit/year/budget enforcement, separated local leaderboard scopes, modifier-aware share URLs and balanced Shuffle, and preserve the Standard tutorial/score experience.
 
 - Add optional personal ghost races with scoped fastest replay times, live hop counts and post-race split comparison. Keep paper identities hidden and preserve Race Cost, practice and local privacy.
