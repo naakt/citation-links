@@ -836,3 +836,38 @@ test('race evidence replays exact challenge, timing, prediction and assistance; 
   assert.equal(makeRaceEvidence(entry.id,{...r,manualHints:0},m,date),null);
   assert.equal(makeRaceEvidence(entry.id,{...r,status:'timeout'},m,date),null);
 });
+
+import {EVIDENCE_KEY,memoryStorage,readEvidence,saveEvidence,clearEvidenceCategory,clearAllEvidence,projectEvidence} from '../../../public-dashboard/play/evidence-store.mjs';
+test('evidence-backed records ignore edited legacy aggregates, deduplicate, recompute rewards and reset independently',async()=>{
+  const [entry,m]=models.find(([e])=>e.corpus==='arxiv'),ch=[...m.challenges.values()][0];
+  const storage=memoryStorage();let r=newRace(m,ch,300,0,false,true,ch.minHops);
+  while(r.status==='running'){
+    const remaining=shortest(m,r.current,ch.target,ch.direction);
+    r=move(m,r,linked(m,r.current,ch.direction).find(x=>shortest(m,x.paper.id,ch.target,ch.direction)===remaining-1).paper.id,(r.moves.length+1)*1000);
+  }
+  const proof=makeRaceEvidence(entry.id,r,m,new Date('2026-12-25T01:00:00.000Z')),lookup=new Map([[entry.id,m]]);
+  storage.setItem(PROGRESSION_KEY,JSON.stringify({schemaVersion:1,entries:[{key:entry.id+'|'+ch.id,base:150,optimal:true}]}));
+  assert.equal(careerProgress(readProgression(projectEvidence(await readEvidence(storage),lookup).storage)).xp,0);
+  assert.deepEqual(await saveEvidence(storage,proof,m),{ok:true});
+  assert.equal((await saveEvidence(storage,proof,m)).reason,'duplicate');
+  let p=projectEvidence(await readEvidence(storage),lookup);
+  assert.equal(p.accepted,1);
+  assert.equal(readLeaderboard(p.storage).records[0].finishes,1);
+  assert.equal(careerProgress(readProgression(p.storage)).xp,Math.max(50,Math.min(150,25*ch.minHops))+50);
+  assert.ok(achievementProgress(readAchievements(p.storage)).find(x=>x.id==='prediction').unlocked);
+  assert.ok(bestGhost(p.storage,entry.id,ch.id,300,false));
+  assert.ok((await clearEvidenceCategory(storage,'career')).ok);
+  p=projectEvidence(await readEvidence(storage),lookup);
+  assert.equal(careerProgress(readProgression(p.storage)).xp,0);
+  assert.equal(readLeaderboard(p.storage).records[0].finishes,1);
+  assert.equal(projectEvidence(await readEvidence(storage),new Map()).unavailable,1);
+  const tampered=JSON.parse(storage.getItem(EVIDENCE_KEY));
+  tampered.rows[0].evidence.moves=[[ch.target,1,false]];
+  storage.setItem(EVIDENCE_KEY,JSON.stringify(tampered));
+  p=projectEvidence(await readEvidence(storage),lookup);
+  assert.equal(p.rejected,1);assert.equal(readLeaderboard(p.storage).records.length,0);
+  storage.setItem(EVIDENCE_KEY,'{broken');
+  assert.equal((await readEvidence(storage)).unreadable,true);
+  assert.equal((await saveEvidence(storage,proof,m)).reason,'unreadable');
+  assert.ok(clearAllEvidence(storage));assert.equal((await readEvidence(storage)).rows.length,0);
+});

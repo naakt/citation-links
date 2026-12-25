@@ -1,9 +1,10 @@
-import {makeRaceEvidence,verifyRaceEvidence} from './race-evidence.mjs';
-import {MODIFIERS,validModifier,modifiedChallenge,modifierChallenges,raceCanReach,leaderboardKey} from './core.mjs';
-import {GHOST_KEY,bestGhost,recordGhost,ghostHopCount,ghostSplit,clearGhosts} from './ghost.mjs';
-import {ACHIEVEMENTS_KEY,readAchievements,achievementProgress,recordAchievements,clearAchievements} from './achievements.mjs';
-import {PROGRESSION_KEY,readProgression,careerProgress,recordProgression,clearProgression} from './progression.mjs';
-import {DURATIONS,THEME_KEY,normalizeTheme,readThemePreference,saveThemePreference,VERSION_RE,graphModel,paperCitationCounts,linked,shortest,newRace,expire,move,backtrackTarget,backtrack,report,formatTime,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,readLeaderboard,recordScore,personalRecords,favoritePaper,clearLeaderboard,raceCost,completedRaceCost,COST_LIMIT,SCORE_KEY,LEADERBOARD_KEY,PRACTICE_ROUTE,PRACTICE_STEPS,raceLinks,canReach,readBounded,legalRaceLinks,manualHintRemovalCount,useLinkHint,rescueActive,rescueThreshold,assistancePenalty,MANUAL_HINT_COST,RESCUE_COST} from './core.mjs';
+import {makeRaceEvidence} from './race-evidence.mjs';
+import {EVIDENCE_KEY,memoryStorage,readEvidence,saveEvidence,clearEvidenceCategory,clearLocalEvidence,clearAllEvidence,projectEvidence} from './evidence-store.mjs';
+import {MODIFIERS,validModifier,modifiedChallenge,modifierChallenges,raceCanReach} from './core.mjs';
+import {bestGhost,ghostHopCount,ghostSplit,clearGhosts} from './ghost.mjs';
+import {readAchievements,achievementProgress,clearAchievements} from './achievements.mjs';
+import {readProgression,careerProgress,clearProgression} from './progression.mjs';
+import {DURATIONS,THEME_KEY,normalizeTheme,readThemePreference,saveThemePreference,VERSION_RE,graphModel,paperCitationCounts,linked,shortest,newRace,expire,move,backtrackTarget,backtrack,report,formatTime,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,readLeaderboard,personalRecords,favoritePaper,clearLeaderboard,raceCost,completedRaceCost,COST_LIMIT,PRACTICE_ROUTE,PRACTICE_STEPS,raceLinks,canReach,readBounded,legalRaceLinks,manualHintRemovalCount,useLinkHint,rescueActive,rescueThreshold,assistancePenalty,MANUAL_HINT_COST,RESCUE_COST} from './core.mjs';
 import {routeGraph,renderRouteGraph,createGraphViewport} from './route-graph.mjs';
 import {maxPredictedHops,validHopPrediction,hopPredictionOutcome,PREDICTION_EXACT_CREDIT,PREDICTION_ERROR_COST,PREDICTION_MAX_PENALTY} from './core.mjs';
 import {BIB_KEY,readBibliography,saveBibliography,clearBibliography,addLocalPaper,removeLocalPaper,addLocalCitation,removeLocalCitation,buildLocalCollection} from './bibliography.mjs';
@@ -30,7 +31,34 @@ window.addEventListener('storage',event=>{
 let entries=[],entry=null,model=null,selected=null,race=null,view='menu',loading=false,loadGeneration=0;
 let baseEntry=null,baseData=null,baseModel=null,bibliography=null,localCollection=null,bibBusy=false,bibReady=false,bibDirty=true,bibLoadedRaw=undefined;
 let leaderboardSnapshot=null,leaderboardMode=null;
-function currentLeaderboard(){const mode=currentModifier();if(leaderboardMode!==mode){leaderboardSnapshot=null;leaderboardMode=mode;}return leaderboardSnapshot??=readLeaderboard(storage,mode);}
+let proofStorage=memoryStorage(),proofRefresh=Promise.resolve();
+const publicModels=new Map();
+function refreshProofs(){
+  const update=async()=>{
+    const state=await readEvidence(storage);
+    const models=new Map();
+    for(const version of new Set(state.rows.map(row=>row.evidence.version))){
+      if(version===localCollection?.entry.id){models.set(version,localCollection.model);continue;}
+      const known=entries.find(x=>x.id===version&&x.corpus!=='demo');
+      if(known)try{models.set(version,(await downloadPublic(known)).model);}catch{}
+    }
+    const p=projectEvidence(state,models);proofStorage=p.storage;
+    const message=p.unreadable?'Stored race evidence could not be read. Clear all verified evidence to recover.':
+      p.accepted+' locally replayed race(s)'+(p.rejected?' · '+p.rejected+' invalid or duplicate excluded':'')+
+      (p.unavailable?' · '+p.unavailable+' unavailable snapshot(s)':'')+'. Not independently verified.';
+    for(const id of ['record-integrity-status','career-integrity-status'])$(id).textContent=message;
+    invalidateLeaderboard();renderCareer();refreshScores();updateBest();renderGhostSetup();
+    return p;
+  };
+  proofRefresh=proofRefresh.then(update,update);return proofRefresh;
+}
+async function resetCategory(category,clearLegacy){
+  const result=await clearEvidenceCategory(storage,category);
+  if(!result.ok){notice('Local evidence could not be changed. Retry or clear all verified evidence.',true);return;}
+  if(!clearLegacy(storage))notice('Legacy records could not be cleared.',true);
+  await refreshProofs();
+}
+function currentLeaderboard(){const mode=currentModifier();if(leaderboardMode!==mode){leaderboardSnapshot=null;leaderboardMode=mode;}return leaderboardSnapshot??=readLeaderboard(proofStorage,mode);}
 function invalidateLeaderboard(){leaderboardSnapshot=null;leaderboardMode=null;}
 let practice=false,step=-1,visibleLimit=60,savedResult=false,noticeTimer=null;
 let tourTargets=[],tourPrimary=null,tourFrame=0,tourFeedback='';
@@ -92,13 +120,15 @@ async function goMenu(){
 }
 $('menu-play').addEventListener('click',()=>navigateIdle('setup'));
 function renderCareer(){
-  const p=careerProgress(readProgression(storage));
+  const p=careerProgress(readProgression(proofStorage));
+  const old=careerProgress(readProgression(storage)),oldBadges=achievementProgress(readAchievements(storage)).filter(a=>a.unlocked).length;
+  $('legacy-career').textContent=old.xp.toLocaleString()+' previous XP · '+oldBadges+' previous badges (unverified, not included).';
   $('career-rank').textContent=p.rank;
   $('career-xp').textContent=p.xp.toLocaleString()+' XP · Rank '+p.level+' of 7';
   $('career-progress').max=p.goal;$('career-progress').value=p.progress;
   $('career-next').textContent=p.next?p.remaining+' XP to '+p.next:'Highest rank reached';
   $('career-completed').textContent=p.challenges.toLocaleString()+' distinct public challenges completed';
-  const badges=achievementProgress(readAchievements(storage));
+  const badges=achievementProgress(readAchievements(proofStorage));
   $('achievement-count').textContent=badges.filter(a=>a.unlocked).length+' of '+badges.length+' unlocked';
   const list=$('achievement-list');list.replaceChildren();
   for(const badge of badges){
@@ -112,15 +142,15 @@ $('menu-career').addEventListener('click',()=>navigateIdle('career'));
 $('career-back').addEventListener('click',goMenu);
 $('career-clear').addEventListener('click',()=>{
   if(confirm('Reset your academic career progression in this browser? Race records and bibliography will not be changed.')){
-    if(clearProgression(storage))renderCareer();else notice('Career progress could not be cleared.',true);
+    resetCategory('career',clearProgression);
   }
 });
 $('achievements-clear').addEventListener('click',()=>{
   if(confirm('Reset your achievement badges and milestones? Other local records will not change.')){
-    if(clearAchievements(storage))renderCareer();else notice('Achievements could not be cleared.',true);
+    resetCategory('achievements',clearAchievements);
   }
 });
-window.addEventListener('storage',event=>{if(event.key===null||[PROGRESSION_KEY,ACHIEVEMENTS_KEY].includes(event.key))renderCareer();});
+window.addEventListener('storage',event=>{if(event.key===null||event.key===EVIDENCE_KEY)refreshProofs();});
 $('menu-leaderboard').addEventListener('click',()=>openLeaderboard('menu'));
 $('setup-log').addEventListener('click',()=>openLeaderboard('setup'));
 $('leaderboard-back').addEventListener('click',()=>{
@@ -241,7 +271,7 @@ function populateChallenges(pinned=null,shuffleCap='',warn=true){
   renderModifier();renderShuffleOptions(shuffleCap);refreshScores();updateBest();lockSetup();
 }
 function setupGhost(){
-  return !practice&&currentModifier()!=='blind'&&entry&&selected?bestGhost(storage,entry.id,selected.id,currentDuration(),currentHint(),currentModifier()):null;
+  return !practice&&currentModifier()!=='blind'&&entry&&selected?bestGhost(proofStorage,entry.id,selected.id,currentDuration(),currentHint(),currentModifier()):null;
 }
 function renderGhostSetup(){
   const ghost=setupGhost(),toggle=$('ghost-enabled'),key=ghost?.key??null;
@@ -281,10 +311,10 @@ function renderGhostResult(){
 }
 $('ghost-clear').addEventListener('click',()=>{
   if(confirm('Clear all personal ghost replays in this browser? Race scores and career progress will remain.')){
-    if(clearGhosts(storage))renderGhostSetup();else notice('Ghost records could not be cleared.',true);
+    resetCategory('ghosts',clearGhosts);
   }
 });
-window.addEventListener('storage',event=>{if(event.key===null||event.key===GHOST_KEY)renderGhostSetup();});
+
 
 $('prediction-help').textContent='Predict the total citation hops in this run, or leave blank. Exact: up to −'+PREDICTION_EXACT_CREDIT+' Race Cost; each hop early or late: +'+PREDICTION_ERROR_COST+' (maximum +'+PREDICTION_MAX_PENALTY+'). No monetary stakes.';
 function guessText(n){return n+' hop'+(n===1?'':'s');}
@@ -356,6 +386,10 @@ function updateBest(){
   const board=currentLeaderboard();
   const scope=selected&&entry&&entry.corpus!=='demo'?personalRecords(board,entry.id,selected.id,currentDuration(),selected.minHops):null;
   const b=scope?.best;
+  if(view==='leaderboard'){
+    const old=selected&&entry?personalRecords(readLeaderboard(storage,currentModifier()),entry.id,selected.id,currentDuration(),selected.minHops):null;
+    $('legacy-leader').textContent=old?old.finishes.toLocaleString()+' previous finishes · fastest '+formatTime(old.fastestMs,true)+' · slowest '+formatTime(old.slowestMs,true)+' (unverified, not included).':'No archived records for the selected scope.';
+  }
   $('review-duration').textContent=currentDuration()/60+' minutes';
   $('personal-best').textContent=b?'Lowest local cost: '+costLabel(b.cost)+' · '+formatTime(b.elapsedMs,true)+' · '+b.hops+' hops · '+hintLabel(b.targetHint)+' · '+helpLabel(b)+predictionLabel(b):entry?.corpus==='demo'?'Practice races are not added to local scores.':'No local finish yet for this challenge and time limit.';
   $('leader-fastest').textContent=scope?formatTime(scope.fastestMs,true):'—';
@@ -402,6 +436,7 @@ function validateManifest(m){
   return m.datasets;
 }
 async function downloadPublic(chosen,signal){
+  if(publicModels.has(chosen.id))return publicModels.get(chosen.id);
   if(chosen.id===baseEntry?.id&&baseData&&baseModel)return {data:baseData,model:baseModel};
   const response=await fetch('./'+chosen.file,{cache:'force-cache',signal});
   if(!response.ok)throw Error('Dataset could not be downloaded');
@@ -414,7 +449,7 @@ async function downloadPublic(chosen,signal){
   const g=graphModel(data);
   if(data.corpus!==chosen.corpus||g.papers.size!==chosen.paperCount||data.edges.length!==chosen.edgeCount||g.challenges.size!==chosen.challengeCount)throw Error('Dataset contents do not match manifest');
   if(chosen.id===baseEntry?.id){baseData=data;baseModel=g;}
-  return {data,model:g};
+  const result={data,model:g};publicModels.set(chosen.id,result);return result;
 }
 async function loadVersion(id,pinned=null,shuffleCap=''){
   const personal=id===localCollection?.entry.id?localCollection:null;
@@ -427,7 +462,7 @@ async function loadVersion(id,pinned=null,shuffleCap=''){
   try{
     const {data,model:g}=personal||await downloadPublic(chosen,controller.signal);
     if(generation!==loadGeneration)return false;
-    entry=chosen;model=g;loading=false;refreshScores();
+    entry=chosen;model=g;await refreshProofs();if(generation!==loadGeneration)return false;loading=false;refreshScores();
     const isDemo=entry.corpus==='demo';$('dataset-kind').textContent=isDemo?'Fictional practice':entry.corpus==='arxiv'?'arXiv papers':entry.corpus==='local'?'My bibliography':'Computer science';
     $('dataset-kind').classList.toggle('demo',isDemo);
     $('dataset-summary').textContent=entry.paperCount.toLocaleString()+' papers · '+entry.edgeCount.toLocaleString()+' citation links · '+entry.challengeCount.toLocaleString()+(entry.corpus==='local'?' solvable local tasks. ':' verified solvable tasks. ')+data.sourceNote;
@@ -492,7 +527,7 @@ async function rebuildBibliography(value,next=undefined){
   // A modified collection has a different immutable fingerprint. Never silently
   // keep playing or scoring an older local graph after editing it in Settings.
   if(old&&old!==next?.entry.id&&view!=='race'&&view!=='results')await loadVersion(next?.entry.id||baseEntry.id);
-  renderBibliography();
+  renderBibliography();await refreshProofs();
 }
 async function prepareBibliography(){
   if(!baseEntry||bibBusy||view==='race'||view==='results')return;
@@ -517,7 +552,7 @@ async function changeBibliography(transform,{clear=false}={}){
   if(bibBusy||!baseData||view!=='settings'||!bibReady&&!clear)return false;
   bibBusy=true;lockBibliography();lockSetup();
   try{
-    if(clear){bibDirty=false;await rebuildBibliography(clearBibliography(storage),null);bibLoadedRaw=null;return true;}
+    if(clear){bibDirty=false;const removed=await clearLocalEvidence(storage);await rebuildBibliography(clearBibliography(storage),null);bibLoadedRaw=null;if(!removed.ok)notice('Bibliography cleared, but local race evidence could not be removed; use Clear all verified evidence.',true);return true;}
     const raw=storage.getItem(BIB_KEY);
     const candidate=await transform(readBibliography({getItem:()=>raw}));
     const next=await buildLocalCollection(baseEntry,baseData,candidate);
@@ -549,7 +584,7 @@ $('bib-link-form').addEventListener('submit',e=>{
   changeBibliography(b=>addLocalCitation(b,baseData,from,to));
 });
 $('bib-clear').addEventListener('click',()=>{
-  if(confirm('Clear your saved bibliography and local citation links? This does not clear leaderboard history.'))changeBibliography(null,{clear:true});
+  if(confirm('Clear your saved bibliography and local citation links, including its validated local race evidence? Public records remain.'))changeBibliography(null,{clear:true});
 });
 $('bib-play').addEventListener('click',()=>{
   if(!localCollection||bibBusy)return;
@@ -819,23 +854,35 @@ function renderReport(){
     $('reading-list').append(card);
   }
   if(!savedResult){
-    const evidence=entry.corpus!=='demo'?makeRaceEvidence(entry.id,race,model,raceStartDate):null;
-    const valid=evidence?verifyRaceEvidence(evidence,entry.id,model):null;
-    const verifiedRace=valid?.race;
-    if(verifiedRace&&race.modifier!=='blind')recordGhost(storage,entry.id,verifiedRace,model);
-    const unlocked=verifiedRace?recordAchievements(storage,entry.id,verifiedRace,model,valid.date):null;
-    $('new-achievements').hidden=!unlocked?.length;
-    $('new-achievement-list').replaceChildren(...(unlocked??[]).map(a=>node('li',a.title)));
-    const progress=verifiedRace?recordProgression(storage,entry.id,verifiedRace,model):null;
-    $('result-career').hidden=!progress;
-    if(progress){
-      $('result-career-xp').textContent=progress.earned?'+'+progress.earned+' XP':'0 new XP';
-      $('result-career-detail').textContent=(progress.promoted?'Promoted to ':'Career rank: ')+progress.progress.rank+' · '+progress.progress.xp+' total XP'+(progress.full?' · Challenge record limit reached.':progress.earned?'':' · XP for this challenge has already been earned.');
-      renderCareer();
-    }
-    const ok=verifiedRace&&recordScore(storage,entry.id,verifiedRace,model,valid.date);invalidateLeaderboard();savedResult=true;if(!ok&&race.status==='complete'&&entry.corpus!=='demo')notice(verifiedRace?'Race complete. Local storage was unavailable; copy your result to keep it.':'Race complete. This route could not be locally validated for records; copy your result if desired.');}
+    savedResult=true;
+    $('result-career').hidden=true;$('new-achievements').hidden=true;
+    if(race.status==='complete'&&entry.corpus!=='demo')saveCompletedEvidence(entry,model,race,raceStartDate);
+  }
   $('result-copy').textContent=entry.corpus==='local'?'Copy local result':'Copy result and challenge link';
   refreshScores();updateBest();$('report-content').hidden=false;$('review-button').hidden=true;refreshRouteGraph();
+}
+async function saveCompletedEvidence(finishedEntry,finishedModel,finishedRace,startDate){
+  if(finishedEntry.corpus==='local'){
+    try{if(storage.getItem(BIB_KEY)!==bibLoadedRaw){notice('Race complete. The personal collection changed, so its race evidence was not saved.');return;}}catch{return;}
+  }
+  const proof=makeRaceEvidence(finishedEntry.id,finishedRace,finishedModel,startDate);
+  if(!proof){notice('Race complete. This route could not be locally validated for records; copy your result if desired.');return;}
+  await refreshProofs();
+  const before=careerProgress(readProgression(proofStorage));
+  const beforeBadges=new Set(achievementProgress(readAchievements(proofStorage)).filter(x=>x.unlocked).map(x=>x.id));
+  if(finishedEntry.corpus==='local'){try{if(storage.getItem(BIB_KEY)!==bibLoadedRaw)return;}catch{return;}}
+  const result=await saveEvidence(storage,proof,finishedModel);
+  await refreshProofs();
+  if(view!=='results'||race!==finishedRace)return;
+  if(!result.ok){notice(result.reason==='duplicate'?'This exact race evidence is already recorded.':'Race complete. Local evidence was not saved ('+result.reason+'); copy your result if desired.');return;}
+  if(finishedEntry.corpus==='local'||finishedRace.modifier!=='standard')return;
+  const after=careerProgress(readProgression(proofStorage)),earned=Math.max(0,after.xp-before.xp);
+  const unlocked=achievementProgress(readAchievements(proofStorage)).filter(x=>x.unlocked&&!beforeBadges.has(x.id));
+  $('new-achievements').hidden=!unlocked.length;
+  $('new-achievement-list').replaceChildren(...unlocked.map(a=>node('li',a.title)));
+  $('result-career').hidden=false;
+  $('result-career-xp').textContent=earned?'+'+earned+' XP':'0 new XP';
+  $('result-career-detail').textContent=(before.rank!==after.rank?'Promoted to ':'Career rank: ')+after.rank+' · '+after.xp+' total XP';
 }
 function finish(guided=false){
   if(view!=='race')return;clearTour();display('results');
@@ -913,8 +960,14 @@ $('home-button').addEventListener('click',returnHome);
 $('review-button').addEventListener('click',()=>{if(!practice||view!=='results')return;clearTour();practice=false;step=-1;renderReport();lockSetup();notice('✓ NOICE! Practice complete.');$('home-button').focus();});
 $('result-copy').addEventListener('click',()=>copyText(resultText(),entry.corpus==='local'?'Local result copied.':'Result and pinned challenge link copied.'));
 $('replay-button').addEventListener('click',restartSameRace);
-window.addEventListener('storage',event=>{if(event.key===null||event.key===SCORE_KEY||event.key===leaderboardKey(currentModifier())){invalidateLeaderboard();refreshScores();updateBest();}});
-$('clear-scores').addEventListener('click',()=>{if(confirm('Clear all local Research Race Lite records, recent finishes and favorite-paper statistics across every modifier on this browser? Ghosts and career progress are separate.')){if(clearLeaderboard(storage)){invalidateLeaderboard();refreshScores();updateBest();}else notice('Local storage could not be cleared.',true);}});
+
+$('clear-scores').addEventListener('click',()=>{if(confirm('Clear all local Research Race Lite records, recent finishes and favorite-paper statistics across every modifier on this browser? Ghosts and career progress are separate.')){resetCategory('scores',clearLeaderboard);}});
+$('clear-evidence').addEventListener('click',async()=>{
+  if(confirm('Clear ALL verified races, scores, career XP, achievements and ghosts? This cannot be undone. Bibliography and theme remain.')){
+    if(clearAllEvidence(storage)){clearLeaderboard(storage);clearProgression(storage);clearAchievements(storage);clearGhosts(storage);await refreshProofs();}
+    else notice('Local evidence could not be cleared.',true);
+  }
+});
 $('close-copy').addEventListener('click',()=>closeCopy());
 setInterval(()=>{
   if(view!=='race'||!race)return;
