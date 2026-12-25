@@ -272,6 +272,89 @@ def explore_papers(browser,url,entry,graph,manifest):
     context.close()
     print("Individual paper exploration search, arrows, lists, navigation, mobile zoom and storage isolation passed.")
 
+def explore_between(browser,url,entry,graph,manifest):
+    context=browser.new_context(viewport={"width":1280,"height":920},has_touch=True)
+    page=context.new_page()
+    errors=[]
+    page.on("pageerror",lambda e: errors.append(str(e)))
+    page.goto(url.removesuffix("play/"))
+    expect(page.locator("#landing-between")).to_be_visible()
+    page.evaluate("localStorage.setItem('test-route-sentinel','unchanged')")
+    before=page.evaluate("JSON.stringify(Object.entries(localStorage).sort())")
+    page.locator("#landing-between").click()
+    expect(page.locator("#between-dataset")).to_have_value(entry["id"])
+    expect(page.locator("#between-start-search")).to_be_enabled()
+    expect(page.locator("#between-find")).to_be_disabled()
+    titles={p["id"]:p["title"] for p in graph["papers"]}
+    challenge=next(c for c in graph["challenges"] if c["direction"]=="both" and c["minHops"]==4)
+    start,end=challenge["start"],challenge["target"]
+    def choose(key,id):
+        page.locator("#between-"+key+"-search").fill(titles[id])
+        page.locator("#between-"+key+"-select").select_option(id)
+    choose("start",start)
+    choose("end",end)
+    page.locator("#between-find").click()
+    expect(page.locator("#between-hops")).to_have_text(str(challenge["minHops"]))
+    expect(page.locator("#between-path-size")).to_have_text("5")
+    path=page.locator(".between-node.route").evaluate_all("(nodes)=>nodes.map(n=>n.dataset.paperId)")
+    assert path[0]==start and path[-1]==end and len(path)==5
+    edges=set(map(tuple,graph["edges"]))
+    assert all((a,b) in edges or (b,a) in edges for a,b in zip(path,path[1:]))
+    actual_route=page.locator(".between-route-edge").evaluate_all("(es)=>es.map(e=>[e.dataset.from,e.dataset.to])")
+    assert list(map(tuple,actual_route))==list(zip(path,path[1:]))
+    pathset=set(path)
+    expected_edges={(a,b) for a,b in edges if (a in pathset)!=(b in pathset)}
+    expected_neighbors={a if a not in pathset else b for a,b in expected_edges}
+    expect(page.locator("#between-neighbor-count")).to_have_text(str(len(expected_neighbors)))
+    seen=set()
+    seen_neighbors=set()
+    while True:
+        actual=page.locator(".between-neighbor-edge").evaluate_all("(es)=>es.map(e=>[e.dataset.from,e.dataset.to])")
+        seen.update(map(tuple,actual))
+        seen_neighbors.update(page.locator(".between-node:not(.route)").evaluate_all("(nodes)=>nodes.map(n=>n.dataset.paperId)"))
+        assert page.locator(".between-node").count()<=17
+        if page.locator("#between-neighbor-next").is_disabled():break
+        page.locator("#between-neighbor-next").click()
+    assert seen==expected_edges and seen_neighbors==expected_neighbors
+    node=page.locator(".between-node.route").first
+    node.hover()
+    expect(page.locator("#between-detail-title")).to_have_text(titles[start])
+    node.focus();node.press("Enter")
+    expect(node).to_have_attribute("aria-pressed","true")
+    page.set_viewport_size({"width":360,"height":800})
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+    page.locator("#between-zoom-in").tap()
+    expect(page.locator("#between-zoom-level")).to_have_text("150%")
+    assert page.locator("#between-network").evaluate("e => e.parentElement.scrollWidth > e.parentElement.clientWidth")
+    page.locator("#between-zoom-fit").tap()
+    expect(page.locator("#between-zoom-level")).to_have_text("Fit")
+    choose("end",start);page.locator("#between-find").click()
+    expect(page.locator("#between-hops")).to_have_text("0")
+    # Pick a genuinely unreachable directed pair by computing reachability.
+    adjacency=defaultdict(set)
+    for a,b in graph["edges"]:adjacency[a].add(b)
+    def reachable(a):
+        seen={a};queue=deque([a])
+        while queue:
+            for b in adjacency[queue.popleft()]:
+                if b not in seen:seen.add(b);queue.append(b)
+        return seen
+    reachable_sets={a:reachable(a) for a in titles}
+    a,b=next((a,b) for a in titles for b in titles if b not in reachable_sets[a])
+    choose("start",a);choose("end",b);page.locator("#between-direction").select_option("references")
+    page.locator("#between-find").click()
+    expect(page.locator("#between-result-status")).to_contain_text("No citation path")
+    expect(page.locator("#between-content")).to_be_hidden()
+    demo=next(e for e in manifest["datasets"] if e["corpus"]=="demo")
+    page.locator("#between-dataset").select_option(demo["id"])
+    expect(page.locator("#between-status")).to_contain_text("Fictional practice")
+    expect(page.locator("#between-find")).to_be_disabled()
+    expect(page.locator("#between-result")).to_be_hidden()
+    assert page.evaluate("JSON.stringify(Object.entries(localStorage).sort())")==before
+    assert not errors,errors
+    context.close()
+    print("Between-paper shortest path, one-hop edge fidelity, paging, keyboard, mobile zoom, unreachable and storage isolation passed.")
+
 def main():
     with tempfile.TemporaryDirectory() as temp:
         dest=Path(temp)/"project-name"
@@ -291,6 +374,7 @@ def main():
                 browser=pw.chromium.launch(**options)
                 explore_hubs(browser,url,entry,graph,manifest)
                 explore_papers(browser,url,entry,graph,manifest)
+                explore_between(browser,url,entry,graph,manifest)
                 context=browser.new_context(permissions=["clipboard-read","clipboard-write"],viewport={"width":1280,"height":920})
                 page=context.new_page()
                 errors=[]

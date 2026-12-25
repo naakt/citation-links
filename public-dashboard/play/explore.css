@@ -99,3 +99,31 @@
 .paper-link-list .paper-name{min-width:0;overflow-wrap:anywhere}
 @media(max-width:650px){.paper-lists{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:375px){.paper-count-strip{grid-template-columns:minmax(0,1fr);gap:5px}.paper-count-strip>div{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:7px 10px}}
+
+/* Between-papers shortest route and its bounded one-hop neighborhood. */
+.between-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:12px}
+.between-choices section{min-width:0;border:1px solid var(--line);border-radius:10px;padding:13px;background:var(--panel2);overflow-wrap:anywhere}
+.between-choices input,.between-choices select{min-width:0}
+.between-search-page{margin:8px 0;flex-wrap:wrap}
+.between-search-page span{font-size:.85rem;color:var(--muted)}
+.between-chosen{font-size:.9rem;font-weight:700;color:var(--teal);margin-top:8px}
+#between-status,#between-result-status{margin:8px 0;font-weight:650}
+#between-instruction{margin-top:8px}
+#between-network{display:block;width:100%;height:auto;min-width:0;max-width:none}
+#between-network[data-zoom="1"]{width:150%}
+#between-network[data-zoom="2"]{width:200%}
+#between-network[data-zoom="3"]{width:300%}
+.between-route-edge{stroke:var(--graph-travel);stroke-width:3.5;fill:none;stroke-linecap:round}
+.between-neighbor-edge{stroke:var(--graph-target);stroke-width:2;stroke-dasharray:6 4;fill:none;stroke-linecap:round}
+.between-neighbor-edge.dim,.between-route-edge.dim{opacity:.35}
+.between-neighbor-edge.highlight,.between-route-edge.highlight{stroke-width:4}
+.between-arrow-route{fill:var(--graph-travel)}
+.between-arrow-neighbor{fill:var(--graph-target)}
+.between-node{cursor:pointer;outline:none}
+.between-node circle{fill:var(--graph-adjacent);stroke:var(--graph-target);stroke-width:2;stroke-dasharray:5 3}
+.between-node.route circle{fill:var(--graph-current);stroke:var(--graph-travel);stroke-width:3;stroke-dasharray:none}
+.between-node.endpoint circle{fill:var(--target-bg);stroke:var(--graph-target)}
+.between-node text{fill:var(--graph-label);font-size:15px;font-weight:800;pointer-events:none}
+.between-node.active circle,.between-node:focus-visible circle{stroke:var(--focus);stroke-width:4;stroke-dasharray:3 2}
+.between-list-selected{border:2px solid var(--focus)}
+@media(max-width:650px){.between-choices{grid-template-columns:minmax(0,1fr)}}

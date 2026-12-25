@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add between-paper shortest-path exploration using linear-time BFS and one-hop neighborhood collection, with directed relationship arrows, bounded route segments and adjacent pages, searchable endpoints, fit/zoom, and no race or storage changes.
+
 - Add individual-paper citation exploration with verified-catalogue search, directional graphs and paper lists, reciprocal edges, direct links from the hub explorer, paged results, mobile zoom, and public pinned paper URLs.
 
 - Reduce large browser-local evidence replay blocking by reusing validated in-memory score boards and scheduling replay in short slices. Reject stale projections after local data changes; preserve scoring, integrity and record limits. Add mixed-version differential tests and a 1,000-record benchmark.

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Find the shortest citation path between two papers and explore their one-hop neighborhoods.">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Explore between papers — Research Race Lite</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./explore.css">
+  <script type="module" src="./between.mjs"></script>
+</head>
+<body data-view="explore">
+  <header class="topbar"><div class="shell topinner"><a class="wordmark" href="./">RESEARCH<span>RACE</span> <small>LITE</small></a><nav aria-label="Main"><a class="explore-back" href="./">← Main menu</a></nav></div></header>
+  <main class="shell menu-subscreen">
+    <div class="screen-heading"><div><h1>Explore between papers</h1><p class="intro">Find the shortest citation route, then inspect one-hop choices around its papers.</p></div></div>
+    <nav class="explore-switch" aria-label="Citation exploration modes"><a href="./explore.html" class="secondary">Citation hubs</a><a href="./paper.html" class="secondary">Paper connections</a><a href="./between.html" class="primary" aria-current="page">Between papers</a></nav>
+    <section class="panel explore-controls" aria-labelledby="between-filters-heading">
+      <h2 id="between-filters-heading">Choose start and destination</h2>
+      <label for="between-dataset">Paper collection</label><select id="between-dataset" disabled><option>Loading collections…</option></select>
+      <p id="between-status" role="status">Loading catalogue…</p>
+      <button id="between-retry" type="button" class="secondary" hidden>Retry loading</button>
+      <div class="between-choices">
+        <section>
+          <h3>Starting paper</h3>
+          <label for="between-start-search">Search start by title, author, year or ID</label><input id="between-start-search" type="search" maxlength="400" autocomplete="off" disabled>
+          <label for="between-start-select">Choose starting paper</label><select id="between-start-select" disabled><option value="">Select a paper…</option></select>
+          <div class="explore-pages between-search-page"><button id="between-start-prev" type="button" class="secondary" aria-label="Previous start search page" disabled>←</button><span id="between-start-page" role="status"></span><button id="between-start-next" type="button" class="secondary" aria-label="Next start search page" disabled>→</button></div>
+          <p id="between-start-chosen" class="between-chosen" role="status">No starting paper selected.</p>
+        </section>
+        <section>
+          <h3>Destination paper</h3>
+          <label for="between-end-search">Search destination by title, author, year or ID</label><input id="between-end-search" type="search" maxlength="400" autocomplete="off" disabled>
+          <label for="between-end-select">Choose destination paper</label><select id="between-end-select" disabled><option value="">Select a paper…</option></select>
+          <div class="explore-pages between-search-page"><button id="between-end-prev" type="button" class="secondary" aria-label="Previous destination search page" disabled>←</button><span id="between-end-page" role="status"></span><button id="between-end-next" type="button" class="secondary" aria-label="Next destination search page" disabled>→</button></div>
+          <p id="between-end-chosen" class="between-chosen" role="status">No destination paper selected.</p>
+        </section>
+      </div>
+      <label for="between-direction">Citation traversal direction</label><select id="between-direction" disabled><option value="both">Both directions</option><option value="references">Outgoing references only</option><option value="citing">Incoming citing papers only</option></select>
+      <button id="between-find" type="button" class="primary wide" disabled>Find shortest route</button>
+      <p class="muted small" id="between-instruction">The route is calculated within the selected snapshot; the same direction determines permitted one-hop alternatives.</p>
+    </section>
+    <section class="panel explore-results" id="between-result" aria-labelledby="between-result-heading" hidden>
+      <h2 id="between-result-heading" tabindex="-1">Shortest citation route</h2>
+      <p id="between-result-status" role="status"></p>
+      <div id="between-content" hidden>
+        <div class="paper-count-strip">
+          <div><span>Shortest hops</span><strong id="between-hops"></strong></div><div><span>Papers on shortest path</span><strong id="between-path-size"></strong></div><div><span>Distinct one-hop alternatives</span><strong id="between-neighbor-count"></strong></div>
+        </div>
+        <div class="section-head explore-head">
+          <div><h3>Route segment</h3><p class="muted small" id="between-segment-summary" role="status"></p></div>
+          <div class="explore-pages"><button id="between-segment-prev" class="secondary" type="button" aria-label="Previous route segment">←</button><span id="between-segment-page" aria-live="polite"></span><button id="between-segment-next" class="secondary" type="button" aria-label="Next route segment">→</button></div>
+        </div>
+        <div class="section-head explore-head">
+          <p class="muted small" id="between-neighbor-summary" role="status"></p>
+          <div class="explore-pages"><button id="between-neighbor-prev" class="secondary" type="button" aria-label="Previous one-hop page">←</button><span id="between-neighbor-page" aria-live="polite"></span><button id="between-neighbor-next" class="secondary" type="button" aria-label="Next one-hop page">→</button></div>
+        </div>
+        <div class="paper-legend"><span><i class="paper-swatch outgoing" aria-hidden="true"></i>Shortest route · travel direction</span><span><i class="paper-swatch incoming" aria-hidden="true"></i>One-hop citation · actual citation direction</span></div>
+        <p class="muted small">Path steps are labelled 0, 1, 2…; adjacent papers use A1, A2… and appear once per segment page, even if linked to multiple path papers.</p>
+        <div class="explore-visual">
+          <div class="explore-chart">
+            <div class="graph-zoom" role="group" aria-label="Route exploration zoom"><button id="between-zoom-out" type="button" class="secondary graph-zoom-btn" aria-label="Zoom out" disabled>−</button><span id="between-zoom-level" class="graph-zoom-level" aria-live="polite">Fit</span><button id="between-zoom-in" type="button" class="secondary graph-zoom-btn" aria-label="Zoom in">+</button><button id="between-zoom-fit" type="button" class="secondary graph-zoom-btn" disabled>Fit</button></div>
+            <div class="explore-graph-scroll" tabindex="0" role="region" aria-label="Shortest path and one-hop citations, scroll within graph when zoomed"><svg id="between-network" xmlns="http://www.w3.org/2000/svg" data-zoom="0" role="group" aria-label="Shortest citation route and adjacent papers"></svg></div>
+          </div>
+          <aside class="explore-details" aria-label="Route paper details">
+            <h3>Paper details</h3><p id="between-detail-prompt" class="muted">Hover, focus or tap a node to inspect its paper.</p>
+            <div id="between-detail" hidden>
+              <div aria-live="polite"><h4 id="between-detail-title"></h4><p id="between-detail-meta" class="muted small"></p><p id="between-detail-relation" class="paper-relation"></p></div>
+              <a id="between-inspect" class="secondary paper-inspect-link" href="./paper.html">Explore this paper</a>
+            </div>
+          </aside>
+        </div>
+        <div class="paper-lists">
+          <section aria-labelledby="between-route-list-heading"><h3 id="between-route-list-heading">Shortest path steps</h3><ol id="between-route-list" class="paper-link-list"></ol></section>
+          <section aria-labelledby="between-adjacent-list-heading"><h3 id="between-adjacent-list-heading">One-hop alternatives</h3><ul id="between-adjacent-list" class="paper-link-list"></ul><p id="between-adjacent-empty" class="muted small" hidden>No additional one-hop neighbors in this segment.</p></section>
+        </div>
+      </div>
+    </section>
+    <p class="explore-footer small">Untimed exploration · No score, experience, achievement, or personal bibliography changes.</p>
+    <noscript><p>Enable JavaScript to calculate citation routes.</p></noscript>
+  </main>
+</body>
+</html>

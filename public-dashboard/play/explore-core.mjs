@@ -125,3 +125,73 @@ export function paperConnectionLayout(center,neighbors){
   }
   return {width,height,nodes};
 }
+
+// Breadth-first search on the existing adjacency indexes (unit-cost citations).
+// A head index, rather than Array.shift(), keeps the queue linear in vertices.
+function visitConnections(model,id,direction,visit){
+  if(direction!=='citing')for(const next of model.outgoing.get(id))visit(next,'outgoing');
+  if(direction!=='references')for(const next of model.incoming.get(id))visit(next,'incoming');
+}
+export function shortestCitationPath(model,start,end,direction='both'){
+  if(!HUB_DIRECTIONS.includes(direction)||!model.papers.has(start)||!model.papers.has(end))
+    throw Error('Choose two papers and a valid citation direction.');
+  const predecessor=new Map([[start,null]]),queue=[start];
+  for(let head=0;head<queue.length&&!predecessor.has(end);head++){
+    const current=queue[head];
+    visitConnections(model,current,direction,next=>{
+      if(!predecessor.has(next)){predecessor.set(next,current);queue.push(next);}
+    });
+  }
+  if(!predecessor.has(end))return null;
+  const path=[];
+  for(let id=end;id!==null;id=predecessor.get(id))path.push(id);
+  return path.reverse();
+}
+export const ROUTE_SEGMENT_HOPS=4;
+export const ROUTE_NEIGHBOR_PAGE_SIZE=12;
+export function citationRouteNeighborhood(model,start,end,direction='both'){
+  const path=shortestCitationPath(model,start,end,direction);
+  if(!path)return null;
+  const pathIds=new Set(path),neighbors=new Set();
+  for(const id of path)visitConnections(model,id,direction,next=>{if(!pathIds.has(next))neighbors.add(next);});
+  return {path,pathIds,direction,neighborCount:neighbors.size,segmentCount:Math.max(1,Math.ceil((path.length-1)/ROUTE_SEGMENT_HOPS))};
+}
+// Segment routes overlap by one path node, preserving every hop. Neighbor
+// memberships/edges are deduplicated within the segment, not across pages.
+export function citationRouteSegment(model,result,segment=0){
+  const index=Math.max(0,Math.min(Number.isSafeInteger(segment)?segment:0,result.segmentCount-1));
+  const offset=index*ROUTE_SEGMENT_HOPS;
+  const path=result.path.slice(offset,offset+ROUTE_SEGMENT_HOPS+1).map((id,i)=>({
+    id,paper:model.papers.get(id),step:offset+i,start:offset+i===0,end:offset+i===result.path.length-1
+  }));
+  const byId=new Map(),routeEdges=[];
+  for(let i=0;i<path.length;i++){
+    const anchor=path[i];
+    if(i>0){
+      const previous=path[i-1].id;
+      routeEdges.push({from:previous,to:anchor.id,relation:model.outgoing.get(previous).has(anchor.id)&&model.incoming.get(previous).has(anchor.id)?'Both directions':model.outgoing.get(previous).has(anchor.id)?'Reference':'Citing paper'});
+    }
+    visitConnections(model,anchor.id,result.direction,(next,direction)=>{
+      if(result.pathIds.has(next))return;
+      if(!byId.has(next))byId.set(next,{id:next,paper:model.papers.get(next),anchors:new Set(),edges:[]});
+      const n=byId.get(next);n.anchors.add(anchor.id);
+      n.edges.push(direction==='outgoing'?{from:anchor.id,to:next,direction}:{from:next,to:anchor.id,direction});
+    });
+  }
+  const neighbors=[...byId.values()].sort((a,b)=>paperOrder(a.paper,b.paper)).map((n,i)=>({...n,number:i+1,anchors:[...n.anchors]}));
+  return {index,offset,path,routeEdges,neighbors};
+}
+export function citationRoutePage(segment,page=0){
+  const p=boundedPage(segment.neighbors,page,ROUTE_NEIGHBOR_PAGE_SIZE);
+  return {...p,path:segment.path,routeEdges:segment.routeEdges,neighborEdges:p.items.flatMap(n=>n.edges)};
+}
+export function citationRouteLayout(page){
+  const width=880,height=500,cy=height/2;
+  const nodes=page.path.map((n,i)=>({...n,x:page.path.length===1?width/2:75+i*(width-150)/(page.path.length-1),y:cy,radius:36,route:true}));
+  // Alternate top/bottom so small pages are balanced; distribute each row evenly.
+  const groups=[page.items.filter((_,i)=>i%2===0),page.items.filter((_,i)=>i%2===1)];
+  for(const [row,items] of groups.entries())for(const [i,n] of items.entries()){
+    nodes.push({...n,x:items.length===1?width/2:72+i*(width-144)/(items.length-1),y:row===0?75:height-75,radius:25,route:false});
+  }
+  return {width,height,nodes};
+}

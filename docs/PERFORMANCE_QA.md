@@ -51,3 +51,7 @@ The benchmark now builds 1,000 distinct legal completions across the active arXi
 | Time-sliced replay, including scheduling | 2,142 ms |
 
 During the sliced run a 10 ms diagnostic timer ran 140 times; a separate run of the committed benchmark measured 1,585 ms synchronous and 1,727 ms sliced with 117 callbacks. the original synchronous path cannot service callbacks until it returns. These timings depend on CPU, runtime, GC and scheduling and are not directly measured on a physical phone. UI replay yields after approximately 12 ms of work, not a hard per-race maximum; one long proof can exceed that budget. No hash, score or retention rules changed. A deterministic differential test compares replay outputs with independently recorded finishes across scoring versions, modifiers and pinned datasets. Browser smoke migrates a 120-entry fixture, checks the complete replay and deletes it. A reset during replay invalidates stale projections.
+
+### Citation route exploration
+
+The engine benchmark now measures breadth-first path search plus one-hop deduplication, segment preparation, and bounded graph-page layout for every retained public snapshot and the existing 10k/100k synthetic graphs. These are descriptive p50/p95 measurements; search is O(V + E) and uses indexed adjacency with a head-index queue, while the rendered page is capped at five path and twelve adjacent nodes. Results vary by hardware and dataset; no wall-clock threshold is imposed.
