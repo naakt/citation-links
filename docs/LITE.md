@@ -226,7 +226,8 @@ The initial import passed the 6 JavaScript engine tests and 6 Python exporter te
 ```bash
 python3 -m venv .lite-test-env
 . .lite-test-env/bin/activate
-pip install playwright
+python -m pip install -r tools/lite/tests/requirements-browser.txt
+python -m pip check
 python -m playwright install chromium
 python tools/lite/tests/browser_smoke.py
 deactivate
@@ -394,3 +395,7 @@ The outer app-wide local data lock wraps evidence mutation and preference/epoch 
 ### Browser Back and Forward
 
 Idle menu, settings, career, lending log, catalogue and public challenge review use same-document history. Back/Forward restores the screen or verified pinned challenge, without starting a race. Private review state keeps no paper identifiers in history or URL and can only reuse the in-memory selection. During guided practice and a running race, same-document Back/Forward reinstates the current guard and asks before leaving; cancellation keeps the same timer, moves and prediction. A full reload, browser close or leaving the origin still discards the in-progress race (no score), and browser history never restores a running timer.
+
+### Reproducible validation
+
+CI pins Node 22.23.5 (the actual version from PR #43) and Playwright 1.52.0 plus its three upstream pinned runtime dependencies. The committed requirements file serves local installs too. CI checks the resolved Python environment and logs version information, syntax-checks every Lite module and prints descriptive graph benchmarks without timing thresholds. GitHub-hosted Ubuntu system libraries and runner images remain managed by GitHub; this is version-pinned validation, not a hermetic bit-for-bit build. Review upgrades periodically in dedicated tested PRs.
