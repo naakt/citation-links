@@ -10,6 +10,8 @@
 
 - Replay completed real-paper races against the verified citation graph before recording local rewards; validate moves, hints, modifiers and timing with bounded evidence.
 
+- Add guarded same-document Back/Forward for idle navigation and challenge review, prevent history navigation from silently resetting an active race, and verify speed, assistance, backtrack and UTC daily badge boundaries.
+
 - Add a keyboard-readable graph alternative with bounded direction pages, improve focus contrast and narrow-screen reflow, announce current paper changes, and clarify leaderboard and ghost scope. Extend keyboard/mobile/contrast checks.
 
 - Bound long result timelines and dossiers with accessible pagination, defer ghost split work until expansion, summarize long SVG labels, and add full plain-text dossier download. Benchmark published and maximum-size synthetic graphs; exercise desktop and CPU-throttled mobile Chromium.

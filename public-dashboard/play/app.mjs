@@ -133,13 +133,24 @@ window.addEventListener('storage',event=>{
 let setupStep='catalogue',logReturn='menu';
 const screens=['menu','help','settings','setup','leaderboard','career','race','results'];
 const idleHashes={menu:'',help:'#how-to-play',settings:'#settings',setup:'#play',leaderboard:'#lending-log',career:'#career'};
+let idleUrl=location.href,idleState={rr:1,view:'menu',step:'catalogue'},guardUrl=null,restoringHistory=false;
+function writeIdleHistory(url,next,step='catalogue',mode='replace'){
+  idleUrl=String(url);idleState={rr:1,view:next,step};
+  history[mode==='push'?'pushState':'replaceState'](idleState,'',idleUrl);
+}
+function guardRaceHistory(){
+  if(guardUrl)return;
+  guardUrl=location.href;
+  history.pushState({rr:1,guard:true},'',guardUrl);
+}
+
 function display(next){
   closeCopy(false);
   view=next;document.body.dataset.view=next;document.body.classList.toggle('race-active',next==='race');
   for(const name of screens)$(name).hidden=name!==next;
   window.scrollTo(0,0);
 }
-function setSetupStep(next,{focus=true,updateHash=true}={}){
+function setSetupStep(next,{focus=true,updateHash=true,historyMode='replace'}={}){
   if(setupStep!==next)closeCopy(false);
   setupStep=next;$('catalogue-step').hidden=next!=='catalogue';$('challenge-step').hidden=next!=='challenge';
   $('review-duration').textContent=currentDuration()/60+' minutes';
@@ -148,7 +159,7 @@ function setSetupStep(next,{focus=true,updateHash=true}={}){
     // Public review URLs preserve the exact challenge; never put personal collection details in the URL.
     url.hash=next==='challenge'&&entry&&selected&&entry.corpus!=='local'&&!practice?
       shareFragment(entry.id,selected.id,currentDuration(),currentHint(),currentModifier()):'#play';
-    history.replaceState(null,'',url);
+    writeIdleHistory(url,'setup',next,historyMode);
   }
   if(focus)window.scrollTo(0,0);
   if(focus)$(next==='catalogue'?'setup-title':'challenge-title').focus({preventScroll:true});
@@ -158,12 +169,12 @@ function openLeaderboard(from){
   logReturn=from; $('leaderboard-back').textContent=from==='setup'?'← Race setup':'← Main menu';
   navigateIdle('leaderboard');refreshScores();updateBest();
 }
-function navigateIdle(next){
+function navigateIdle(next,{historyMode='push'}={}){
   if(!Object.hasOwn(idleHashes,next)||view==='race'||practice||(view==='settings'&&bibBusy))return;
   // Keep the static application at one Pages URL; named fragments restore idle screens
   // on reload, while existing pinned dataset/challenge fragments remain supported.
-  const url=new URL(location.href);url.hash=idleHashes[next];history.replaceState(null,'',url);
-  display(next);if(next==='setup')setSetupStep('catalogue');else $(next+'-title').focus({preventScroll:true});lockSetup();
+  const url=new URL(location.href);url.hash=idleHashes[next];writeIdleHistory(url,next,'catalogue',historyMode);
+  display(next);if(next==='setup')setSetupStep('catalogue',{updateHash:false});else $(next+'-title').focus({preventScroll:true});lockSetup();
   if(next==='settings'){renderPrivacy();prepareBibliography();}else if(bibDirty)prepareBibliography();
   if(next==='career')renderCareer();
 }
@@ -211,11 +222,11 @@ window.addEventListener('storage',event=>{if(event.key===null||event.key===EVIDE
 $('menu-leaderboard').addEventListener('click',()=>openLeaderboard('menu'));
 $('setup-log').addEventListener('click',()=>openLeaderboard('setup'));
 $('leaderboard-back').addEventListener('click',()=>{
-  if(logReturn==='setup'){display('setup');setSetupStep(setupStep);lockSetup();}
+  if(logReturn==='setup'){display('setup');setSetupStep(setupStep,{historyMode:'push'});lockSetup();}
   else navigateIdle('menu');
 });
-$('setup-next').addEventListener('click',()=>{if(view==='setup'&&!loading&&selected)setSetupStep('challenge');});
-$('challenge-back').addEventListener('click',()=>{if(!practice)setSetupStep('catalogue');});
+$('setup-next').addEventListener('click',()=>{if(view==='setup'&&!loading&&selected)setSetupStep('challenge',{historyMode:'push'});});
+$('challenge-back').addEventListener('click',()=>{if(!practice)setSetupStep('catalogue',{historyMode:'push'});});
 $('menu-help').addEventListener('click',()=>navigateIdle('help'));
 $('menu-settings').addEventListener('click',()=>navigateIdle('settings'));
 $('help-play').addEventListener('click',()=>navigateIdle('setup'));
@@ -699,7 +710,7 @@ function raceTour(focus=false,feedback){
 async function practiceStart(){
   if(view==='race'||loading||practice)return;
   if(!prePractice&&entry)prePractice={version:entry.id,challenge:selected?.id??null,duration:currentDuration(),targetHint:currentHint(),shuffleCap:$('shuffle-max').value,returnView:view==='help'?'help':'setup',returnStep:setupStep,modifier:currentModifier(),predictionDraft:$('prediction-guess').value};
-  clearTour();$('modifier-select').value='standard';practice=true;step=-1;display('setup');const demo=entries.find(e=>e.corpus==='demo'&&e.active);
+  guardRaceHistory();clearTour();$('modifier-select').value='standard';practice=true;step=-1;display('setup');const demo=entries.find(e=>e.corpus==='demo'&&e.active);
   if(!demo){practice=false;notice('No practice snapshot is published.',true);lockSetup();return;}
   if(!await loadVersion(demo.id)){practice=false;returnHome();return;}
   const canned=[...model.challenges.values()].find(c=>c.start===PRACTICE_ROUTE[0]&&c.target===PRACTICE_ROUTE.at(-1)&&c.direction==='both');
@@ -725,6 +736,8 @@ function startRace(){
       input.focus();return;
     }
   }
+  if(!practice)setSetupStep('challenge',{focus:false});
+  guardRaceHistory();
   race=newRace(model,original,currentDuration(),performance.now(),practice||currentHint(),!practice,predictedHops,modifier);
   raceSaveEpoch=readPolicy(storage)?.epoch??null;raceStartDate=new Date();activeGhost=$('ghost-enabled').checked?setupGhost():null;
   input.value='';
@@ -1019,14 +1032,15 @@ function finish(guided=false){
   }else{practice=false;step=-1;renderReport();$('results-title').focus({preventScroll:true});}
   lockSetup();
 }
-async function returnHome(restore=true){
+async function returnHome(restore=true,updateHash=true){
+  guardUrl=null;
   cancelAnimationFrame(linkFrame);linkFrame=0;lastLinkRender=null;lastGraphRender=null;
-  $('review-button').disabled=false;clearTour();practice=false;step=-1;race=null;reportSnapshot=null;graphOpen=false;graphText=null;for(const name of ['race','results']){$(name+'-graph-text').open=false;$(name+'-graph-text-list').replaceChildren();}display('setup');setSetupStep('challenge',{focus:false});for(const viewport of Object.values(graphViewports))viewport.reset();refreshRouteGraph();refreshScores();lockSetup();
+  $('review-button').disabled=false;clearTour();practice=false;step=-1;race=null;reportSnapshot=null;graphOpen=false;graphText=null;for(const name of ['race','results']){$(name+'-graph-text').open=false;$(name+'-graph-text-list').replaceChildren();}display('setup');setSetupStep('challenge',{focus:false,updateHash});for(const viewport of Object.values(graphViewports))viewport.reset();refreshRouteGraph();refreshScores();lockSetup();
   if(restore!==false&&prePractice){
     const saved=prePractice;prePractice=null;$('modifier-select').value=saved.modifier||'standard';$('duration-select').value=String(saved.duration);$('hint-select').value=saved.targetHint?'on':'off';await loadVersion(saved.version,saved.challenge,saved.shuffleCap);updateBest();
     if(selected&&saved.predictionDraft!==''&&validHopPrediction(Number(saved.predictionDraft),selected.minHops))$('prediction-guess').value=saved.predictionDraft;
-    if(saved.returnView==='help'){navigateIdle('help');return;}
-    setSetupStep(saved.returnStep||'catalogue',{focus:false});
+    if(saved.returnView==='help'){if(updateHash)navigateIdle('help');return;}
+    setSetupStep(saved.returnStep||'catalogue',{focus:false,updateHash});
   }
   if(bibDirty&&!practice)await prepareBibliography();
   if(restore!==false&&view==='setup')$(setupStep==='catalogue'?'setup-title':'challenge-title').focus({preventScroll:true});
@@ -1098,10 +1112,53 @@ setInterval(()=>{
   renderClock();
 },200);
 
+async function restoreHistory(target,state){
+  const hash=new URL(target).hash,screen=Object.keys(idleHashes).find(name=>idleHashes[name]===hash);
+  if(screen){
+    // Private review history holds no paper ID or metadata; only an in-memory selection can restore it.
+    if(screen==='setup'&&state?.rr===1&&state.step==='challenge'&&model&&selected){
+      display('setup');setSetupStep('challenge',{updateHash:false});writeIdleHistory(target,'setup','challenge');lockSetup();
+    }else{
+      navigateIdle(screen,{historyMode:'replace'});
+      if(screen==='leaderboard'){logReturn='menu';$('leaderboard-back').textContent='← Main menu';refreshScores();updateBest();}
+    }
+    return;
+  }
+  let pinned;
+  try{pinned=parseFragment(hash);}catch(error){navigateIdle('setup',{historyMode:'replace'});notice(error.message+' — choose a fresh challenge.',true);return;}
+  const record=entries.find(e=>e.id===pinned.version);
+  if(!record){navigateIdle('setup',{historyMode:'replace'});notice('Shared snapshot no longer available. Choose a fresh challenge.',true);return;}
+  display('setup');setSetupStep('catalogue',{focus:false,updateHash:false});
+  $('modifier-select').value=pinned.modifier||'standard';$('duration-select').value=String(pinned.duration);$('hint-select').value=pinned.targetHint?'on':'off';
+  $('prediction-guess').value='';
+  const loaded=await loadVersion(record.id,pinned.challenge);
+  if(loaded&&selected?.id===pinned.challenge){setSetupStep('challenge',{updateHash:false});writeIdleHistory(target,'setup','challenge');}
+  else {setSetupStep('catalogue');notice('The selected challenge is unavailable. Choose a fresh challenge.',true);}
+  lockSetup();
+}
+window.addEventListener('popstate',async event=>{
+  const target=location.href,state=event.state;
+  if(restoringHistory||loading||view==='settings'&&bibBusy){
+    history.pushState(view==='race'||practice?{rr:1,guard:true}:idleState,'',guardUrl||idleUrl);
+    notice('Please wait for the collection or settings update to finish.');return;
+  }
+  restoringHistory=true;
+  try{
+    if(view==='race'||practice){
+      // Restore the same-document guard before asking; cancellation preserves
+      // the live route, deadline, filter and prediction without starting a new race.
+      history.pushState({rr:1,guard:true},'',guardUrl||idleUrl);
+      if(!confirm(practice?'Leave guided practice?':'Quit this race? It will not be added to your scores.'))return;
+      await returnHome(true,false);
+    }else if(view==='results')await returnHome(true,false);
+    guardUrl=null;
+    await restoreHistory(target,state);
+  }finally{restoringHistory=false;}
+});
 async function init(){
   const initialHash=location.hash;
   const initialScreen=Object.keys(idleHashes).find(name=>idleHashes[name]===initialHash);
-  display(initialScreen||'setup');renderCareer();renderPrivacy();loading=true;lockSetup();refreshScores();
+  display(initialScreen||'setup');writeIdleHistory(location.href,initialScreen||'setup','catalogue');renderCareer();renderPrivacy();loading=true;lockSetup();refreshScores();
   try{
     const r=await fetch('./manifest.json',{cache:'no-cache'});if(!r.ok)throw Error('Could not load the public manifest');
     entries=validateManifest(JSON.parse(new TextDecoder().decode(await readBounded(r,65536))));
@@ -1113,7 +1170,7 @@ async function init(){
     if(pinned&&!record){notice('Shared snapshot no longer available. A current dataset is selected instead; choose a fresh challenge.',true);pinned=null;}
     if(pinned){$('modifier-select').value=pinned.modifier||'standard';$('duration-select').value=String(pinned.duration);$('hint-select').value=pinned.targetHint?'on':'off';}
     const loaded=await loadVersion(record?.id||defaultEntry.id,pinned?.challenge);
-    if(pinned&&loaded&&selected?.id===pinned.challenge&&view==='setup')setSetupStep('challenge',{focus:false,updateHash:false});
+    if(pinned&&loaded&&selected?.id===pinned.challenge&&view==='setup'){setSetupStep('challenge',{focus:false,updateHash:false});writeIdleHistory(location.href,'setup','challenge');}
     if(baseEntry)await prepareBibliography();else bibMessage('No academic base collection is available.',true);
   }catch(e){loading=false;lockSetup();notice(e.message+' — try reloading the page.',true);}
 }
