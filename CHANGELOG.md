@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Derive XP, achievements, lending-log records and ghost timings from replay-validated browser-only evidence; archive older aggregate-only history separately, retain independent resets and reject duplicate records.
+
 - Replay completed real-paper races against the verified citation graph before recording local rewards; validate moves, hints, modifiers and timing with bounded evidence.
 
 - Add seven independently solvability-checked challenge modifiers with directional/visit/year/budget enforcement, separated local leaderboard scopes, modifier-aware share URLs and balanced Shuffle, and preserve the Standard tutorial/score experience.
