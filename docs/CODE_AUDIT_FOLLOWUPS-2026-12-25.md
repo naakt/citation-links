@@ -58,6 +58,10 @@ The proposed runtime and documentation phases were implemented separately, recon
 | P2 | Keyboard graph alternative, focus, contrast and mobile reflow | [#44](https://github.com/naakt/citation-links/pull/44) — merged |
 | P3 | Guarded history and milestone boundary tests | [#46](https://github.com/naakt/citation-links/pull/46) — merged |
 | P3 | Pinned validation environment and descriptive measurements | [#47](https://github.com/naakt/citation-links/pull/47) — merged |
-| Supplemental QA | Memory/DOM measurements and privacy fallback/browser regression | [#49](https://github.com/naakt/citation-links/pull/49) — separate QA-only follow-up |
+| Supplemental QA | Memory/DOM measurements and privacy fallback/browser regression | [#49](https://github.com/naakt/citation-links/pull/49) — merged QA-only follow-up |
 
 Remaining sign-off: the owner must verify GitHub branch/ruleset and secret-scanning settings and perform the private historical scan ([checklist](SECURITY_OWNER_CHECKLIST.md)); browser emulation is not hardware or screen-reader certification, so manually verify real devices and assistive technology. Discipline achievements await verified subject tags. No speculative backend, new public data or telemetry was enabled. Race Cost v5 was an explicit user-requested change; v4 evidence keeps its original hash and historical formula.
+
+### Citation exploration integration
+
+The later [citation exploration PR #48](https://github.com/naakt/citation-links/pull/48) incorporates the audit requirements: read-only public data verification, no changes to local race state, bounded graph pages, responsive fit/zoom controls, keyboard list and interaction, mobile/200% text checks, and the same strict Pages validation. See [exploration documentation](EXPLORATION.md).
