@@ -2,7 +2,7 @@
 
 A static, browser-based academic citation racing game for GitHub Pages. Navigate from a starting paper to a target by following citation links before time runs out.
 
-**Play:** [Research Race Lite](https://naakt.github.io/citation-links/play/) · **Explore:** [Citation hubs](https://naakt.github.io/citation-links/play/explore.html) · [Paper connections](https://naakt.github.io/citation-links/play/paper.html) (available once GitHub Pages deployment succeeds).
+**Play:** [Research Race Lite](https://naakt.github.io/citation-links/play/) · **Explore:** [Citation hubs](https://naakt.github.io/citation-links/play/explore.html) · [Paper connections](https://naakt.github.io/citation-links/play/paper.html) · [Between papers](https://naakt.github.io/citation-links/play/between.html) (available once GitHub Pages deployment succeeds).
 
 ## How to play
 
@@ -53,6 +53,10 @@ These are snapshot-local connectivity hubs, not worldwide citation counts or gua
 ## Explore individual paper connections
 
 From the public dashboard choose **Explore paper connections**, or open **Paper connections** beside **Citation hubs** in the game explorer. Pick a verified collection and search by title, author, year or paper ID. Select a match to see the paper at the center, with solid outgoing reference arrows and dashed incoming citation arrows. Reciprocal neighbors are drawn once with two arrows. Both lists display paper titles and metadata; the same number identifies the node in the graph and list. Click any listed paper or use **Explore this paper** from a node or hub to make that paper the new center. All neighbors are available on bounded pages and the graph starts fitted, with zoom and keyboard/touch controls. Counts are snapshot-local; the explorer is untimed and read-only. The URL pins the public collection and selected paper so it can be reopened.
+
+## Explore between papers
+
+Choose **Between papers** in the explorer or public dashboard. Pick a verified collection, search for your start and destination papers, select **Both directions**, **Outgoing references only** or **Incoming citing papers only**, and select **Find shortest route**. A breadth-first search finds one exact minimum-hop path using the indexed citation graph. Solid arrows follow the route in travel order; dashed arrows represent actual citations to/from additional papers one permitted hop from any path node. A neighbor shared by multiple path nodes is drawn once per segment page, with its relationships preserved. Lists provide complete paper titles and relationships; inspect any node and open its individual-paper view. The complete route and all relevant neighbors are reachable through overlapping four-hop route segments and pages of twelve alternatives. No path is reported clearly, and selecting the same paper gives zero hops. The results are educational, snapshot-local and untimed; equally short routes may exist.
 
 ## Balanced Shuffle
 

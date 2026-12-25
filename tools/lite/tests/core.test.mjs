@@ -1187,3 +1187,53 @@ test('individual paper explorer matches all actual edges in every retained publi
     }
   }
 });
+
+import {shortestCitationPath,citationRouteNeighborhood,citationRouteSegment,citationRoutePage,citationRouteLayout,ROUTE_SEGMENT_HOPS,ROUTE_NEIGHBOR_PAGE_SIZE} from '../../../public-dashboard/play/explore-core.mjs';
+test('between-paper BFS returns shortest legal path for every published challenge and all directions',()=>{
+  for(const entry of manifest.datasets){
+    const m=graphModel(JSON.parse(readFileSync(new URL(entry.file,root),'utf8')));
+    for(const c of m.challenges.values())for(const direction of ['both','references','citing']){
+      const path=shortestCitationPath(m,c.start,c.target,direction);
+      const distance=shortest(m,c.start,c.target,direction);
+      assert.equal(path?path.length-1:null,distance);
+      if(!path)continue;
+      assert.equal(path[0],c.start);assert.equal(path.at(-1),c.target);
+      assert.equal(new Set(path).size,path.length);
+      for(let i=1;i<path.length;i++)assert.ok(linked(m,path[i-1],direction).some(n=>n.paper.id===path[i]));
+    }
+  }
+});
+test('route neighborhoods preserve all one-hop links, reciprocal and shared neighbors, paged segments, and no-path states',()=>{
+  const ids=[...Array.from({length:11},(_,i)=>'p'+i),...Array.from({length:29},(_,i)=>'n'+i),'isolated'];
+  const papers=ids.map(id=>({id,title:id}));
+  const route=Array.from({length:10},(_,i)=>['p'+i,'p'+(i+1)]);
+  const edges=[...route,['p1','n0'],['n0','p1'],['p2','n0'],...Array.from({length:28},(_,i)=>['p4','n'+(i+1)])];
+  const m=graphModel({schemaVersion:1,corpus:'demo',papers,edges,challenges:[{id:'one',start:'p0',target:'p10',direction:'both',minHops:10}]});
+  const result=citationRouteNeighborhood(m,'p0','p10','both');
+  assert.equal(result.path.length,11);assert.equal(result.neighborCount,29);assert.equal(result.segmentCount,3);
+  assert.deepEqual(result.path,ids.slice(0,11));
+  const allRoute=[],allLinks=[],allNeighbors=new Set();
+  for(let i=0;i<result.segmentCount;i++){
+    const segment=citationRouteSegment(m,result,i);assert.ok(segment.path.length<=ROUTE_SEGMENT_HOPS+1);
+    allRoute.push(...segment.routeEdges.map(e=>e.from+'|'+e.to));
+    for(let n=0;n<citationRoutePage(segment).count;n++){
+      const page=citationRoutePage(segment,n);
+      assert.ok(page.items.length<=ROUTE_NEIGHBOR_PAGE_SIZE);
+      page.items.forEach(n=>allNeighbors.add(n.id));allLinks.push(...page.neighborEdges.map(e=>e.from+'|'+e.to));
+      const layout=citationRouteLayout(page);
+      assert.equal(new Set(layout.nodes.map(n=>n.id)).size,layout.nodes.length);
+      for(const node of layout.nodes)assert.ok(node.x-node.radius>=0&&node.x+node.radius<=layout.width&&node.y-node.radius>=0&&node.y+node.radius<=layout.height);
+    }
+  }
+  assert.deepEqual(allRoute,route.map(e=>e.join('|')));
+  assert.deepEqual(new Set(allLinks),new Set(edges.slice(10).map(e=>e.join('|'))));
+  assert.equal(allNeighbors.size,29);
+  assert.equal(citationRouteSegment(m,result,0).neighbors.find(n=>n.id==='n0').anchors.length,2);
+  assert.equal(citationRouteNeighborhood(m,'p10','p0','references'),null);
+  assert.equal(citationRouteNeighborhood(m,'p0','isolated','both'),null);
+  const same=citationRouteNeighborhood(m,'p0','p0','both');assert.deepEqual(same.path,['p0']);assert.equal(same.segmentCount,1);
+  assert.throws(()=>shortestCitationPath(m,'p0','bogus'));assert.throws(()=>shortestCitationPath(m,'p0','p10','invalid'));
+  const citing=citationRouteNeighborhood(m,'p10','p0','citing');
+  assert.equal(citing.path.length,11);
+  for(let i=0;i<citing.segmentCount;i++)for(const n of citationRouteSegment(m,citing,i).neighbors)assert.ok(n.edges.every(e=>e.direction==='incoming'));
+});

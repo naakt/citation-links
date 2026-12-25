@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {graphModel,linked,move,newRace,filterLinks,report,pageSlice,shortest,legalRaceLinks} from '../../../public-dashboard/play/core.mjs';
 import {makeRaceEvidence} from '../../../public-dashboard/play/race-evidence.mjs';
 import {projectEvidence,projectEvidenceAsync,CATEGORIES,MAX_RECORDS} from '../../../public-dashboard/play/evidence-store.mjs';
+import {citationRouteNeighborhood,citationRouteSegment,citationRoutePage,citationRouteLayout} from '../../../public-dashboard/play/explore-core.mjs';
 import {routeGraph,layoutRouteGraph} from '../../../public-dashboard/play/route-graph.mjs';
 const root=new URL('../../../public-dashboard/play/',import.meta.url);
 const manifest=JSON.parse(readFileSync(new URL('manifest.json',root),'utf8'));
@@ -14,7 +15,12 @@ function sample(name,data){
   globalThis.gc?.();const after=process.memoryUsage();
   const cold=performance.now();const links=linked(model,c.start,c.direction);const firstNeighborsMs=performance.now()-cold;
   const race=newRace(model,c,300,0);
+  const exploration=citationRouteNeighborhood(model,c.start,c.target,c.direction);
+  const exploreSegment=citationRouteSegment(model,exploration);
   return {name,papers:data.papers.length,edges:data.edges.length,setupMs,firstNeighborsMs,heapDeltaBytes:after.heapUsed-before.heapUsed,rssDeltaBytes:after.rss-before.rss,forcedGC:typeof globalThis.gc==='function',
+    exploreBfsAndNeighborhood:measure(()=>citationRouteNeighborhood(model,c.start,c.target,c.direction),20),
+    exploreSegment:measure(()=>citationRouteSegment(model,exploration),10),
+    exploreGraphPage:measure(()=>citationRouteLayout(citationRoutePage(exploreSegment))),
     verify:measure(()=>shortest(model,c.start,c.target,c.direction),20),
     filter:measure(()=>filterLinks(linked(model,c.start,c.direction),'paper 000')),
     move:measure(()=>move(model,race,links[0].paper.id,1))};
