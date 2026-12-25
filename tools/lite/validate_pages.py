@@ -82,7 +82,7 @@ def no_duplicate_keys(pairs):
 def reject_constant(_):
     raise ValueError('Non-finite JSON number')
 
-def validate(root=ROOT/'public-dashboard'):
+def validate(root=ROOT/'public-dashboard', *, generated_walkthrough=False):
     # Check symlinks before reading any public artifact.
     require(not root.is_symlink(),'Symlinks forbidden in public tree')
     actual=set()
@@ -90,13 +90,21 @@ def validate(root=ROOT/'public-dashboard'):
         require(not p.is_symlink(),'Symlinks forbidden in public tree')
         if p.is_file(): actual.add(p.relative_to(root).as_posix())
     manifest=validate_site(root/'play')
-    expected={'index.html','style.css','dashboard.js','data/stats.json',
+    expected={'index.html','style.css','dashboard.js','data/stats.json','walkthrough.html',
               'play/index.html','play/explore.html','play/explore.css','play/explore.mjs','play/explore-core.mjs','play/paper.html','play/paper.mjs','play/between.html','play/between.mjs','play/style.css','play/app.mjs','play/core.mjs','play/route-graph.mjs','play/bibliography.mjs','play/progression.mjs','play/race-evidence.mjs','play/evidence-store.mjs','play/achievements.mjs','play/ghost.mjs','play/local-state.mjs','play/manifest.json'}
     expected|={'play/'+x['file'] for x in manifest['datasets']}
+    if generated_walkthrough:
+        from walkthrough_media import MEDIA_NAMES,verify_media
+        expected|=MEDIA_NAMES
+        verify_media(root,exact=False)
     require(actual==expected, 'Public tree differs from allowlist (paths withheld)')
     stats=root/'data'/'stats.json'
     require(stats.stat().st_size<=MAX_STATS_BYTES,'Stats snapshot too large')
     publication_gate(json.loads(stats.read_text(),object_pairs_hook=no_duplicate_keys,parse_constant=reject_constant))
     print(f'Validated strict public asset tree ({len(actual)} files), dashboard publication gate and Lite graphs')
 
-if __name__=='__main__': validate()
+if __name__=='__main__':
+    import argparse
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--generated-walkthrough',action='store_true',help='Validate exact CI-generated media in the deployment artifact')
+    validate(generated_walkthrough=parser.parse_args().generated_walkthrough)

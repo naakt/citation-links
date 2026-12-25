@@ -4,3 +4,5 @@
 
 /* Keep both Lite destinations visible on the public landing page. */
 .play-cta{margin-bottom:8px;align-items:stretch}.play-cta a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;text-align:center}.explore-link{border:2px solid #84d6bf;color:#a8e7d6;padding:10px 15px;border-radius:8px;font-weight:800;text-decoration:none}.explore-link:hover{background:#203d49}.play-cta a:focus-visible{outline:3px solid #fff;outline-offset:3px}.play-description{color:#afc0d5;font-size:.86rem;margin:0 0 20px;line-height:1.55}@media(max-width:480px){.play-cta a{width:100%}}
+
+.walkthrough-video{display:block;width:100%;height:auto;max-height:76vh;background:#10192a;border-radius:8px}.walkthrough-video:focus-visible{outline:3px solid #fff;outline-offset:3px}

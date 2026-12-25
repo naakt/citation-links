@@ -13,6 +13,9 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-24.04
+    outputs:
+      walkthrough_id: ${{ steps.walkthrough_upload.outputs.artifact-id }}
+      walkthrough_hash: ${{ steps.walkthrough_capture.outputs.media_hash }}
     steps:
       - name: Fetch and verify the proposed merge revision
         env:
@@ -87,6 +90,25 @@ jobs:
         run: node --expose-gc tools/lite/tests/benchmark_engine.mjs
       - name: Run browser integration smoke test
         run: .lite-test-env/bin/python tools/lite/tests/browser_smoke.py
+      - name: Record and validate the visual game walkthrough
+        id: walkthrough_capture
+        run: |
+          set -euo pipefail
+          command -v ffmpeg
+          command -v ffprobe
+          test -f /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+          .lite-test-env/bin/python tools/lite/record_walkthrough.py --output "$RUNNER_TEMP/walkthrough-media"
+          media_hash=$(cd "$RUNNER_TEMP/walkthrough-media" && sha256sum walkthrough.mp4 walkthrough-preview.gif | sha256sum | cut -d' ' -f1)
+          printf 'media_hash=%s\n' "$media_hash" >> "$GITHUB_OUTPUT"
+      - name: Upload the tested walkthrough media
+        id: walkthrough_upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: walkthrough-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/walkthrough-media/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
   deploy:
     needs: validate
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
@@ -118,6 +140,21 @@ jobs:
           git fetch --no-tags --depth=1 origin "refs/heads/${BRANCH}"
           git checkout --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+      - name: Download the exact validated walkthrough artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          artifact-ids: ${{ needs.validate.outputs.walkthrough_id }}
+          path: ${{ runner.temp }}/walkthrough-media
+      - name: Verify the walkthrough and complete public artifact
+        env:
+          EXPECTED_MEDIA_HASH: ${{ needs.validate.outputs.walkthrough_hash }}
+        run: |
+          set -euo pipefail
+          python3 tools/lite/walkthrough_media.py "$RUNNER_TEMP/walkthrough-media"
+          actual=$(cd "$RUNNER_TEMP/walkthrough-media" && sha256sum walkthrough.mp4 walkthrough-preview.gif | sha256sum | cut -d' ' -f1)
+          test "$actual" = "$EXPECTED_MEDIA_HASH"
+          cp "$RUNNER_TEMP/walkthrough-media/walkthrough.mp4" "$RUNNER_TEMP/walkthrough-media/walkthrough-preview.gif" public-dashboard/
+          python3 tools/lite/validate_pages.py --generated-walkthrough
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - id: upload
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4

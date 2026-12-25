@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a captioned real-game walkthrough with an inline README animation, playable MP4 on Pages and repeatable browser capture/encoding; keep media generated and validated in CI rather than committing binary assets.
+
 - Add between-paper shortest-path exploration using linear-time BFS and one-hop neighborhood collection, with directed relationship arrows, bounded route segments and adjacent pages, searchable endpoints, fit/zoom, and no race or storage changes.
 
 - Add individual-paper citation exploration with verified-catalogue search, directional graphs and paper lists, reciprocal edges, direct links from the hub explorer, paged results, mobile zoom, and public pinned paper URLs.
