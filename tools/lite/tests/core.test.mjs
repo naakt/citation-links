@@ -837,7 +837,7 @@ test('race evidence replays exact challenge, timing, prediction and assistance; 
   assert.equal(makeRaceEvidence(entry.id,{...r,status:'timeout'},m,date),null);
 });
 
-import {EVIDENCE_KEY,memoryStorage,readEvidence,saveEvidence,clearEvidenceCategory,clearAllEvidence,projectEvidence} from '../../../public-dashboard/play/evidence-store.mjs';
+import {EVIDENCE_KEY,EVIDENCE_FORMAT_KEY,memoryStorage,readEvidence,sealLegacyEvidence,saveEvidence,clearEvidenceCategory,clearAllEvidence,projectEvidence} from '../../../public-dashboard/play/evidence-store.mjs';
 test('evidence-backed records ignore edited legacy aggregates, deduplicate, recompute rewards and reset independently',async()=>{
   const [entry,m]=models.find(([e])=>e.corpus==='arxiv'),ch=[...m.challenges.values()][0];
   const storage=memoryStorage();let r=newRace(m,ch,300,0,false,true,ch.minHops);
@@ -865,9 +865,44 @@ test('evidence-backed records ignore edited legacy aggregates, deduplicate, reco
   tampered.rows[0].evidence.moves=[[ch.target,1,false]];
   storage.setItem(EVIDENCE_KEY,JSON.stringify(tampered));
   p=projectEvidence(await readEvidence(storage),lookup);
-  assert.equal(p.rejected,1);assert.equal(readLeaderboard(p.storage).records.length,0);
+  assert.equal(p.unreadable,true);assert.equal(readLeaderboard(p.storage).records.length,0);
   storage.setItem(EVIDENCE_KEY,'{broken');
   assert.equal((await readEvidence(storage)).unreadable,true);
   assert.equal((await saveEvidence(storage,proof,m)).reason,'unreadable');
-  assert.ok(clearAllEvidence(storage));assert.equal((await readEvidence(storage)).rows.length,0);
+  assert.ok(await clearAllEvidence(storage));assert.equal((await readEvidence(storage)).rows.length,0);
+});
+
+test('SHA-256 chain detects content, order, suffix and category edits; v1 seal and serialized writes',async()=>{
+  const [entry,m]=models.find(([e])=>e.corpus==='arxiv'),ch=[...m.challenges.values()][0];
+  const storage=memoryStorage();let r=newRace(m,ch,300,0);
+  while(r.status==='running'){
+    const remaining=shortest(m,r.current,ch.target,ch.direction);
+    r=move(m,r,linked(m,r.current,ch.direction).find(x=>shortest(m,x.paper.id,ch.target,ch.direction)===remaining-1).paper.id,(r.moves.length+1)*1000);
+  }
+  const first=makeRaceEvidence(entry.id,r,m,new Date('2026-12-25T01:00:00.000Z'));
+  const second=makeRaceEvidence(entry.id,r,m,new Date('2026-12-25T01:05:00.000Z'));
+  const old=JSON.stringify({schemaVersion:1,rows:[{evidence:first,categories:['scores','career']}]});
+  storage.setItem(EVIDENCE_KEY,old);
+  assert.equal((await readEvidence(storage)).needsSeal,true);
+  assert.ok((await sealLegacyEvidence(storage)).ok);
+  assert.equal(storage.getItem(EVIDENCE_FORMAT_KEY),'2');
+  const results=await Promise.all([saveEvidence(storage,second,m),saveEvidence(storage,second,m)]);
+  assert.equal(results.filter(x=>x.ok).length,1);assert.equal(results.find(x=>!x.ok).reason,'duplicate');
+  const good=storage.getItem(EVIDENCE_KEY),parsed=JSON.parse(good);
+  assert.equal(parsed.schemaVersion,2);assert.equal(parsed.rows.length,2);
+  assert.match(parsed.head,/^[a-f0-9]{64}$/);
+  for(const tamper of [
+    q=>q.rows[0].evidence.moves[0][1]++,
+    q=>q.rows[0].categories.pop(),
+    q=>q.rows.reverse(),
+    q=>q.rows.pop(),
+    q=>q.head='a'.repeat(64)
+  ]){
+    const bad=JSON.parse(good);tamper(bad);storage.setItem(EVIDENCE_KEY,JSON.stringify(bad));
+    assert.equal((await readEvidence(storage)).unreadable,true);
+    assert.equal((await saveEvidence(storage,first,m)).reason,'unreadable');
+  }
+  storage.setItem(EVIDENCE_KEY,old);
+  assert.equal((await readEvidence(storage)).unreadable,true);
+  assert.ok(await clearAllEvidence(storage));assert.equal((await readEvidence(storage)).rows.length,0);
 });

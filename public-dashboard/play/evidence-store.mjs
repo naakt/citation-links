@@ -5,6 +5,8 @@ import {recordProgression} from './progression.mjs';
 import {recordAchievements} from './achievements.mjs';
 import {recordGhost} from './ghost.mjs';
 export const EVIDENCE_KEY='research-race-lite-evidence-v1';
+export const EVIDENCE_FORMAT_KEY='research-race-lite-evidence-format';
+const GENESIS='0'.repeat(64),HASH=/^[a-f0-9]{64}$/;
 export const MAX_RECORDS=1000,MAX_CHARS=1500000;
 export const CATEGORIES=Object.freeze(['scores','career','achievements','ghosts']);
 const canonical=e=>JSON.stringify([e.schemaVersion,e.version,e.challenge,e.duration,e.modifier,e.targetHint,e.predictedHops,e.startedAt,e.moves,e.hints]);
@@ -15,36 +17,85 @@ export function memoryStorage(){
   const data=new Map();
   return {getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,String(v)),removeItem:k=>data.delete(k)};
 }
+function validRow(row){
+  const e=row?.evidence,c=row?.categories;
+  return evidenceShape(e)&&Array.isArray(c)&&c.length>0&&c.length<=CATEGORIES.length&&
+    new Set(c).size===c.length&&c.every(x=>allowedCategories(e).includes(x));
+}
+function hex(bytes){return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');}
+async function digest(previous,row){
+  if(!globalThis.crypto?.subtle)throw Error('Local integrity checking requires Web Crypto');
+  // Domain-separated, unkeyed SHA-256. Detects edits/corruption, not an attacker
+  // who controls the browser and can recompute the entire chain.
+  const text=JSON.stringify(['research-race-evidence-v2',previous,row.categories,canonical(row.evidence)]);
+  return hex(await globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)));
+}
+async function sealedRows(rows){
+  const result=[];let previous=GENESIS;
+  for(const row of rows){
+    const hash=await digest(previous,row);
+    result.push({evidence:row.evidence,categories:row.categories,previous,hash});
+    previous=hash;
+  }
+  return {schemaVersion:2,rows:result,head:previous};
+}
 export async function readEvidence(storage){
   try{
     const raw=storage.getItem(EVIDENCE_KEY);
     if(raw===null)return empty();
     if(typeof raw!=='string'||raw.length>MAX_CHARS)return {...empty(),unreadable:true};
     const data=JSON.parse(raw);
-    if(data?.schemaVersion!==1||!Array.isArray(data.rows)||data.rows.length>MAX_RECORDS)return {...empty(),unreadable:true};
-    const seen=new Set(),rows=[];let rejected=0;
+    if(!Array.isArray(data?.rows)||data.rows.length>MAX_RECORDS||
+      ![1,2].includes(data.schemaVersion)||(data.schemaVersion===1&&storage.getItem(EVIDENCE_FORMAT_KEY)==='2'))return {...empty(),unreadable:true};
+    const sealed=data.schemaVersion===2;
+    const seen=new Set(),rows=[];let rejected=0,previous=GENESIS;
     for(const row of data.rows){
-      const e=row?.evidence,c=row?.categories;
-      if(!evidenceShape(e)||!Array.isArray(c)||!c.length||c.length>CATEGORIES.length||new Set(c).size!==c.length||
-        c.some(x=>!allowedCategories(e).includes(x))){rejected++;continue;}
-      const key=canonical(e);if(seen.has(key)){rejected++;continue;}
-      seen.add(key);rows.push({evidence:e,categories:[...c]});
+      if(!validRow(row)){
+        if(sealed)return {...empty(),unreadable:true};
+        rejected++;continue;
+      }
+      if(sealed){
+        if(row.previous!==previous||!HASH.test(row.hash)||await digest(previous,row)!==row.hash)return {...empty(),unreadable:true};
+        previous=row.hash;
+      }
+      const key=canonical(row.evidence);if(seen.has(key)){if(sealed)return {...empty(),unreadable:true};rejected++;continue;}
+      seen.add(key);rows.push({evidence:row.evidence,categories:[...row.categories]});
     }
-    return {rows,rejected,unreadable:false};
+    if(sealed&&data.head!==previous)return {...empty(),unreadable:true};
+    return {rows,rejected,unreadable:false,needsSeal:!sealed};
   }catch{return {...empty(),unreadable:true};}
 }
+// Serialize all same-origin writes on supporting browsers. The fallback queues
+// writes in this tab and compares the raw snapshot just before writing.
+let pending=Promise.resolve();
+function withLock(fn){
+  if(globalThis.navigator?.locks?.request)return globalThis.navigator.locks.request(EVIDENCE_KEY,{mode:'exclusive'},fn);
+  const next=pending.then(fn,fn);pending=next.catch(()=>{});return next;
+}
 async function mutate(storage,change){
-  try{
-    const raw=storage.getItem(EVIDENCE_KEY),state=await readEvidence(storage);
-    if(state.unreadable)return {ok:false,reason:'unreadable'};
-    const next=change(state.rows);if(!next.ok)return next;
-    const json=JSON.stringify({schemaVersion:1,rows:next.rows});
-    if(next.rows.length>MAX_RECORDS||json.length>MAX_CHARS)return {ok:false,reason:'full'};
-    // Compare with the original snapshot; a concurrent edit must not be overwritten.
-    if(storage.getItem(EVIDENCE_KEY)!==raw)return {ok:false,reason:'changed'};
-    if(next.rows.length)storage.setItem(EVIDENCE_KEY,json);else storage.removeItem(EVIDENCE_KEY);
-    return {ok:true};
-  }catch{return {ok:false,reason:'unavailable'};}
+  return withLock(async()=>{
+    try{
+      const raw=storage.getItem(EVIDENCE_KEY),state=await readEvidence(storage);
+      if(state.unreadable)return {ok:false,reason:'unreadable'};
+      const next=change(state.rows);if(!next.ok)return next;
+      if(next.rows.length>MAX_RECORDS)return {ok:false,reason:'full'};
+      const json=JSON.stringify(await sealedRows(next.rows));
+      if(json.length>MAX_CHARS)return {ok:false,reason:'full'};
+      if(storage.getItem(EVIDENCE_KEY)!==raw)return {ok:false,reason:'changed'};
+      if(next.rows.length)storage.setItem(EVIDENCE_KEY,json);else storage.removeItem(EVIDENCE_KEY);
+      // A best-effort migration marker discourages accidentally restoring v1.
+      // It is not secret and can be altered by the browser owner.
+      try{storage.setItem(EVIDENCE_FORMAT_KEY,'2');}catch{}
+      return {ok:true};
+    }catch{return {ok:false,reason:'unavailable'};}
+  }).catch(()=>({ok:false,reason:'unavailable'}));
+}
+/** Seal the short-lived v1 evidence format, but do not import historical
+ * aggregate-only records. The projection independently replays the evidence. */
+export async function sealLegacyEvidence(storage){
+  const state=await readEvidence(storage);
+  if(!state.needsSeal)return {ok:!state.unreadable};
+  return mutate(storage,rows=>({ok:true,rows}));
 }
 export async function saveEvidence(storage,evidence,model){
   if(!verifyRaceEvidence(evidence,evidence?.version,model))return {ok:false,reason:'invalid'};
@@ -60,8 +111,8 @@ export async function clearEvidenceCategory(storage,category){
 export async function clearLocalEvidence(storage){
   return mutate(storage,rows=>({ok:true,rows:rows.filter(row=>!row.evidence.version.startsWith('local-'))}));
 }
-export function clearAllEvidence(storage){
-  try{storage.removeItem(EVIDENCE_KEY);return true;}catch{return false;}
+export async function clearAllEvidence(storage){
+  return withLock(()=>{try{storage.removeItem(EVIDENCE_KEY);try{storage.setItem(EVIDENCE_FORMAT_KEY,'2');}catch{}return true;}catch{return false;}}).catch(()=>false);
 }
 /** Recalculate all derived stores in memory only. Unavailable snapshots are skipped,
  * not silently replaced by the latest collection. No aggregate from disk is trusted. */

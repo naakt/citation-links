@@ -1,5 +1,5 @@
 import {makeRaceEvidence} from './race-evidence.mjs';
-import {EVIDENCE_KEY,memoryStorage,readEvidence,saveEvidence,clearEvidenceCategory,clearLocalEvidence,clearAllEvidence,projectEvidence} from './evidence-store.mjs';
+import {EVIDENCE_KEY,EVIDENCE_FORMAT_KEY,memoryStorage,readEvidence,sealLegacyEvidence,saveEvidence,clearEvidenceCategory,clearLocalEvidence,clearAllEvidence,projectEvidence} from './evidence-store.mjs';
 import {MODIFIERS,validModifier,modifiedChallenge,modifierChallenges,raceCanReach} from './core.mjs';
 import {bestGhost,ghostHopCount,ghostSplit,clearGhosts} from './ghost.mjs';
 import {readAchievements,achievementProgress,clearAchievements} from './achievements.mjs';
@@ -31,11 +31,23 @@ window.addEventListener('storage',event=>{
 let entries=[],entry=null,model=null,selected=null,race=null,view='menu',loading=false,loadGeneration=0;
 let baseEntry=null,baseData=null,baseModel=null,bibliography=null,localCollection=null,bibBusy=false,bibReady=false,bibDirty=true,bibLoadedRaw=undefined;
 let leaderboardSnapshot=null,leaderboardMode=null;
-let proofStorage=memoryStorage(),proofRefresh=Promise.resolve();
+let proofStorage=memoryStorage(),proofRefresh=Promise.resolve(),projectionCache=null;
 const publicModels=new Map();
 function refreshProofs(){
   const update=async()=>{
-    const state=await readEvidence(storage);
+    let raw=null,marker=null,storageReadable=true;
+    try{raw=storage.getItem(EVIDENCE_KEY);marker=storage.getItem(EVIDENCE_FORMAT_KEY);}catch{storageReadable=false;}
+    const local=localCollection?.entry.id??null;
+    const cached=projectionCache;
+    if(storageReadable&&cached&&cached.raw===raw&&cached.marker===marker&&cached.local===local&&cached.entries===entries){
+      renderCareer();refreshScores();updateBest();renderGhostSetup();return cached.result;
+    }
+    let state=await readEvidence(storage);
+    if(state.needsSeal){
+      const sealed=await sealLegacyEvidence(storage);
+      state=sealed.ok?await readEvidence(storage):{rows:[],rejected:0,unreadable:true};
+      try{raw=storage.getItem(EVIDENCE_KEY);marker=storage.getItem(EVIDENCE_FORMAT_KEY);}catch{}
+    }
     const models=new Map();
     for(const version of new Set(state.rows.map(row=>row.evidence.version))){
       if(version===localCollection?.entry.id){models.set(version,localCollection.model);continue;}
@@ -43,6 +55,7 @@ function refreshProofs(){
       if(known)try{models.set(version,(await downloadPublic(known)).model);}catch{}
     }
     const p=projectEvidence(state,models);proofStorage=p.storage;
+    projectionCache=storageReadable&&!p.unavailable&&!p.unreadable?{raw,marker,local,entries,result:p}:null;
     const message=p.unreadable?'Stored race evidence could not be read. Clear all verified evidence to recover.':
       p.accepted+' locally replayed race(s)'+(p.rejected?' · '+p.rejected+' invalid or duplicate excluded':'')+
       (p.unavailable?' · '+p.unavailable+' unavailable snapshot(s)':'')+'. Not independently verified.';
@@ -150,7 +163,7 @@ $('achievements-clear').addEventListener('click',()=>{
     resetCategory('achievements',clearAchievements);
   }
 });
-window.addEventListener('storage',event=>{if(event.key===null||event.key===EVIDENCE_KEY)refreshProofs();});
+window.addEventListener('storage',event=>{if(event.key===null||event.key===EVIDENCE_KEY||event.key===EVIDENCE_FORMAT_KEY)refreshProofs();});
 $('menu-leaderboard').addEventListener('click',()=>openLeaderboard('menu'));
 $('setup-log').addEventListener('click',()=>openLeaderboard('setup'));
 $('leaderboard-back').addEventListener('click',()=>{
@@ -942,9 +955,9 @@ $('backtrack-button').addEventListener('click',()=>{
   }catch(error){notice(error.message,true);}
 });
 async function restartSameRace(){
-  const version=entry?.id,id=selected?.id;
+  const version=entry?.id,id=selected?.id,modifier=currentModifier(),duration=currentDuration(),hint=currentHint();
   await returnHome(false);
-  if(entry?.id===version&&selected?.id===id)startRace();
+  if(entry?.id===version&&selected?.id===id&&currentModifier()===modifier&&currentDuration()===duration&&currentHint()===hint)startRace();
   else notice('Your collection changed. Review the updated challenge before starting.');
 }
 $('restart-dead-end').addEventListener('click',()=>{if(confirm('Restart this challenge with a fresh timer?'))restartSameRace();});
@@ -964,7 +977,7 @@ $('replay-button').addEventListener('click',restartSameRace);
 $('clear-scores').addEventListener('click',()=>{if(confirm('Clear all local Research Race Lite records, recent finishes and favorite-paper statistics across every modifier on this browser? Ghosts and career progress are separate.')){resetCategory('scores',clearLeaderboard);}});
 $('clear-evidence').addEventListener('click',async()=>{
   if(confirm('Clear ALL verified races, scores, career XP, achievements and ghosts? This cannot be undone. Bibliography and theme remain.')){
-    if(clearAllEvidence(storage)){clearLeaderboard(storage);clearProgression(storage);clearAchievements(storage);clearGhosts(storage);await refreshProofs();}
+    if(await clearAllEvidence(storage)){clearLeaderboard(storage);clearProgression(storage);clearAchievements(storage);clearGhosts(storage);await refreshProofs();}
     else notice('Local evidence could not be cleared.',true);
   }
 });

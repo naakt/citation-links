@@ -1084,6 +1084,17 @@ def main():
                 mobile.locator("#results-graph-toggle").tap()
                 assert_graph_fit(mobile,"results")
                 mobile.context.close()
+                # Tampering with the sealed ledger invalidates every remaining reward.
+                page.evaluate("""()=>{const key='research-race-lite-evidence-v1';const data=JSON.parse(localStorage.getItem(key));data.rows[0].evidence.moves[0][1]++;localStorage.setItem(key,JSON.stringify(data));}""")
+                page.goto(url+"#career");page.reload()
+                expect(page.locator("#career-integrity-status")).to_contain_text("could not be read")
+                expect(page.locator("#career-xp")).to_have_text("0 XP · Rank 1 of 7")
+                page.locator("#career-back").click()
+                page.locator("#menu-leaderboard").click()
+                page.once("dialog",lambda dialog:dialog.accept())
+                page.locator("#clear-evidence").click()
+                expect(page.locator("#record-integrity-status")).to_contain_text("0 locally replayed")
+                assert page.evaluate("localStorage.getItem('research-race-lite-evidence-v1')===null && localStorage.getItem('research-race-lite-theme-v1')==='dark'")
                 assert not errors,errors
                 expect(page.locator("#timeline tr").first.locator("td").first).to_contain_text("#1 ·")
                 # Reproduce the reported visual ambiguity in the original screenshot.
