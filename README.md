@@ -4,6 +4,12 @@ A static, browser-based academic citation racing game for GitHub Pages. Navigate
 
 **Play:** [Research Race Lite](https://naakt.github.io/citation-links/play/) · **Explore:** [Citation hubs](https://naakt.github.io/citation-links/play/explore.html) · [Paper connections](https://naakt.github.io/citation-links/play/paper.html) · [Between papers](https://naakt.github.io/citation-links/play/between.html) (available once GitHub Pages deployment succeeds).
 
+## Watch the game walkthrough
+
+[![Visual walkthrough: choose a challenge, follow citations, and review the result. Click to watch the full MP4.](https://naakt.github.io/citation-links/walkthrough-preview.gif)](https://naakt.github.io/citation-links/walkthrough.html)
+
+**[Watch the captioned walkthrough →](https://naakt.github.io/citation-links/walkthrough.html)** · [Open the MP4](https://naakt.github.io/citation-links/walkthrough.mp4). The animation above shows a real three-hop race; open the player to pause, seek or watch full-size. No sound is needed.
+
 ## How to play
 
 The goal is to reach the destination paper by following genuine citation links before the timer expires. The shortest route is the minimum number of hops in the selected dataset, not a limit on how many moves you can make.
