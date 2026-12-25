@@ -90,6 +90,11 @@ jobs:
         run: node --expose-gc tools/lite/tests/benchmark_engine.mjs
       - name: Run browser integration smoke test
         run: .lite-test-env/bin/python tools/lite/tests/browser_smoke.py
+      - name: Install walkthrough encoding tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core
+          ffmpeg -version
       - name: Record and validate the visual game walkthrough
         id: walkthrough_capture
         run: |
@@ -145,6 +150,10 @@ jobs:
         with:
           artifact-ids: ${{ needs.validate.outputs.walkthrough_id }}
           path: ${{ runner.temp }}/walkthrough-media
+      - name: Install walkthrough verification tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Verify the walkthrough and complete public artifact
         env:
           EXPECTED_MEDIA_HASH: ${{ needs.validate.outputs.walkthrough_hash }}
