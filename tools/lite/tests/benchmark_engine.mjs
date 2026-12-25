@@ -7,10 +7,12 @@ const root=new URL('../../../public-dashboard/play/',import.meta.url);
 const manifest=JSON.parse(readFileSync(new URL('manifest.json',root),'utf8'));
 function measure(fn,n=100){const timings=[];for(let i=0;i<n;i++){const t=performance.now();fn();timings.push(performance.now()-t);}timings.sort((a,b)=>a-b);return {p50:timings[Math.floor(n*.5)],p95:timings[Math.floor(n*.95)]};}
 function sample(name,data){
+  globalThis.gc?.();const before=process.memoryUsage();
   const t=performance.now(),model=graphModel(data),setupMs=performance.now()-t,c=data.challenges[0];
+  globalThis.gc?.();const after=process.memoryUsage();
   const cold=performance.now();const links=linked(model,c.start,c.direction);const firstNeighborsMs=performance.now()-cold;
   const race=newRace(model,c,300,0);
-  return {name,papers:data.papers.length,edges:data.edges.length,setupMs,firstNeighborsMs,
+  return {name,papers:data.papers.length,edges:data.edges.length,setupMs,firstNeighborsMs,heapDeltaBytes:after.heapUsed-before.heapUsed,rssDeltaBytes:after.rss-before.rss,forcedGC:typeof globalThis.gc==='function',
     verify:measure(()=>shortest(model,c.start,c.target,c.direction),20),
     filter:measure(()=>filterLinks(linked(model,c.start,c.direction),'paper 000')),
     move:measure(()=>move(model,race,links[0].paper.id,1))};

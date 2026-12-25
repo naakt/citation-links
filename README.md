@@ -170,7 +170,7 @@ This repository contains the Lite static edition and its dataset tools only. The
 
 Settings includes automatic race saving, a category/size inventory, private JSON export and delete-all controls. Current tabs serialize local writes with Web Locks; a reset invalidates already-running races for saving. Browsers without Web Locks remain playable in read-only mode. Removing bibliography content deletes local collection records and ghosts. See [local data lifecycle](docs/LITE.md#browser-local-leaderboard).
 
-Long results use paginated timelines and reading dossiers; **Download complete dossier** preserves the entire route. See [performance validation](docs/PERFORMANCE_QA.md).
+Long results use paginated timelines and reading dossiers; **Download complete dossier** preserves the entire route. See [performance validation](docs/PERFORMANCE_QA.md) for before/after timing, memory and DOM measurements.
 
 Use **Text route graph** for a keyboard-readable representation of travelled directions and options. Both themes support keyboard focus and responsive layouts; see the [accessibility checks](docs/LITE.md#accessibility-and-record-scope).
 

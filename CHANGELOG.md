@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Complete audit measurement coverage with comparable indexing-memory samples, Chromium heap/DOM diagnostics, and browser opt-out, export, delete-all and unsupported-Web-Locks regressions. Clarify replay-backed versus archived data.
+
 - Add isolated, tested server-side ranked verification reference requiring real authentication and atomic session adapters; explicitly unused and excluded from Lite publication.
 
 - Seal the local evidence ledger with SHA-256 links, fail closed on corruption or downgrade, provide explicit recovery and serialize supported cross-tab writes.
