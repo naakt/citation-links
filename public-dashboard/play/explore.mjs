@@ -1,5 +1,5 @@
 import {readThemePreference,THEME_KEY} from './core.mjs';
-import {fetchExplorationManifest,fetchExplorationGraph,hubDegrees,rankHubs,hubPage,hubLayout} from './explore-core.mjs';
+import {fetchExplorationManifest,fetchExplorationGraph,hubDegrees,rankHubs,hubPage,hubLayout,HUB_PAGE_SIZE} from './explore-core.mjs';
 const $=id=>document.getElementById(id);
 const svgNS='http://www.w3.org/2000/svg';
 function svg(tag,attrs={}){
