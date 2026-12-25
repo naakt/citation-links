@@ -1237,3 +1237,63 @@ test('route neighborhoods preserve all one-hop links, reciprocal and shared neig
   assert.equal(citing.path.length,11);
   for(let i=0;i<citing.segmentCount;i++)for(const n of citationRouteSegment(m,citing,i).neighbors)assert.ok(n.edges.every(e=>e.direction==='incoming'));
 });
+
+import {VISUAL_GHOST_KEY,VISUAL_MAX_RECORDS,VISUAL_MAX_CHARS,VISUAL_MAX_SAMPLES,packVisualSamples,unpackVisualSamples,createVisualRecorder,readVisualGhosts,saveVisualGhost,bestVisualGhost,visualPointAt,clearVisualGhosts} from '../../../public-dashboard/play/visual-ghost.mjs';
+test('visual ghosts pack six bytes per point, bound malformed input and preserve relative coordinates',()=>{
+  const points=[{t:0,hop:0,paper:9999,x:31,y:0,kind:0},{t:2,hop:0,paper:9999,x:15,y:16,kind:1},
+    {t:9,hop:1,paper:0,x:0,y:0,kind:3},{t:9000,hop:255,paper:1,x:0,y:31,kind:2}];
+  const packed=packVisualSamples(points);
+  assert.equal(packed.length,points.length*8);assert.deepEqual(unpackVisualSamples(packed),points);
+  assert.equal(packVisualSamples([{...points[0],x:32}]),null);
+  assert.equal(packVisualSamples([points[1],points[0]]),null);
+  assert.equal(packVisualSamples(Array(VISUAL_MAX_SAMPLES+1).fill(points[0])),null);
+  assert.equal(unpackVisualSamples('not base64'),null);
+  assert.equal(unpackVisualSamples('A'.repeat((VISUAL_MAX_SAMPLES+1)*8)),null);
+});
+test('visual recordings are opt-in compact practice data, scoped and bounded; visual replay earns no evidence or rewards',()=>{
+  const [entry,m]=models.find(([e])=>e.corpus==='arxiv'),ch=[...m.challenges.values()][0];
+  const storage=memoryStorage();
+  let r=newRace(m,ch,300,0,true),rec=createVisualRecorder(m,300),initial;
+  while(r.status==='running'){
+    const remaining=shortest(m,r.current,ch.target,ch.direction);
+    const target=legalRaceLinks(m,r).find(x=>shortest(m,x.paper.id,ch.target,ch.direction)===remaining-1).paper.id;
+    const i=r.moves.length,ms=i*2000;
+    rec.add(ms+100,i,target,.2,.4,'move');rec.add(ms+120,i,target,.3,.5,'move');
+    rec.add(ms+500,i,target,.3,.5,'click');rec.add(ms+600,i,null,0,0,'hide');
+    if(i===0)initial=target;
+    r=move(m,r,target,ms+1000);
+  }
+  const record=rec.finish(entry.id,r);assert.ok(record);
+  assert.ok(saveVisualGhost(storage,record));assert.equal(readVisualGhosts(storage).length,1);
+  assert.ok(!storage.getItem(VISUAL_GHOST_KEY).includes(initial));assert.ok(record.points.length<1000);
+  const trace=bestVisualGhost(storage,entry.id,ch.id,300,true,'standard',m);
+  const start=newRace(m,ch,300,0,true);
+  assert.equal(visualPointAt(trace,start,0),null);
+  const p=visualPointAt(trace,start,150);assert.equal(p.paper,initial);assert.ok(Math.abs(p.x-.3)<.04);
+  assert.equal(visualPointAt(trace,start,500).click,true);
+  assert.equal(visualPointAt(trace,{...start,current:'other'},500),null);
+  assert.equal(visualPointAt(trace,start,1200),null);
+  assert.equal(bestVisualGhost(storage,entry.id,ch.id,300,false,'standard',m),null);
+  assert.equal(rec.finish(entry.id,{...r,status:'timeout'}),null);
+  const assisted={...r,visualGhost:true};
+  assert.equal(completedRaceCost(assisted),null);assert.equal(makeRaceEvidence(entry.id,assisted,m,new Date()),null);
+  assert.equal(recordScore(storage,entry.id,assisted,m),false);
+  assert.equal(recordProgression(storage,entry.id,assisted,m),null);
+  assert.equal(recordAchievements(storage,entry.id,assisted,m,new Date()),null);
+  assert.equal(recordGhost(storage,entry.id,assisted,m),null);
+  assert.equal(rec.finish(entry.id,assisted),null);
+  // Same trace, different valid scopes: only eight most recent fit.
+  for(let i=0;i<12;i++){
+    const replacement={...record,key:record.key.replace(ch.id,'c-'+i.toString(16).padStart(20,'0'))};
+    assert.ok(saveVisualGhost(storage,replacement));
+  }
+  assert.equal(readVisualGhosts(storage).length,VISUAL_MAX_RECORDS);
+  assert.ok(storage.getItem(VISUAL_GHOST_KEY).length<=VISUAL_MAX_CHARS);
+  assert.ok(exportLocalState(storage).includes(VISUAL_GHOST_KEY));
+  const privateRecord={...record,key:record.key.replace(entry.id,'local-'+'b'.repeat(24))};
+  assert.ok(saveVisualGhost(storage,privateRecord));purgePrivateResults(storage);
+  assert.ok(readVisualGhosts(storage).every(r=>!r.key.startsWith('local-')));
+  storage.setItem(VISUAL_GHOST_KEY,JSON.stringify({schemaVersion:1,records:[{...record,points:'bad!'}]}));
+  assert.equal(readVisualGhosts(storage).length,0);
+  assert.ok(clearVisualGhosts(storage));assert.equal(storage.getItem(VISUAL_GHOST_KEY),null);
+});

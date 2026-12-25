@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add opt-in compact visual ghost cursor recordings and card-relative low-opacity assisted replays, with pointer/tap markers, exact route matching, versioned storage caps, privacy lifecycle and no competitive rewards from visual playback. Preserve timing ghosts and existing scores.
+
 - Add between-paper shortest-path exploration using linear-time BFS and one-hop neighborhood collection, with directed relationship arrows, bounded route segments and adjacent pages, searchable endpoints, fit/zoom, and no race or storage changes.
 
 - Add individual-paper citation exploration with verified-catalogue search, directional graphs and paper lists, reciprocal edges, direct links from the hub explorer, paged results, mobile zoom, and public pinned paper URLs.

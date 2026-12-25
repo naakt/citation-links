@@ -52,7 +52,7 @@
         <label><input id="auto-save" type="checkbox" checked> Automatically save completed academic races (records, career, badges and ghosts)</label>
         <p id="privacy-status" role="status" class="muted small"></p>
         <details><summary>Stored categories and approximate sizes</summary><ul id="privacy-inventory"></ul></details>
-        <p class="muted small">Export contains personal bibliography metadata and local records. Keep it private. Removing a local paper or citation clears records and ghosts for all private collection versions.</p>
+        <p class="muted small">Export contains personal bibliography metadata, local records and any optional visual ghost cursor recordings. Keep it private. Removing a local paper or citation clears records and ghosts for all private collection versions.</p>
         <div class="actions"><button id="privacy-export" type="button" class="secondary">Export local data (JSON)</button><button id="privacy-delete-all" type="button" class="secondary">Delete all local data</button></div>
       </article>
       <article class="panel bibliography-panel" aria-labelledby="bibliography-title">
@@ -110,7 +110,14 @@
             <p id="prediction-status" role="status" class="small"></p>
 
           </section>
-            <section id="ghost-setup" class="ghost-setup" aria-labelledby="ghost-setup-title"><h3 id="ghost-setup-title">Personal ghost</h3><label class="inline-check"><input id="ghost-enabled" type="checkbox" disabled> Race against my fastest recorded time</label><p class="muted small" id="ghost-setup-status"></p></section>
+            <section id="ghost-setup" class="ghost-setup" aria-labelledby="ghost-setup-title"><h3 id="ghost-setup-title">Personal ghost</h3><label class="inline-check"><input id="ghost-enabled" type="checkbox" disabled> Race against my fastest recorded time</label><p class="muted small" id="ghost-setup-status"></p>
+              <div class="visual-ghost-setup">
+                <label class="inline-check"><input id="visual-record" type="checkbox" disabled> Record my cursor on citation cards for this race</label>
+                <label class="inline-check"><input id="visual-enabled" type="checkbox" disabled> Replay my saved cursor (assisted practice)</label>
+                <p class="muted small" id="visual-ghost-status">No cursor recorded yet. Recording is optional and saves only after a validated win.</p>
+                <div id="visual-opacity-control" hidden><label for="visual-opacity">Ghost cursor opacity</label><select id="visual-opacity"><option value="20">20%</option><option value="30" selected>30%</option><option value="45">45%</option></select></div>
+                <p class="muted small">Only citation-card positions and pointer clicks/taps are stored on this browser. Visual replay may reveal choices; it earns no scores, XP, badges or new ghosts.</p>
+              </div></section>
             <p class="small muted">Lower race cost wins: 60% route efficiency, 40% elapsed time, plus any link-assistance penalties. Only completed races score.</p>
             <p class="small muted" id="personal-best"></p>
           </article>
@@ -135,7 +142,7 @@
           <label for="leader-modifier">Record category</label><select id="leader-modifier"><option value="standard">Standard</option><option value="references">Citation Purist</option><option value="citing">Forward in Time</option><option value="no-repeats">No Repeats</option><option value="limited">Limited Hops</option><option value="blind">Blind Navigation</option><option value="hardcore">Hardcore</option><option value="historical">Historical Research</option></select><p class="muted small" id="leader-scope">Select a challenge to view records.</p><p class="muted small" id="record-integrity-status" role="status">Checking local records…</p><p class="muted small">Legacy records without route evidence are archived locally, not ranked here.</p><details><summary>Archived unverified records</summary><p class="muted small" id="legacy-leader"></p></details>
           <dl class="leader-records"><div><dt>Fastest finish</dt><dd id="leader-fastest">—</dd></div><div><dt>Slowest finish</dt><dd id="leader-slowest">—</dd></div><div><dt>Best race cost</dt><dd id="leader-cost">—</dd><dd id="leader-cost-version" class="muted small"></dd></div><div><dt>Completed races</dt><dd id="leader-finishes">0</dd></div></dl>
           <h3 class="leader-subhead">Favorite linking paper</h3><p class="leader-favorite" id="favorite-paper">No linking-paper selections recorded yet.</p><p class="muted small" id="favorite-count">Counts intermediate papers chosen in completed real-paper races; not the required destination.</p>
-          <h3 class="leader-subhead">Recent entries · completed races</h3><div id="score-list" class="score-list"></div><button id="ghost-clear" type="button" class="secondary wide">Clear personal ghosts</button><button id="clear-evidence" type="button" class="secondary wide">Clear all verified evidence</button></article>
+          <h3 class="leader-subhead">Recent entries · completed races</h3><div id="score-list" class="score-list"></div><button id="ghost-clear" type="button" class="secondary wide">Clear personal ghosts (timing and cursor)</button><button id="clear-evidence" type="button" class="secondary wide">Clear all verified evidence</button></article>
       </div>
     </section>
     <section id="race" hidden aria-labelledby="race-title">
@@ -144,6 +151,7 @@
       <div class="metric-strip"><div><span>TIME LEFT</span><strong id="clock" aria-label="Time left">0:00</strong></div><div><span>HOPS TAKEN</span><strong id="hop-count">0</strong></div><div><span>SHORTEST ROUTE</span><strong id="race-min">—</strong></div></div><div class="mobile-objective"><span>DESTINATION</span><strong id="mobile-target"></strong></div></div>
       <p class="prediction-banner" id="race-rule" hidden></p>
       <p class="prediction-banner" id="race-prediction" hidden role="status"></p>
+      <p class="prediction-banner" id="visual-ghost-race" hidden role="status"></p>
       <section id="ghost-race" class="panel ghost-race" aria-labelledby="ghost-race-title" hidden><h2 id="ghost-race-title">Personal ghost race</h2><div class="ghost-grid"><div><strong>You</strong><p id="ghost-player"></p><progress id="ghost-player-bar" max="1" value="0" aria-label="Player hops taken"></progress></div><div><strong>Fastest ghost</strong><p id="ghost-count"></p><progress id="ghost-bar" max="1" value="0" aria-label="Ghost hops taken"></progress></div></div><p id="ghost-split" class="muted small"></p></section>
       <section id="unreachable-warning" class="notice error" hidden aria-label="Citation dead end">
         <p role="status"><strong>Citation dead end.</strong> There is no legal path to the destination from this paper under the current race rules.</p>

@@ -322,7 +322,7 @@ export function raceCost({optimalHops,hops,elapsedMs,duration,targetHint=true,ma
     total:base+predictionPenalty-predictionCredit};
 }
 export function completedRaceCost(race){
-  if(race?.status!=='complete'||!Number.isFinite(race.startAt)||!Number.isFinite(race.endAt)||!Number.isFinite(race.deadline)||race.endAt<race.startAt||race.endAt>=race.deadline)return null;
+  if(race?.status!=='complete'||race.visualGhost===true||!Number.isFinite(race.startAt)||!Number.isFinite(race.endAt)||!Number.isFinite(race.deadline)||race.endAt<race.startAt||race.endAt>=race.deadline)return null;
   return raceCost({optimalHops:race.challenge.minHops,hops:race.moves.length,
     elapsedMs:Math.round(race.endAt-race.startAt),duration:race.duration,costVersion:race.costVersion??COST_VERSION,targetHint:race.targetHint,manualHints:race.manualHints,rescueUsed:race.rescueUsed,predictedHops:race.predictedHops??null});
 }

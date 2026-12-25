@@ -59,7 +59,7 @@ export function verifyRaceEvidence(e,version,model){
 /** Capture only rule data (no titles, names, URL or free text); exact relative times
  * preserve deadline/hint ordering. The UTC date is client-supplied, not authoritative. */
 export function makeRaceEvidence(version,race,model,startedAt){
-  if(!race||race.status!=='complete'||!Array.isArray(race.moves)||race.moves.length>MAX_EVIDENCE_HOPS||
+  if(!race||race.status!=='complete'||race.visualGhost===true||!Array.isArray(race.moves)||race.moves.length>MAX_EVIDENCE_HOPS||
     !(startedAt instanceof Date)||!Number.isFinite(startedAt.getTime()))return null;
   const e={schemaVersion:EVIDENCE_VERSION,version,challenge:race.challenge.id,duration:race.duration,
     modifier:race.modifier??'standard',targetHint:race.targetHint,predictedHops:race.predictedHops??null,
