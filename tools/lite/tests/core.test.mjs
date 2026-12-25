@@ -993,3 +993,41 @@ test('sealed historical v4 evidence retains hash and cost beside v5 proof',async
   assert.equal(result.finishes,2);assert.equal(result.best.cost.version,5);assert.equal(result.legacyBest.cost.version,4);
   assert.equal(JSON.parse(storage.getItem(EVIDENCE_KEY)).rows[0].hash,hash);
 });
+
+import {POLICY_KEY,readPolicy,rotatePolicy,maySave,withLocalWrite,purgePrivateResults,inventory,exportLocalState} from '../../../public-dashboard/play/local-state.mjs';
+test('local lifecycle serializes independent writers and a reset invalidates a queued finish',async()=>{
+  const storage=lbStorage();let tail=Promise.resolve();
+  const locks={request:(key,options,fn)=>{const job=tail.then(fn);tail=job.catch(()=>{});return job;}};
+  const epoch=readPolicy(storage).epoch;
+  await Promise.all([1,2].map(()=>withLocalWrite(locks,()=>recordScore(storage,lbVersion,lbFinish(['linkA','target'],30000),lbModel))));
+  assert.equal(personalRecords(readLeaderboard(storage),lbVersion,lbId,300,2).finishes,2);
+  const reset=withLocalWrite(locks,()=>{rotatePolicy(storage,true,()=> 'reset-1');clearLeaderboard(storage);});
+  const stale=withLocalWrite(locks,()=>maySave(storage,epoch)&&recordScore(storage,lbVersion,lbFinish(['linkA','target'],30000),lbModel));
+  await reset;assert.equal(await stale,false);assert.equal(readLeaderboard(storage).history.length,0);
+  rotatePolicy(storage,false,()=> 'paused');assert.equal(maySave(storage,'paused'),false);
+  storage.setItem(POLICY_KEY,'{broken');assert.equal(readPolicy(storage),null);assert.equal(maySave(storage,'initial'),false);
+  await assert.rejects(withLocalWrite(null,()=>{throw Error('must not run');}),/read-only/);
+});
+test('private data purge keeps public records and exports only owned keys',()=>{
+  const storage=lbStorage(),base={version:lbVersion,challenge:lbId,duration:300,target:'target',date:'2026-01-01',hops:2,elapsedMs:30000};
+  storage.setItem(SCORE_KEY,JSON.stringify([base,{...base,version:'local-'+'a'.repeat(24),target:'Private'}]));
+  storage.setItem('unrelated','secret');
+  purgePrivateResults(storage);
+  assert.equal(readLeaderboard(storage).history.length,1);assert.equal(readLeaderboard(storage).history[0].version,lbVersion);
+  assert.equal(storage.getItem(SCORE_KEY),undefined);
+  assert.ok(inventory(storage).some(g=>g.bytes>0));assert.ok(!exportLocalState(storage).includes('secret'));assert.ok(!exportLocalState(storage).includes('Private'));
+});
+test('epoch guards the sealed evidence ledger against stale race saves',async()=>{
+  const storage=memoryStorage();let queue=Promise.resolve();
+  const locks={request:(key,options,fn)=>{const job=queue.then(fn);queue=job.catch(()=>{});return job;}};
+  const [entry,m]=models.find(([e])=>e.corpus==='arxiv'),ch=[...m.challenges.values()][0];
+  let r=newRace(m,ch,300,0);while(r.status==='running'){const remaining=shortest(m,r.current,ch.target,ch.direction);r=move(m,r,linked(m,r.current,ch.direction).find(x=>shortest(m,x.paper.id,ch.target,ch.direction)===remaining-1).paper.id,(r.moves.length+1)*1000);}
+  const epoch=readPolicy(storage).epoch,p1=makeRaceEvidence(entry.id,r,m,new Date('2026-12-25T01:00:00Z')),p2=makeRaceEvidence(entry.id,r,m,new Date('2026-12-25T01:01:00Z'));
+  const save=p=>withLocalWrite(locks,()=>maySave(storage,epoch)?saveEvidence(storage,p,m):{ok:false,reason:'reset'});
+  const results=await Promise.all([save(p1),save(p2)]);assert.ok(results.every(x=>x.ok));
+  assert.equal((await readEvidence(storage)).rows.length,2);
+  const reset=withLocalWrite(locks,async()=>{rotatePolicy(storage,true,()=> 'reset-new');return clearEvidenceCategory(storage,'scores');});
+  const stale=save({...p2,startedAt:'2026-12-25T01:02:00.000Z'});assert.ok((await reset).ok);assert.equal((await stale).reason,'reset');
+  const projected=projectEvidence(await readEvidence(storage),new Map([[entry.id,m]]));
+  assert.equal(readLeaderboard(projected.storage).records.length,0);assert.ok(careerProgress(readProgression(projected.storage)).xp>0);
+});

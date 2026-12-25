@@ -46,6 +46,14 @@
       <div class="screen-heading"><div><h1 id="settings-title" tabindex="-1">Settings</h1><p class="intro">Customize your library and manage your own papers.</p></div><button type="button" class="ghost" id="settings-back">← Main menu</button></div>
       <div class="settings-grid"><article class="panel"><h2>Appearance</h2><label for="settings-theme-select">Visual theme</label><select id="settings-theme-select"><option value="system">System (follow device)</option><option value="light">Reading Room</option><option value="dark">After Hours — Dark Walnut</option></select><p class="small muted">Your visual preference is saved in this browser. Challenge difficulty, time limit and final-paper hint are selected before each race.</p><button type="button" class="primary wide" id="settings-done">Done <span aria-hidden="true">→</span></button></article>
       <article class="panel theme-preview"><h2>Reading room preview</h2><div class="theme-preview-paper"><p class="route-label"><span class="dot start-dot"></span> START PAPER</p><h3>Follow the research trail</h3><p class="muted">Citations and papers in your selected palette.</p></div><div class="theme-preview-link"><span aria-hidden="true">↓</span> Citation path</div><div class="theme-preview-paper target"><p class="route-label"><span class="dot target-dot"></span> DESTINATION</p><h3>Find the connection</h3></div></article></div>
+      <article class="panel bibliography-panel" aria-labelledby="privacy-title">
+        <h2 id="privacy-title">Local data &amp; privacy</h2>
+        <label><input id="auto-save" type="checkbox" checked> Automatically save completed academic races (records, career, badges and ghosts)</label>
+        <p id="privacy-status" role="status" class="muted small"></p>
+        <details><summary>Stored categories and approximate sizes</summary><ul id="privacy-inventory"></ul></details>
+        <p class="muted small">Export contains personal bibliography metadata and local records. Keep it private. Removing a local paper or citation clears records and ghosts for all private collection versions.</p>
+        <div class="actions"><button id="privacy-export" type="button" class="secondary">Export local data (JSON)</button><button id="privacy-delete-all" type="button" class="secondary">Delete all local data</button></div>
+      </article>
       <article class="panel bibliography-panel" aria-labelledby="bibliography-title">
         <div class="section-head"><div><h2 id="bibliography-title">My bibliography</h2><p class="muted small">Add up to 100 papers and 500 citation links, saved only in this browser.</p></div><button type="button" class="secondary" id="bib-clear" disabled>Clear bibliography</button></div>
         <p id="bib-status" class="muted small" role="status" aria-live="polite">Loading your bibliography…</p>

@@ -1154,6 +1154,33 @@ def main():
                 page.locator("#clear-evidence").click()
                 expect(page.locator("#record-integrity-status")).to_contain_text("0 locally replayed")
                 assert page.evaluate("localStorage.getItem('research-race-lite-evidence-v1')===null && localStorage.getItem('research-race-lite-theme-v1')==='dark'")
+                # Independent tabs must not overwrite wins; an in-flight race
+                # from before a reset must not resurrect cleared records.
+                concurrent=browser.new_context()
+                a,b=concurrent.new_page(),concurrent.new_page()
+                for tab in [a,b]:
+                    tab.goto(shared)
+                    expect(tab.locator("#start-button")).to_be_enabled()
+                    tab.locator("#start-button").click()
+                for hop in route:
+                    a.locator(f'[data-paper-id="{hop}"]').click()
+                    b.locator(f'[data-paper-id="{hop}"]').click()
+                for tab in [a,b]:
+                    expect(tab.locator("#results")).to_be_visible()
+                    expect(tab.locator("#leader-finishes")).to_have_text("2")
+                a.locator("#home-button").click()
+                challenge_page(a)
+                a.locator("#start-button").click()
+                b.locator("#home-button").click()
+                lending_log(b)
+                b.once("dialog",lambda dialog: dialog.accept())
+                b.locator("#clear-scores").click()
+                expect(b.locator("#leader-finishes")).to_have_text("0")
+                for hop in route:
+                    a.locator(f'[data-paper-id="{hop}"]').click()
+                expect(a.locator("#notice")).to_contain_text("was reset")
+                expect(b.locator("#leader-finishes")).to_have_text("0")
+                concurrent.close()
                 assert not errors,errors
                 browser.close()
         finally:
