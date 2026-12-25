@@ -111,7 +111,7 @@ See the [owner security and publication checklist](docs/SECURITY_OWNER_CHECKLIST
 
 ### 1. Get the code
 
-Install Git, Python 3 and a current browser. Node.js 22 is required for JavaScript validation, but not gameplay. The static game has no build step, npm dependencies, database, API keys or server configuration.
+Install Git, Python 3 and a current browser. Node.js 22 (CI pins 22.23.5) is required for JavaScript validation, but not gameplay. The static game has no build step, npm dependencies, database, API keys or server configuration.
 
 ```bash
 git clone https://github.com/naakt/citation-links.git
@@ -142,7 +142,8 @@ Optional browser integration (the GitHub Pages workflow requires it):
 
 ```bash
 python3 -m venv .lite-test-env
-.lite-test-env/bin/python -m pip install playwright==1.52.0
+.lite-test-env/bin/python -m pip install -r tools/lite/tests/requirements-browser.txt
+.lite-test-env/bin/python -m pip check
 .lite-test-env/bin/python -m playwright install chromium
 .lite-test-env/bin/python tools/lite/tests/browser_smoke.py
 ```

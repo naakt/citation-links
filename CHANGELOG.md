@@ -10,6 +10,8 @@
 
 - Replay completed real-paper races against the verified citation graph before recording local rewards; validate moves, hints, modifiers and timing with bounded evidence.
 
+- Pin CI Node and browser-test runtime dependencies, check the installed environment, syntax-check all Lite modules, and publish descriptive benchmark output without brittle timing gates. Record verified desktop/throttled mobile measurements.
+
 - Add guarded same-document Back/Forward for idle navigation and challenge review, prevent history navigation from silently resetting an active race, and verify speed, assistance, backtrack and UTC daily badge boundaries.
 
 - Add a keyboard-readable graph alternative with bounded direction pages, improve focus contrast and narrow-screen reflow, announce current paper changes, and clarify leaderboard and ghost scope. Extend keyboard/mobile/contrast checks.
