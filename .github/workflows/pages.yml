@@ -84,7 +84,7 @@ jobs:
           .lite-test-env/bin/python -m pip freeze
           .lite-test-env/bin/python -m playwright install --with-deps chromium
       - name: Print descriptive graph benchmarks (no timing threshold)
-        run: node tools/lite/tests/benchmark_engine.mjs
+        run: node --expose-gc tools/lite/tests/benchmark_engine.mjs
       - name: Run browser integration smoke test
         run: .lite-test-env/bin/python tools/lite/tests/browser_smoke.py
   deploy:

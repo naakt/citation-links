@@ -1253,6 +1253,52 @@ def main():
                 keyboard.evaluate("document.documentElement.style.fontSize='200%'")
                 assert keyboard.evaluate("document.documentElement.scrollWidth <= innerWidth"), keyboard.evaluate("""() => [...document.querySelectorAll('body *')].filter(el=>el.getBoundingClientRect().right>innerWidth+1&&getComputedStyle(el).position!=='fixed'&&el.getBoundingClientRect().width>0).slice(0,20).map(el=>[el.tagName,el.id,el.className.toString(),Math.round(el.getBoundingClientRect().right)])""")
                 keyboard.context.close()
+                # Opt-out and read-only fallback are exercised with real browser UI.
+                privacy_context=browser.new_context(accept_downloads=True)
+                privacy=privacy_context.new_page()
+                privacy.goto(url+"#settings")
+                expect(privacy.locator("#auto-save")).to_be_checked()
+                privacy.locator("#auto-save").uncheck()
+                expect(privacy.locator("#privacy-status")).to_contain_text("saving is off")
+                privacy.goto(shared);privacy.reload()
+                expect(privacy.locator("#start-button")).to_be_enabled()
+                privacy.locator("#start-button").click()
+                for hop in route: privacy.locator(f'[data-paper-id="{hop}"]').click()
+                expect(privacy.locator("#notice")).to_contain_text("Automatic saving is off")
+                assert privacy.evaluate("localStorage.getItem('research-race-lite-evidence-v1')===null")
+                privacy.goto(url+"#settings");privacy.reload()
+                expect(privacy.locator("#auto-save")).not_to_be_checked()
+                privacy.locator("#auto-save").check()
+                expect(privacy.locator("#privacy-status")).to_contain_text("saving is on")
+                privacy.goto(shared);privacy.reload()
+                expect(privacy.locator("#start-button")).to_be_enabled()
+                privacy.locator("#start-button").click()
+                for hop in route: privacy.locator(f'[data-paper-id="{hop}"]').click()
+                expect(privacy.locator("#leader-finishes")).to_have_text("1")
+                privacy.goto(url+"#settings");privacy.reload()
+                with privacy.expect_download() as exported:
+                    privacy.locator("#privacy-export").click()
+                payload=json.loads(exported.value.path().read_text())
+                assert "research-race-lite-evidence-v1" in payload["values"]
+                privacy.once("dialog",lambda d:d.accept())
+                privacy.locator("#privacy-delete-all").click()
+                privacy.wait_for_function("() => localStorage.getItem('research-race-lite-evidence-v1')===null")
+                expect(privacy.locator("#auto-save")).to_be_checked()
+                privacy_context.close()
+                readonly_context=browser.new_context()
+                readonly_context.add_init_script("Object.defineProperty(navigator,'locks',{value:undefined,configurable:true})")
+                readonly=readonly_context.new_page()
+                readonly.goto(url+"#settings")
+                expect(readonly.locator("#auto-save")).to_be_disabled()
+                expect(readonly.locator("#privacy-status")).to_contain_text("Web Locks unsupported")
+                readonly.goto(shared);readonly.reload()
+                expect(readonly.locator("#start-button")).to_be_enabled()
+                readonly.locator("#start-button").click()
+                for hop in route: readonly.locator(f'[data-paper-id="{hop}"]').click()
+                expect(readonly.locator("#results")).to_be_visible()
+                expect(readonly.locator("#notice")).to_contain_text("read-only")
+                assert readonly.evaluate("localStorage.getItem('research-race-lite-evidence-v1')===null")
+                readonly_context.close()
                 # Synthetic fixture exists only in the temporary HTTP tree.
                 # Exercise the supported graph cap and a 60-hop report under
                 # desktop and 4x throttled mobile Chromium.
@@ -1280,9 +1326,10 @@ def main():
                 for mobile_fixture in [False,True]:
                     perf_context=browser.new_context(viewport={"width":360 if mobile_fixture else 1280,"height":800},is_mobile=mobile_fixture,has_touch=mobile_fixture,accept_downloads=True)
                     perf=perf_context.new_page()
+                    cdp=perf_context.new_cdp_session(perf)
                     if mobile_fixture:
-                        cdp=perf_context.new_cdp_session(perf)
                         cdp.send("Emulation.setCPUThrottlingRate",{"rate":4})
+                    before_heap=cdp.send("Runtime.getHeapUsage")["usedSize"]
                     t=time.perf_counter()
                     perf.goto(url+f"#dataset={fixture_id}&challenge={hub_id}&seconds=900")
                     expect(perf.locator("#start-button")).to_be_enabled(timeout=30000)
@@ -1290,7 +1337,10 @@ def main():
                     expect(perf.locator("#links .link-button")).to_have_count(60)
                     perf.locator("#filter").fill("Paper 09999")
                     expect(perf.locator("#links .link-button")).to_have_count(1)
-                    print(f"10k/100k {'4x mobile' if mobile_fixture else 'desktop'} load/start/filter seconds: {time.perf_counter()-t:.3f}")
+                    elapsed=time.perf_counter()-t
+                    heap_delta=cdp.send("Runtime.getHeapUsage")["usedSize"]-before_heap
+                    dom_nodes=perf.evaluate("document.querySelectorAll('*').length")
+                    print(f"10k/100k {'4x mobile' if mobile_fixture else 'desktop'} load/start/filter seconds: {elapsed:.3f}; JS heap delta bytes: {heap_delta}; DOM elements: {dom_nodes}")
                     perf.locator('[data-paper-id="P9999"]').click()
                     expect(perf.locator("#results")).to_be_visible()
                     if mobile_fixture:
