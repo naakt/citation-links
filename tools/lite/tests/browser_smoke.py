@@ -1148,6 +1148,7 @@ def main():
                 expect(timed.locator("#result-cost")).to_have_text("Not scored")
                 expect(timed.locator("#cost-breakdown")).to_be_hidden()
                 expect(timed.locator("#reading-list .reading-paper")).to_have_count(1)
+                expand(timed,"papers-read")
                 expect(timed.locator(f'[data-reading-paper="{challenge["start"]}"] .paper-references')).to_be_visible()
                 expect(timed.locator(f'[data-reading-paper="{challenge["target"]}"]')).to_have_count(0)
                 expect(timed.locator("#dossier-unreached")).to_be_visible()
@@ -1363,6 +1364,7 @@ def main():
                 expect(check.locator("#result-hops")).to_have_text(str(len(detour)+1+len(continuation)))
                 expect(check.locator("#timeline tr").nth(len(detour))).to_contain_text("(Backtrack)")
                 expect(check.locator("#results-graph "+return_edge)).to_have_attribute("data-backtrack-steps",str(len(detour)+1))
+                expand(check,"papers-read")
                 expect(check.locator(f'[data-reading-paper="{last_paper}"]')).to_be_visible()
                 # Restart remains available, but explicitly abandons the current route.
                 check.locator("#replay-button").click()
