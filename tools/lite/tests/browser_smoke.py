@@ -366,6 +366,47 @@ def explore_between(browser,url,entry,graph,manifest):
     context.close()
     print("Between-paper shortest path, one-hop edge fidelity, paging, keyboard, mobile zoom, unreachable and storage isolation passed.")
 
+def measure_first_race(browser, url):
+    """Report automation latency separately from the manual learning task."""
+    for width,height,touch in [(1280,920,False),(320,640,True),(390,844,True),(667,375,True)]:
+        for mode in ("custom","quick"):
+            context=browser.new_context(viewport={"width":width,"height":height},
+                                        has_touch=touch,is_mobile=touch)
+            try:
+                page=context.new_page()
+                page.goto(url)
+                expect(page.locator("#menu")).to_be_visible()
+                # Allow running the independent QA branch before Quick Play lands.
+                if mode=="quick" and not page.locator("#quick-play").count():
+                    print("Quick Play unavailable on this revision")
+                    continue
+                actions=["quick-play"] if mode=="quick" else ["menu-play","setup-next","start-button"]
+                expect(page.locator("#"+actions[0])).to_be_enabled()
+                page.evaluate("""() => {
+                    window.firstRaceClicks=0;
+                    document.addEventListener('click',()=>window.firstRaceClicks++,true);
+                }""")
+                started=time.perf_counter()
+                for control in actions:
+                    target=page.locator("#"+control)
+                    expect(target).to_be_visible()
+                    expect(target).to_be_enabled()
+                    assert target.bounding_box()["height"]>=44, (width,control)
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),(width,control)
+                    if touch:
+                        target.tap()
+                    else:
+                        target.click()
+                expect(page.locator("#race")).to_be_visible()
+                expect(page.locator("#links [data-paper-id]").first).to_be_visible()
+                elapsed=time.perf_counter()-started
+                clicks=page.evaluate("window.firstRaceClicks")
+                assert clicks==len(actions),(width,mode,clicks)
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),(width,mode)
+                print(f"First race {width}x{height} {mode}: {clicks} activations, {elapsed:.3f}s automated")
+            finally:
+                context.close()
+
 def main():
     with tempfile.TemporaryDirectory() as temp:
         dest=Path(temp)/"project-name"
@@ -383,6 +424,7 @@ def main():
                 if os.environ.get("CHROMIUM_EXECUTABLE"):
                     options["executable_path"]=os.environ["CHROMIUM_EXECUTABLE"]
                 browser=pw.chromium.launch(**options)
+                measure_first_race(browser,url)
                 explore_hubs(browser,url,entry,graph,manifest)
                 explore_papers(browser,url,entry,graph,manifest)
                 explore_between(browser,url,entry,graph,manifest)

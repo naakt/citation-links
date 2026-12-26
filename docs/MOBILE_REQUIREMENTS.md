@@ -118,3 +118,9 @@ Existing commands from README/AGENTS.md remain required. Add mobile-focused Play
 **Non-goals:** A separate native iOS/Android app, rewriting the engine, backend accounts, verified multiplayer rankings, changing academic dataset contents, collecting telemetry, or making competition easier on mobile. Such changes require separate owner approval.
 
 This specification is prospective. No responsive UI, code, dataset, repository setting, or deployment is changed by this documentation PR.
+
+## First-race usability check
+
+Run the README browser smoke command before Pages deployment. Check the first-race lines for 1280×920, 320×640, 390×844 and 667×375. Expect three activations with default custom settings and one with Quick Play when available. Timings start at a ready menu and stop at the first visible citation. They include automation overhead and exclude initial page loading. Compare repeated runs on the same runner. Do not use a fixed latency threshold.
+
+For a separate manual check, give a new player a fresh browser and ask them to start a race, identify their destination and follow a citation without coaching. Record elapsed time to the first selection, wrong turns, scrolls and requests for help. Then ask them to find practice and explain whether practice affects scores. Alternate which path players try first, and check both Reading Room and After Hours. Record only anonymous observations outside the game. Automated timings cannot measure comprehension.

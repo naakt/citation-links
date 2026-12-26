@@ -86,6 +86,8 @@
 
 - Batch read-only SQLite metadata and opt-in abstract reads in groups of 128, and bound neighbor-query memoization.
 
+- The browser smoke test logs menu-to-citation actions and automated elapsed time in fresh desktop and touch sessions. See the first-race protocol in docs/MOBILE_REQUIREMENTS.md for manual testing.
+
 - Add mobile sticky race context, minimum 44px action targets, touch-aware focus, restoration of pre-walkthrough setup, accessible focus and reduced timer DOM updates.
 
 - Cache citation neighbors/search, validate hops directly, bound and cancel dataset downloads, avoid repeated graph rendering, and offer a retry when a directed detour makes the target unreachable.
