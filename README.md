@@ -16,6 +16,8 @@ The goal is to reach the destination paper by following genuine citation links b
 
 ### Learn with the guided tutorial
 
+Choose New here? Try guided practice on the menu for a four-hop fictional exercise. The timer waits for Play. Exit to return to the menu. The shortcut stays available without tracking first visits.
+
 1. On the main menu choose **How to play → Start guided tutorial** (also available from race setup). The fictional four-hop Bee Navigation challenge is loaded. A dimmed backdrop, instruction pop-up and Santa-hat marker point to the control to use.
 2. Select **Play** to start the timer. Your current paper is **Demo: Bee Navigation**.
 3. In **Browse citations**, type *Navigation Algorithms* into **Filter reachable papers**, or select its outlined card directly. Each selection is one hop, even if you revisit a paper.

@@ -64,6 +64,8 @@
 
 - Document the independent primary-bibliography audit of all 155 unique academic citation links and exact minimum-hop verification of all 700 published challenges, including the immutable archive and fictional practice. No dataset or gameplay changes were required.
 
+- Choose New here? Try guided practice on the menu for a four-hop fictional exercise. The timer waits for Play. Exit to return to the menu. The shortcut stays available without tracking first visits.
+
 - Add an original academic-library splash menu with separate Play setup, How to play/tutorial, and Settings screens. Move race launch to a prominent bottom Play action, preserve pinned challenge links, theme preferences, leaderboard and guided-practice restoration, and test desktop/mobile navigation.
 
 - Add paid citation-link assistance (30% rounded down, +50 cost per use) and automatic rescue after three times the challenge’s shortest route (80% rounded down, one-time +150 cost). Preserve a shortest next hop, apply exclusions consistently to search and graph, and upgrade scoring and local records to v3 without changing old cost values.
