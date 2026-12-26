@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Publish a monotonic citation-render completion signal and busy state, synchronize walkthrough capture with the committed render, and retry only transient read-only DOM detachment at most three times. Add regression tests for rapid filters, cancellation, pagination and bounded failures.
+
 - Add a captioned real-game walkthrough with an inline README animation, playable MP4 on Pages and repeatable browser capture/encoding; keep media generated and validated in CI rather than committing binary assets.
 
 - Add opt-in compact visual ghost cursor recordings and card-relative low-opacity assisted replays, with pointer/tap markers, exact route matching, versioned storage caps, privacy lifecycle and no competitive rewards from visual playback. Preserve timing ghosts and existing scores.
