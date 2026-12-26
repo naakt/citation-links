@@ -656,6 +656,11 @@ def main():
                 expect(page.locator("#results")).to_be_visible()
                 expect(page.locator("#result-hops")).to_have_text(str(len(route)))
                 expect(page.locator("#result-cost")).to_have_text(re.compile(r"^\d+ / 1000$"))
+                expect(page.locator("#result-cost")).to_be_visible()
+                for panel, child in [("score-details","cost-path"),("hop-times","timeline"),("papers-read","reading-list")]:
+                    expect(page.locator("#"+child)).to_be_hidden()
+                    expand(page,panel)
+                    expect(page.locator("#"+child)).to_be_visible()
                 expect(page.locator("#cost-path")).to_have_text("0 / 600")
                 expect(page.locator("#cost-time")).to_have_text(re.compile(r"^\d+ / 400$"))
                 finished_time=page.locator("#result-time").inner_text()
@@ -757,6 +762,7 @@ def main():
                 target.click()
                 expect(hard.locator("#results")).to_be_visible()
                 expect(hard.locator("#result-hint-mode")).to_contain_text("Unassisted")
+                expand(hard,"score-details")
                 time_reward=int(hard.locator("#cost-time").inner_text().split(" / ")[0])
                 time_penalty=400-time_reward
                 hint_credit=int(time_reward*.2+.5)
@@ -816,6 +822,7 @@ def main():
                 expect(bet.locator("#prediction-outcome")).to_have_text("Prediction correct!")
                 expect(bet.locator("#new-achievement-list")).to_contain_text("Perfect Prediction")
                 expect(bet.locator("#cost-prediction")).to_have_text("−25 points")
+                expand(bet,"score-details")
                 time_cost=400-int(bet.locator("#cost-time").inner_text().split(" / ")[0])
                 expect(bet.locator("#result-cost")).to_have_text(f"{time_cost-25} / 1000")
                 bet.locator("#result-copy").click()
@@ -1141,6 +1148,7 @@ def main():
                 expect(timed.locator("#result-cost")).to_have_text("Not scored")
                 expect(timed.locator("#cost-breakdown")).to_be_hidden()
                 expect(timed.locator("#reading-list .reading-paper")).to_have_count(1)
+                expand(timed,"papers-read")
                 expect(timed.locator(f'[data-reading-paper="{challenge["start"]}"] .paper-references')).to_be_visible()
                 expect(timed.locator(f'[data-reading-paper="{challenge["target"]}"]')).to_have_count(0)
                 expect(timed.locator("#dossier-unreached")).to_be_visible()
@@ -1300,6 +1308,7 @@ def main():
                 expect(page.locator('#results-graph [data-from="DEMO_9"][data-to="DEMO_10"]')).to_have_attribute("data-count","2")
                 expect(page.locator('#results-graph [data-count="0"]')).to_have_count(0)
                 # Repeated/cyclic hops contribute to cost; practice remains unranked.
+                expand(page,"score-details")
                 path_cost=int(page.locator("#cost-path").inner_text().split(" / ")[0])
                 assert path_cost>0
                 expect(page.locator("#cost-note")).to_contain_text("Practice cost")
@@ -1355,6 +1364,7 @@ def main():
                 expect(check.locator("#result-hops")).to_have_text(str(len(detour)+1+len(continuation)))
                 expect(check.locator("#timeline tr").nth(len(detour))).to_contain_text("(Backtrack)")
                 expect(check.locator("#results-graph "+return_edge)).to_have_attribute("data-backtrack-steps",str(len(detour)+1))
+                expand(check,"papers-read")
                 expect(check.locator(f'[data-reading-paper="{last_paper}"]')).to_be_visible()
                 # Restart remains available, but explicitly abandons the current route.
                 check.locator("#replay-button").click()
@@ -1882,6 +1892,8 @@ def main():
                         expect(perf.locator("#timeline tr")).to_have_count(40)
                         expect(perf.locator("#timeline-page-status")).to_have_text("1–40 of 60")
                         expect(perf.locator("#reading-list .reading-paper")).to_have_count(12)
+                        expand(perf,"hop-times")
+                        expand(perf,"papers-read")
                         perf.locator("#timeline-next").click()
                         expect(perf.locator("#timeline tr")).to_have_count(20)
                         expect(perf.locator("#timeline-page-status")).to_have_text("41–60 of 60")

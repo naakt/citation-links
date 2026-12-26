@@ -34,6 +34,8 @@
 
 - Add a keyboard-readable graph alternative with bounded direction pages, improve focus contrast and narrow-screen reflow, announce current paper changes, and clarify leaderboard and ghost scope. Extend keyboard/mobile/contrast checks.
 
+- Results show the outcome, time, hops and Race Cost up front. Open Cost breakdown for scored runs, Transition timeline for individual hops, or Reading list and download for the complete dossier.
+
 - Bound long result timelines and dossiers with accessible pagination, defer ghost split work until expansion, summarize long SVG labels, and add full plain-text dossier download. Benchmark published and maximum-size synthetic graphs; exercise desktop and CPU-throttled mobile Chromium.
 
 - Serialize cooperating tabs’ local writes and resets with Web Locks, prevent stale race saves after resets, provide save opt-out, storage inventory, JSON export and delete-all, and purge private collection records when bibliography content is removed. Unsupported browsers are read-only for saved data.

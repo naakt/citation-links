@@ -82,6 +82,8 @@ Open **Settings → My bibliography** to save a DOI or arXiv identifier, title, 
 
 ## Research dossier
 
+Results show the outcome, time, hops and Race Cost up front. Open Cost breakdown for scored runs, Transition timeline for individual hops, or Reading list and download for the complete dossier.
+
 After a win or timeout, the reading list shows each real paper’s references and citing papers **within the pinned dataset**, not worldwide totals. Fictional practice is explicitly labeled and does not display genuine citation counts.
 
 ## Local leaderboard
