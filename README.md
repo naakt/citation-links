@@ -152,6 +152,8 @@ git pull --ff-only
 
 ### 2. Run the validation checks
 
+The browser smoke test logs menu-to-citation actions and automated elapsed time in fresh desktop and touch sessions. See the first-race protocol in docs/MOBILE_REQUIREMENTS.md for manual testing.
+
 From the repository root:
 
 ```bash
