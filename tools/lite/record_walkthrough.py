@@ -161,7 +161,7 @@ def capture(work):
                 print(f"Captured scene {index+1}: {heading}", flush=True)
 
             expect(page.locator("#menu-play")).to_be_visible()
-            shot("01  START HERE", "Select Play for a research race. How to play opens guided practice.", 5, "#menu-play")
+            shot("01  START HERE", "Select Custom race to choose your papers. How to play opens guided practice.", 5, "#menu-play")
             page.locator("#menu-play").click()
             expect(page.locator("#dataset-select")).to_be_enabled()
             page.locator("#dataset-select").select_option(entry["id"])
