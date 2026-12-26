@@ -345,8 +345,12 @@ function renderModifier(){
   $('modifier-help').textContent=MODIFIERS[m].description;
   $('modifier-count').textContent=challengePool.length+' solvable challenge'+(challengePool.length===1?'':'s')+' under these rules.'+(!challengePool.length?' Choose another modifier or collection.':'');
   $('review-modifier').textContent=MODIFIERS[m].label;
+  $('review-rule').hidden=m==='standard';
+  $('setup-warning').hidden=challengePool.length>0;
+  $('setup-warning').textContent=challengePool.length?'':'No solvable challenges. Change the collection or modifier in Advanced options.';
   $('review-rule').textContent=m==='limited'&&selected?'Budget: '+(selected.minHops+2)+' hops. '+MODIFIERS[m].description:MODIFIERS[m].description;
   $('modifier-hint-note').hidden=m!=='hardcore';
+  renderAdvancedState();
 }
 function populateChallenges(pinned=null,shuffleCap='',warn=true){
   challengePool=model?modifierChallenges(model,currentModifier()):[];
@@ -392,9 +396,18 @@ function renderVisualSetup(){
   record.disabled=!canRecord||play.checked;
   if(record.disabled)record.checked=false;
   $('visual-opacity-control').hidden=!play.checked;
+  renderGhostState();
   $('visual-ghost-status').textContent=trace?'Fastest cursor-recorded finish: '+formatTime(trace.elapsedMs,true)+' · '+(trace.visits.length-1)+' hops.':
     !canRecord?'No cursor recording available; automatic saving and safe local writes are required to record.':'No cursor recorded yet. Opt in above and complete this exact challenge to save your cursor.';
 }
+function renderGhostState(){
+  const states=[];
+  if($('ghost-enabled').checked)states.push('Timing ghost');
+  if($('visual-record').checked)states.push('Recording on');
+  if($('visual-enabled').checked)states.push('Replay · unscored');
+  $('ghost-state').textContent=states.join(' · ')||'Optional';
+}
+for(const id of ['ghost-enabled','visual-record'])$(id).addEventListener('change',renderGhostState);
 $('visual-enabled').addEventListener('change',()=>{renderVisualSetup();renderPredictionSetup();});
 function removeVisualMarker(){visualMarker?.remove();visualMarker=null;}
 function renderVisualBanner(){
@@ -482,11 +495,18 @@ function renderPredictionSetup(){
   if(key!==predictionChallenge){input.value='';predictionChallenge=key;}
   const blocked=practice||loading||!model||!selected||$('visual-enabled').checked;
   input.disabled=blocked;
-  if(!selected){$('prediction-status').textContent='';return;}
+  if(!selected){$('prediction-status').textContent='';renderPredictionState();return;}
   const min=selected.minHops,max=currentModifier()==='limited'?Math.min(maxPredictedHops(min),min+2):maxPredictedHops(min);
   input.min=String(min);input.max=String(max);input.placeholder='e.g. '+min;
   $('prediction-status').textContent='Valid prediction: '+min+'–'+max+' hops (based on the shortest route'+(currentModifier()==='limited'?' and hop budget':' to twice that length')+').';
+  renderPredictionState();
 }
+function renderPredictionState(){
+  const input=$('prediction-guess');
+  $('prediction-state').textContent=input.disabled?'Unavailable':
+    !input.validity.valid?'Check prediction':input.value?input.value+' hops':'Optional';
+}
+$('prediction-guess').addEventListener('input',renderPredictionState);
 function describePrediction(r,cost){
   if(r.predictedHops===null||r.predictedHops===undefined)return null;
   const guess=r.predictedHops,actual=r.moves.length;
@@ -509,7 +529,12 @@ const hintLabel=enabled=>enabled===false?'Unassisted':'Assisted';
 const costLabel=cost=>(cost.assistCost||cost.predictionPenalty)?cost.total+' points':cost.total+' / '+COST_LIMIT;
 const helpLabel=r=>[(r.manualHints||0)+' link hint'+(r.manualHints===1?'':'s'),r.rescueUsed?'rescue used':null].filter(Boolean).join(' · ');
 function shuffleMax(){return $('shuffle-max').value===''?Infinity:Number($('shuffle-max').value);}
+function renderAdvancedState(){
+  const cap=shuffleMax();
+  $('advanced-state').textContent=MODIFIERS[currentModifier()].label+(Number.isFinite(cap)?' · Shuffle ≤ '+cap+' hops':'');
+}
 function updateShuffleSummary(){
+  renderAdvancedState();
   const challenges=model?challengePool:[];
   const lengths=availableHopLengths(challenges,shuffleMax());
   const count=challenges.filter(c=>lengths.includes(c.minHops)).length;
@@ -615,6 +640,7 @@ async function loadVersion(id,pinned=null,shuffleCap=''){
   if(!chosen){notice('That dataset version is no longer available. Select an available collection to start a new challenge.',true);return false;}
   loadAbort?.abort();const controller=new AbortController();loadAbort=controller;
   const generation=++loadGeneration; loading=true;model=null;selected=null;entry=null;challengePool=[];updateBest();lockSetup();renderDatasetSelect(id);
+  $('setup-warning').hidden=true;$('dataset-kind').textContent='Loading…';
   $('dataset-summary').textContent='Loading and checking the snapshot…';
   $('shuffle-summary').textContent='';
   try{
@@ -628,7 +654,7 @@ async function loadVersion(id,pinned=null,shuffleCap=''){
     return true;
   }catch(error){
     if(generation!==loadGeneration)return false;
-    loading=false;practice=false;lockSetup();$('dataset-summary').textContent='Snapshot unavailable. Choose a collection or reload.';
+    loading=false;practice=false;lockSetup();$('dataset-kind').textContent='Unavailable';$('dataset-summary').textContent='Snapshot unavailable. Choose a collection or reload.';
     notice(error.message,true);return false;
   }
 }
@@ -815,11 +841,11 @@ function startRace(){
   if(visualSelected&&!chosenVisual){notice('The cursor recording is no longer available. Review the challenge before starting.');renderVisualSetup();return;}
   let predictedHops=null;
   if(!practice&&!visualSelected){
-    if(!input.checkValidity()){input.reportValidity();return;}
+    if(!input.checkValidity()){$('prediction-setup').open=true;input.reportValidity();return;}
     predictedHops=input.value===''?null:Number(input.value);
     if(!validHopPrediction(predictedHops,selected.minHops)||(modifier==='limited'&&predictedHops!==null&&predictedHops>selected.minHops+2)){
       notice('Choose a whole number between '+selected.minHops+' and '+Number(input.max)+' hops, or leave the prediction blank.',true);
-      input.focus();return;
+      $('prediction-setup').open=true;input.focus();return;
     }
   }
   if(!practice)setSetupStep('challenge',{focus:false});
@@ -1140,6 +1166,7 @@ async function returnHome(restore=true,updateHash=true){
   if(restore!==false&&prePractice){
     const saved=prePractice;prePractice=null;$('modifier-select').value=saved.modifier||'standard';$('duration-select').value=String(saved.duration);$('hint-select').value=saved.targetHint?'on':'off';await loadVersion(saved.version,saved.challenge,saved.shuffleCap);updateBest();
     if(selected&&saved.predictionDraft!==''&&validHopPrediction(Number(saved.predictionDraft),selected.minHops))$('prediction-guess').value=saved.predictionDraft;
+    renderPredictionState();
     if(saved.returnView==='help'){if(updateHash)navigateIdle('help');return;}
     setSetupStep(saved.returnStep||'catalogue',{focus:false,updateHash});
   }
