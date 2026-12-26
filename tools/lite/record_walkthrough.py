@@ -27,16 +27,25 @@ CAPTURE_TIMEOUT_MS = 10_000
 
 def wait_for_citation_render(page, previous_revision, query):
     """Wait for a *new* committed citation render for the requested filter."""
-    page.wait_for_function(
-        """([previous, query]) => {
-            const links = document.getElementById('links');
-            return !document.getElementById('race').hidden
-                && document.getElementById('filter').value === query
-                && links.getAttribute('aria-busy') === 'false'
-                && Number(links.dataset.renderRevision) > previous;
-        }""",
-        arg=[previous_revision, query], timeout=CAPTURE_TIMEOUT_MS,
+    # Locator polling works with the site's strict script-src policy;
+    # wait_for_function compiles a predicate using eval in Chromium.
+    ready = page.locator(
+        f"#race:not([hidden]) #links[aria-busy='false'][data-render-revision]"
+        f":not([data-render-revision='{previous_revision}'])"
     )
+    ready.wait_for(state="visible", timeout=CAPTURE_TIMEOUT_MS)
+    # Check the whole snapshot together, not only that a different revision
+    # appeared. A document replacement or a superseded query must fail closed.
+    state = page.evaluate("""() => {
+        const links = document.getElementById('links');
+        return {active: !document.getElementById('race').hidden,
+                query: document.getElementById('filter').value,
+                busy: links.getAttribute('aria-busy'),
+                revision: Number(links.dataset.renderRevision)};
+    }""")
+    if not (state["active"] and state["query"] == query and state["busy"] == "false"
+            and state["revision"] > previous_revision):
+        raise RuntimeError("Citation render changed before capture")
 
 
 def retry_detached_capture(operation, playwright_error):

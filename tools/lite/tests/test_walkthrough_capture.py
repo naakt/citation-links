@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from record_walkthrough import CAPTURE_ATTEMPTS, retry_detached_capture
+from record_walkthrough import CAPTURE_ATTEMPTS, CAPTURE_TIMEOUT_MS, retry_detached_capture, wait_for_citation_render
 
 
 class BrowserError(Exception):
@@ -13,6 +13,21 @@ class BrowserError(Exception):
 
 
 class WalkthroughCaptureTests(unittest.TestCase):
+    def test_wait_uses_dom_locator_and_validates_the_committed_snapshot(self):
+        page = Mock()
+        page.evaluate.return_value = {"active": True, "query": "paper", "busy": "false", "revision": 8}
+        wait_for_citation_render(page, 7, "paper")
+        selector = page.locator.call_args.args[0]
+        self.assertIn("[aria-busy='false']", selector)
+        self.assertIn(":not([data-render-revision='7'])", selector)
+        page.locator.return_value.wait_for.assert_called_once_with(state="visible", timeout=CAPTURE_TIMEOUT_MS)
+        page.wait_for_function.assert_not_called()
+        for change in [{"active": False}, {"query": "other"}, {"busy": "true"}, {"revision": 7}, {"revision": 1}]:
+            with self.subTest(change=change):
+                page.evaluate.return_value = {"active": True, "query": "paper", "busy": "false", "revision": 8, **change}
+                with self.assertRaises(RuntimeError):
+                    wait_for_citation_render(page, 7, "paper")
+
     @patch("builtins.print")
     def test_detachment_retries_with_a_fresh_operation(self, log):
         operation = Mock(side_effect=[
