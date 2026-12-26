@@ -161,7 +161,9 @@ function guardRaceHistory(){
   history.pushState({rr:1,guard:true},'',guardUrl);
 }
 
+let menuVisit=0;
 function display(next){
+  menuVisit++;
   closeCopy(false);
   if(view==='race'&&next!=='race'){
     cancelAnimationFrame(linkFrame);linkFrame=0;
@@ -208,6 +210,25 @@ async function goMenu(){
   }else if(view==='results')await returnHome();
   navigateIdle('menu');
 }
+$('quick-play').addEventListener('click',async()=>{
+  if(view!=='menu'||loading||practice||!baseEntry)return;
+  // A return to the menu during a download must not launch a delayed race.
+  const ticket=menuVisit;
+  if(entry!==baseEntry||!model){
+    if(!await loadVersion(baseEntry.id)||view!=='menu'||ticket!==menuVisit)return;
+  }
+  $('modifier-select').value='standard';
+  $('duration-select').value='300';
+  $('hint-select').value='on';
+  $('prediction-guess').value='';
+  for(const id of ['visual-enabled','visual-record','ghost-enabled'])$(id).checked=false;
+  populateChallenges();
+  if(!challengePool.length){notice('No challenges available. Choose a custom race.',true);return;}
+  pick(randomChallenge(challengePool,null));
+  display('setup');
+  setSetupStep('challenge',{focus:false,historyMode:'push'});
+  startRace();
+});
 $('menu-play').addEventListener('click',()=>navigateIdle('setup'));
 function renderCareer(){
   const p=careerProgress(readProgression(proofStorage));
@@ -318,6 +339,7 @@ document.addEventListener('keydown',event=>{
   event.preventDefault();targets[next]?.focus();
 });
 function lockSetup(){
+  $('quick-play').disabled=loading||practice||!baseEntry||view!=='menu';
   const blocked=loading||!model||!selected;
   for(const id of controls)$(id).disabled=blocked||(practice&&!['start-button'].includes(id));
   $('dataset-select').disabled=loading||!entries.length||practice;
