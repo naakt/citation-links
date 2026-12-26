@@ -851,6 +851,8 @@ function startRace(){
   if(!practice)setSetupStep('challenge',{focus:false});
   guardRaceHistory();
   race=newRace(model,original,currentDuration(),performance.now(),practice||currentHint(),!practice,predictedHops,modifier);
+  $('hop-history').open=false;
+  $('paper-notes').open=false;
   raceSaveEpoch=readPolicy(storage)?.epoch??null;raceStartDate=new Date();activeGhost=$('ghost-enabled').checked?setupGhost():null;
   activeVisual=chosenVisual;visualOpacity=['20','30','45'].includes($('visual-opacity').value)?$('visual-opacity').value:'30';
   race={...race,visualGhost:!!activeVisual};

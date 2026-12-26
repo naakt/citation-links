@@ -74,6 +74,8 @@ For completed races, Race Cost v5 combines **60% path efficiency** and **40% ela
 
 ## Library appearance
 
+During a race, open Paper details for authors and excerpts or Hop history for your previous steps. Both start closed so the current title and citation choices stay easy to find. The route graph remains directly accessible.
+
 Choose **Reading Room**, **After Hours (Dark Walnut and Candlelight)**, or **System** in the header Appearance control. Both themes support the same game and research dossier. The preference is local to this browser and can be changed without interrupting a race.
 
 ## My bibliography (Settings)
