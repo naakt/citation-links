@@ -1075,6 +1075,7 @@ $('dossier-export').addEventListener('click',()=>{
   try{downloadText(lines.join('\n'),'research-race-dossier.txt');}catch(error){notice(error.message,true);}
 });
 function renderReport(){
+  for(const id of ['score-details','hop-times','papers-read'])$(id).open=false;
   const r=report(model,race);
   $('result-mode').textContent=MODIFIERS[race.modifier].label+' · '+directionLabel(race.challenge.direction)+(race.visualGhost?' · Visual ghost practice (unscored)':'');
   $('result-time').textContent=formatTime(r.elapsedMs,true);$('result-hops').textContent=r.hops;$('result-average').textContent=formatTime(r.average,true);
@@ -1082,6 +1083,7 @@ function renderReport(){
   renderPredictionReport(cost);renderGhostResult();
   $('result-cost').textContent=cost?costLabel(cost):'Not scored';
   $('cost-breakdown').hidden=!cost;
+  $('score-details').hidden=!cost;
   $('cost-path').textContent=cost?cost.pathCost+' / 600':'—';
   $('cost-time').textContent=cost?cost.timeReward+' / 400':'—';
   $('cost-hint-component').hidden=!cost||race.targetHint;
