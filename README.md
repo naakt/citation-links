@@ -180,6 +180,8 @@ python3 -m venv .lite-test-env
 .lite-test-env/bin/python tools/lite/tests/browser_smoke.py
 ```
 
+The browser smoke test also covers citation-render completion and transient DOM detachment; the Python suite verifies the three-attempt capture limit. The walkthrough recording waits for the committed citation render rather than fixed delays. See [visual walkthrough synchronization](docs/LITE.md#citation-render-synchronization).
+
 On Windows, use `py -3` if `python3` is unavailable and `.lite-test-env\Scripts\python.exe` in place of the virtual-environment Python shown above. On a Linux host with missing browser libraries, use Playwright's `install --with-deps chromium` as appropriate.
 
 ### 3. Serve the static application

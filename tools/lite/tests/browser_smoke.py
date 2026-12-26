@@ -7,6 +7,7 @@ import hashlib
 import os
 import re
 import shutil
+import sys
 import tempfile
 import threading
 import time
@@ -14,7 +15,10 @@ from collections import defaultdict, deque
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from playwright.sync_api import sync_playwright, expect
+from playwright.sync_api import Error, sync_playwright, expect
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from record_walkthrough import retry_detached_capture, wait_for_citation_render
 
 ROOT = Path(__file__).resolve().parents[3]
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -568,10 +572,47 @@ def main():
                 expect(page.locator("#links .link-button").first).to_have_attribute("data-paper-id",route[-1])
                 expect(page.locator("#links .link-button.is-target").first).to_have_attribute("data-paper-id",route[-1])
                 expect(page.locator("#links .link-button.is-target")).to_contain_text("TARGET")
-                page.locator("#filter").fill("no matching paper")
+                # A deferred filter must mark the old cards busy immediately.
+                # Two inputs in one task coalesce into exactly one new revision.
+                page.locator("#race-graph-toggle").click()
+                expect(page.locator("#race-graph-panel")).to_be_visible()
+                links=page.locator("#links")
+                expect(links).to_have_attribute("aria-busy","false")
+                previous_revision=int(links.get_attribute("data-render-revision"))
+                assert previous_revision>0
+                stale=page.locator("#links .is-target").element_handle()
+                assert stale
+                state=page.evaluate("""() => {
+                    const filter=document.getElementById('filter'), links=document.getElementById('links');
+                    for(const value of ['first transient query','no matching paper']){
+                        filter.value=value;filter.dispatchEvent(new Event('input',{bubbles:true}));
+                    }
+                    return {busy:links.getAttribute('aria-busy'),revision:Number(links.dataset.renderRevision)};
+                }""")
+                assert state=={"busy":"true","revision":previous_revision},state
+                wait_for_citation_render(page,previous_revision,"no matching paper")
+                expect(links).to_have_attribute("data-render-revision",str(previous_revision+1))
                 expect(page.locator("#links .is-target")).to_have_count(0)
+                expect(page.locator("#link-count")).to_contain_text("0 of ")
+                expect(page.locator("#race-graph-summary")).to_contain_text("0 of ")
+                assert stale.evaluate("el=>!el.isConnected")
                 page.locator("#filter").fill("")
+                wait_for_citation_render(page,previous_revision+1,"")
                 expect(page.locator("#links .link-button").first).to_have_attribute("data-paper-id",route[-1])
+                # Force the exact original Playwright detachment error on the
+                # old handle; the retry must resolve the fresh citation card.
+                capture_attempts=[]
+                def detached_scroll():
+                    capture_attempts.append(1)
+                    if len(capture_attempts)==1:
+                        stale.scroll_into_view_if_needed(timeout=1000)
+                    else:
+                        page.locator("#links .is-target").scroll_into_view_if_needed(timeout=1000)
+                    return len(capture_attempts)
+                assert retry_detached_capture(detached_scroll,Error)==2
+                stale.dispose()
+                page.locator("#race-graph-toggle").click()
+                expect(page.locator("#race-graph-panel")).to_be_hidden()
                 page.locator(f'[data-paper-id="{route[-1]}"]').click()
                 expect(page.locator("#results")).to_be_visible()
                 expect(page.locator("#result-hops")).to_have_text(str(len(route)))
@@ -815,8 +856,19 @@ def main():
                 mod.locator(f'[data-paper-id="{two_route[0]}"]').click()
                 expect(mod.locator(f'[data-paper-id="{two["start"]}"]')).to_have_count(0)
                 expect(mod.locator("#link-assistance")).to_be_hidden()
+                # Quit in the same JavaScript task that queues a filter.
+                # Cancellation clears busy without publishing a new revision.
                 mod.once("dialog",lambda dialog:dialog.accept())
-                mod.locator("#leave-button").click()
+                cancelled=mod.evaluate("""() => {
+                    const filter=document.getElementById('filter'), links=document.getElementById('links');
+                    const before=Number(links.dataset.renderRevision);
+                    filter.value='cancelled query';filter.dispatchEvent(new Event('input',{bubbles:true}));
+                    const pending=links.getAttribute('aria-busy');
+                    document.getElementById('leave-button').click();
+                    return {before,pending,busy:links.getAttribute('aria-busy'),revision:Number(links.dataset.renderRevision)};
+                }""")
+                assert cancelled=={"before":cancelled["before"],"pending":"true","busy":"false","revision":cancelled["before"]},cancelled
+                expect(mod.locator("#race")).to_be_hidden()
                 catalogue_page(mod)
                 mod.locator("#modifier-select").select_option("limited")
                 mod.locator("#challenge-select").select_option(two["id"])
@@ -1056,7 +1108,10 @@ def main():
                 expect(page.locator("#filter")).to_be_enabled()
                 expect(page.locator('[data-paper-id="DEMO_1"]')).to_be_disabled()
                 # Regression: a full title must work as well as a partial query.
+                revision=int(page.locator("#links").get_attribute("data-render-revision"))
                 page.locator("#filter").fill("unrelated search")
+                wait_for_citation_render(page,revision,"unrelated search")
+                expect(page.locator("#links")).to_have_attribute("data-render-revision",str(revision+1))
                 expect(page.locator("#tour-instruction")).to_contain_text("does not show")
                 assert_tour("Step 2 of 6",page.locator("#filter"))
                 page.locator("#filter").fill("Demo: Navigation Algorithms")
@@ -1709,12 +1764,28 @@ def main():
                     expect(perf.locator("#start-button")).to_be_enabled(timeout=30000)
                     perf.locator("#start-button").click()
                     expect(perf.locator("#links .link-button")).to_have_count(60)
+                    links=perf.locator("#links")
+                    revision=int(links.get_attribute("data-render-revision"))
                     perf.locator("#filter").fill("Paper 09999")
+                    wait_for_citation_render(perf,revision,"Paper 09999")
                     expect(perf.locator("#links .link-button")).to_have_count(1)
                     elapsed=time.perf_counter()-t
                     heap_delta=cdp.send("Runtime.getHeapUsage")["usedSize"]-before_heap
                     dom_nodes=perf.evaluate("document.querySelectorAll('*').length")
                     print(f"10k/100k {'4x mobile' if mobile_fixture else 'desktop'} load/start/filter seconds: {elapsed:.3f}; JS heap delta bytes: {heap_delta}; DOM elements: {dom_nodes}")
+                    if not mobile_fixture:
+                        # Keep the existing load/start/filter benchmark workload
+                        # comparable; exercise pagination only after measurement.
+                        revision=int(links.get_attribute("data-render-revision"))
+                        perf.locator("#filter").fill("")
+                        wait_for_citation_render(perf,revision,"")
+                        revision=int(links.get_attribute("data-render-revision"))
+                        perf.locator("#more-links").click()
+                        expect(links).to_have_attribute("data-render-revision",str(revision+1))
+                        expect(links).to_have_attribute("aria-busy","false")
+                        expect(perf.locator("#links .link-button")).to_have_count(120)
+                        perf.locator("#filter").fill("Paper 09999")
+                        wait_for_citation_render(perf,revision+1,"Paper 09999")
                     perf.locator('[data-paper-id="P9999"]').click()
                     expect(perf.locator("#results")).to_be_visible()
                     if mobile_fixture:

@@ -101,6 +101,7 @@ document.addEventListener('keydown',()=>{interaction='keyboard';},true);
 const touch=()=>interaction==='touch';
 let graphText=null,graphTextPage=0;
 let graphOpen=false,loadAbort=null,linkFrame=0,lastLinkRender=null,lastGraphRender=null;
+let linkRenderRevision=0;
 const controls=['dataset-select','challenge-select','shuffle-max','daily-button','random-button','duration-select','hint-select','start-button','share-button','setup-next'];
 function notice(message,error=false){
   clearTimeout(noticeTimer);$('notice').hidden=!message;$('notice').textContent=message||'';$('notice').classList.toggle('error',error);
@@ -162,6 +163,11 @@ function guardRaceHistory(){
 
 function display(next){
   closeCopy(false);
+  if(view==='race'&&next!=='race'){
+    cancelAnimationFrame(linkFrame);linkFrame=0;
+    // Cancelling pending work is not a completed render.
+    $('links').setAttribute('aria-busy','false');
+  }
   view=next;document.body.dataset.view=next;document.body.classList.toggle('race-active',next==='race');
   for(const name of screens)$(name).hidden=name!==next;
   window.scrollTo(0,0);
@@ -930,7 +936,9 @@ function renderLinkAssist(available){
 }
 function renderLinks(){
   cancelAnimationFrame(linkFrame);linkFrame=0;
-  if(view!=='race'||!race)return;
+  const links=$('links');
+  if(view!=='race'||!race){links.setAttribute('aria-busy','false');return;}
+  links.setAttribute('aria-busy','true');
   const all=legalRaceLinks(model,race);
   renderLinkAssist(all.length);
   const filtered=raceLinks(all,$('filter').value,race.challenge.target,race.targetHint);
@@ -954,6 +962,10 @@ function renderLinks(){
   if(!filtered.length&&!append)$('links').append(node('p','No matching citations. '+(all.length?'Try a different filter.':'No legal next paper under these rules.'),'muted'));
   $('more-links').hidden=filtered.length<=visibleLimit||practice;
   refreshRouteGraph();renderVisualCursor();
+  // Publish completion only after cards, count, pagination and graph are current.
+  // A monotonic DOM revision is observable even if a listener arrives late.
+  links.dataset.renderRevision=String(++linkRenderRevision);
+  links.setAttribute('aria-busy','false');
 }
 function follow(id){
   if(view!=='race'||!race||race.status!=='running')return;
@@ -1151,7 +1163,11 @@ $('tutorial-button').addEventListener('click',async()=>{if(view==='race'||practi
 $('filter').addEventListener('input',()=>{
   visibleLimit=60;
   if(practice){renderLinks();raceTour(false);}
-  else{cancelAnimationFrame(linkFrame);linkFrame=requestAnimationFrame(renderLinks);}
+  else{
+    // Mark pending synchronously, before the next animation frame replaces cards.
+    $('links').setAttribute('aria-busy','true');
+    cancelAnimationFrame(linkFrame);linkFrame=requestAnimationFrame(renderLinks);
+  }
 });
 $('links').addEventListener('click',event=>{const b=event.target.closest('button[data-paper-id]');if(b&&!b.disabled&&$('links').contains(b)){if(event.isTrusted&&event.detail>0)captureVisual(event,touch()?'tap':'click');follow(b.dataset.paperId);}});
 $('backtrack-button').addEventListener('click',()=>{

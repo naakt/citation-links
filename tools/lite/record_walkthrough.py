@@ -14,7 +14,6 @@ import subprocess
 import tempfile
 import threading
 
-from playwright.sync_api import sync_playwright, expect
 from walkthrough_media import verify_media
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -22,6 +21,51 @@ WIDTH, HEIGHT = 1280, 900
 BAND = 108
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+CAPTURE_ATTEMPTS = 3
+CAPTURE_TIMEOUT_MS = 10_000
+
+
+def wait_for_citation_render(page, previous_revision, query):
+    """Wait for a *new* committed citation render for the requested filter."""
+    # Locator polling works with the site's strict script-src policy;
+    # wait_for_function compiles a predicate using eval in Chromium.
+    ready = page.locator(
+        f"#race:not([hidden]) #links[aria-busy='false'][data-render-revision]"
+        f":not([data-render-revision='{previous_revision}'])"
+    )
+    ready.wait_for(state="visible", timeout=CAPTURE_TIMEOUT_MS)
+    # Check the whole snapshot together, not only that a different revision
+    # appeared. A document replacement or a superseded query must fail closed.
+    state = page.evaluate("""() => {
+        const links = document.getElementById('links');
+        return {active: !document.getElementById('race').hidden,
+                query: document.getElementById('filter').value,
+                busy: links.getAttribute('aria-busy'),
+                revision: Number(links.dataset.renderRevision)};
+    }""")
+    if not (state["active"] and state["query"] == query and state["busy"] == "false"
+            and state["revision"] > previous_revision):
+        raise RuntimeError("Citation render changed before capture")
+
+
+def retry_detached_capture(operation, playwright_error):
+    """Retry only read-only captures, and only explicit DOM-detachment errors.
+
+    Reacquire the locator inside operation on each attempt. A timeout, missing
+    control, invalid geometry or other real failure must still fail validation.
+    Never wrap a click or any other state-changing game action in this helper.
+    """
+    for attempt in range(1, CAPTURE_ATTEMPTS + 1):
+        try:
+            return operation()
+        except playwright_error as error:
+            first_line = str(error).splitlines()[0].casefold() if str(error) else ""
+            detached = ("element is not attached to the dom" in first_line
+                        or "element was detached from the dom" in first_line)
+            if not detached or attempt == CAPTURE_ATTEMPTS:
+                raise
+            print(f"Capture target detached; retry {attempt + 1}/{CAPTURE_ATTEMPTS}", flush=True)
+
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -55,6 +99,8 @@ def run_ffmpeg(*args):
 
 
 def capture(work):
+    from playwright.sync_api import Error, sync_playwright, expect
+
     manifest = json.loads((ROOT / "public-dashboard/play/manifest.json").read_text())
     entry = next(e for e in manifest["datasets"] if e["active"] and e["corpus"] == "arxiv")
     graph = json.loads((ROOT / "public-dashboard/play" / entry["file"]).read_text())
@@ -83,26 +129,34 @@ def capture(work):
             page.route("**/*", lambda request: request.continue_() if request.request.url.startswith(url.removesuffix("play/")) else request.abort())
             page.goto(url)
 
-            def shot(heading, caption, seconds, selector=None, *, top=False):
+            def shot(heading, caption, seconds, selector=None, *, top=False, ready=None):
                 """Capture the exact visible state and optional control rectangle."""
-                bounds = None
-                if top:
-                    page.evaluate("window.scrollTo(0,0)")
-                if selector:
-                    focus = page.locator(selector)
-                    expect(focus).to_be_visible()
-                    focus.scroll_into_view_if_needed()
-                    rect = focus.bounding_box()
-                    assert rect and rect["width"] > 0 and rect["height"] > 0
-                    x = max(0, int(rect["x"]) - 4)
-                    y = max(0, int(rect["y"]) - 4)
-                    w = min(WIDTH - x - 1, int(rect["width"]) + 8)
-                    h = min(HEIGHT - y - 1, int(rect["height"]) + 8)
-                    assert w > 0 and h > 0
-                    bounds = (x, y, w, h)
                 index = len(scenes)
                 path = work / f"screen-{index:02}.png"
-                page.screenshot(path=str(path), animations="disabled")
+
+                def capture_attempt():
+                    if ready:
+                        ready()
+                    bounds = None
+                    if top:
+                        page.evaluate("window.scrollTo(0,0)")
+                    if selector:
+                        # Re-resolve the locator after any transient detachment.
+                        focus = page.locator(selector)
+                        expect(focus).to_be_visible(timeout=CAPTURE_TIMEOUT_MS)
+                        focus.scroll_into_view_if_needed(timeout=CAPTURE_TIMEOUT_MS)
+                        rect = focus.bounding_box(timeout=CAPTURE_TIMEOUT_MS)
+                        assert rect and rect["width"] > 0 and rect["height"] > 0
+                        x = max(0, int(rect["x"]) - 4)
+                        y = max(0, int(rect["y"]) - 4)
+                        w = min(WIDTH - x - 1, int(rect["width"]) + 8)
+                        h = min(HEIGHT - y - 1, int(rect["height"]) + 8)
+                        assert w > 0 and h > 0
+                        bounds = (x, y, w, h)
+                    page.screenshot(path=str(path), animations="disabled", timeout=CAPTURE_TIMEOUT_MS)
+                    return bounds
+
+                bounds = retry_detached_capture(capture_attempt, Error)
                 scenes.append((path, heading, caption, seconds, bounds))
                 print(f"Captured scene {index+1}: {heading}", flush=True)
 
@@ -127,19 +181,22 @@ def capture(work):
 
             for i, paper_id in enumerate(route):
                 # Search for a real reachable title, never an injected graph or race.
-                page.locator("#filter").fill(titles[paper_id])
-                # The input handler regenerates citation cards on the next
-                # animation frame. Wait for that real UI update before taking
-                # a screenshot or scrolling a card that may be replaced.
-                page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+                query = titles[paper_id]
+                revision = int(page.locator("#links").get_attribute("data-render-revision"))
+                page.locator("#filter").fill(query)
+                # Wait for the application's explicit completion signal, not a
+                # fixed delay or an assumed number of animation frames.
+                def ready():
+                    wait_for_citation_render(page, revision, query)
+
                 link = f'[data-paper-id="{paper_id}"]'
-                expect(page.locator(link)).to_be_visible()
                 if i == 0:
-                    shot("05  SEARCH AND SELECT", "Filter reachable papers by title, author or year. Select a match to move.", 6, link)
+                    shot("05  SEARCH AND SELECT", "Filter reachable papers by title, author or year. Select a match to move.", 6, link, ready=ready)
                 elif i == 1:
-                    shot("06  KEEP CONNECTING", "Each selection counts as one hop. Keep choosing useful citation links.", 5, link)
+                    shot("06  KEEP CONNECTING", "Each selection counts as one hop. Keep choosing useful citation links.", 5, link, ready=ready)
                 else:
-                    shot("07  REACH THE TARGET", "The destination is now reachable. Select it before your time runs out.", 5, link)
+                    shot("07  REACH THE TARGET", "The destination is now reachable. Select it before your time runs out.", 5, link, ready=ready)
+                # Mutating actions are not wrapped in the capture retry.
                 page.locator(link).click()
                 if i < len(route)-1:
                     expect(page.locator("#current-title")).to_have_text(titles[paper_id])
