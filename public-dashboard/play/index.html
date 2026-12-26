@@ -15,18 +15,18 @@
   <main class="shell">
     <div id="notice" role="status" aria-live="polite" class="notice" hidden></div>
     <section id="menu" class="splash" aria-labelledby="menu-title">
-      <div class="splash-identity"><span class="splash-edition">ACADEMIC CITATION · LITE</span></div>
+      
       <div class="splash-stage">
         <div class="splash-content">
           <h1 id="menu-title" tabindex="-1">Research<br>Race<span>.</span></h1>
-          <p class="splash-lead">Follow the citations. Find the connection.</p>
+          <p class="splash-lead">Connect two papers by following citations.</p>
           <nav class="menu-options" aria-label="Game menu">
-            <button type="button" class="menu-choice menu-primary" id="menu-play"><span><strong>Play</strong><small>Choose a research challenge</small></span><span class="menu-arrow" aria-hidden="true">→</span></button>
-            <a class="menu-choice" id="menu-explore" href="./explore.html"><span><strong>Explore citation hubs</strong><small>Find hubs, inspect a paper or map a route</small></span><span class="menu-arrow" aria-hidden="true">→</span></a>
-            <button type="button" class="menu-choice" id="menu-help"><span><strong>How to play</strong><small>Learn the rules or take the guided tour</small></span><span class="menu-arrow" aria-hidden="true">→</span></button>
-            <button type="button" class="menu-choice" id="menu-leaderboard"><span><strong>Lending log</strong><small>View your local race records</small></span><span class="menu-arrow" aria-hidden="true">→</span></button>
-            <button type="button" class="menu-choice" id="menu-career"><span><strong>Academic career</strong><small>Research ranks, experience and achievements</small></span><span class="menu-arrow" aria-hidden="true">→</span></button>
-            <button type="button" class="menu-choice" id="menu-settings"><span><strong>Settings</strong><small>Customize your reading room</small></span><span class="menu-arrow" aria-hidden="true">→</span></button>
+            <button type="button" class="menu-choice menu-primary" id="menu-play"><span><strong>Play</strong></span><span class="menu-arrow" aria-hidden="true">→</span></button>
+            <a class="menu-choice" id="menu-explore" href="./explore.html"><span><strong>Explore citation hubs</strong></span><span class="menu-arrow" aria-hidden="true">→</span></a>
+            <button type="button" class="menu-choice" id="menu-help"><span><strong>How to play</strong></span><span class="menu-arrow" aria-hidden="true">→</span></button>
+            <button type="button" class="menu-choice" id="menu-leaderboard"><span><strong>Lending log</strong></span><span class="menu-arrow" aria-hidden="true">→</span></button>
+            <button type="button" class="menu-choice" id="menu-career"><span><strong>Academic career</strong></span><span class="menu-arrow" aria-hidden="true">→</span></button>
+            <button type="button" class="menu-choice" id="menu-settings"><span><strong>Settings</strong></span><span class="menu-arrow" aria-hidden="true">→</span></button>
           </nav>
         </div>
         <div class="archive-illustration" aria-hidden="true">
@@ -39,24 +39,28 @@
     <section id="help" class="menu-subscreen" aria-labelledby="help-title" hidden>
       <div class="screen-heading"><div><h1 id="help-title" tabindex="-1">How to play</h1><p class="intro">Find a path between two academic papers before the timer expires.</p></div><button type="button" class="ghost" id="help-back">← Main menu</button></div>
       <div class="help-grid">
-        <article class="panel"><h2>Find the connection</h2><ol class="steps help-steps"><li><strong>Choose a challenge.</strong> Choose a collection, challenge and time limit, then review the start and destination papers, hint setting and optional hop prediction.</li><li><strong>Follow citations.</strong> Search the reachable references and citing papers. Every selection counts as one hop.</li><li><strong>Reach the destination.</strong> Lower race cost wins: 60% route efficiency, 40% elapsed time. Unassisted finishes earn a time-reward credit.</li><li><strong>Review your trail.</strong> See the route graph, hop timings, reading list, prediction outcome and local records.</li></ol><button type="button" class="secondary wide" id="help-play">Choose a challenge →</button></article>
+        <article class="panel"><h2>Find the connection</h2><ol class="steps help-steps"><li><strong>Choose a challenge.</strong> Choose a collection, challenge and time limit. Review your papers, then select Play.</li><li><strong>Follow citations.</strong> Search the reachable references and citing papers. Every selection counts as one hop.</li><li><strong>Reach the destination.</strong> Lower race cost wins: 60% route efficiency, 40% elapsed time. Unassisted finishes earn a time-reward credit.</li><li><strong>Review your trail.</strong> See the route graph, hop timings, reading list, prediction outcome and local records.</li></ol><button type="button" class="secondary wide" id="help-play">Choose a challenge →</button></article>
         <article class="panel tutorial-panel"><h2>Guided practice</h2><p class="muted">Try a four-hop walkthrough using fictional papers. The Santa hat highlights the next step. Practice does not affect your leaderboard.</p><button type="button" class="primary wide" id="guided-start" disabled>Start guided tutorial <span aria-hidden="true">→</span></button></article>
       </div>
     </section>
     <section id="settings" class="menu-subscreen" aria-labelledby="settings-title" hidden>
-      <div class="screen-heading"><div><h1 id="settings-title" tabindex="-1">Settings</h1><p class="intro">Customize your library and manage your own papers.</p></div><button type="button" class="ghost" id="settings-back">← Main menu</button></div>
-      <div class="settings-grid"><article class="panel"><h2>Appearance</h2><label for="settings-theme-select">Visual theme</label><select id="settings-theme-select"><option value="system">System (follow device)</option><option value="light">Reading Room</option><option value="dark">After Hours — Dark Walnut</option></select><p class="small muted">Your visual preference is saved in this browser. Challenge difficulty, time limit and final-paper hint are selected before each race.</p><button type="button" class="primary wide" id="settings-done">Done <span aria-hidden="true">→</span></button></article>
-      <article class="panel theme-preview"><h2>Reading room preview</h2><div class="theme-preview-paper"><p class="route-label"><span class="dot start-dot"></span> START PAPER</p><h3>Follow the research trail</h3><p class="muted">Citations and papers in your selected palette.</p></div><div class="theme-preview-link"><span aria-hidden="true">↓</span> Citation path</div><div class="theme-preview-paper target"><p class="route-label"><span class="dot target-dot"></span> DESTINATION</p><h3>Find the connection</h3></div></article></div>
-      <article class="panel bibliography-panel" aria-labelledby="privacy-title">
-        <h2 id="privacy-title">Local data &amp; privacy</h2>
+      <div class="screen-heading"><h1 id="settings-title" tabindex="-1">Settings</h1><button type="button" class="ghost" id="settings-back">← Main menu</button></div>
+      <div class="settings-stack">
+        <article class="panel"><h2>Appearance</h2><label for="settings-theme-select">Visual theme</label><select id="settings-theme-select"><option value="system">System (follow device)</option><option value="light">Reading Room</option><option value="dark">After Hours — Dark Walnut</option></select></article>
+        <details class="panel disclosure" id="privacy-details">
+          <summary>Local data &amp; privacy</summary>
+          <div class="disclosure-content bibliography-panel">
         <label><input id="auto-save" type="checkbox" checked> Automatically save completed academic races (records, career, badges and ghosts)</label>
         <p id="privacy-status" role="status" class="muted small"></p>
         <details><summary>Stored categories and approximate sizes</summary><ul id="privacy-inventory"></ul></details>
         <p class="muted small">Export contains personal bibliography metadata, local records and any optional visual ghost cursor recordings. Keep it private. Removing a local paper or citation clears records and ghosts for all private collection versions.</p>
         <div class="actions"><button id="privacy-export" type="button" class="secondary">Export local data (JSON)</button><button id="privacy-delete-all" type="button" class="secondary">Delete all local data</button></div>
-      </article>
-      <article class="panel bibliography-panel" aria-labelledby="bibliography-title">
-        <div class="section-head"><div><h2 id="bibliography-title">My bibliography</h2><p class="muted small">Add up to 100 papers and 500 citation links, saved only in this browser.</p></div><button type="button" class="secondary" id="bib-clear" disabled>Clear bibliography</button></div>
+          </div>
+        </details>
+        <details class="panel disclosure" id="bibliography-details">
+          <summary>My bibliography</summary>
+          <div class="disclosure-content bibliography-panel">
+        <div class="section-head"><p class="muted small">Add up to 100 papers and 500 citation links, saved only in this browser.</p><button type="button" class="secondary" id="bib-clear" disabled>Clear bibliography</button></div>
         <p id="bib-status" class="muted small" role="status" aria-live="polite">Loading your bibliography…</p>
         <div class="bibliography-grid">
           <form id="bib-paper-form"><h3>Add a paper</h3><label for="bib-url">DOI or arXiv identifier / link</label><input id="bib-url" type="text" maxlength="300" required placeholder="DOI or arXiv ID" autocomplete="off"><label for="bib-title">Paper title</label><input id="bib-title" type="text" maxlength="400" required><label for="bib-authors">Authors (optional)</label><input id="bib-authors" type="text" maxlength="300"><label for="bib-year">Year (optional)</label><input id="bib-year" type="number" min="1000" max="2100" step="1"><button type="submit" class="primary wide" id="bib-add-paper" disabled>Save paper</button></form>
@@ -65,64 +69,80 @@
         <div class="bibliography-grid bib-lists"><section><h3>Saved papers</h3><div id="bib-papers" class="bib-list"></div></section><section><h3>Saved citations</h3><div id="bib-citations" class="bib-list"></div></section></div>
         <p class="muted small">Papers without a playable route remain saved for later. The local collection combines your papers with the active public academic collection. Citation relationships are user-entered, not independently verified. Public challenges are unchanged.</p>
         <button type="button" class="primary wide" id="bib-play" disabled>Play my bibliography →</button>
-      </article>
+          </div>
+        </details>
+        <button type="button" class="primary wide" id="settings-done">Done <span aria-hidden="true">→</span></button>
+      </div>
     </section>
     <section id="setup" aria-label="Race setup" hidden>
       <div id="catalogue-step" aria-labelledby="setup-title">
-        <div class="screen-heading setup-heading"><div><p class="setup-step-label">Step 1 of 2 · Catalogue</p><h1 id="setup-title" tabindex="-1">Choose your research</h1><p class="intro">Select a collection, challenge and time limit.</p></div><button type="button" class="ghost" id="setup-menu">← Main menu</button></div>
+        <div class="screen-heading setup-heading"><div><p class="setup-step-label">Step 1 of 2</p><h1 id="setup-title" tabindex="-1">Choose a challenge</h1></div><button type="button" class="ghost" id="setup-menu">← Main menu</button></div>
         <div class="setup-grid wizard-grid">
           <article class="panel challenge-panel">
-          <div class="section-head"><h2>Research catalogue</h2><span class="tag" id="dataset-kind">Loading…</span></div>
-          <label for="dataset-select">Paper collection</label><select id="dataset-select" disabled><option>Loading collections…</option></select>
-          <p class="muted small" id="dataset-summary"></p>
-          <label for="shuffle-max">Maximum shuffle hops</label><select id="shuffle-max" aria-describedby="shuffle-summary shuffle-help" disabled><option value="">Any available</option></select>
-          <p class="muted small" id="shuffle-summary" role="status"></p>
-          <p class="muted small" id="shuffle-help">Applies only to Shuffle, based on the shortest route, not a limit on moves.</p>
-          <div class="actions"><button type="button" class="secondary" id="daily-button" disabled>Daily challenge</button><button type="button" class="secondary" id="random-button" disabled>Shuffle</button></div>
-          <label for="challenge-select">Challenge</label><select id="challenge-select" disabled></select>
+            <label for="dataset-select">Paper collection</label><select id="dataset-select" disabled><option>Loading collections…</option></select>
+            <details class="disclosure inline-disclosure" id="collection-details"><summary>About this collection <span class="tag" id="dataset-kind">Loading…</span></summary><p class="muted small" id="dataset-summary"></p></details>
+            <label for="challenge-select">Challenge</label><select id="challenge-select" disabled></select>
+            <div class="actions"><button type="button" class="secondary" id="daily-button" disabled>Daily challenge</button><button type="button" class="secondary" id="random-button" disabled>Shuffle</button></div>
+            <p class="muted small" id="setup-warning" role="status" hidden></p>
           </article>
-          <article class="panel challenge-panel"><h2>Race settings</h2>
-            <label for="modifier-select">Challenge modifier</label><select id="modifier-select" aria-describedby="modifier-help modifier-count" disabled><option value="standard">Standard</option><option value="references">Citation Purist · references only</option><option value="citing">Forward in Time · citing papers only</option><option value="no-repeats">No Repeats</option><option value="limited">Limited Hops</option><option value="blind">Blind Navigation</option><option value="hardcore">Hardcore</option><option value="historical">Historical Research · through 2019</option></select><p class="muted small" id="modifier-help"></p><p id="modifier-count" class="muted small" role="status"></p>
+          <article class="panel challenge-panel">
             <label for="duration-select">Time limit</label><select id="duration-select"><option value="180">3 minutes</option><option value="300" selected>5 minutes</option><option value="600">10 minutes</option><option value="900">15 minutes</option></select>
-            <p class="muted small">The timer begins only when you select Play on the next screen.</p>
+            <details class="disclosure inline-disclosure" id="advanced-setup">
+              <summary>Advanced options <span class="disclosure-state" id="advanced-state"></span></summary>
+              <div class="disclosure-content">
+                <label for="modifier-select">Challenge modifier</label><select id="modifier-select" aria-describedby="modifier-help modifier-count" disabled><option value="standard">Standard</option><option value="references">Citation Purist · references only</option><option value="citing">Forward in Time · citing papers only</option><option value="no-repeats">No Repeats</option><option value="limited">Limited Hops</option><option value="blind">Blind Navigation</option><option value="hardcore">Hardcore</option><option value="historical">Historical Research · through 2019</option></select><p class="muted small" id="modifier-help"></p><p id="modifier-count" class="muted small" role="status"></p>
+                <label for="shuffle-max">Maximum shuffle hops</label><select id="shuffle-max" aria-describedby="shuffle-summary shuffle-help" disabled><option value="">Any available</option></select>
+                <p class="muted small" id="shuffle-summary" role="status"></p>
+                <p class="muted small" id="shuffle-help">Applies only to Shuffle, not a limit on moves.</p>
+              </div>
+            </details>
           </article>
         </div>
-        <div class="play-footer"><p>Review the start and destination papers before you begin.</p><button type="button" class="primary" id="setup-next" disabled><span><strong>Review challenge</strong><small>Continue to your papers</small></span><span aria-hidden="true">→</span></button></div>
+        <div class="play-footer"><button type="button" class="primary" id="setup-next" disabled><strong>Review challenge</strong><span aria-hidden="true">→</span></button></div>
       </div>
       <div id="challenge-step" aria-labelledby="challenge-title" hidden>
-        <div class="screen-heading setup-heading"><div><p class="setup-step-label">Step 2 of 2 · Challenge</p><h1 id="challenge-title" tabindex="-1">Your research challenge</h1><p class="intro">Connect the start paper to the destination by following citations.</p></div><button type="button" class="ghost" id="challenge-back">← Catalogue &amp; time limit</button></div>
+        <div class="screen-heading setup-heading"><div><p class="setup-step-label">Step 2 of 2</p><h1 id="challenge-title" tabindex="-1">Your challenge</h1></div><button type="button" class="ghost" id="challenge-back">← Change challenge</button></div>
         <div class="setup-grid wizard-grid">
           <article class="panel challenge-panel">
-            <h2>Research trail</h2>
-          <div class="journey"><div class="paper-preview"><div class="route-label"><span class="dot start-dot"></span> START PAPER</div><h3 id="start-title">—</h3><p id="start-meta" class="muted"></p></div><div class="route-connector"><span>↓</span><span id="challenge-mode">Citation path</span></div><div class="paper-preview target"><div class="route-label"><span class="dot target-dot"></span> TARGET PAPER</div><h3 id="target-title">—</h3><p id="target-meta" class="muted"></p></div></div>
-            <dl class="challenge-summary"><div><dt>Shortest possible route</dt><dd id="min-hops">—</dd></div><div><dt>Modifier</dt><dd id="review-modifier">Standard</dd></div><div><dt>Time limit</dt><dd id="review-duration">—</dd></div></dl>
-          <p id="review-rule" class="muted small"></p><button type="button" class="secondary wide" id="share-button" disabled>Copy challenge link</button><p class="muted small" id="local-share-note" hidden>Personal bibliography challenges are local only and cannot be shared as challenge links.</p>
+            <div class="journey"><div class="paper-preview"><div class="route-label"><span class="dot start-dot"></span> START PAPER</div><h3 id="start-title">—</h3><p id="start-meta" class="muted"></p></div><div class="route-connector"><span>↓</span><span id="challenge-mode">Citation path</span></div><div class="paper-preview target"><div class="route-label"><span class="dot target-dot"></span> TARGET PAPER</div><h3 id="target-title">—</h3><p id="target-meta" class="muted"></p></div></div>
+            <dl class="challenge-summary"><div><dt>Shortest route</dt><dd id="min-hops">—</dd></div><div><dt>Time limit</dt><dd id="review-duration">—</dd></div><div><dt>Modifier</dt><dd id="review-modifier">Standard</dd></div></dl>
+            <p id="review-rule" class="muted small" hidden></p>
           </article>
           <article class="panel challenge-panel">
-            <h2>Hints &amp; prediction</h2>
-          <label for="hint-select">Final-paper hint</label><select id="hint-select" aria-describedby="hint-help" disabled><option value="on">On — highlight and pin to top</option><option value="off">Off — unassisted (20% time-reward credit)</option></select>
-          <p id="modifier-hint-note" class="muted small" hidden>Hardcore fixes this setting to Off and disables all link assistance.</p><p id="hint-help" class="muted small">Turn off the hint to find the destination yourself. The choice is fixed for the race; only successful finishes earn the credit.</p>
-          <section class="prediction-setup" id="prediction-setup" aria-labelledby="prediction-heading">
-            <h3 id="prediction-heading">Hop prediction for Race Cost <span class="muted small">(optional)</span></h3>
-            <label for="prediction-guess">How many citation hops will you take to reach the destination?</label>
-            <input id="prediction-guess" type="number" min="1" step="1" inputmode="numeric" placeholder="Choose a whole number" aria-describedby="prediction-help prediction-status" disabled>
-            <p id="prediction-help" class="muted small">Predict the total citation hops in this run, or leave blank. Exact: up to −25 Race Cost; each hop early or late: +25 (maximum +150). No monetary stakes.</p>
-            <p id="prediction-status" role="status" class="small"></p>
-
-          </section>
-            <section id="ghost-setup" class="ghost-setup" aria-labelledby="ghost-setup-title"><h3 id="ghost-setup-title">Personal ghost</h3><label class="inline-check"><input id="ghost-enabled" type="checkbox" disabled> Race against my fastest recorded time</label><p class="muted small" id="ghost-setup-status"></p>
-              <div class="visual-ghost-setup">
-                <label class="inline-check"><input id="visual-record" type="checkbox" disabled> Record my cursor on citation cards for this race</label>
-                <label class="inline-check"><input id="visual-enabled" type="checkbox" disabled> Replay my saved cursor (assisted practice)</label>
-                <p class="muted small" id="visual-ghost-status">No cursor recorded yet. Recording is optional and saves only after a validated win.</p>
-                <div id="visual-opacity-control" hidden><label for="visual-opacity">Ghost cursor opacity</label><select id="visual-opacity"><option value="20">20%</option><option value="30" selected>30%</option><option value="45">45%</option></select></div>
-                <p class="muted small">Only citation-card positions and pointer clicks/taps are stored on this browser. Visual replay may reveal choices; it earns no scores, XP, badges or new ghosts.</p>
-              </div></section>
-            <p class="small muted">Lower race cost wins: 60% route efficiency, 40% elapsed time, plus any link-assistance penalties. Only completed races score.</p>
-            <p class="small muted" id="personal-best"></p>
+            <label for="hint-select">Final-paper hint</label><select id="hint-select" aria-describedby="hint-help" disabled><option value="on">On — highlight and pin to top</option><option value="off">Off — unassisted (20% time-reward credit)</option></select>
+            <p id="modifier-hint-note" class="muted small" hidden>Hardcore disables all link assistance.</p>
+            <p id="hint-help" class="muted small">Off earns a 20% time-reward credit on a successful finish.</p>
+            <details class="disclosure inline-disclosure" id="prediction-setup">
+              <summary>Hop prediction <span class="disclosure-state" id="prediction-state">Optional</span></summary>
+              <div class="disclosure-content">
+                <label for="prediction-guess">Expected total hops</label>
+                <input id="prediction-guess" type="number" min="1" step="1" inputmode="numeric" placeholder="Choose a whole number" aria-describedby="prediction-help prediction-status" disabled>
+                <p id="prediction-help" class="muted small">Leave blank for no adjustment. Exact: up to −25 Race Cost; each hop early or late: +25 (maximum +150). No monetary stakes.</p>
+                <p id="prediction-status" role="status" class="small"></p>
+              </div>
+            </details>
+            <details id="ghost-setup" class="disclosure inline-disclosure">
+              <summary>Personal ghost <span class="disclosure-state" id="ghost-state">Optional</span></summary>
+              <div class="disclosure-content">
+                <label class="inline-check"><input id="ghost-enabled" type="checkbox" disabled> Race against my fastest recorded time</label><p class="muted small" id="ghost-setup-status"></p>
+                <div class="visual-ghost-setup">
+                  <label class="inline-check"><input id="visual-record" type="checkbox" disabled> Record my cursor on citation cards for this race</label>
+                  <label class="inline-check"><input id="visual-enabled" type="checkbox" disabled> Replay my saved cursor (assisted practice)</label>
+                  <p class="muted small" id="visual-ghost-status">No cursor recorded yet. Recording is optional and saves only after a validated win.</p>
+                  <div id="visual-opacity-control" hidden><label for="visual-opacity">Ghost cursor opacity</label><select id="visual-opacity"><option value="20">20%</option><option value="30" selected>30%</option><option value="45">45%</option></select></div>
+                  <p class="muted small">Only citation-card positions and pointer clicks/taps are stored on this browser. Visual replay may reveal choices; it earns no scores, XP, badges or new ghosts.</p>
+                </div>
+              </div>
+            </details>
+            <details class="disclosure inline-disclosure" id="race-info"><summary>Scoring &amp; sharing</summary><div class="disclosure-content">
+              <p class="small muted">Lower race cost wins: 60% route efficiency, 40% elapsed time, plus any link-assistance penalties. Only completed races score.</p>
+              <p class="small muted" id="personal-best"></p>
+              <button type="button" class="secondary wide" id="share-button" disabled>Copy challenge link</button>
+            </div></details>
+            <p class="muted small" id="local-share-note" hidden>Personal bibliography challenges are local only and cannot be shared as challenge links.</p>
           </article>
         </div>
-        <div class="play-footer"><p>Ready to race? The timer starts only when you select Play.</p><button type="button" class="primary" id="start-button" disabled><span><strong>Play</strong><small>Start race</small></span><span aria-hidden="true">→</span></button></div>
+        <div class="play-footer"><p>The timer starts when you select Play.</p><button type="button" class="primary" id="start-button" disabled><strong>Play</strong><span aria-hidden="true">→</span></button></div>
       </div>
       <div class="setup-secondary-actions"><button type="button" class="ghost" id="practice-button">Start guided tutorial</button><button type="button" class="ghost" id="setup-log">View lending log</button></div>
     </section>

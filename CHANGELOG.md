@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Simplify the Lite menu, race setup and Settings with compact defaults and native progressive disclosure for collection details, modifiers, shuffle caps, predictions, ghosts, scoring/sharing, privacy and bibliography. Keep selected advanced states and blocking warnings visible; preserve race rules, URLs, defaults and storage. Regenerate the walkthrough and exercise keyboard, touch and collapsed-control regressions.
+
 - Publish a monotonic citation-render completion signal and busy state, synchronize walkthrough capture with the committed render, and retry only transient read-only DOM detachment at most three times. Add regression tests for rapid filters, cancellation, pagination and bounded failures.
 
 - Add a captioned real-game walkthrough with an inline README animation, playable MP4 on Pages and repeatable browser capture/encoding; keep media generated and validated in CI rather than committing binary assets.

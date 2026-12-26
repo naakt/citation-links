@@ -390,3 +390,56 @@ a.menu-choice{text-decoration:none}
 .visual-ghost-marker::before{content:"";position:absolute;inset:0;background:currentColor;clip-path:polygon(5% 0,5% 86%,32% 65%,52% 100%,69% 90%,49% 55%,88% 55%)}
 .visual-ghost-marker.is-click::after,.visual-ghost-marker.is-tap::after{content:"";position:absolute;width:26px;height:26px;border:3px solid currentColor;border-radius:50%;left:-11px;top:-11px}
 .visual-ghost-marker.is-tap::before{display:none}
+
+/* Progressive disclosure: keep the common path short and secondary options explicit. */
+.splash{min-height:0;padding:clamp(20px,5vh,48px) 0}
+.splash h1{font-size:clamp(3.4rem,8vw,6.6rem)}
+.splash-lead{margin:18px 0 24px}
+.menu-options{gap:7px}
+.menu-choice{min-height:48px;padding:10px 16px}
+.menu-choice.menu-primary{min-height:60px}
+.menu-choice strong{font-family:inherit;font-size:1rem;font-weight:650}
+.menu-choice.menu-primary strong{font-size:1.28rem}
+.settings-stack{display:grid;gap:12px;max-width:760px;margin-inline:auto}
+.settings-stack .bibliography-panel{margin-top:0}
+.disclosure>summary{cursor:pointer;min-height:44px;padding:12px 0;font-weight:700;line-height:1.4;overflow-wrap:anywhere;color:var(--text)}
+.disclosure>summary::marker{color:var(--teal)}
+.disclosure.panel{padding-block:5px}
+.disclosure.panel>summary{font-size:1.08rem}
+.disclosure-content{padding:0 0 14px}
+.disclosure-state{font-size:.77rem;font-weight:400;color:var(--muted);margin-left:.5em;overflow-wrap:anywhere}
+.inline-disclosure{border-top:1px solid var(--line);margin-top:12px}
+.inline-disclosure>summary{font-size:.9rem}
+.inline-disclosure .tag{margin-left:5px;display:inline-block}
+.inline-disclosure[open]>summary{color:var(--teal)}
+.inline-disclosure .disclosure-content>label:first-child{margin-top:4px}
+#setup .challenge-panel>label:first-child{margin-top:0}
+#setup .journey{margin:0 0 12px}
+#setup .challenge-summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 0}
+#setup .challenge-summary>div{padding:8px;background:transparent}
+#setup .challenge-summary dd{font-size:1rem;overflow-wrap:anywhere}
+#setup .challenge-summary dt{font-size:.72rem}
+#setup .paper-preview{padding:12px}
+#setup .paper-preview h3{font-size:1.04rem}
+#setup .play-footer{padding:0;border:0;background:transparent;justify-content:flex-end;margin:14px 0}
+#setup .play-footer p{font-size:.85rem}
+#setup .play-footer .primary{min-height:48px}
+#setup .play-footer strong{font:inherit;font-size:1.04rem}
+#setup .screen-heading{margin-bottom:16px;gap:8px}
+#setup .setup-heading{padding-top:20px}
+#setup .setup-secondary-actions{gap:8px}
+#setup .setup-secondary-actions .ghost{border-color:transparent;text-decoration:underline;text-underline-offset:3px}
+#setup-warning{color:var(--danger);font-weight:700}
+@media(max-width:820px){
+  #setup .wizard-grid{gap:10px}
+  #setup .play-footer{gap:6px}
+  #setup .play-footer p{order:1}
+}
+@media(max-width:560px){
+  .splash h1{font-size:clamp(3rem,12vw,4.7rem)}
+  .splash-stage{gap:12px}
+  .splash-lead{margin:14px 0 18px}
+  #setup .screen-heading h1{font-size:1.75rem}
+  #setup .challenge-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #setup .challenge-summary>div:last-child{grid-column:1/-1}
+}
