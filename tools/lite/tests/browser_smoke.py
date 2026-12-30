@@ -415,6 +415,8 @@ def measure_first_race(browser, url):
                         target.click()
                 expect(page.locator("#race")).to_be_visible()
                 expect(page.locator("#links [data-paper-id]").first).to_be_visible()
+                first=page.locator("#links [data-paper-id]").first.bounding_box()
+                print(f"First choice {width}x{height} {mode}: top={first['y']:.0f} bottom={first['y']+first['height']:.0f}")
                 elapsed=time.perf_counter()-started
                 clicks=page.evaluate("window.firstRaceClicks")
                 assert clicks==len(actions),(width,mode,clicks)
@@ -737,6 +739,7 @@ def main():
                 expect(page.locator("#race-graph-panel")).to_be_hidden()
                 page.locator(f'[data-paper-id="{route[-1]}"]').click()
                 expect(page.locator("#results")).to_be_visible()
+                expect(page.locator("#result-caption")).to_contain_text("Shortest route matched")
                 expect(page.locator("#result-hops")).to_have_text(str(len(route)))
                 expect(page.locator("#result-cost")).to_have_text(re.compile(r"^\d+ / 1000$"))
                 expect(page.locator("#result-cost")).to_be_visible()
@@ -1235,6 +1238,7 @@ def main():
                 timed.clock.fast_forward(180000)
                 expect(timed.locator("#results")).to_be_visible()
                 expect(timed.locator("#result-cost")).to_have_text("Not scored")
+                expect(timed.locator("#result-caption")).to_contain_text("No score this time")
                 expect(timed.locator("#cost-breakdown")).to_be_hidden()
                 expect(timed.locator("#reading-list .reading-paper")).to_have_count(1)
                 expand(timed,"papers-read")
@@ -1398,6 +1402,7 @@ def main():
                 expect(page.locator('#results-graph [data-count="0"]')).to_have_count(0)
                 # Repeated/cyclic hops contribute to cost; practice remains unranked.
                 expand(page,"score-details")
+                expect(page.locator("#result-caption")).to_contain_text("beyond the shortest route")
                 path_cost=int(page.locator("#cost-path").inner_text().split(" / ")[0])
                 assert path_cost>0
                 expect(page.locator("#cost-note")).to_contain_text("Practice cost")

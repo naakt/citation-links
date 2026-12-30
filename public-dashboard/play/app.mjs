@@ -1178,7 +1178,12 @@ function finish(guided=false){
   if(view!=='race')return;activeVisual=null;removeVisualMarker();clearTour();display('results');
   $('results-title').textContent=race.status==='complete'?'Destination reached':race.status==='failed'?'Hop budget exhausted':'Time expired';
   $('results').dataset.outcome=race.status==='complete'?'win':'timeout';
-  $('result-caption').textContent=race.status==='complete'?'Route recorded. Review how you navigated the citation graph.':'Your visited papers and recorded transitions are still available.';
+  const hops=race.moves.length,minimum=race.challenge.minHops,extra=hops-minimum;
+  const count=n=>n+(n===1?' hop':' hops');
+  $('result-caption').textContent=race.status==='complete'?
+    (extra===0?'Shortest route matched in '+count(hops)+'.':
+      count(hops)+' taken · '+count(extra)+' beyond the shortest route ('+minimum+').'):
+    'No score this time. Review your route or try the same challenge again.';
   $('review-button').disabled=false;
   if(practice&&guided&&race.status==='complete'){
     $('report-content').hidden=true;$('review-button').hidden=false;
