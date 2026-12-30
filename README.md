@@ -2,7 +2,7 @@
 
 A static, browser-based academic citation racing game for GitHub Pages. Navigate from a starting paper to a target by following citation links before time runs out.
 
-**Play:** [Research Race Lite](https://naakt.github.io/citation-links/play/) · **Explore:** [Citation hubs](https://naakt.github.io/citation-links/play/explore.html) · [Paper connections](https://naakt.github.io/citation-links/play/paper.html) · [Between papers](https://naakt.github.io/citation-links/play/between.html) (available once GitHub Pages deployment succeeds).
+**Play:** [Research Race Lite](https://naakt.github.io/citation-links/play/) · **Explore:** [Citation hubs](https://naakt.github.io/citation-links/play/explore.html) · [Paper connections](https://naakt.github.io/citation-links/play/paper.html) · [Between papers](https://naakt.github.io/citation-links/play/between.html).
 
 ## Watch the game walkthrough
 
@@ -14,22 +14,29 @@ A static, browser-based academic citation racing game for GitHub Pages. Navigate
 
 The goal is to reach the destination paper by following genuine citation links before the timer expires. The shortest route is the minimum number of hops in the selected dataset, not a limit on how many moves you can make.
 
+| Choose | What happens |
+| --- | --- |
+| **New here? Try guided practice** | Follow four highlighted hops with fictional papers. Select **Play** when ready. Practice is unscored. |
+| **Quick Play · 5 min** | Start the timer immediately on a random public challenge with standard rules and the final-paper hint on. |
+| **Custom race** | Choose a challenge, rules and a time limit. Review your challenge before starting. |
+| **Explore citation links** | Browse connected papers and paths without a timer. |
+
 ### Learn with the guided tutorial
 
-1. On the main menu choose **How to play → Start guided tutorial** (also available from race setup). The fictional four-hop Bee Navigation challenge is loaded. A dimmed backdrop, instruction pop-up and Santa-hat marker point to the control to use.
+1. Select **New here? Try guided practice**. You can also start the tutorial from **How to play** or race setup. A Santa-hat marker highlights each control.
 2. Select **Play** to start the timer. Your current paper is **Demo: Bee Navigation**.
 3. In **Browse citations**, type *Navigation Algorithms* into **Filter reachable papers**, or select its outlined card directly. Each selection is one hop, even if you revisit a paper.
 4. Choose **Demo: Neural Networks**, then **Demo: Attention Mechanisms** (search for *attention* if desired). Finally, select **Demo: Transformer Architectures** to reach the destination.
-5. Select **Review my route**. The report shows four hops, elapsed and per-hop timings, Race Cost, the reading list and optional graphical route. Use **New challenge** to return to your prior setup, or exit the walkthrough at any point with its exit control.
+5. Select **Review my route**. The report shows four hops, elapsed and per-hop timings, Race Cost, the reading list and optional graphical route. Use **New challenge** to return to where you started. You can also exit during practice.
 
 The fictional tutorial is assisted, disables paid link hints, rescue and hop predictions, and never modifies ranked local results.
 
-### Start a normal race
+### Set up a custom race
 
-1. On the library-themed main menu select **Play**. Choose the active academic collection, fictional practice, or a playable personal bibliography if you have created one. Select a specific challenge, **Daily challenge** (same UTC-day challenge for that snapshot), or **Shuffle**. Choose a 3-, 5-, 10- or 15-minute time limit (five minutes by default). For modifiers or a maximum shuffle hop count, expand **Advanced options**; the standard rules are ready to play. Expand **About this collection** for dataset details. Select **Review challenge**.
-2. On the second screen, review the starting paper, destination, citation direction and shortest route. Choose the final-paper hint if desired, then select **Play**. Optional **Hop prediction**, **Personal ghost**, and **Scoring & sharing** panels are collapsed by default; expand only what you need. Use **Change challenge** to return to the catalogue. The separate **Lending log** opens local records from the main menu or either setup screen. Select **Play** at the bottom to start the timer. Copying a challenge link or navigating settings never starts a race.
+1. Select **Custom race**. Choose the active academic collection, fictional practice, or a playable personal bibliography if you have created one. Select a specific challenge, **Daily challenge** (same UTC-day challenge for that snapshot), or **Shuffle**. Choose a 3-, 5-, 10- or 15-minute time limit (five minutes by default). For modifiers or a maximum shuffle hop count, expand **Advanced options**; the standard rules are ready to play. Expand **About this collection** for dataset details. Select **Review challenge**.
+2. On the second screen, review the starting paper, destination, citation direction and shortest route. Choose the final-paper hint if desired, then select **Play**. Optional **Hop prediction**, **Personal ghost**, and **Scoring & sharing** panels are collapsed by default; expand only what you need. Use **Change challenge** to return to the catalogue. Open **Scores and history** for saved results. Copying a challenge link or navigating settings never starts a race.
 3. Look at the current paper and destination. The citation list contains only reachable papers: **Reference** means the current paper cites that paper; **Citing paper** means it cites the current paper and is permitted only in two-way challenges. Search by title, author or year and choose any legal citation. The search filters adjacent links, not the entire catalogue. Clear a filter if it hides your desired option.
-4. Check the time remaining, actual hops, shortest route and text route list. Use **Show route graph** to view your journey: solid arrows show actual travel (including cycles), dashed arrows are available next hops. On mobile the entire graph initially fits; tap or use +/− to zoom and **Fit** to reset. If a directed detour becomes unreachable, select **Back to previous paper** to retrace one step; the dead end and return remain in the route graph and transition timeline. Each return counts as a hop, and the timer continues. Restart is still available if you want to abandon the current route. Paid assistance can narrow links but increases Race Cost.
+4. Open **Paper details** for authors and available excerpts, or **Hop history** for earlier moves. Use **Show route graph** to view your journey: solid arrows show actual travel (including cycles), dashed arrows are available next hops. On mobile the entire graph initially fits; tap or use +/− to zoom and **Fit** to reset. If a directed detour becomes unreachable, select **Back to previous paper** to retrace one step; the dead end and return remain in the route graph and transition timeline. Each return counts as a hop, and the timer continues. Restart is still available if you want to abandon the current route. Paid assistance can narrow links but increases Race Cost.
 5. Reach the target before expiry to obtain a scored result. Review your Race Cost, route, transition timings, graph and reading list. **Race this challenge again** restarts with a fresh timer; **New challenge** returns to setup. Timeouts and quits are not scored. Copy a result or open **Scoring & sharing → Copy challenge link** on review to race independently with friends.
 
 **Settings** changes the Reading Room, After Hours or System appearance. The active academic collection contains 121 papers, 155 independently audited citation links and 500 solvable challenges across two to four hops. The original academic snapshot remains available through its pinned URLs. Shared links open the exact setup without starting the race. Practice is separate and unranked. Scores are browser-local and unverified, not suitable for prizes. The clipboard fallback is cleared when closed or when navigating away; successful clipboard copies remain in your system clipboard. Lite has no live multiplayer, accounts, API or backend.
@@ -50,7 +57,7 @@ For a four-hop optimum and 90-second finish with a 120-point base cost, guessing
 
 ## Explore citation hubs
 
-Choose **Explore citation hubs** on the public landing page or Lite game main menu for untimed practice. Select a verified public paper collection (active, archived, or clearly labelled fictional practice), choose **Both directions**, **Outgoing · references**, or **Incoming · citing papers**, and enter a minimum link count (default **4**). A paper qualifies if it has at least that many distinct playable neighbors in the selected direction in that snapshot. Reciprocal links count once in Both directions.
+Choose **Explore citation hubs** on the public landing page or **Explore citation links** on the Lite game main menu for untimed practice. Select a verified public paper collection (active, archived, or clearly labelled fictional practice), choose **Both directions**, **Outgoing · references**, or **Incoming · citing papers**, and enter a minimum link count (default **4**). A paper qualifies if it has at least that many distinct playable neighbors in the selected direction in that snapshot. Reciprocal links count once in Both directions.
 
 The largest, numbered nodes have more choices. Arrows always represent actual citations (citing paper → reference); only edges between hubs on the current graph page are drawn. Hover a node or focus/tap it to inspect the title, authors, year and all three directional counts. The graph initially fits its viewport; use +, − and Fit to zoom without page-wide scrolling. The ranked list provides a keyboard-accessible text alternative, and graph pages of up to 24 hubs let you browse every match. No matches? Lower the minimum or change direction.
 
@@ -82,15 +89,17 @@ Open **Settings → My bibliography** to save a DOI or arXiv identifier, title, 
 
 ## Research dossier
 
+Results show the outcome, time, hops and Race Cost up front. Open Cost breakdown for scored runs, Transition timeline for individual hops, or Reading list and download for the complete dossier.
+
 After a win or timeout, the reading list shows each real paper’s references and citing papers **within the pinned dataset**, not worldwide totals. Fictional practice is explicitly labeled and does not display genuine citation counts.
 
 ## Local leaderboard
 
 Your browser retains fastest and slowest completed times, lowest Race Cost and completed-race counts for each comparable challenge (both hint modes, with adjusted cost and mode labels), independently of the 50-entry recent history. Your favorite linking paper is the most frequently chosen intermediate paper in completed real-paper races in the selected snapshot. Practice, expired and quit races do not contribute. Records are bounded, stored locally without cookies, not verified or shared, and can be cleared together. See [retention and migration details](docs/LITE.md#browser-local-leaderboard).
 
-## Academic career
+## Progress and achievements
 
-Open **Academic career** on the main menu to see your research rank, XP and progress towards the next rank. Your first completed public challenge in a pinned snapshot awards 25 XP per shortest-route hop (50–150); your first optimal finish adds 50 XP, even on a later retry. Repeated finishes cannot farm XP. Modified races, fictional practice, personal bibliographies, abandoned and timed-out races do not contribute. The race report shows new XP. Reset career progress separately from the lending log. Ranks are fictional, browser-local and independent of Race Cost.
+Open **Progress and achievements** on the main menu to see your research rank, XP and progress towards the next rank. Your first completed public challenge in a pinned snapshot awards 25 XP per shortest-route hop (50–150); your first optimal finish adds 50 XP, even on a later retry. Repeated finishes cannot farm XP. Modified races, fictional practice, personal bibliographies, abandoned and timed-out races do not contribute. The race report shows new XP. Reset career progress separately from the scores and history. Ranks are fictional, browser-local and independent of Race Cost.
 
 ### Achievements
 
@@ -98,7 +107,7 @@ The career screen also tracks seven local badges: **Perfect Prediction**, **The 
 
 ## Personal ghost racing
 
-After a completed real-paper race, the browser saves its fastest transition times for the exact collection, challenge, timer, modifier and final-paper hint. On challenge review, expand **Personal ghost** and select **Race against my fastest recorded time** to compare against that ghost. Live bars show hop counts, and a split compares the same hop ordinal (not distance from the target). No ghost paper titles or choices are revealed. The results show the finish-time difference and optional split table, including the ghost's assistance settings. Fictional practice and Blind Navigation are excluded; personal bibliographies are supported locally. Clear ghosts independently in the Lending log. Ghost racing changes neither Race Cost nor challenge sharing.
+After a completed real-paper race, the browser saves its fastest transition times for the exact collection, challenge, timer, modifier and final-paper hint. On challenge review, expand **Personal ghost** and select **Race against my fastest recorded time** to compare against that ghost. Live bars show hop counts, and a split compares the same hop ordinal (not distance from the target). No ghost paper titles or choices are revealed. The results show the finish-time difference and optional split table, including the ghost's assistance settings. Fictional practice and Blind Navigation are excluded; personal bibliographies are supported locally. Clear ghosts independently in the Scores and history. Ghost racing changes neither Race Cost nor challenge sharing.
 
 ### Visual ghost cursor (optional assisted practice)
 
@@ -106,7 +115,7 @@ In challenge review, expand **Personal ghost**, then select **Record my cursor o
 
 A visual ghost can reveal past choices, so playback is unscored practice even if the cursor is not currently visible. It does not award Race Cost, leaderboard finishes, XP, badges or new timing/visual ghosts. The existing timing-only comparison remains independently available and eligible; it may be based on a different, faster race. The fastest **cursor-recorded** finish is retained for each scope. Existing timing records cannot reconstruct cursor locations.
 
-Six bytes per point (8 Base64 characters), 100 ms ticks, 5-bit card-relative coordinates and numeric paper ordinals keep typical recordings small; the store is capped at eight traces and 250,000 characters, with oldest traces evicted when necessary. The 256-hop cap and sample bounds also apply. No backend, network transmission, accounts or cookies. Clear personal ghosts in the Lending log or use Settings → Local data & privacy to delete/export the optional recordings. See [visual ghost details](docs/LITE.md#visual-ghost-cursor).
+Six bytes per point (8 Base64 characters), 100 ms ticks, 5-bit card-relative coordinates and numeric paper ordinals keep typical recordings small; the store is capped at eight traces and 250,000 characters, with oldest traces evicted when necessary. The 256-hop cap and sample bounds also apply. No backend, network transmission, accounts or cookies. Clear personal ghosts in the Scores and history or use Settings → Local data & privacy to delete/export the optional recordings. See [visual ghost details](docs/LITE.md#visual-ghost-cursor).
 
 ## Challenge modifiers
 
@@ -123,7 +132,7 @@ On the catalogue step, select one optional modifier. The challenge selector, Dai
 | Hardcore | Final-paper hint, manual hints, rescue and backtrack disabled | 500 |
 | Historical Research | All papers must have a known publication year of 2019 or earlier; no link hints or rescue | 17 |
 
-Limited Hops ends without a score if the budget is exhausted before reaching the target. No Repeats and Hardcore may reach an unrecoverable detour; restart or quit rather than breaking their rules. Shared public links pin the modifier; old links remain Standard. Select **Record category** in the Lending log to browse separate local records. Modified races never mix with Standard scores and do not earn career XP or achievement milestones. Guided practice always uses Standard; its previous modifier is restored afterward. No new backend, datasets, or dependencies.
+Limited Hops ends without a score if the budget is exhausted before reaching the target. No Repeats and Hardcore may reach an unrecoverable detour; restart or quit rather than breaking their rules. Shared public links pin the modifier; old links remain Standard. Select **Record category** in the Scores and history to browse separate local records. Modified races never mix with Standard scores and do not earn career XP or achievement milestones. Guided practice always uses Standard; its previous modifier is restored afterward. No new backend, datasets, or dependencies.
 
 ## Local race integrity
 
@@ -195,6 +204,8 @@ python3 -m http.server 8085 --bind 127.0.0.1 --directory public-dashboard
 Open [http://localhost:8085/play/](http://localhost:8085/play/) in the browser ([http://localhost:8085/play/explore.html](http://localhost:8085/play/explore.html) for the read-only explorer, or [http://localhost:8085/](http://localhost:8085/) for the public statistics dashboard). If port 8085 is occupied, choose a free port and update the URL. Stop the server with Ctrl+C. Do not double-click the HTML via a `file://` URL; the game fetches its datasets and checks their hashes with Web Crypto, so it requires localhost or HTTPS. Local browser records are separate from the GitHub Pages origin, and records are not sent to a server.
 
 ### 4. Deploy to GitHub Pages
+
+Check the workflow for the latest commit on `main`. Confirm that both race paths ran at all four viewport sizes, the walkthrough passed validation and the **deploy** job succeeded. Open the game link above in a fresh browser session to check the published menu.
 
 In the repository's Pages configuration, use **GitHub Actions** as the deployment source. The existing `.github/workflows/pages.yml` validates the proposed merge, tests the browser engine and integration, then uploads the contents of `public-dashboard/` as the Pages artifact after qualifying changes land on `main`. Its `index.html` becomes the site root and `play/index.html` becomes the game entry point; no move to the repository root is necessary. Confirm both the validation and deploy jobs succeeded in the Actions tab before using the public URL above. The workflow can also be started manually. Do not upload private bibliographies, credentials or VPS data.
 

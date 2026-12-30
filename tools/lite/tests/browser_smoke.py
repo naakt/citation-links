@@ -43,6 +43,25 @@ def path_for(graph, challenge):
                 q.append((other, path+[other]))
     raise AssertionError("Challenge impossible")
 
+def check_menu_layout(page):
+    for control,label in [("quick-play","Quick Play · 5 min"),("menu-play","Custom race"),
+                          ("menu-explore","Explore citation links"),
+                          ("menu-leaderboard","Scores and history"),
+                          ("menu-career","Progress and achievements")]:
+        expect(page.locator("#"+control)).to_have_accessible_name(label)
+    page_width=page.evaluate("document.documentElement.clientWidth")
+    stage=page.locator(".splash-stage").bounding_box()
+    image=page.locator(".archive-illustration").bounding_box()
+    assert image and image["width"]>0
+    assert abs(image["x"]+image["width"]-stage["x"]-stage["width"])<2
+    assert abs(image["y"]-stage["y"])<2
+    for item in page.locator(".menu-choice").all():
+        for element in (item,item.locator("strong")):
+            box=element.bounding_box()
+            assert abs(box["x"]+box["width"]/2-page_width/2)<2, (page_width,box)
+        control=item.bounding_box()
+        assert image["x"]>=control["x"]+control["width"] or image["y"]+image["height"]<=control["y"]
+
 def back_from_log(page):
     if page.locator("#leaderboard").is_visible():
         page.locator("#leaderboard-back").click()
@@ -376,10 +395,7 @@ def measure_first_race(browser, url):
                 page=context.new_page()
                 page.goto(url)
                 expect(page.locator("#menu")).to_be_visible()
-                # Allow running the independent QA branch before Quick Play lands.
-                if mode=="quick" and not page.locator("#quick-play").count():
-                    print("Quick Play unavailable on this revision")
-                    continue
+                check_menu_layout(page)
                 actions=["quick-play"] if mode=="quick" else ["menu-play","setup-next","start-button"]
                 expect(page.locator("#"+actions[0])).to_be_enabled()
                 page.evaluate("""() => {
@@ -438,6 +454,16 @@ def main():
                 expect(page.locator("#setup")).to_be_hidden()
                 expect(page.locator("#race")).to_be_hidden()
                 expect(page.locator("#menu-play")).to_be_visible()
+                quick=browser.new_context().new_page()
+                quick.goto(url)
+                quick.locator("#quick-play").click()
+                expect(quick.locator("#race")).to_be_visible()
+                expect(quick.locator("#duration-select")).to_have_value("300")
+                expect(quick.locator("#hint-select")).to_have_value("on")
+                expect(quick.locator("#modifier-select")).to_have_value("standard")
+                expect(quick.locator("#visual-ghost-race")).to_be_hidden()
+                expect(quick.locator("#links [data-paper-id]").first).to_be_visible()
+                quick.context.close()
                 page.locator("#menu-career").click()
                 expect(page.locator("#career")).to_be_visible()
                 expect(page.locator("#career-xp")).to_have_text("0 XP · Rank 1 of 7")
@@ -445,6 +471,7 @@ def main():
                 page.reload()
                 expect(page.locator("#career")).to_be_visible()
                 page.locator("#career-back").click()
+                check_menu_layout(page)
                 for menu_id in ("menu-play","menu-help","menu-settings","menu-leaderboard"):
                     assert page.locator("#"+menu_id).bounding_box()["height"]>=44
                 page.locator("#menu-settings").click()
@@ -480,6 +507,12 @@ def main():
                 expect(page.locator("#leaderboard")).to_be_visible()
                 page.locator("#leaderboard-back").click()
                 expect(page.locator("#menu")).to_be_visible()
+                expect(page.locator("#first-practice")).to_be_enabled()
+                page.locator("#first-practice").press("Enter")
+                expect(page.locator("#tour-popup")).to_be_visible()
+                expect(page.locator("#race")).to_be_hidden()
+                page.locator("#tour-exit").click()
+                expect(page.locator("#first-practice")).to_be_focused()
                 page.locator("#menu-help").click()
                 expect(page.locator("#help")).to_be_visible()
                 expect(page.locator("#guided-start")).to_be_enabled()
@@ -635,6 +668,14 @@ def main():
                 old_page.context.close()
                 challenge_page(page)
                 page.locator("#start-button").click()
+                expect(page.locator("#current-title")).to_be_visible()
+                expect(page.locator("#current-meta")).to_be_hidden()
+                expect(page.locator("#route-list")).to_be_hidden()
+                expand(page,"paper-notes")
+                expand(page,"hop-history")
+                expect(page.locator("#route-list li").first).to_be_visible()
+                page.locator("#paper-notes summary").click()
+                page.locator("#hop-history summary").click()
                 original_paper=page.locator("#current-title").inner_text()
                 page.locator("#race-graph-toggle").click()
                 expect(page.locator("#race-graph-panel")).to_be_visible()
@@ -698,6 +739,11 @@ def main():
                 expect(page.locator("#results")).to_be_visible()
                 expect(page.locator("#result-hops")).to_have_text(str(len(route)))
                 expect(page.locator("#result-cost")).to_have_text(re.compile(r"^\d+ / 1000$"))
+                expect(page.locator("#result-cost")).to_be_visible()
+                for panel, child in [("score-details","cost-path"),("hop-times","timeline"),("papers-read","reading-list")]:
+                    expect(page.locator("#"+child)).to_be_hidden()
+                    expand(page,panel)
+                    expect(page.locator("#"+child)).to_be_visible()
                 expect(page.locator("#cost-path")).to_have_text("0 / 600")
                 expect(page.locator("#cost-time")).to_have_text(re.compile(r"^\d+ / 400$"))
                 finished_time=page.locator("#result-time").inner_text()
@@ -799,6 +845,7 @@ def main():
                 target.click()
                 expect(hard.locator("#results")).to_be_visible()
                 expect(hard.locator("#result-hint-mode")).to_contain_text("Unassisted")
+                expand(hard,"score-details")
                 time_reward=int(hard.locator("#cost-time").inner_text().split(" / ")[0])
                 time_penalty=400-time_reward
                 hint_credit=int(time_reward*.2+.5)
@@ -858,6 +905,7 @@ def main():
                 expect(bet.locator("#prediction-outcome")).to_have_text("Prediction correct!")
                 expect(bet.locator("#new-achievement-list")).to_contain_text("Perfect Prediction")
                 expect(bet.locator("#cost-prediction")).to_have_text("−25 points")
+                expand(bet,"score-details")
                 time_cost=400-int(bet.locator("#cost-time").inner_text().split(" / ")[0])
                 expect(bet.locator("#result-cost")).to_have_text(f"{time_cost-25} / 1000")
                 bet.locator("#result-copy").click()
@@ -1183,6 +1231,7 @@ def main():
                 expect(timed.locator("#result-cost")).to_have_text("Not scored")
                 expect(timed.locator("#cost-breakdown")).to_be_hidden()
                 expect(timed.locator("#reading-list .reading-paper")).to_have_count(1)
+                expand(timed,"papers-read")
                 expect(timed.locator(f'[data-reading-paper="{challenge["start"]}"] .paper-references')).to_be_visible()
                 expect(timed.locator(f'[data-reading-paper="{challenge["target"]}"]')).to_have_count(0)
                 expect(timed.locator("#dossier-unreached")).to_be_visible()
@@ -1342,6 +1391,7 @@ def main():
                 expect(page.locator('#results-graph [data-from="DEMO_9"][data-to="DEMO_10"]')).to_have_attribute("data-count","2")
                 expect(page.locator('#results-graph [data-count="0"]')).to_have_count(0)
                 # Repeated/cyclic hops contribute to cost; practice remains unranked.
+                expand(page,"score-details")
                 path_cost=int(page.locator("#cost-path").inner_text().split(" / ")[0])
                 assert path_cost>0
                 expect(page.locator("#cost-note")).to_contain_text("Practice cost")
@@ -1397,6 +1447,7 @@ def main():
                 expect(check.locator("#result-hops")).to_have_text(str(len(detour)+1+len(continuation)))
                 expect(check.locator("#timeline tr").nth(len(detour))).to_contain_text("(Backtrack)")
                 expect(check.locator("#results-graph "+return_edge)).to_have_attribute("data-backtrack-steps",str(len(detour)+1))
+                expand(check,"papers-read")
                 expect(check.locator(f'[data-reading-paper="{last_paper}"]')).to_be_visible()
                 # Restart remains available, but explicitly abandons the current route.
                 check.locator("#replay-button").click()
@@ -1449,6 +1500,7 @@ def main():
                 expect(mobile.locator("#menu")).to_be_visible()
                 for width,height in [(320,640),(360,800),(390,844),(667,375),(844,390)]:
                     mobile.set_viewport_size({"width":width,"height":height})
+                    check_menu_layout(mobile)
                     assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth"),("menu",width,height)
                 mobile.set_viewport_size({"width":390,"height":844})
                 mobile.locator("#menu-settings").tap()
@@ -1924,6 +1976,8 @@ def main():
                         expect(perf.locator("#timeline tr")).to_have_count(40)
                         expect(perf.locator("#timeline-page-status")).to_have_text("1–40 of 60")
                         expect(perf.locator("#reading-list .reading-paper")).to_have_count(12)
+                        expand(perf,"hop-times")
+                        expand(perf,"papers-read")
                         perf.locator("#timeline-next").click()
                         expect(perf.locator("#timeline tr")).to_have_count(20)
                         expect(perf.locator("#timeline-page-status")).to_have_text("41–60 of 60")

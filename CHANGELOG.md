@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Require both Quick Play and Custom race in desktop and touch browser checks. Document the first-race options and how to verify the Pages release.
+
+- Quick Play starts a random standard race immediately from the active public academic collection. You get five minutes and a final-paper hint. Choose Custom race to set options or use your own bibliography.
+
 - Simplify the Lite menu, race setup and Settings with compact defaults and native progressive disclosure for collection details, modifiers, shuffle caps, predictions, ghosts, scoring/sharing, privacy and bibliography. Keep selected advanced states and blocking warnings visible; preserve race rules, URLs, defaults and storage. Regenerate the walkthrough and exercise keyboard, touch and collapsed-control regressions.
 
 - Publish a monotonic citation-render completion signal and busy state, synchronize walkthrough capture with the committed render, and retry only transient read-only DOM detachment at most three times. Add regression tests for rapid filters, cancellation, pagination and bounded failures.
@@ -30,9 +34,15 @@
 
 - Pin CI Node and browser-test runtime dependencies, check the installed environment, syntax-check all Lite modules, and publish descriptive benchmark output without brittle timing gates. Record verified desktop/throttled mobile measurements.
 
+- Center the Lite menu and its labels, move the library artwork to the upper right, and use plain names for paper connections, scores, history, progress and achievements. Preserve existing links and browser data.
+
 - Add guarded same-document Back/Forward for idle navigation and challenge review, prevent history navigation from silently resetting an active race, and verify speed, assistance, backtrack and UTC daily badge boundaries.
 
+- During a race, open Paper details for authors and excerpts or Hop history for your previous steps. Both start closed so the current title and citation choices stay easy to find. The route graph remains directly accessible.
+
 - Add a keyboard-readable graph alternative with bounded direction pages, improve focus contrast and narrow-screen reflow, announce current paper changes, and clarify leaderboard and ghost scope. Extend keyboard/mobile/contrast checks.
+
+- Results show the outcome, time, hops and Race Cost up front. Open Cost breakdown for scored runs, Transition timeline for individual hops, or Reading list and download for the complete dossier.
 
 - Bound long result timelines and dossiers with accessible pagination, defer ghost split work until expansion, summarize long SVG labels, and add full plain-text dossier download. Benchmark published and maximum-size synthetic graphs; exercise desktop and CPU-throttled mobile Chromium.
 
@@ -63,6 +73,8 @@
 - Add My bibliography to Settings: save DOI/arXiv paper metadata and explicit citation directions in browser storage, remove records, generate a separate playable local collection and isolate local scores. No public dataset changes, external lookup, or shareable private challenge URLs.
 
 - Document the independent primary-bibliography audit of all 155 unique academic citation links and exact minimum-hop verification of all 700 published challenges, including the immutable archive and fictional practice. No dataset or gameplay changes were required.
+
+- Choose New here? Try guided practice on the menu for a four-hop fictional exercise. The timer waits for Play. Exit to return to the menu. The shortcut stays available without tracking first visits.
 
 - Add an original academic-library splash menu with separate Play setup, How to play/tutorial, and Settings screens. Move race launch to a prominent bottom Play action, preserve pinned challenge links, theme preferences, leaderboard and guided-practice restoration, and test desktop/mobile navigation.
 
