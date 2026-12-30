@@ -306,6 +306,28 @@ export const EXTRA_HOP_COST=50;
 export const racePoints=cost=>COST_LIMIT-cost.total;
 export const NO_HINT_DISCOUNT=0.2;
 export const COST_LIMIT=1000;
+export const AUTO_RESOLVE_HOPS=9;
+export function canResolve(race){
+  return race.status==='running'&&race.linkHints&&!race.visualGhost&&race.moves.length>=AUTO_RESOLVE_HOPS;
+}
+export function resolvePoints(race){
+  return -150-EXTRA_HOP_COST*Math.max(0,race.moves.length-race.challenge.minHops);
+}
+// Trace one shortest solution from the original start, even at a dead end.
+// Keep it separate from the player's actual moves and completed-race evidence.
+export function resolveRace(model,race,now){
+  const current=expire(race,now);
+  if(!canResolve(current))return current;
+  const {start,target,direction,minHops}=current.challenge;
+  const distance=targetDistances(model,target,direction),solution=[start];
+  for(let n=minHops;n>0;n--){
+    const next=linked(model,solution.at(-1),direction).find(x=>distance.get(x.paper.id)===n-1);
+    if(!next)return current;
+    solution.push(next.paper.id);
+  }
+  if(solution.at(-1)!==target)return current;
+  return {...current,status:'resolved',endAt:now,solution};
+}
 export function raceCost({optimalHops,hops,elapsedMs,duration,targetHint=true,manualHints=0,rescueUsed=false,predictedHops=null,costVersion=COST_VERSION}={}){
   if(![4,5,COST_VERSION].includes(costVersion)||!Number.isSafeInteger(optimalHops)||optimalHops<=0||!Number.isSafeInteger(hops)||hops<optimalHops||
      typeof targetHint!=='boolean'||!Number.isSafeInteger(manualHints)||manualHints<0||manualHints>hops||manualHints>optimalHops*RESCUE_MULTIPLIER||typeof rescueUsed!=='boolean'||(rescueUsed&&hops<=optimalHops*RESCUE_MULTIPLIER)||!DURATIONS.includes(duration)||!Number.isSafeInteger(elapsedMs)||elapsedMs<0||elapsedMs>duration*1000||!validHopPrediction(predictedHops,optimalHops))return null;

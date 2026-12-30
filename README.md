@@ -31,7 +31,7 @@ Open **Settings → Appearance → Game layout**. **Automatic** follows your scr
 2. Select **Play** to start the timer. Your current paper is **Demo: Bee Navigation**.
 3. Type *Navigation Algorithms* into **Filter these choices**, or select its outlined card directly. Each selection is one hop, even if you revisit a paper.
 4. Choose **Demo: Neural Networks**, then **Demo: Attention Mechanisms** (search for *attention* if desired). Finally, select **Demo: Transformer Architectures** to reach the destination.
-5. Select **Review my route**. The report shows four hops, elapsed and per-hop timings, Race Cost, the reading list and optional graphical route. Use **New challenge** to return to where you started. You can also exit during practice.
+5. Select **Review my route**. The report shows four hops, elapsed and per-hop timings, a practice score, the reading list and optional graphical route. Use **New challenge** to return to where you started. You can also exit during practice.
 
 The fictional tutorial is assisted, disables paid link hints, rescue and hop predictions, and never modifies ranked local results.
 
@@ -57,13 +57,13 @@ On the review screen, expand **Hop prediction**. Before pressing Play, predict t
 
 On successful completion:
 
-| Prediction | Race Cost adjustment (lower wins) |
+| Prediction | Score adjustment (higher wins) |
 |---|---:|
-| Exact | −25, limited to the available base cost (never negative) |
-| Actual hops fewer or greater than guessed | +25 per hop of absolute error, capped at +150 |
+| Exact | +25, limited to the available base cost |
+| Actual hops fewer or greater than guessed | −25 per hop of absolute error, capped at −150 |
 | No prediction | 0 |
 
-For a four-hop optimum and 90-second finish with a 120-point base cost, guessing 4 gives a final cost of 95; guessing 6 gives 170. A long exact guess cannot earn more credit than a short exact guess. Quits and timeouts are unscored. Predictions lock at Play, are not included in shared challenge URLs, and do not carry into retries or reloads. A new review can set another guess. Personal bibliography races support the same rules; guided practice disables prediction. The old full-attempt forecast has been replaced, with no currency, stakes or prizes.
+For a four-hop optimum and 90-second finish with a 120-point base cost, finishing in four hops with a prediction of 4 earns 905 points. Predicting 6 earns 830. A long exact guess cannot earn more credit than a short exact guess. Quits and timeouts are unscored. Predictions lock at Play, are not included in shared challenge URLs, and do not carry into retries or reloads. A new review can set another guess. Personal bibliography races support the same rules; guided practice disables prediction. The old full-attempt forecast has been replaced, with no currency, stakes or prizes.
 
 ## Explore citation hubs
 
@@ -91,6 +91,10 @@ After a win, the result tells you whether you matched the shortest route and how
 
 For completed races, **Score v6** starts at 1,000 points. Subtract the race cost and **50 more points per hop beyond the shortest route**. A four-hop challenge finished in 90 seconds of five minutes scores 880 at four hops or 148 at eleven, with default hints and no prediction. Scores can be negative. Historical v4 and v5 costs retain their formulas. Base cost combines **60% path efficiency** and **40% elapsed time**, on a 0–1,000 point base penalty scale. A shortest possible route incurs no path penalty; time is measured against the selected race limit. A significantly faster detour can beat a slower shortest route. For example, on a four-hop optimum and five-minute limit, 4 hops in 90 seconds costs 120 points, 5 hops in 30 seconds costs 210 including the extra hop, and 4 hops in 150 seconds costs 200. Turn **Final-paper hint** off before starting for a 20% credit on the remaining time reward (400 minus the rounded time penalty) (lower cost is better); with the hint on, the target is highlighted and pinned first whenever it is a legal, matching citation. Off keeps normal alphabetical order and removes the live graph target marker. The setting is fixed for the race and included in copied challenge links. During a normal race, the optional link hint removes floor(30% of all legal options) for +50 cost, once per paper visit. At 3× the challenge’s shortest route, automatic rescue removes floor(80%) at every remaining paper, charging +150 cost once if links are actually removed. Both preserve at least one shortest next hop; penalties are added to the base cost even above 1,000. Optional hop predictions adjust the completed race cost as above. Guided practice always uses the final-paper hint, but disables paid hints, rescue and hop predictions. Only compare results using the same pinned challenge, dataset version, modifier, time limit and scoring version. Ties favor fewer hops, then faster elapsed time. Expired/quit races are not scored; fictional practice is unranked and never saved. Scores remain unverified and browser-local; the VPS dashboard is unchanged. The time reward starts at 400 and falls toward zero as time elapses; legacy v4 best costs remain separately labeled. See [the full formula](docs/LITE.md#race-score-v6).
 
+### Stuck after nine hops?
+
+In a race with link hints, choose **Auto-resolve** to end the attempt and see one shortest route from the start. You can keep playing instead. The confirmed result is −150 points minus 50 for every hop above the minimum. It is shown and can be copied, but earns no win, record or XP. Automatic rescue only reduces choices and does not end a race.
+
 ## Library appearance
 
 Choose **Reading Room**, **After Hours (Dark Walnut and Candlelight)**, or **System** in the header Appearance control. Both themes support the same game and research dossier. The preference is local to this browser and can be changed without interrupting a race.
@@ -107,7 +111,7 @@ After a win or timeout, the reading list shows each real paper’s references an
 
 ## Local leaderboard
 
-Your browser retains fastest and slowest completed times, lowest Race Cost and completed-race counts for each comparable challenge (both hint modes, with adjusted cost and mode labels), independently of the 50-entry recent history. Your favorite linking paper is the most frequently chosen intermediate paper in completed real-paper races in the selected snapshot. Practice, expired and quit races do not contribute. Records are bounded, stored locally without cookies, not verified or shared, and can be cleared together. See [retention and migration details](docs/LITE.md#browser-local-leaderboard).
+Your browser retains fastest and slowest completed times, highest comparable score and completed-race counts for each comparable challenge (both hint modes, with adjusted cost and mode labels), independently of the 50-entry recent history. Your favorite linking paper is the most frequently chosen intermediate paper in completed real-paper races in the selected snapshot. Practice, expired and quit races do not contribute. Records are bounded, stored locally without cookies, not verified or shared, and can be cleared together. See [retention and migration details](docs/LITE.md#browser-local-leaderboard).
 
 ## Progress and achievements
 
