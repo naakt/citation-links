@@ -67,7 +67,7 @@ For a four-hop optimum and 90-second finish with a 120-point base cost, finishin
 
 ## Explore citation hubs
 
-Choose **Explore citation hubs** on the public landing page or **Explore citation links** on the Lite game main menu for untimed practice. Select a verified public paper collection (active, archived, or clearly labelled fictional practice), choose **Both directions**, **Outgoing · references**, or **Incoming · citing papers**, and enter a minimum link count (default **4**). A paper qualifies if it has at least that many distinct playable neighbors in the selected direction in that snapshot. Reciprocal links count once in Both directions.
+Choose **Explore citation links** on the Lite game main menu for untimed practice. Select a verified public paper collection (active, archived, or clearly labelled fictional practice), choose **Both directions**, **Outgoing · references**, or **Incoming · citing papers**, and enter a minimum link count (default **4**). A paper qualifies if it has at least that many distinct playable neighbors in the selected direction in that snapshot. Reciprocal links count once in Both directions.
 
 The largest, numbered nodes have more choices. Arrows always represent actual citations (citing paper → reference); only edges between hubs on the current graph page are drawn. Hover a node or focus/tap it to inspect the title, authors, year and all three directional counts. The graph initially fits its viewport; use +, − and Fit to zoom without page-wide scrolling. The ranked list provides a keyboard-accessible text alternative, and graph pages of up to 24 hubs let you browse every match. No matches? Lower the minimum or change direction.
 
@@ -75,11 +75,11 @@ These are snapshot-local connectivity hubs, not worldwide citation counts or gua
 
 ## Explore individual paper connections
 
-From the public dashboard choose **Explore paper connections**, or open **Paper connections** beside **Citation hubs** in the game explorer. Pick a verified collection and search by title, author, year or paper ID. Select a match to see the paper at the center, with solid outgoing reference arrows and dashed incoming citation arrows. Reciprocal neighbors are drawn once with two arrows. Both lists display paper titles and metadata; the same number identifies the node in the graph and list. Click any listed paper or use **Explore this paper** from a node or hub to make that paper the new center. All neighbors are available on bounded pages and the graph starts fitted, with zoom and keyboard/touch controls. Counts are snapshot-local; the explorer is untimed and read-only. The URL pins the public collection and selected paper so it can be reopened.
+Open **Paper connections** beside **Citation hubs** in the game explorer. Pick a verified collection and search by title, author, year or paper ID. Select a match to see the paper at the center, with solid outgoing reference arrows and dashed incoming citation arrows. Reciprocal neighbors are drawn once with two arrows. Both lists display paper titles and metadata; the same number identifies the node in the graph and list. Click any listed paper or use **Explore this paper** from a node or hub to make that paper the new center. All neighbors are available on bounded pages and the graph starts fitted, with zoom and keyboard/touch controls. Counts are snapshot-local; the explorer is untimed and read-only. The URL pins the public collection and selected paper so it can be reopened.
 
 ## Explore between papers
 
-Choose **Between papers** in the explorer or public dashboard. Pick a verified collection, search for your start and destination papers, select **Both directions**, **Outgoing references only** or **Incoming citing papers only**, and select **Find shortest route**. A breadth-first search finds one exact minimum-hop path using the indexed citation graph. Solid arrows follow the route in travel order; dashed arrows represent actual citations to/from additional papers one permitted hop from any path node. A neighbor shared by multiple path nodes is drawn once per segment page, with its relationships preserved. Lists provide complete paper titles and relationships; inspect any node and open its individual-paper view. The complete route and all relevant neighbors are reachable through overlapping four-hop route segments and pages of twelve alternatives. No path is reported clearly, and selecting the same paper gives zero hops. The results are educational, snapshot-local and untimed; equally short routes may exist.
+Choose **Between papers** in the explorer. Pick a verified collection, search for your start and destination papers, select **Both directions**, **Outgoing references only** or **Incoming citing papers only**, and select **Find shortest route**. A breadth-first search finds one exact minimum-hop path using the indexed citation graph. Solid arrows follow the route in travel order; dashed arrows represent actual citations to/from additional papers one permitted hop from any path node. A neighbor shared by multiple path nodes is drawn once per segment page, with its relationships preserved. Lists provide complete paper titles and relationships; inspect any node and open its individual-paper view. The complete route and all relevant neighbors are reachable through overlapping four-hop route segments and pages of twelve alternatives. No path is reported clearly, and selecting the same paper gives zero hops. The results are educational, snapshot-local and untimed; equally short routes may exist.
 
 ## Balanced Shuffle
 
@@ -214,10 +214,11 @@ On Windows, use `py -3` if `python3` is unavailable and `.lite-test-env\Scripts\
 ### 3. Serve the static application
 
 ```bash
-python3 -m http.server 8085 --bind 127.0.0.1 --directory public-dashboard
+python3 tools/lite/validate_pages.py --pages-output .test-run/pages
+python3 -m http.server 8085 --bind 127.0.0.1 --directory .test-run/pages
 ```
 
-Open [http://localhost:8085/play/](http://localhost:8085/play/) in the browser ([http://localhost:8085/play/explore.html](http://localhost:8085/play/explore.html) for the read-only explorer, or [http://localhost:8085/](http://localhost:8085/) for the public statistics dashboard). If port 8085 is occupied, choose a free port and update the URL. Stop the server with Ctrl+C. Do not double-click the HTML via a `file://` URL; the game fetches its datasets and checks their hashes with Web Crypto, so it requires localhost or HTTPS. Local browser records are separate from the GitHub Pages origin, and records are not sent to a server.
+Use a fresh output directory for each build. The root opens the game menu. Open [http://localhost:8085/play/](http://localhost:8085/play/) in the browser ([http://localhost:8085/play/explore.html](http://localhost:8085/play/explore.html) for the read-only explorer). If port 8085 is occupied, choose a free port and update the URL. Stop the server with Ctrl+C. Do not double-click the HTML via a `file://` URL; the game fetches its datasets and checks their hashes with Web Crypto, so it requires localhost or HTTPS. Local browser records are separate from the GitHub Pages origin, and records are not sent to a server.
 
 ### 4. Deploy to GitHub Pages
 
@@ -225,11 +226,11 @@ After deployment, try Automatic in portrait and landscape, then reload with Mobi
 
 Check the workflow for the latest commit on `main`. Confirm that both race paths ran at all four viewport sizes, the walkthrough passed validation and the **deploy** job succeeded. Open the game link above in a fresh browser session to check the published menu.
 
-In the repository's Pages configuration, use **GitHub Actions** as the deployment source. The existing `.github/workflows/pages.yml` validates the proposed merge, tests the browser engine and integration, then uploads the contents of `public-dashboard/` as the Pages artifact after qualifying changes land on `main`. Its `index.html` becomes the site root and `play/index.html` becomes the game entry point; no move to the repository root is necessary. Confirm both the validation and deploy jobs succeeded in the Actions tab before using the public URL above. The workflow can also be started manually. Do not upload private bibliographies, credentials or VPS data.
+In the repository's Pages configuration, use **GitHub Actions** as the deployment source. The existing `.github/workflows/pages.yml` validates the proposed merge, tests the browser engine and integration, then stages only the game, root redirect and walkthrough for Pages. The [site root](https://naakt.github.io/citation-links/) opens `/play/`. Existing challenge links remain valid. Confirm both the validation and deploy jobs succeeded in the Actions tab before using the public URL above. The workflow can also be started manually. Do not upload private bibliographies, credentials or VPS data.
 
 See [deployment, dataset provenance, exports, rollback, and browser testing](docs/LITE.md), [bibliography and shortest-route audit](docs/BIBLIOGRAPHY_AUDIT.md), [changelog](CHANGELOG.md), and [repository instructions](AGENTS.md).
 
-This repository contains the Lite static edition and its dataset tools only. The separate full VPS edition is not included. The validator rejects nonempty public statistics pending owner review of private export and release safeguards. The dashboard starts with an empty public statistics snapshot; Lite does not submit scores to it.
+This repository contains the Lite static edition and its dataset tools only. The separate full VPS edition is not included. The validator rejects nonempty public statistics pending owner review of private export and release safeguards. The VPS dashboard stays in the source tree. Its page, script and statistics snapshot are excluded from GitHub Pages. Lite scores stay on the device.
 
 ### Local data and privacy
 

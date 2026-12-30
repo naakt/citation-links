@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Open Lite directly from the Pages root. Exclude the VPS rankings page, statistics snapshot and dashboard script from the deployed site. Keep local scores and all three exploration modes.
+
 - Offer a negative-score Auto-resolve after nine unsuccessful hops, separate from link rescue.
 
 - Show higher-is-better v6 points and deduct 50 more per extra hop. Preserve v4/v5 replay and costs.

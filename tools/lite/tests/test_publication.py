@@ -8,7 +8,7 @@ import unittest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import dataset
-from validate_pages import validate_stats, publication_gate, DEFINITIONS, no_duplicate_keys, reject_constant, validate
+from validate_pages import stage_pages, validate_stats, publication_gate, DEFINITIONS, no_duplicate_keys, reject_constant, validate
 
 def stats():
     return dict(schemaVersion=1,generatedAt='2026-12-20T00:00:00Z',minimumRooms=5,
@@ -19,6 +19,21 @@ def aggregate():
                 attempts=10,finishes=3,completionRate=30,avgFinishHops=4.5)
 
 class PublicationTests(unittest.TestCase):
+    def test_lite_only_pages(self):
+        with tempfile.TemporaryDirectory() as work:
+            output=Path(work)/'site'
+            stage_pages(output)
+            self.assertEqual({p.name for p in output.iterdir()},
+                             {'play','index.html','walkthrough.html','style.css'})
+            self.assertIn('url=./play/',(output/'index.html').read_text())
+            for page in output.rglob('*.html'):
+                for marker in ('Public VPS statistics','dashboard.js','data/stats.json'):
+                    self.assertNotIn(marker,page.read_text())
+            # Refuse to reuse a directory containing stale dashboard assets.
+            (output/'dashboard.js').touch()
+            with self.assertRaises(FileExistsError):
+                stage_pages(output)
+
     def test_existing_tree(self):
         validate()
 

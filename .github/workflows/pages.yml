@@ -1,4 +1,4 @@
-name: Publish Research Race Lite and public statistics
+name: Publish Research Race Lite
 on:
   push:
     branches: [main]
@@ -165,12 +165,12 @@ jobs:
           actual=$(cd "$RUNNER_TEMP/walkthrough-media" && sha256sum walkthrough.mp4 walkthrough-preview.gif | sha256sum | cut -d' ' -f1)
           test "$actual" = "$EXPECTED_MEDIA_HASH"
           cp "$RUNNER_TEMP/walkthrough-media/walkthrough.mp4" "$RUNNER_TEMP/walkthrough-media/walkthrough-preview.gif" public-dashboard/
-          python3 tools/lite/validate_pages.py --generated-walkthrough
+          python3 tools/lite/validate_pages.py --generated-walkthrough --pages-output "$RUNNER_TEMP/lite-pages"
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - id: upload
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
-          path: public-dashboard
+          path: ${{ runner.temp }}/lite-pages
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Wait for the exact uploaded artifact
         env:
