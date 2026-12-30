@@ -912,8 +912,6 @@ function startRace(){
   savedResult=false;reportSnapshot=null;$('result-career').hidden=true;$('new-achievements').hidden=true;visibleLimit=60;$('filter').value='';clearTour();
   if(practice)step=0;display('race');renderVisualBanner();$('race-title').textContent=practice?'Guided practice':race.visualGhost?'Visual ghost practice':'Race in progress';$('race-corpus').textContent=entry.title+(practice?' · fictional':' · '+hintLabel(race.targetHint)+' · '+MODIFIERS[modifier].label);
   $('destination-details').open=false;
-  $('next-move').textContent=race.challenge.direction==='references'?'Choose a reference':
-    race.challenge.direction==='citing'?'Choose a citing paper':'Choose your next paper';
   $('mobile-target').textContent=model.papers.get(selected.target).title;
   $('race-target').textContent=model.papers.get(selected.target).title;$('race-target-meta').textContent=metadata(model.papers.get(selected.target));$('race-min').textContent=modifier==='blind'?'Hidden':selected.minHops;
   $('race-rule').hidden=modifier==='standard';$('race-rule').textContent=MODIFIERS[modifier].label+' · '+MODIFIERS[modifier].description;
@@ -921,7 +919,7 @@ function startRace(){
   if(practice)raceTour(true,'✓ NOICE! You started the race.');else if(touch()){
     if(document.documentElement.dataset.layout==='mobile')$('race').scrollIntoView({block:'start',behavior:'instant'});
     $('race-title').focus({preventScroll:true});
-  }else $('filter').focus();
+  }else focusChoices();
 }
 function renderClock(){
   if(!race||view!=='race')return;
@@ -1023,7 +1021,7 @@ $('jump-choices').addEventListener('click',()=>{
 });
 $('race-graph-toggle').addEventListener('click',toggleRouteGraph);
 $('results-graph-toggle').addEventListener('click',toggleRouteGraph);
-$('graph-back').addEventListener('click',()=>{$('filter').scrollIntoView({block:'center',behavior:'instant'});if(!touch())$('filter').focus({preventScroll:true});});
+$('graph-back').addEventListener('click',()=>{const el=choiceControl();el.scrollIntoView({block:'center',behavior:'instant'});if(!touch())el.focus({preventScroll:true});});
 function renderLinkAssist(available){
   const panel=$('link-assistance'),button=$('link-hint-button'),status=$('link-hint-status');
   panel.hidden=!race.linkHints;
@@ -1041,12 +1039,21 @@ function renderLinkAssist(available){
   status.textContent=rescue||removed?label+' · Assistance: −'+penalty:
     [!filtering&&n?'Rescue at '+rescueThreshold(race)+' hops':'',penalty?'Assistance: −'+penalty:''].filter(Boolean).join(' · ');
 }
+function choiceControl(){
+  return $('filter').getClientRects().length?$('filter'):$('links').querySelector('button')||$('filter');
+}
+function focusChoices(){choiceControl().focus();}
 function renderLinks(){
   cancelAnimationFrame(linkFrame);linkFrame=0;
   const links=$('links');
   if(view!=='race'||!race){links.setAttribute('aria-busy','false');return;}
   links.setAttribute('aria-busy','true');
   const all=legalRaceLinks(model,race);
+  // A filtered list of one still needs its search field for recovery.
+  const only=!practice&&!race.visualGhost&&all.length===1&&!$('filter').value;
+  $('next-move').textContent=only?'Follow the only link':race.challenge.direction==='references'?'Choose a reference':
+    race.challenge.direction==='citing'?'Choose a citing paper':'Choose your next paper';
+  $('filter').closest('article').classList.toggle('only-link',only);
   renderLinkAssist(all.length);
   $('resolve').hidden=!canResolve(race);
   if(canResolve(race))$('resolve').textContent='Auto-resolve ('+resolvePoints(race)+' points)';
@@ -1076,7 +1083,7 @@ function renderLinks(){
       clear.addEventListener('click',()=>{
         $('filter').value='';visibleLimit=60;renderLinks();
         if(touch()){$('current-title').tabIndex=-1;$('current-title').focus({preventScroll:true});}
-        else $('filter').focus();
+        else focusChoices();
       });
       links.append(clear);
     }
@@ -1100,7 +1107,7 @@ function follow(id){
       renderRace();raceTour(true,'✓ NOICE! Valid citation hop.');
     }else{
       renderRace();
-      if(race.status!=='running')finish();else if(touch()){$('current-title').setAttribute('tabindex','-1');$('current-title').focus({preventScroll:true});}else $('filter').focus();
+      if(race.status!=='running')finish();else if(touch()){$('current-title').setAttribute('tabindex','-1');$('current-title').focus({preventScroll:true});}else focusChoices();
     }
   }catch(error){notice(error.message,true);}
 }
@@ -1319,7 +1326,7 @@ $('backtrack-button').addEventListener('click',()=>{
     // Keep focus on the next return action if the player is still in a dead end.
     if(!$('backtrack-button').hidden)$('backtrack-button').focus({preventScroll:true});
     else if(touch()){$('current-title').setAttribute('tabindex','-1');$('current-title').focus({preventScroll:true});}
-    else $('filter').focus();
+    else focusChoices();
   }catch(error){notice(error.message,true);}
 });
 async function restartSameRace(){
@@ -1342,7 +1349,7 @@ $('link-hint-button').addEventListener('click',()=>{
   if(view!=='race'||!race)return;
   const previous=race;race=useLinkHint(model,race,performance.now());
   if(race.status==='timeout'){finish();return;}
-  if(race!==previous){visibleLimit=60;$('filter').value='';renderLinks();if(!touch())$('filter').focus();}
+  if(race!==previous){visibleLimit=60;$('filter').value='';renderLinks();if(!touch())focusChoices();}
 });
 $('leave-button').addEventListener('click',()=>{if(confirm('Quit this race? It will not be added to your scores.'))returnHome();});
 $('home-button').addEventListener('click',returnHome);

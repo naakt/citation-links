@@ -469,6 +469,11 @@ def measure_first_race(browser, url):
                 elapsed=time.perf_counter()-started
                 clicks=page.evaluate("window.firstRaceClicks")
                 if touch:
+                    if page.locator("#links [data-paper-id]").count()==1:
+                        expect(page.locator("#filter")).to_be_hidden()
+                        expect(page.locator("#next-move")).to_have_text("Follow the only link")
+                    else:
+                        expect(page.locator("#filter")).to_be_visible()
                     jump=page.locator("#jump-choices")
                     expect(jump).to_be_in_viewport()
                     assert jump.bounding_box()["height"]>=44

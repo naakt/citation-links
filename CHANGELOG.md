@@ -12,6 +12,8 @@
 
 - Require both Quick Play and Custom race in desktop and touch browser checks. Document the first-race options and how to verify the Pages release.
 
+- Keep a single mobile citation within easier reach by hiding the empty filter.
+
 - Quick Play starts a random standard race immediately from the active public academic collection. You get five minutes and a final-paper hint. Choose Custom race to set options or use your own bibliography.
 
 - Simplify the Lite menu, race setup and Settings with compact defaults and native progressive disclosure for collection details, modifiers, shuffle caps, predictions, ghosts, scoring/sharing, privacy and bibliography. Keep selected advanced states and blocking warnings visible; preserve race rules, URLs, defaults and storage. Regenerate the walkthrough and exercise keyboard, touch and collapsed-control regressions.
