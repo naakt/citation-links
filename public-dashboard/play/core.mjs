@@ -300,12 +300,14 @@ export function parseFragment(fragment) {
   if(new Set(keys).size!==keys.length||keys.some(k=>!['dataset','challenge','seconds','hint','modifier'].includes(k))||keys.length!==3+Number(p.has('hint'))+Number(p.has('modifier'))||(p.has('hint')&&p.get('hint')!=='off')||!validModifier(modifier)||!VERSION_RE.test(p.get('dataset')||'')||!CHALLENGE_RE.test(p.get('challenge')||'')||!DURATIONS.map(String).includes(p.get('seconds')))throw Error('Malformed share link');
   return {version:p.get('dataset'),challenge:p.get('challenge'),duration:Number(p.get('seconds')),targetHint:modifier!=='hardcore'&&!p.has('hint'),...(modifier!=='standard'?{modifier}:{})};
 }
-// Race Cost v5 rewards time remaining; v4 remains readable for historical records.
-export const COST_VERSION=5;
+// v6 adds a fixed deduction so the penalty keeps growing even on long detours.
+export const COST_VERSION=6;
+export const EXTRA_HOP_COST=50;
+export const racePoints=cost=>COST_LIMIT-cost.total;
 export const NO_HINT_DISCOUNT=0.2;
 export const COST_LIMIT=1000;
 export function raceCost({optimalHops,hops,elapsedMs,duration,targetHint=true,manualHints=0,rescueUsed=false,predictedHops=null,costVersion=COST_VERSION}={}){
-  if(![4,COST_VERSION].includes(costVersion)||!Number.isSafeInteger(optimalHops)||optimalHops<=0||!Number.isSafeInteger(hops)||hops<optimalHops||
+  if(![4,5,COST_VERSION].includes(costVersion)||!Number.isSafeInteger(optimalHops)||optimalHops<=0||!Number.isSafeInteger(hops)||hops<optimalHops||
      typeof targetHint!=='boolean'||!Number.isSafeInteger(manualHints)||manualHints<0||manualHints>hops||manualHints>optimalHops*RESCUE_MULTIPLIER||typeof rescueUsed!=='boolean'||(rescueUsed&&hops<=optimalHops*RESCUE_MULTIPLIER)||!DURATIONS.includes(duration)||!Number.isSafeInteger(elapsedMs)||elapsedMs<0||elapsedMs>duration*1000||!validHopPrediction(predictedHops,optimalHops))return null;
   const pathCost=Math.round(600*(1-optimalHops/hops));
   const timeCost=Math.round(400*elapsedMs/(duration*1000));
@@ -319,7 +321,7 @@ export function raceCost({optimalHops,hops,elapsedMs,duration,targetHint=true,ma
   // never any extra credit for choosing more hops.
   const predictionCredit=outcome?.outcome==='exact'?Math.min(PREDICTION_EXACT_CREDIT,base):0;
   return {version:costVersion,pathCost,timeCost,timeReward,hintCredit,assistCost,predictionPenalty,predictionCredit,
-    total:base+predictionPenalty-predictionCredit};
+    total:base+predictionPenalty-predictionCredit+(costVersion>=6?EXTRA_HOP_COST*(hops-optimalHops):0)};
 }
 export function completedRaceCost(race){
   if(race?.status!=='complete'||race.visualGhost===true||!Number.isFinite(race.startAt)||!Number.isFinite(race.endAt)||!Number.isFinite(race.deadline)||race.endAt<race.startAt||race.endAt>=race.deadline)return null;
@@ -362,11 +364,11 @@ const scopeKey=r=>r.version+'|'+r.challenge+'|'+r.duration;
 const emptyBoard=()=>({schemaVersion:1,history:[],legacy:[],records:[],favorites:[]});
 function scoreInputs(r){
   if(!r)return null;
-  if([3,4,COST_VERSION].includes(r.costVersion)){
+  if([3,4,5,COST_VERSION].includes(r.costVersion)){
     if(typeof r.targetHint!=='boolean'||!Number.isSafeInteger(r.manualHints)||typeof r.rescueUsed!=='boolean')return null;
     if(r.costVersion===3&&r.predictedHops!==undefined)return null;
     if(r.costVersion!==3&&r.predictedHops!==null&&!Number.isSafeInteger(r.predictedHops))return null;
-    return {costVersion:r.costVersion===COST_VERSION?COST_VERSION:4,targetHint:r.targetHint,manualHints:r.manualHints,rescueUsed:r.rescueUsed,predictedHops:r.costVersion===3?null:r.predictedHops};
+    return {costVersion:Math.max(4,r.costVersion),targetHint:r.targetHint,manualHints:r.manualHints,rescueUsed:r.rescueUsed,predictedHops:r.costVersion===3?null:r.predictedHops};
   }
   if(r.manualHints!==undefined||r.rescueUsed!==undefined||r.predictedHops!==undefined)return null;
   if(r.costVersion===2&&typeof r.targetHint==='boolean')return {costVersion:4,targetHint:r.targetHint,manualHints:0,rescueUsed:false,predictedHops:null};
