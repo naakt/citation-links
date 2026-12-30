@@ -899,14 +899,20 @@ def main():
                 expect(bet.locator("#prediction-state")).to_have_text(f"{minimum} hops")
                 bet.locator("#start-button").click()
                 expect(bet.locator("#race-prediction")).to_have_text(f"Hop prediction: {minimum} hops")
-                bet.clock.fast_forward(30000)
+                # A full 25-point credit requires at least 25 points of base cost.
+                # Run timer callbacks and verify the simulated time before finishing.
+                expect(bet.locator("#duration-select")).to_have_value("180")
+                expect(bet.locator("#hint-select")).to_have_value("on")
+                bet.clock.run_for(30000)
+                expect(bet.locator("#clock")).to_have_text(re.compile(r"^2:[0-3]\d$"))
                 for hop in route:
                     bet.locator(f'[data-paper-id="{hop}"]').click()
                 expect(bet.locator("#prediction-outcome")).to_have_text("Prediction correct!")
                 expect(bet.locator("#new-achievement-list")).to_contain_text("Perfect Prediction")
-                expect(bet.locator("#cost-prediction")).to_have_text("−25 points")
                 expand(bet,"score-details")
                 time_cost=400-int(bet.locator("#cost-time").inner_text().split(" / ")[0])
+                assert time_cost>=25, (time_cost,bet.locator("#result-time").inner_text())
+                expect(bet.locator("#cost-prediction")).to_have_text("−25 points")
                 expect(bet.locator("#result-cost")).to_have_text(f"{time_cost-25} / 1000")
                 bet.locator("#result-copy").click()
                 expect(bet.locator("#notice")).to_contain_text("Result and pinned challenge link copied")
