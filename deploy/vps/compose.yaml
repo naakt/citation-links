@@ -1,0 +1,29 @@
+name: citation-lite
+services:
+  game:
+    image: citation-lite:${RELEASE_TAG:?Set RELEASE_TAG}
+    build:
+      context: ../..
+      dockerfile: deploy/vps/Dockerfile
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?Set SITE_ADDRESS}
+    ports:
+      - "${HTTP_BIND:-127.0.0.1:8080}:8080"
+      - "${HTTPS_BIND:-127.0.0.1:8443}:8443"
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    volumes:
+      - certificates:/data
+      - config:/config
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
+volumes:
+  certificates:
+  config:

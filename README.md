@@ -241,3 +241,7 @@ Long results use paginated timelines and reading dossiers; **Download complete d
 Use **Text route graph** for a keyboard-readable representation of travelled directions and options. Both themes support keyboard focus and responsive layouts; see the [accessibility checks](docs/LITE.md#accessibility-and-record-scope).
 
 Browser Back/Forward navigates idle screens; it asks before leaving an active race. Reloading discards unfinished races without a score.
+
+## Docker preview of Lite
+
+Run `sh deploy/vps/test.sh` on a disposable Docker Engine host with Compose v2 or newer and curl. This builds the image, tests the game on loopback and removes its test containers and volumes. See [VPS image notes](deploy/vps/README.md). GitHub Pages continues to publish independently.
