@@ -385,6 +385,44 @@ def explore_between(browser,url,entry,graph,manifest):
     context.close()
     print("Between-paper shortest path, one-hop edge fidelity, paging, keyboard, mobile zoom, unreachable and storage isolation passed.")
 
+def measure_first_race(browser, url):
+    """Report automation latency separately from the manual learning task."""
+    for width,height,touch in [(1280,920,False),(320,640,True),(390,844,True),(667,375,True)]:
+        for mode in ("custom","quick"):
+            context=browser.new_context(viewport={"width":width,"height":height},
+                                        has_touch=touch,is_mobile=touch)
+            try:
+                page=context.new_page()
+                page.goto(url)
+                expect(page.locator("#menu")).to_be_visible()
+                check_menu_layout(page)
+                actions=["quick-play"] if mode=="quick" else ["menu-play","setup-next","start-button"]
+                expect(page.locator("#"+actions[0])).to_be_enabled()
+                page.evaluate("""() => {
+                    window.firstRaceClicks=0;
+                    document.addEventListener('click',()=>window.firstRaceClicks++,true);
+                }""")
+                started=time.perf_counter()
+                for control in actions:
+                    target=page.locator("#"+control)
+                    expect(target).to_be_visible()
+                    expect(target).to_be_enabled()
+                    assert target.bounding_box()["height"]>=44, (width,control)
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),(width,control)
+                    if touch:
+                        target.tap()
+                    else:
+                        target.click()
+                expect(page.locator("#race")).to_be_visible()
+                expect(page.locator("#links [data-paper-id]").first).to_be_visible()
+                elapsed=time.perf_counter()-started
+                clicks=page.evaluate("window.firstRaceClicks")
+                assert clicks==len(actions),(width,mode,clicks)
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),(width,mode)
+                print(f"First race {width}x{height} {mode}: {clicks} activations, {elapsed:.3f}s automated")
+            finally:
+                context.close()
+
 def main():
     with tempfile.TemporaryDirectory() as temp:
         dest=Path(temp)/"project-name"
@@ -402,6 +440,7 @@ def main():
                 if os.environ.get("CHROMIUM_EXECUTABLE"):
                     options["executable_path"]=os.environ["CHROMIUM_EXECUTABLE"]
                 browser=pw.chromium.launch(**options)
+                measure_first_race(browser,url)
                 explore_hubs(browser,url,entry,graph,manifest)
                 explore_papers(browser,url,entry,graph,manifest)
                 explore_between(browser,url,entry,graph,manifest)
@@ -860,14 +899,20 @@ def main():
                 expect(bet.locator("#prediction-state")).to_have_text(f"{minimum} hops")
                 bet.locator("#start-button").click()
                 expect(bet.locator("#race-prediction")).to_have_text(f"Hop prediction: {minimum} hops")
-                bet.clock.fast_forward(30000)
+                # A full 25-point credit requires at least 25 points of base cost.
+                # Run timer callbacks and verify the simulated time before finishing.
+                expect(bet.locator("#duration-select")).to_have_value("180")
+                expect(bet.locator("#hint-select")).to_have_value("on")
+                bet.clock.run_for(30000)
+                expect(bet.locator("#clock")).to_have_text(re.compile(r"^2:[0-3]\d$"))
                 for hop in route:
                     bet.locator(f'[data-paper-id="{hop}"]').click()
                 expect(bet.locator("#prediction-outcome")).to_have_text("Prediction correct!")
                 expect(bet.locator("#new-achievement-list")).to_contain_text("Perfect Prediction")
-                expect(bet.locator("#cost-prediction")).to_have_text("−25 points")
                 expand(bet,"score-details")
                 time_cost=400-int(bet.locator("#cost-time").inner_text().split(" / ")[0])
+                assert time_cost>=25, (time_cost,bet.locator("#result-time").inner_text())
+                expect(bet.locator("#cost-prediction")).to_have_text("−25 points")
                 expect(bet.locator("#result-cost")).to_have_text(f"{time_cost-25} / 1000")
                 bet.locator("#result-copy").click()
                 expect(bet.locator("#notice")).to_contain_text("Result and pinned challenge link copied")

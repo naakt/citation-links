@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Require both Quick Play and Custom race in desktop and touch browser checks. Document the first-race options and how to verify the Pages release.
+
 - Quick Play starts a random standard race immediately from the active public academic collection. You get five minutes and a final-paper hint. Choose Custom race to set options or use your own bibliography.
 
 - Simplify the Lite menu, race setup and Settings with compact defaults and native progressive disclosure for collection details, modifiers, shuffle caps, predictions, ghosts, scoring/sharing, privacy and bibliography. Keep selected advanced states and blocking warnings visible; preserve race rules, URLs, defaults and storage. Regenerate the walkthrough and exercise keyboard, touch and collapsed-control regressions.
@@ -95,6 +97,8 @@
 - Make Pages artifact names unique to each workflow attempt and verify the exact uploaded artifact before deployment, preventing stale or ambiguous retry artifacts.
 
 - Batch read-only SQLite metadata and opt-in abstract reads in groups of 128, and bound neighbor-query memoization.
+
+- The browser smoke test logs menu-to-citation actions and automated elapsed time in fresh desktop and touch sessions. See the first-race protocol in docs/MOBILE_REQUIREMENTS.md for manual testing.
 
 - Add mobile sticky race context, minimum 44px action targets, touch-aware focus, restoration of pre-walkthrough setup, accessible focus and reduced timer DOM updates.
 
