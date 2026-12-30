@@ -2,6 +2,8 @@
 """Fail closed on unexpected public-tree contents and validate both site editions."""
 from datetime import datetime
 import json
+from pathlib import Path
+import shutil
 import math
 import re
 from dataset import validate_site, require, ROOT, valid_doi
@@ -103,8 +105,29 @@ def validate(root=ROOT/'public-dashboard', *, generated_walkthrough=False):
     publication_gate(json.loads(stats.read_text(),object_pairs_hook=no_duplicate_keys,parse_constant=reject_constant))
     print(f'Validated strict public asset tree ({len(actual)} files), dashboard publication gate and Lite graphs')
 
+def stage_pages(output, root=ROOT/'public-dashboard', *, generated_walkthrough=False):
+    """Build a fresh Lite-only project site. Never upload the VPS source tree."""
+    validate(root, generated_walkthrough=generated_walkthrough)
+    output.mkdir(parents=True, exist_ok=False)
+    shutil.copytree(root/'play', output/'play')
+    assets={'walkthrough.html','style.css'}
+    if generated_walkthrough:
+        from walkthrough_media import MEDIA_NAMES
+        assets.update(MEDIA_NAMES)
+    for name in assets:
+        shutil.copyfile(root/name, output/name)
+    shutil.copyfile(ROOT/'tools/lite/pages-index.html', output/'index.html')
+    require({p.name for p in output.iterdir()}==assets|{'play','index.html'},'Unexpected Pages assets')
+    print('Staged Lite game and walkthrough without the VPS dashboard')
+
+
 if __name__=='__main__':
     import argparse
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--generated-walkthrough',action='store_true',help='Validate exact CI-generated media in the deployment artifact')
-    validate(generated_walkthrough=parser.parse_args().generated_walkthrough)
+    parser.add_argument('--pages-output',type=Path,help='Build a new Lite-only directory for static hosting')
+    args=parser.parse_args()
+    if args.pages_output is None:
+        validate(generated_walkthrough=args.generated_walkthrough)
+    else:
+        stage_pages(args.pages_output,generated_walkthrough=args.generated_walkthrough)

@@ -134,6 +134,9 @@ Settings → Local data & privacy lists categories, approximate UTF-16 storage s
 
 ## 1. Deploy
 
+Use `--pages-output` with a new directory for every build. The validator checks the source tree first. It copies `play/`, the walkthrough page and its stylesheet, then installs `tools/lite/pages-index.html` as a relative redirect. CI also includes the two verified media files with `--generated-walkthrough`. Upload only that directory. Serving `public-dashboard/` directly exposes the separate VPS dashboard and its stats snapshot.
+
+
 1. Clone the authoritative repository, `https://github.com/naakt/citation-links`, and create a feature branch for changes. Do not copy private databases, logs or credentials into the clone.
 2. Install Git, Python 3 and Node.js 22. Use GitHub's authorized connector, CLI, SSH or a credential manager; never put tokens in source code.
 3. From the repository root, validate and preview:
@@ -142,13 +145,14 @@ Settings → Local data & privacy lists categories, approximate UTF-16 storage s
    python3 tools/lite/validate_pages.py
    node --test tools/lite/tests/core.test.mjs
    python3 -m unittest discover -s tools/lite/tests -p 'test_*.py'
-   python3 -m http.server 8085 --directory public-dashboard
+   python3 tools/lite/validate_pages.py --pages-output .test-run/pages
+   python3 -m http.server 8085 --bind 127.0.0.1 --directory .test-run/pages
    ```
 
-   Open http://localhost:8085/play/ in a browser. Use localhost or HTTPS: snapshot integrity verification uses Web Crypto. Opening index.html directly via a file URL is unsupported. Open Explore citation hubs on the public landing page, the Lite game menu, or directly at http://localhost:8085/play/explore.html.
+   Open http://localhost:8085/play/ in a browser. Use localhost or HTTPS: snapshot integrity verification uses Web Crypto. Opening index.html directly via a file URL is unsupported. Choose **Explore citation links** in the Lite game menu or visit http://localhost:8085/play/explore.html.
 4. Review the allowlisted files, push your tested branch, and open a pull request targeting main. Check ongoing changes from other sessions and merge only after required checks pass.
-5. The repository owner must set **Settings → Pages → Build and deployment → Source → GitHub Actions**. Enable Actions if disabled. Open Actions → **Publish Research Race Lite and public statistics** → **Run workflow**, choose main, if initial deployment needs to be rerun.
-6. Confirm the deployment job succeeded and verify the actual Pages URL. The expected game URL is https://naakt.github.io/citation-links/play/. The dashboard has a Play button.
+5. The repository owner must set **Settings → Pages → Build and deployment → Source → GitHub Actions**. Enable Actions if disabled. Open Actions → **Publish Research Race Lite** → **Run workflow**, choose main, if initial deployment needs to be rerun.
+6. Confirm the deployment job succeeded and verify the actual Pages URL. The expected game URL is https://naakt.github.io/citation-links/play/. The project root redirects to the game. Confirm that `dashboard.js` and `data/stats.json` under the project root return 404.
 7. Play a race; copy its challenge URL; open it in a different browser. Open How to play from the main menu and use guided practice: follow the pop-up, Santa-hat marker and highlighted citation. Search by a partial or complete paper title, or click the indicated paper directly; Exit walkthrough returns to its originating help or setup screen. Toggle Show route graph alongside the text route to inspect visited papers and visible adjacent choices. Two-way backtracking has separate curved arrows and repeated traversals have counts. Dash marks show available, untraversed options from the current paper; arrows show travel direction, not the underlying citation direction. Then inspect the race's transition timeline, completed graph and reading list.
 
 GitHub docs: [Configure a publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site), [Custom Pages workflows](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
@@ -262,7 +266,7 @@ The live and results route graphs open in fit-to-viewport mode at widths up to 9
 - If an export has too few reachable pairs: use a different verified seed or ingest a larger connected slice. Do not manufacture references. Start with the bundled starter while the private corpus grows.
 - If a public-source update accidentally includes private information, stop publication, rotate exposed secrets, and investigate history, deployed artifacts and mirrors. A normal deletion commit does not erase the public record.
 
-The existing dashboard remains a separately sanitized **VPS** statistics export. Lite gameplay never adds records to it. For authoritative scores and synchronized competitions of up to eight people, use the separate full Debian/VPS edition, which is not part of this repository.
+The source dashboard remains a separate **VPS** statistics export outside the Pages artifact. Lite gameplay never adds records to it. For authoritative scores and synchronized competitions of up to eight people, use the separate full Debian/VPS edition, which is not part of this repository.
 
 ## 5. Release validation and browser smoke test
 

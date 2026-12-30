@@ -18,6 +18,7 @@ from pathlib import Path
 from playwright.sync_api import Error, sync_playwright, expect
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from validate_pages import stage_pages
 from record_walkthrough import retry_detached_capture, wait_for_citation_render
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -96,8 +97,12 @@ def explore_hubs(browser, url, entry, graph, manifest):
     page.on("pageerror",lambda e: errors.append(str(e)))
     landing=url.removesuffix("play/")
     page.goto(landing)
-    expect(page.get_by_role("link",name="Play Research Race Lite")).to_be_visible()
-    cta=page.get_by_role("link",name="Explore citation hubs")
+    expect(page).to_have_url(url)
+    expect(page.locator("#menu")).to_be_visible()
+    expect(page.get_by_text("Public VPS statistics")).to_have_count(0)
+    for asset in ("dashboard.js","data/stats.json"):
+        assert page.request.get(landing+asset).status==404
+    cta=page.locator("#menu-explore")
     expect(cta).to_be_visible()
     assert cta.bounding_box()["height"]>=44
     assert cta.evaluate("(a)=>a.getBoundingClientRect().bottom<=innerHeight")
@@ -204,12 +209,12 @@ def explore_hubs(browser, url, entry, graph, manifest):
     page.locator(".explore-back").click()
     expect(page.locator("#menu")).to_be_visible()
     assert not errors,errors
-    # Both links remain easy to find on a narrow landing page.
+    # The project root returns to the game menu on narrow screens too.
     page.goto(landing)
-    expect(page.locator("#landing-explore")).to_be_visible()
-    assert page.locator("#landing-explore").bounding_box()["height"]>=44
+    expect(page.locator("#menu-explore")).to_be_visible()
+    assert page.locator("#menu-explore").bounding_box()["height"]>=44
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    page.locator("#landing-explore").click()
+    page.locator("#menu-explore").click()
     expect(page).to_have_url(url+"explore.html")
     expect(page.locator("#explore-direction")).to_be_enabled()
     assert not errors,errors
@@ -234,10 +239,12 @@ def explore_papers(browser,url,entry,graph,manifest):
     errors=[]
     page.on("pageerror",lambda e: errors.append(str(e)))
     page.goto(url.removesuffix("play/"))
-    expect(page.locator("#landing-paper")).to_be_visible()
+    page.locator("#menu-explore").click()
+    choice=page.locator('.explore-switch a[href="./paper.html"]')
+    expect(choice).to_be_visible()
     page.evaluate("localStorage.setItem('test-paper-sentinel','unchanged')")
     before=page.evaluate("JSON.stringify(Object.entries(localStorage).sort())")
-    page.locator("#landing-paper").click()
+    choice.click()
     expect(page.locator("#paper-dataset")).to_have_value(entry["id"])
     expect(page.locator("#paper-search")).to_be_enabled()
     incoming,outgoing=defaultdict(set),defaultdict(set)
@@ -308,10 +315,12 @@ def explore_between(browser,url,entry,graph,manifest):
     errors=[]
     page.on("pageerror",lambda e: errors.append(str(e)))
     page.goto(url.removesuffix("play/"))
-    expect(page.locator("#landing-between")).to_be_visible()
+    page.locator("#menu-explore").click()
+    choice=page.locator('.explore-switch a[href="./between.html"]')
+    expect(choice).to_be_visible()
     page.evaluate("localStorage.setItem('test-route-sentinel','unchanged')")
     before=page.evaluate("JSON.stringify(Object.entries(localStorage).sort())")
-    page.locator("#landing-between").click()
+    choice.click()
     expect(page.locator("#between-dataset")).to_have_value(entry["id"])
     expect(page.locator("#between-start-search")).to_be_enabled()
     expect(page.locator("#between-find")).to_be_disabled()
@@ -496,7 +505,12 @@ def measure_first_race(browser, url):
 def main():
     with tempfile.TemporaryDirectory() as temp:
         dest=Path(temp)/"project-name"
-        shutil.copytree(ROOT/"public-dashboard",dest)
+        stage_pages(dest)
+        # Keep the independent VPS download-cap regression off the Pages site.
+        vps=Path(temp)/"vps"
+        vps.mkdir()
+        for name in ("index.html","style.css","dashboard.js"):
+            shutil.copyfile(ROOT/"public-dashboard"/name,vps/name)
         server=ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=temp))
         threading.Thread(target=server.serve_forever,daemon=True).start()
         url=f"http://127.0.0.1:{server.server_port}/project-name/play/"
@@ -1581,7 +1595,7 @@ def main():
                 # Public dashboard applies its own download cap, independent of CI.
                 stats=browser.new_context().new_page()
                 stats.route("**/data/stats.json",lambda r:r.fulfill(status=200,body='{"schemaVersion":1}'+(' '*262144),content_type="application/json"))
-                stats.goto(url.rsplit("play/",1)[0])
+                stats.goto(f"http://127.0.0.1:{server.server_port}/vps/")
                 expect(stats.locator("#updated")).to_contain_text("Snapshot exceeds size limit")
                 expect(stats.locator("#leaders")).to_contain_text("No qualifying public data")
                 stats.context.close()
