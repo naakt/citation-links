@@ -811,7 +811,7 @@ def main():
                 expect(page.locator("#results")).to_be_visible()
                 expect(page.locator("#result-caption")).to_contain_text("Shortest route matched")
                 expect(page.locator("#result-hops")).to_have_text(str(len(route)))
-                expect(page.locator("#result-cost")).to_have_text(re.compile(r"^\d+ / 1000$"))
+                expect(page.locator("#result-cost")).to_have_text(re.compile(r"^\d+ points$"))
                 expect(page.locator("#result-cost")).to_be_visible()
                 for panel, child in [("score-details","cost-path"),("hop-times","timeline"),("papers-read","reading-list")]:
                     expect(page.locator("#"+child)).to_be_hidden()
@@ -820,9 +820,9 @@ def main():
                 expect(page.locator("#cost-path")).to_have_text("0 / 600")
                 expect(page.locator("#cost-time")).to_have_text(re.compile(r"^\d+ / 400$"))
                 finished_time=page.locator("#result-time").inner_text()
-                total=int(page.locator("#result-cost").inner_text().split(" / ")[0])
+                total=int(page.locator("#result-cost").inner_text().split()[0])
                 time_cost=400-int(page.locator("#cost-time").inner_text().split(" / ")[0])
-                assert total==time_cost and 0<=total<=400
+                assert total==1000-time_cost and 600<=total<=1000
                 expect(page.locator("#cost-route-detail")).to_contain_text(f"{challenge['minHops']} shortest")
                 expect(page.locator("#timeline tr")).to_have_count(len(route))
                 expect(page.locator("#reading-list .reading-paper")).to_have_count(len(route)+1)
@@ -831,7 +831,7 @@ def main():
                 expect(page.locator("#dossier-scope")).to_contain_text("not total worldwide")
                 expect(page.locator("#dossier-unreached")).to_be_hidden()
                 theme.select_option("light");verify_theme("light","#193B32")
-                expect(page.locator("#result-cost")).to_have_text(f"{total} / 1000")
+                expect(page.locator("#result-cost")).to_have_text(f"{total} points")
                 expect(page.locator("#reading-list .reading-paper")).to_have_count(len(route)+1)
                 theme.select_option("dark");verify_theme("dark","#211A15")
 
@@ -844,19 +844,19 @@ def main():
                 page.locator("#result-copy").click()
                 expect(page.locator("#notice")).to_contain_text("Result and pinned challenge link copied")
                 result=page.evaluate("navigator.clipboard.readText()")
-                assert shared in result and "unverified" in result and "Race cost v5:" in result and "path 0/600" in result
+                assert shared in result and "unverified" in result and "Score v6:" in result and "path 0/600" in result
                 page.reload()
                 expect(page.locator("#start-button")).to_be_enabled()
                 expect(page.locator("#score-list .score")).to_have_count(1)
-                expect(page.locator("#score-list .score").first).to_contain_text("Cost ")
+                expect(page.locator("#score-list .score").first).to_contain_text("Score ")
                 catalogue_page(page)
                 page.locator("#challenge-select").select_option(challenge["id"])
                 catalogue_page(page)
                 page.locator("#duration-select").select_option("180")
-                expect(page.locator("#personal-best")).to_contain_text(f"Lowest local cost: {total} / 1000")
+                expect(page.locator("#personal-best")).to_contain_text(f"Best local score: {total} points")
                 expect(page.locator("#leader-fastest")).to_have_text(finished_time)
                 expect(page.locator("#leader-slowest")).to_have_text(finished_time)
-                expect(page.locator("#leader-cost")).to_have_text(f"{total} / 1000")
+                expect(page.locator("#leader-cost")).to_have_text(f"{total} points")
                 expect(page.locator("#leader-finishes")).to_have_text("1")
                 # Editing a legacy reward total cannot change the evidence-backed career.
                 page.evaluate("""({version,challenge})=>localStorage.setItem('research-race-lite-progression-v1',JSON.stringify({schemaVersion:1,entries:[{key:version+'|'+challenge,base:150,optimal:true}]}))""",{"version":entry["id"],"challenge":challenge["id"]})
@@ -923,12 +923,12 @@ def main():
                 time_penalty=400-time_reward
                 hint_credit=int(time_reward*.2+.5)
                 assert hint_credit>0
-                expect(hard.locator("#cost-hint")).to_have_text(f"−{hint_credit} points")
-                expect(hard.locator("#result-cost")).to_have_text(f"{max(0,time_penalty-hint_credit)} / 1000")
+                expect(hard.locator("#cost-hint")).to_have_text(f"+{hint_credit} points")
+                expect(hard.locator("#result-cost")).to_have_text(f"{1000-max(0,time_penalty-hint_credit)} points")
                 hard.locator("#result-copy").click()
                 expect(hard.locator("#notice")).to_contain_text("Result and pinned challenge link copied")
                 copied=hard.evaluate("navigator.clipboard.readText()")
-                assert hard_link in copied and "Unassisted" in copied and f"credit −{hint_credit}" in copied
+                assert hard_link in copied and "Unassisted" in copied and f"credit +{hint_credit}" in copied
                 hard.locator("#replay-button").click()
                 expect(hard.locator("#race-corpus")).to_contain_text("Unassisted")
                 hard.clock.fast_forward(180000)
@@ -985,8 +985,8 @@ def main():
                 expand(bet,"score-details")
                 time_cost=400-int(bet.locator("#cost-time").inner_text().split(" / ")[0])
                 assert time_cost>=25, (time_cost,bet.locator("#result-time").inner_text())
-                expect(bet.locator("#cost-prediction")).to_have_text("−25 points")
-                expect(bet.locator("#result-cost")).to_have_text(f"{time_cost-25} / 1000")
+                expect(bet.locator("#cost-prediction")).to_have_text("+25 points")
+                expect(bet.locator("#result-cost")).to_have_text(f"{1000-time_cost+25} points")
                 bet.locator("#result-copy").click()
                 expect(bet.locator("#notice")).to_contain_text("Result and pinned challenge link copied")
                 assert "Hop prediction: Prediction correct!" in bet.evaluate("navigator.clipboard.readText()")
@@ -1005,7 +1005,7 @@ def main():
                 for hop in route:
                     bet.locator(f'[data-paper-id="{hop}"]').click()
                 expect(bet.locator("#prediction-outcome")).to_have_text("Fewer hops than predicted")
-                expect(bet.locator("#cost-prediction")).to_have_text("+25 points")
+                expect(bet.locator("#cost-prediction")).to_have_text("−25 points")
                 expect(bet.locator("#ghost-result")).to_be_visible()
                 expect(bet.locator("#ghost-finish")).to_contain_text("faster than your ghost")
                 expect(bet.locator("#ghost-splits tr")).to_have_count(0)
@@ -1049,7 +1049,7 @@ def main():
                 for hop in [two_route[0],two["start"],*two_route]:
                     bet.locator(f'[data-paper-id="{hop}"]').click()
                 expect(bet.locator("#prediction-outcome")).to_have_text("More hops than predicted")
-                expect(bet.locator("#cost-prediction")).to_have_text("+50 points")
+                expect(bet.locator("#cost-prediction")).to_have_text("−50 points")
                 bet.context.close()
 
                 # Modified challenges pin their rules, restrict navigation and keep rank scopes separate.
@@ -1156,7 +1156,7 @@ def main():
                 expect(choices).to_have_count(full-removed)
                 expect(aid.locator("#link-hint-button")).to_be_disabled()
                 expect(aid.locator("#link-hint-status")).to_contain_text(f"{removed} removed")
-                expect(aid.locator("#link-hint-status")).to_contain_text("+50")
+                expect(aid.locator("#link-hint-status")).to_contain_text("−50")
                 remaining=set(choices.evaluate_all("(els)=>els.map(e=>e.dataset.paperId)"))
                 hidden=neighbors[aid_challenge["start"]]-remaining
                 hidden_id=next(iter(hidden))
@@ -1178,7 +1178,7 @@ def main():
                     if i<2:expect(aid.locator("#link-hint-button")).to_be_visible()
                 expect(aid.locator("#link-hint-button")).to_be_hidden()
                 expect(aid.locator("#link-hint-status")).to_contain_text("Rescue mode")
-                expect(aid.locator("#link-hint-status")).to_contain_text("Assistance cost: +200")
+                expect(aid.locator("#link-hint-status")).to_contain_text("Assistance: −200")
                 expect(choices).to_have_count(full-full*80//100)
                 # Select a shortest remaining path from options visible in rescue mode.
                 for _ in range(2):
@@ -1186,11 +1186,11 @@ def main():
                     selected_hop=min(visible,key=lambda pid:len(path_for(graph,{**aid_challenge,"start":pid})))
                     aid.locator(f'#links [data-paper-id="{selected_hop}"]').click()
                 expect(aid.locator("#results")).to_be_visible()
-                expect(aid.locator("#cost-assist")).to_have_text("+200 points")
+                expect(aid.locator("#cost-assist")).to_have_text("−200 points")
                 expect(aid.locator("#cost-assist-detail")).to_contain_text("rescue used")
                 aid.locator("#result-copy").click()
                 expect(aid.locator("#notice")).to_contain_text("Result and pinned challenge link copied")
-                assert "assistance +200" in aid.evaluate("navigator.clipboard.readText()")
+                assert "assistance −200" in aid.evaluate("navigator.clipboard.readText()")
                 aid.locator("#home-button").click()
                 expect(aid.locator("#score-list .score").first).to_contain_text("1 link hint · rescue used")
                 aid.reload()
@@ -1381,7 +1381,7 @@ def main():
                 expect(page.locator("#report-content")).to_be_visible()
                 expect(page.locator("#result-hops")).to_have_text("4")
                 expect(page.locator("#cost-path")).to_have_text("0 / 600")
-                expect(page.locator("#cost-note")).to_contain_text("Practice cost")
+                expect(page.locator("#cost-note")).to_contain_text("Practice score")
                 expect(page.locator("#reading-list .reading-paper")).to_have_count(5)
                 page.locator("#home-button").click()
                 expect(page.locator("#score-list .score")).to_have_count(1)
@@ -1479,7 +1479,7 @@ def main():
                 expect(page.locator("#result-caption")).to_contain_text("beyond the shortest route")
                 path_cost=int(page.locator("#cost-path").inner_text().split(" / ")[0])
                 assert path_cost>0
-                expect(page.locator("#cost-note")).to_contain_text("Practice cost")
+                expect(page.locator("#cost-note")).to_contain_text("Practice score")
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 # Directed dead end: return is a timed, logged hop, not a new citation.
                 adj=defaultdict(list)

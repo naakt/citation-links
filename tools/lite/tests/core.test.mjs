@@ -138,15 +138,15 @@ test('route graph deduplicates cycle nodes, counts reciprocal hops, and preserve
 test('race cost v2 assisted mode preserves v1 and rewards both shortest paths and faster finishes',()=>{
   const cost=(hops,elapsedMs)=>raceCost({optimalHops:4,hops,elapsedMs,duration:300});
   assert.deepEqual(cost(4,90000),{version:COST_VERSION,pathCost:0,timeCost:120,timeReward:280,hintCredit:0,assistCost:0,predictionPenalty:0,predictionCredit:0,total:120});
-  assert.deepEqual(cost(6,30000),{version:COST_VERSION,pathCost:200,timeCost:40,timeReward:360,hintCredit:0,assistCost:0,predictionPenalty:0,predictionCredit:0,total:240});
-  assert.equal(cost(5,30000).total,160);
+  assert.deepEqual(cost(6,30000),{version:COST_VERSION,pathCost:200,timeCost:40,timeReward:360,hintCredit:0,assistCost:0,predictionPenalty:0,predictionCredit:0,total:340});
+  assert.equal(cost(5,30000).total,210);
   assert.equal(cost(4,150000).total,200);
-  assert.ok(cost(5,30000).total<cost(4,150000).total,'substantially faster detour may win');
+  assert.ok(cost(5,30000).total>cost(4,150000).total,'detours carry an additional deduction');
   assert.ok(cost(4,30000).total<cost(5,30000).total,'same time rewards fewer hops');
   assert.ok(cost(4,30000).total<cost(4,90000).total,'same route rewards faster arrival');
   assert.equal(cost(4,0).total,0);
   assert.equal(cost(4,300000).timeCost,400);
-  assert.ok(cost(1000,300000).total<=1000);
+  assert.ok(cost(1000,300000).total>1000);
   for(const [h,t] of [[3,100],[4,-1],[4,300001],[NaN,100],[4,Infinity]])assert.equal(cost(h,t),null);
   assert.equal(raceCost({optimalHops:0,hops:4,elapsedMs:1,duration:300}),null);
   assert.equal(raceCost({optimalHops:4,hops:4,elapsedMs:1,duration:0}),null);
@@ -159,7 +159,7 @@ test('completed races score every hop, including revisits; incomplete runs do no
   const route=['DEMO_2','DEMO_0',...PRACTICE_ROUTE.slice(1)];
   route.forEach((v,i)=>{r=move(practice,r,v,(i+1)*5000);});
   assert.equal(r.status,'complete');assert.equal(r.moves.length,6);
-  assert.deepEqual(completedRaceCost(r),{version:COST_VERSION,pathCost:200,timeCost:40,timeReward:360,hintCredit:0,assistCost:0,predictionPenalty:0,predictionCredit:0,total:240});
+  assert.deepEqual(completedRaceCost(r),{version:COST_VERSION,pathCost:200,timeCost:40,timeReward:360,hintCredit:0,assistCost:0,predictionPenalty:0,predictionCredit:0,total:340});
   assert.equal(completedRaceCost({...r,endAt:r.deadline}),null);
 });
 
@@ -344,7 +344,7 @@ test('shared URLs retain hint setting; old URLs default assisted; reject invalid
 });
 test('unassisted credit is rounded 20% of remaining time reward, not hops; completed races only',()=>{
   const cost=raceCost({optimalHops:4,hops:5,elapsedMs:90000,duration:300,targetHint:false});
-  assert.deepEqual(cost,{version:COST_VERSION,pathCost:120,timeCost:120,timeReward:280,hintCredit:56,assistCost:0,predictionPenalty:0,predictionCredit:0,total:184});
+  assert.deepEqual(cost,{version:COST_VERSION,pathCost:120,timeCost:120,timeReward:280,hintCredit:56,assistCost:0,predictionPenalty:0,predictionCredit:0,total:234});
   assert.equal(raceCost({optimalHops:4,hops:4,elapsedMs:0,duration:300,targetHint:false}).total,0);
   assert.equal(raceCost({optimalHops:4,hops:4,elapsedMs:300000,duration:300,targetHint:false}).hintCredit,0);
   assert.equal(raceCost({optimalHops:4,hops:4,elapsedMs:90000,duration:300,targetHint:'off'}),null);
@@ -432,10 +432,10 @@ test('automatic rescue starts at exactly 3x shortest hops, floors 80%, retains r
   assert.equal(legalRaceLinks(aidModel,r)[0].paper.id,'target');
   assert.equal(assistancePenalty(r),150);
   r=move(aidModel,r,'target',90000);assert.equal(completedRaceCost(r).assistCost,150);
-  assert.equal(completedRaceCost(r).total,720);
+  assert.equal(completedRaceCost(r).total,1020);
   const storage=lbStorage();assert.ok(recordScore(storage,lbVersion,r,aidModel));
   assert.equal(readScores(storage)[0].rescueUsed,true);
-  assert.equal(personalRecords(readLeaderboard(storage),lbVersion,aidId,300,2).best.cost.total,720);
+  assert.equal(personalRecords(readLeaderboard(storage),lbVersion,aidId,300,2).best.cost.total,1020);
 });
 test('assistance respects direction, no fee on an unreachable paper or disabled guided practice, and no scoring on expiry',()=>{
   let r=newRace(aidModel,aidModel.challenges.get('directed'),300,0,true);
@@ -457,7 +457,7 @@ test('v2 storage migrates unchanged and v3 assistance penalties cannot disappear
   const rows=readScores(storage);assert.equal(rows.length,1);assert.equal(rows[0].manualHints,0);
   assert.equal(bestScore(rows,lbVersion,lbId,300,2).cost.total,96);
   const input={optimalHops:2,hops:12,elapsedMs:299999,duration:300,manualHints:3,rescueUsed:true};
-  assert.equal(raceCost(input).total,1200);
+  assert.equal(raceCost(input).total,1700);
   assert.equal(raceCost({...input,manualHints:7}),null);
   assert.equal(raceCost({...input,hops:6,rescueUsed:true}),null);
 });
@@ -972,7 +972,7 @@ test('unused ranked server reference fails closed and verifies authenticated, se
   assert.equal(raceCost(input).total,64);
   assert.equal(raceCost({...input,elapsedMs:0,manualHints:1}).total,50);
 });
-test('sealed historical v4 evidence retains hash and cost beside v5 proof',async()=>{
+test('sealed historical v4 evidence retains hash and cost beside v6 proof',async()=>{
   const [entry,m]=models.find(([e])=>e.corpus==='arxiv'),ch=[...m.challenges.values()][0];
   const storage=memoryStorage();let r=newRace(m,ch,300,0,false);
   while(r.status==='running'){const remaining=shortest(m,r.current,ch.target,ch.direction);r=move(m,r,linked(m,r.current,ch.direction).find(x=>shortest(m,x.paper.id,ch.target,ch.direction)===remaining-1).paper.id,(r.moves.length+1)*5000);}
@@ -986,11 +986,12 @@ test('sealed historical v4 evidence retains hash and cost beside v5 proof',async
   storage.setItem(EVIDENCE_FORMAT_KEY,'2');
   assert.equal((await readEvidence(storage)).unreadable,false);
   assert.equal(verifyRaceEvidence(historical,entry.id,m).cost.version,4);
-  assert.equal(verifyRaceEvidence(newer,entry.id,m).cost.version,5);
+  assert.equal(verifyRaceEvidence({...newer,costVersion:5},entry.id,m).cost.version,5);
+  assert.equal(verifyRaceEvidence(newer,entry.id,m).cost.version,6);
   assert.ok((await saveEvidence(storage,newer,m)).ok);
   const p=projectEvidence(await readEvidence(storage),new Map([[entry.id,m]]));
   const result=personalRecords(readLeaderboard(p.storage),entry.id,ch.id,300,ch.minHops);
-  assert.equal(result.finishes,2);assert.equal(result.best.cost.version,5);assert.equal(result.legacyBest.cost.version,4);
+  assert.equal(result.finishes,2);assert.equal(result.best.cost.version,6);assert.equal(result.legacyBest.cost.version,4);
   assert.equal(JSON.parse(storage.getItem(EVIDENCE_KEY)).rows[0].hash,hash);
 });
 
@@ -1310,4 +1311,13 @@ test('visual recordings are opt-in compact practice data, scoped and bounded; vi
   storage.setItem(VISUAL_GHOST_KEY,JSON.stringify({schemaVersion:1,records:[{...record,points:'bad!'}]}));
   assert.equal(readVisualGhosts(storage).length,0);
   assert.ok(clearVisualGhosts(storage));assert.equal(storage.getItem(VISUAL_GHOST_KEY),null);
+});
+
+test('points keep falling beyond the shortest route, including long detours',async()=>{
+  const {racePoints}=await import('../../../public-dashboard/play/core.mjs');
+  const score=(hops,costVersion=6)=>racePoints(raceCost({hops,costVersion,optimalHops:4,elapsedMs:90000,duration:300}));
+  assert.equal(score(4),880);
+  assert.equal(score(11),148);
+  assert.equal(score(11,5),498);
+  for(let n=4;n<100;n++)assert.ok(score(n)-score(n+1)>=50);
 });

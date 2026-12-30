@@ -12,7 +12,7 @@ const fields=['schemaVersion','version','challenge','duration','modifier','targe
 
 /** Reject implausible/malformed evidence before allocating or replaying. */
 export function evidenceShape(e){
-  if(!(shape(e,fields)||shape(e,[...fields,"costVersion"])&&e.costVersion===COST_VERSION)||e.schemaVersion!==EVIDENCE_VERSION||typeof e.version!=='string'||!VERSION.test(e.version)||
+  if(!(shape(e,fields)||shape(e,[...fields,"costVersion"])&&[5,COST_VERSION].includes(e.costVersion))||e.schemaVersion!==EVIDENCE_VERSION||typeof e.version!=='string'||!VERSION.test(e.version)||
     typeof e.challenge!=='string'||!CHALLENGE.test(e.challenge)||!DURATIONS.includes(e.duration)||!validModifier(e.modifier)||
     typeof e.targetHint!=='boolean'||(e.modifier==='hardcore'&&e.targetHint)||
     !(e.predictedHops===null||Number.isSafeInteger(e.predictedHops)&&e.predictedHops>0)||!isoDate(e.startedAt)||
@@ -64,7 +64,7 @@ export function makeRaceEvidence(version,race,model,startedAt){
   const e={schemaVersion:EVIDENCE_VERSION,version,challenge:race.challenge.id,duration:race.duration,
     modifier:race.modifier??'standard',targetHint:race.targetHint,predictedHops:race.predictedHops??null,
     startedAt:startedAt.toISOString(),moves:race.moves.map(m=>[m.to,m.at-race.startAt,Boolean(m.backtrack)]),
-    hints:(race.hintEvents??[]).map(h=>[...h]),...(race.costVersion===4?{}:{costVersion:COST_VERSION})};
+    hints:(race.hintEvents??[]).map(h=>[...h]),...(race.costVersion===4?{}:{costVersion:race.costVersion??COST_VERSION})};
   const verified=verifyRaceEvidence(e,version,model);
   if(!verified||verified.race.manualHints!==race.manualHints||verified.race.rescueUsed!==race.rescueUsed||
     verified.race.endAt!==race.endAt-race.startAt||verified.race.current!==race.current)return null;

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Show higher-is-better v6 points and deduct 50 more per extra hop. Preserve v4/v5 replay and costs.
+
 - Add Automatic, Mobile and Desktop game layouts in Settings. Adapt to orientation during play, remember manual choices locally and include the preference in export and reset. No dataset or scoring changes.
 
 - Require both Quick Play and Custom race in desktop and touch browser checks. Document the first-race options and how to verify the Pages release.

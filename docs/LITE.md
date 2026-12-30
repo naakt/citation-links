@@ -50,9 +50,9 @@ The browser persists one bounded versioned envelope under `research-race-lite-bi
 
 The feature extends the **active non-fictional base collection** in memory, not its published manifest or bytes. The local builder samples up to 500 deterministic directed and two-way challenges with 2–6 shortest hops, all involving at least one added paper as endpoint. It computes paths from actual entered edges and preserves their directions. A paper without a valid local challenge remains saved; there is no playable local option until at least one route is found. If a later public base includes a previously added paper, or a cited base paper disappears, conflicting/unavailable records remain saved but invalid edges are excluded from play. Citation counts in the dossier reflect this local slice and are not independently verified. The private graph's content hash (including the public base version) scopes local scores; editing papers/links or changing base version creates a new scope. Local challenge links are disabled and cannot be parsed from URL fragments. Copied local results contain text only, not a purported shared challenge URL. Existing public URLs, public scores and practice remain unchanged. Other browser tabs pick up bibliography changes when Settings is reopened or the page is reloaded; storage is not a transactional multi-tab database.
 
-## Race cost v5
+## Race score v6
 
-The game uses a single, lower-is-better penalty for successful completion. It balances route efficiency with speed; each actual transition counts, including revisits and backtracking. The shortest route is verified for the challenge's direction using the selected immutable graph.
+Points = 1,000 − race cost. Higher scores win. Historical v4 and v5 evidence retains its original cost and omits the extra deduction. It balances route efficiency with speed; each actual transition counts, including revisits and backtracking. The shortest route is verified for the challenge's direction using the selected immutable graph.
 
 When the current paper cannot reach the target in the permitted citation direction, **Back to previous paper** retraces the most recent unresolved step in the player's own trail. It is not a citation choice, does not expose a path to the answer, and does not change the dataset or its verified shortest route. Consecutive returns unwind longer dead-end excursions one paper at a time; the action disappears once a path to the target is again possible. Each return is an additional timed hop (including for prediction and rescue thresholds); the original move, return and elapsed timings appear in the route and results timeline, and return arrows are marked ↩ in the graph. The returned-to paper is not counted as a deliberately selected favorite linking paper. The local leaderboard continues to store aggregate hops and time rather than individual route histories. Timeouts cannot be evaded by returning; a fresh restart remains optional.
 
@@ -65,17 +65,17 @@ Let H be actual hops, S the verified minimum hops, T elapsed milliseconds and L 
 - Link assistance = 50 points per manual hint + 150 points once if rescue removes any choices.
 - Base cost B = max(0, path penalty + time penalty − unassisted credit) + link assistance.
 - Optional hop prediction P must satisfy S ≤ P ≤ 2S. If H = P, subtract min(25, B); otherwise add min(150, 25 × |H − P|). A blank prediction contributes zero.
-- Race cost = B + prediction penalty − prediction credit; lower wins and the result cannot be negative. The base path/time scale is 0–1,000; assistance and prediction penalties may increase total cost above that scale. Each base component is rounded independently.
+- Race cost = B + prediction penalty − prediction credit + 50 × (H − S); lower wins and the result cannot be negative. The base path/time scale is 0–1,000; assistance and prediction penalties may increase total cost above that scale. Each base component is rounded independently.
 - Equal costs favor fewer hops, then shorter elapsed time. Identical values tie. Compare only the same dataset version, challenge identity/direction, time limit and scoring version. Different time limits should not be compared even though time is normalized.
 - Only successful target arrivals before the deadline receive cost; expired or quit races are unscored. Fictional practice shows an illustrative cost but never stores a finish or joins rankings. All scores are browser-measured, editable/unverified and never sent to the public dashboard.
 
-| Example (minimum 4 hops, 5-minute race) | Path | Time | Total cost |
+| Example (minimum 4 hops, 5-minute race) | Path | Time | Total cost including extra hops |
 |---|---:|---:|---:|
 | 4 hops, 30 seconds | 0 | 40 | 40 |
 | 4 hops, 90 seconds | 0 | 120 | 120 |
-| 5 hops, 30 seconds | 120 | 40 | 160 |
+| 5 hops, 30 seconds | 120 | 40 | 210 |
 | 4 hops, 150 seconds | 0 | 200 | 200 |
-| 6 hops, 30 seconds | 200 | 40 | 240 |
+| 6 hops, 30 seconds | 200 | 40 | 340 |
 
 Choose the Final-paper hint in setup; it cannot change in a running race. Assisted mode pins only legal matching destination citations first before pagination and clearly highlights them. Unassisted mode keeps alphabetical order, removes the target badge and live graph marker, but retains the destination title in the objective. Searches still apply in both modes. Guided practice forces assisted mode and restores the previous setup on exit. Existing URLs default to assisted; unassisted links add `&hint=off`. For example, 90 seconds on a four-hop optimum costs 120 assisted versus 64 unassisted, with a time reward of 280 and 56 credit. A slower finish can never earn greater time reward or unassisted credit. A timeout never earns a credit.
 

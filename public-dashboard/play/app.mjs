@@ -6,7 +6,7 @@ import {bestGhost,ghostHopCount,ghostSplit,clearGhosts,ghostScope} from './ghost
 import {VISUAL_GHOST_KEY,createVisualRecorder,bestVisualGhost,saveVisualGhost,clearVisualGhosts,visualPointAt} from './visual-ghost.mjs';
 import {readAchievements,achievementProgress,clearAchievements} from './achievements.mjs';
 import {readProgression,careerProgress,clearProgression} from './progression.mjs';
-import {DURATIONS,THEME_KEY,normalizeTheme,readThemePreference,saveThemePreference,VERSION_RE,graphModel,paperCitationCounts,linked,shortest,newRace,expire,move,backtrackTarget,backtrack,report,formatTime,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,readLeaderboard,personalRecords,favoritePaper,clearLeaderboard,raceCost,completedRaceCost,COST_LIMIT,PRACTICE_ROUTE,PRACTICE_STEPS,raceLinks,canReach,readBounded,legalRaceLinks,manualHintRemovalCount,useLinkHint,rescueActive,rescueThreshold,assistancePenalty,MANUAL_HINT_COST,RESCUE_COST} from './core.mjs';
+import {racePoints,EXTRA_HOP_COST,DURATIONS,THEME_KEY,normalizeTheme,readThemePreference,saveThemePreference,VERSION_RE,graphModel,paperCitationCounts,linked,shortest,newRace,expire,move,backtrackTarget,backtrack,report,formatTime,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,readLeaderboard,personalRecords,favoritePaper,clearLeaderboard,raceCost,completedRaceCost,COST_LIMIT,PRACTICE_ROUTE,PRACTICE_STEPS,raceLinks,canReach,readBounded,legalRaceLinks,manualHintRemovalCount,useLinkHint,rescueActive,rescueThreshold,assistancePenalty,MANUAL_HINT_COST,RESCUE_COST} from './core.mjs';
 import {routeGraph,renderRouteGraph,createGraphViewport} from './route-graph.mjs';
 import {maxPredictedHops,validHopPrediction,hopPredictionOutcome,PREDICTION_EXACT_CREDIT,PREDICTION_ERROR_COST,PREDICTION_MAX_PENALTY} from './core.mjs';
 import {BIB_KEY,readBibliography,saveBibliography,clearBibliography,addLocalPaper,removeLocalPaper,addLocalCitation,removeLocalCitation,buildLocalCollection} from './bibliography.mjs';
@@ -536,7 +536,7 @@ $('ghost-clear').addEventListener('click',()=>{
 });
 
 
-$('prediction-help').textContent='Predict the total citation hops in this run, or leave blank. Exact: up to −'+PREDICTION_EXACT_CREDIT+' Race Cost; each hop early or late: +'+PREDICTION_ERROR_COST+' (maximum +'+PREDICTION_MAX_PENALTY+'). No monetary stakes.';
+$('prediction-help').textContent='Predict the total citation hops in this run, or leave blank. Exact: earn up to '+PREDICTION_EXACT_CREDIT+' points. Each hop off loses '+PREDICTION_ERROR_COST+' (maximum '+PREDICTION_MAX_PENALTY+'). No monetary stakes.';
 function guessText(n){return n+' hop'+(n===1?'':'s');}
 function renderPredictionSetup(){
   const panel=$('prediction-setup'),input=$('prediction-guess');
@@ -564,7 +564,7 @@ function describePrediction(r,cost){
   const result=hopPredictionOutcome(guess,actual,r.challenge.minHops);
   if(!result)return null;
   const labels={exact:'Prediction correct!',over:'More hops than predicted',under:'Fewer hops than predicted'};
-  const adjustment=result.outcome==='exact'?'−'+cost.predictionCredit+' cost credit': '+'+cost.predictionPenalty+' cost penalty';
+  const adjustment=result.outcome==='exact'?'+'+cost.predictionCredit+' points': '−'+cost.predictionPenalty+' points';
   return {...result,label:labels[result.outcome],detail:'Predicted '+guessText(guess)+' · Actual '+guessText(actual)+' · '+adjustment+'.'};
 }
 function renderPredictionReport(cost){
@@ -576,7 +576,7 @@ function renderPredictionReport(cost){
 }
 function predictionLabel(r){return r.predictedHops===null||r.predictedHops===undefined?'':' · Predicted '+guessText(r.predictedHops);}
 const hintLabel=enabled=>enabled===false?'Unassisted':'Assisted';
-const costLabel=cost=>(cost.assistCost||cost.predictionPenalty)?cost.total+' points':cost.total+' / '+COST_LIMIT;
+const costLabel=cost=>cost.version>=6?racePoints(cost)+" points":(cost.assistCost||cost.predictionPenalty)?cost.total+' points':cost.total+' / '+COST_LIMIT;
 const helpLabel=r=>[(r.manualHints||0)+' link hint'+(r.manualHints===1?'':'s'),r.rescueUsed?'rescue used':null].filter(Boolean).join(' · ');
 function shuffleMax(){return $('shuffle-max').value===''?Infinity:Number($('shuffle-max').value);}
 function renderAdvancedState(){
@@ -623,11 +623,11 @@ function updateBest(){
     $('legacy-leader').textContent=old?old.finishes.toLocaleString()+' previous finishes · fastest '+formatTime(old.fastestMs,true)+' · slowest '+formatTime(old.slowestMs,true)+(old.best?' · Cost v'+old.best.cost.version+': '+costLabel(old.best.cost):'')+' (unverified, not included).':'No archived records for the selected scope.';
   }
   $('review-duration').textContent=currentDuration()/60+' minutes';
-  $('personal-best').textContent=b?'Lowest local cost: '+costLabel(b.cost)+' · v'+b.cost.version+' · '+formatTime(b.elapsedMs,true)+' · '+b.hops+' hops · '+hintLabel(b.targetHint)+' · '+helpLabel(b)+predictionLabel(b):entry?.corpus==='demo'?'Practice races are not added to local scores.':'No local finish yet for this challenge and time limit.';
+  $('personal-best').textContent=b?(b.cost.version>=6?'Best local score: ':'Lowest local cost: ')+costLabel(b.cost)+' · v'+b.cost.version+' · '+formatTime(b.elapsedMs,true)+' · '+b.hops+' hops · '+hintLabel(b.targetHint)+' · '+helpLabel(b)+predictionLabel(b):entry?.corpus==='demo'?'Practice races are not added to local scores.':'No local finish yet for this challenge and time limit.';
   $('leader-fastest').textContent=scope?formatTime(scope.fastestMs,true):'—';
   $('leader-slowest').textContent=scope?formatTime(scope.slowestMs,true):'—';
   $('leader-cost').textContent=b?costLabel(b.cost):'—';
-  $('leader-cost-version').textContent=b?'Race Cost v'+b.cost.version+(scope?.legacyBest&&b.cost.version!==4?' · Previous v4 best: '+costLabel(scope.legacyBest.cost):''):'';
+  $('leader-cost-version').textContent=b?(b.cost.version>=6?'Score v':'Race Cost v')+b.cost.version+(scope?.legacyBest&&b.cost.version!==4?' · Previous v4 best: '+costLabel(scope.legacyBest.cost):''):'';
   $('leader-finishes').textContent=scope?scope.finishes.toLocaleString():'0';
   $('leader-scope').textContent=entry?.corpus==='demo'?'Fictional practice is unranked.':'Selected challenge: '+(selected&&model?model.papers.get(selected.start).title+' → '+model.papers.get(selected.target).title:'None')+' · '+(entry?.title||'Collection loading')+(entry?' ('+entry.id+')':'')+' · '+currentDuration()/60+'-minute limit · '+MODIFIERS[currentModifier()].label+(currentModifier()==='hardcore'?' · final-paper hint off.':' · both hint settings.');
   const favorite=entry&&model?favoritePaper(board,entry.id,model):null;
@@ -644,7 +644,7 @@ function refreshScores(){
     const cost=raceCost({...r,costVersion:r.costVersion??4,optimalHops:knownOptimal??r.optimalHops});
     const date=node('time',r.date.slice(0,10),'ledger-date');date.dateTime=r.date.slice(0,10);
     const paper=node('div',undefined,'ledger-paper');paper.append(node('strong',r.target),node('small',hintLabel(r.targetHint)+' · '+helpLabel(r)+predictionLabel(r)+(r.version.startsWith('local-')?' · My bibliography':'')));
-    const stats=node('div',undefined,'ledger-stats');stats.append(node('strong',formatTime(r.elapsedMs,true)),node('small',r.hops+' hops · '+(cost?'Cost v'+cost.version+' · '+costLabel(cost):'Cost unavailable')));
+    const stats=node('div',undefined,'ledger-stats');stats.append(node('strong',formatTime(r.elapsedMs,true)),node('small',r.hops+' hops · '+(cost?(cost.version>=6?'Score v':'Cost v')+cost.version+' · '+costLabel(cost):'Cost unavailable')));
     el.append(date,paper,stats);
     parent.append(el);
   }
@@ -1034,12 +1034,12 @@ function renderLinkAssist(available){
   panel.hidden=!rescue&&!removed&&(filtering||!n)&&!assistancePenalty(race);
   button.hidden=rescue||filtering||!n;
   button.disabled=!n;
-  button.textContent=n?'Hint: hide '+n+' choice'+(n===1?'':'s')+' (+'+MANUAL_HINT_COST+' cost)':'Link hint (+50 cost)';
-  const label=rescue?'Rescue mode: '+removed+' removed, '+available+' remain. '+(race.rescueUsed?'One-time +'+RESCUE_COST+' cost applied.':'No rescue penalty unless links are removed.'):
+  button.textContent=n?'Hint: hide '+n+' choice'+(n===1?'':'s')+' (−'+MANUAL_HINT_COST+' points)':'Link hint (−50 points)';
+  const label=rescue?'Rescue mode: '+removed+' removed, '+available+' remain. '+(race.rescueUsed?'One-time deduction of '+RESCUE_COST+' points.':'No rescue penalty unless links are removed.'):
     removed?'Link hint: '+removed+' removed, '+available+' remain.':n?'Remove 30% of choices (rounded down), once per paper visit.':'Not enough eligible links to use a hint.';
   const penalty=assistancePenalty(race);
-  status.textContent=rescue||removed?label+' · Assistance cost: +'+penalty:
-    [!filtering&&n?'Rescue at '+rescueThreshold(race)+' hops':'',penalty?'Assistance cost: +'+penalty:''].filter(Boolean).join(' · ');
+  status.textContent=rescue||removed?label+' · Assistance: −'+penalty:
+    [!filtering&&n?'Rescue at '+rescueThreshold(race)+' hops':'',penalty?'Assistance: −'+penalty:''].filter(Boolean).join(' · ');
 }
 function renderLinks(){
   cancelAnimationFrame(linkFrame);linkFrame=0;
@@ -1105,7 +1105,7 @@ function follow(id){
 function resultText(){
   const r=report(model,race);
   const cost=completedRaceCost(race);
-  const costText=cost?'Race cost v'+cost.version+': '+costLabel(cost)+' (lower is better; path '+cost.pathCost+'/600, time reward '+cost.timeReward+'/400, time penalty '+cost.timeCost+'/400, unassisted credit −'+cost.hintCredit+', assistance +'+cost.assistCost+', prediction penalty +'+cost.predictionPenalty+', prediction credit −'+cost.predictionCredit+'; shortest '+race.challenge.minHops+' hops)\n':race.visualGhost?'Race cost: not scored (visual ghost assisted practice).\n':'Race cost: not scored (target not reached within the race rules).\n';
+  const costText=cost?'Score v'+cost.version+': '+costLabel(cost)+' (extra hop deduction '+EXTRA_HOP_COST*(r.hops-race.challenge.minHops)+', path '+cost.pathCost+'/600, time reward '+cost.timeReward+'/400, time penalty '+cost.timeCost+'/400, unassisted credit +'+cost.hintCredit+', assistance −'+cost.assistCost+', prediction penalty −'+cost.predictionPenalty+', prediction credit +'+cost.predictionCredit+'; shortest '+race.challenge.minHops+' hops)\n':race.visualGhost?'Race cost: not scored (visual ghost assisted practice).\n':'Race cost: not scored (target not reached within the race rules).\n';
   const prediction=describePrediction(race,cost);
   const predicted=prediction?'Hop prediction: '+prediction.label+' — '+prediction.detail+'\n':'';
   const returns=r.moves.filter(m=>m.backtrack).length;
@@ -1180,17 +1180,17 @@ function renderReport(){
   $('cost-path').textContent=cost?cost.pathCost+' / 600':'—';
   $('cost-time').textContent=cost?cost.timeReward+' / 400':'—';
   $('cost-hint-component').hidden=!cost||race.targetHint;
-  $('cost-hint').textContent=cost?'−'+cost.hintCredit+' points':'—';
+  $('cost-hint').textContent=cost?'+'+cost.hintCredit+' points':'—';
   $('cost-assist-component').hidden=!cost||!cost.assistCost;
-  $('cost-assist').textContent=cost?'+'+cost.assistCost+' points':'—';
+  $('cost-assist').textContent=cost?'−'+cost.assistCost+' points':'—';
   $('cost-prediction-component').hidden=!cost||race.predictedHops===null;
-  $('cost-prediction').textContent=cost?(cost.predictionPenalty?'+'+cost.predictionPenalty:'−'+cost.predictionCredit)+' points':'—';
+  $('cost-prediction').textContent=cost?(cost.predictionPenalty?'−'+cost.predictionPenalty:'+'+cost.predictionCredit)+' points':'—';
   $('cost-prediction-detail').textContent=race.predictedHops===null?'':'Predicted '+guessText(race.predictedHops)+' · actual '+guessText(r.hops);
   $('cost-assist-detail').textContent=helpLabel(race)+' · '+race.manualHints+' × '+MANUAL_HINT_COST+(race.rescueUsed?' + '+RESCUE_COST:'');
   $('result-hint-mode').textContent='Final-paper hint: '+hintLabel(race.targetHint)+' · '+helpLabel(race);
-  $('cost-route-detail').textContent=r.hops+' hops taken · '+race.challenge.minHops+' shortest';
+  $('cost-route-detail').textContent=r.hops+' hops taken · '+race.challenge.minHops+' shortest · '+(r.hops-race.challenge.minHops)+' extra × '+EXTRA_HOP_COST+' points';
   $('cost-time-detail').textContent=formatTime(r.elapsedMs,true)+' elapsed · '+race.duration/60+' min limit'+(cost?' · Time penalty '+cost.timeCost:'');
-  $('cost-note').textContent=cost?(entry.corpus==='demo'?'Practice cost — unranked and not saved.':entry.corpus==='local'?'Cost v'+cost.version+' · personal collection; compare the same local version, challenge and time limit. Browser-measured, unverified.':'Cost v'+cost.version+' · compare the same pinned challenge, modifier and time limit. Browser-measured, unverified.'):race.visualGhost?'Visual ghost assisted practice: no score, XP, badges or ghost recordings are saved.':'No cost is awarded: the target must be reached within the race rules.';
+  $('cost-note').textContent=cost?(entry.corpus==='demo'?'Practice score — unranked and not saved.':entry.corpus==='local'?'Score v'+cost.version+' · personal collection; compare the same local version, challenge and time limit. Browser-measured, unverified.':'Score v'+cost.version+' · compare the same pinned challenge, modifier and time limit. Browser-measured, unverified.'):race.visualGhost?'Visual ghost assisted practice: no score, XP, badges or ghost recordings are saved.':'No cost is awarded: the target must be reached within the race rules.';
   $('timing-details').textContent=r.hops?'Fastest: '+formatTime(r.fastest,true)+' · Slowest: '+formatTime(r.slowest,true):'No citation transitions were recorded.';
   reportSnapshot=r;reportPages={timeline:0,dossier:0};
   const isAcademic=['arxiv','computer','local'].includes(model.data.corpus);
