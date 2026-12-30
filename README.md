@@ -28,7 +28,7 @@ Open **Settings → Appearance → Game layout**. **Automatic** follows your scr
 ### Learn with the guided tutorial
 
 1. Select **New here? Try guided practice**. You can also start the tutorial from **How to play** or race setup. A Santa-hat marker highlights each control.
-2. Select **Play** to start the timer. Your current paper is **Demo: Bee Navigation**.
+2. Review the two papers, then select **Play** to start the timer. Your current paper is **Demo: Bee Navigation**.
 3. Type *Navigation Algorithms* into **Filter these choices**, or select its outlined card directly. Each selection is one hop, even if you revisit a paper.
 4. Choose **Demo: Neural Networks**, then **Demo: Attention Mechanisms** (search for *attention* if desired). Finally, select **Demo: Transformer Architectures** to reach the destination.
 5. Select **Review my route**. The report shows four hops, elapsed and per-hop timings, a practice score, the reading list and optional graphical route. Use **New challenge** to return to where you started. You can also exit during practice.

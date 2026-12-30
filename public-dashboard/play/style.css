@@ -475,3 +475,8 @@ html[data-layout="desktop"] .race-grid .sidebar>.target{display:block}
   html[data-layout="desktop"] .race-grid .sidebar{display:contents}
   html[data-layout="desktop"] .race-grid .target{order:-1}
 }
+
+/* The walkthrough owns progress and navigation during its setup step. */
+.tour-active #challenge-step :is(.setup-step-label,#challenge-back,.challenge-panel:last-child),
+.tour-active #setup .setup-secondary-actions{display:none}
+.tour-active #challenge-step .wizard-grid{grid-template-columns:minmax(0,1fr)}
