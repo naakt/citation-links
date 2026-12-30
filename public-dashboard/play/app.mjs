@@ -368,6 +368,7 @@ document.addEventListener('keydown',event=>{
 function lockSetup(){
   $('quick-play').disabled=loading||practice||!baseEntry||view!=='menu';
   const blocked=loading||!model||!selected;
+  $('preview-papers').hidden=blocked;
   for(const id of controls)$(id).disabled=blocked||(practice&&!['start-button'].includes(id));
   $('dataset-select').disabled=loading||!entries.length||practice;
   $('modifier-select').disabled=loading||!model||practice;$('leader-modifier').disabled=loading||!model||practice;
@@ -390,23 +391,44 @@ function currentDuration(){return Number($('duration-select').value);}
 function currentModifier(){const value=$('modifier-select').value;return validModifier(value)?value:'standard';}
 function currentHint(){return currentModifier()!=='hardcore'&&$('hint-select').value!=='off';}
 function directionLabel(direction){return direction==='references'?'References only (directed)':direction==='citing'?'Citing papers only (reverse direction)':'References and citing papers (two-way)';}
+function challengeRules(modifier,challenge){
+  const noHelp='No link hints, rescue or Auto-resolve';
+  switch(modifier){
+    case 'no-repeats':return ['No revisits or backtracking',noHelp];
+    case 'limited':return [challenge?'Maximum '+(challenge.minHops+2)+' hops':'Shortest route + 2 hops',noHelp];
+    case 'blind':return ['Shortest route hidden during play','No live ghost',noHelp];
+    case 'hardcore':return ['No final-paper hint or backtracking',noHelp];
+    case 'historical':return ['Papers through 2019 only',noHelp];
+    default:return [];
+  }
+}
 function renderModifier(){
   const m=currentModifier();
-  $('modifier-help').textContent=MODIFIERS[m].description;
-  $('modifier-count').textContent=challengePool.length+' solvable challenge'+(challengePool.length===1?'':'s')+' under these rules.'+(!challengePool.length?' Choose another modifier or collection.':'');
+  const rules=challengeRules(m,selected);
+  for(const id of ['modifier-help','review-rule']){
+    $(id).replaceChildren(...rules.map(rule=>node('li',rule)));
+    $(id).hidden=!rules.length;
+  }
+  $('modifier-count').textContent=challengePool.length+' solvable challenge'+(challengePool.length===1?'':'s');
   $('review-modifier').textContent=MODIFIERS[m].label;
-  $('review-rule').hidden=m==='standard';
+  $('review-modifier').hidden=m==='standard';
   $('setup-warning').hidden=challengePool.length>0;
   $('setup-warning').textContent=challengePool.length?'':'No solvable challenges. Change the collection or modifier in Advanced options.';
-  $('review-rule').textContent=m==='limited'&&selected?'Budget: '+(selected.minHops+2)+' hops. '+MODIFIERS[m].description:MODIFIERS[m].description;
-  $('modifier-hint-note').hidden=m!=='hardcore';
+  $('hint-help').hidden=m==='hardcore';
   renderAdvancedState();
+}
+function shortPaper(title){
+  const chars=Array.from(title);
+  return chars.length>24?chars.slice(0,23).join('').trimEnd()+'…':title;
 }
 function populateChallenges(pinned=null,shuffleCap='',warn=true){
   challengePool=model?modifierChallenges(model,currentModifier()):[];
   const select=$('challenge-select');select.replaceChildren();
   for(const c of challengePool){
-    const opt=node('option',model.papers.get(c.start).title+' → '+model.papers.get(c.target).title+' ('+c.minHops+' hops, '+(c.direction==='both'?'two-way':c.direction)+')');opt.value=c.id;select.append(opt);
+    const opt=node('option',model.papers.get(c.start).title+' → '+model.papers.get(c.target).title+' ('+c.minHops+' hops, '+(c.direction==='both'?'two-way':c.direction)+')');opt.value=c.id;
+    const direction=c.direction==='both'?'two-way':c.direction==='citing'?'citing only':'references only';
+    opt.label=c.minHops+' hops · '+direction+' · '+shortPaper(model.papers.get(c.start).title)+' → '+shortPaper(model.papers.get(c.target).title);
+    select.append(opt);
   }
   selected=null;
   const choice=pinned&&challengePool.find(c=>c.id===pinned)||dailyChallenge(entry.id,challengePool);
@@ -610,7 +632,10 @@ function pick(c){
   const start=model.papers.get(c.start),target=model.papers.get(c.target);
   $('start-title').textContent=start.title;$('start-meta').textContent=metadata(start);
   $('target-title').textContent=target.title;$('target-meta').textContent=metadata(target);
-  $('challenge-mode').textContent=directionLabel(c.direction);
+  $('preview-start-title').textContent=start.title;
+  $('preview-target-title').textContent=target.title;
+  $('paper-credits').open=false;
+  $('challenge-mode').textContent=c.direction==='both'?'References or citing papers':c.direction==='references'?'References only':'Citing papers only';
   $('min-hops').textContent=c.minHops+' hops';renderModifier();updateBest();lockSetup();
 }
 function updateBest(){
