@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Quick Play starts a random standard race immediately from the active public academic collection. You get five minutes and a final-paper hint. Choose Custom race to set options or use your own bibliography.
+
 - Simplify the Lite menu, race setup and Settings with compact defaults and native progressive disclosure for collection details, modifiers, shuffle caps, predictions, ghosts, scoring/sharing, privacy and bibliography. Keep selected advanced states and blocking warnings visible; preserve race rules, URLs, defaults and storage. Regenerate the walkthrough and exercise keyboard, touch and collapsed-control regressions.
 
 - Publish a monotonic citation-render completion signal and busy state, synchronize walkthrough capture with the committed render, and retry only transient read-only DOM detachment at most three times. Add regression tests for rapid filters, cancellation, pagination and bounded failures.
@@ -29,6 +31,8 @@
 - Replay completed real-paper races against the verified citation graph before recording local rewards; validate moves, hints, modifiers and timing with bounded evidence.
 
 - Pin CI Node and browser-test runtime dependencies, check the installed environment, syntax-check all Lite modules, and publish descriptive benchmark output without brittle timing gates. Record verified desktop/throttled mobile measurements.
+
+- Center the Lite menu and its labels, move the library artwork to the upper right, and use plain names for paper connections, scores, history, progress and achievements. Preserve existing links and browser data.
 
 - Add guarded same-document Back/Forward for idle navigation and challenge review, prevent history navigation from silently resetting an active race, and verify speed, assistance, backtrack and UTC daily badge boundaries.
 

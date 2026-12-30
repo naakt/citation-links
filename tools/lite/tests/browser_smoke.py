@@ -43,6 +43,25 @@ def path_for(graph, challenge):
                 q.append((other, path+[other]))
     raise AssertionError("Challenge impossible")
 
+def check_menu_layout(page):
+    for control,label in [("quick-play","Quick Play · 5 min"),("menu-play","Custom race"),
+                          ("menu-explore","Explore citation links"),
+                          ("menu-leaderboard","Scores and history"),
+                          ("menu-career","Progress and achievements")]:
+        expect(page.locator("#"+control)).to_have_accessible_name(label)
+    page_width=page.evaluate("document.documentElement.clientWidth")
+    stage=page.locator(".splash-stage").bounding_box()
+    image=page.locator(".archive-illustration").bounding_box()
+    assert image and image["width"]>0
+    assert abs(image["x"]+image["width"]-stage["x"]-stage["width"])<2
+    assert abs(image["y"]-stage["y"])<2
+    for item in page.locator(".menu-choice").all():
+        for element in (item,item.locator("strong")):
+            box=element.bounding_box()
+            assert abs(box["x"]+box["width"]/2-page_width/2)<2, (page_width,box)
+        control=item.bounding_box()
+        assert image["x"]>=control["x"]+control["width"] or image["y"]+image["height"]<=control["y"]
+
 def back_from_log(page):
     if page.locator("#leaderboard").is_visible():
         page.locator("#leaderboard-back").click()
@@ -396,6 +415,16 @@ def main():
                 expect(page.locator("#setup")).to_be_hidden()
                 expect(page.locator("#race")).to_be_hidden()
                 expect(page.locator("#menu-play")).to_be_visible()
+                quick=browser.new_context().new_page()
+                quick.goto(url)
+                quick.locator("#quick-play").click()
+                expect(quick.locator("#race")).to_be_visible()
+                expect(quick.locator("#duration-select")).to_have_value("300")
+                expect(quick.locator("#hint-select")).to_have_value("on")
+                expect(quick.locator("#modifier-select")).to_have_value("standard")
+                expect(quick.locator("#visual-ghost-race")).to_be_hidden()
+                expect(quick.locator("#links [data-paper-id]").first).to_be_visible()
+                quick.context.close()
                 page.locator("#menu-career").click()
                 expect(page.locator("#career")).to_be_visible()
                 expect(page.locator("#career-xp")).to_have_text("0 XP · Rank 1 of 7")
@@ -403,6 +432,7 @@ def main():
                 page.reload()
                 expect(page.locator("#career")).to_be_visible()
                 page.locator("#career-back").click()
+                check_menu_layout(page)
                 for menu_id in ("menu-play","menu-help","menu-settings","menu-leaderboard"):
                     assert page.locator("#"+menu_id).bounding_box()["height"]>=44
                 page.locator("#menu-settings").click()
@@ -1407,6 +1437,7 @@ def main():
                 expect(mobile.locator("#menu")).to_be_visible()
                 for width,height in [(320,640),(360,800),(390,844),(667,375),(844,390)]:
                     mobile.set_viewport_size({"width":width,"height":height})
+                    check_menu_layout(mobile)
                     assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth"),("menu",width,height)
                 mobile.set_viewport_size({"width":390,"height":844})
                 mobile.locator("#menu-settings").tap()
