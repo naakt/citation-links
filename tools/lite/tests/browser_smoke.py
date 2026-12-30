@@ -676,6 +676,10 @@ def main():
                 expect(page.locator("#route-list li").first).to_be_visible()
                 page.locator("#paper-notes summary").click()
                 page.locator("#hop-history summary").click()
+                relation=page.locator("#links .relation").first
+                expect(relation).to_have_text(re.compile(r"^(Cited by the current paper|Cites the current paper|These papers cite each other)"))
+                if challenge["direction"]=="references":
+                    assert all(label.startswith("Cited by the current paper") for label in page.locator("#links .relation").all_text_contents())
                 original_paper=page.locator("#current-title").inner_text()
                 page.locator("#race-graph-toggle").click()
                 expect(page.locator("#race-graph-panel")).to_be_visible()
@@ -1558,6 +1562,16 @@ def main():
                 challenge_page(mobile)
                 mobile.locator("#start-button").tap()
                 expect(mobile.locator("#mobile-target")).to_be_visible()
+                for size in [(320,640),(667,375),(390,844)]:
+                    mobile.set_viewport_size(dict(zip(("width","height"),size)))
+                    summary=mobile.locator("#destination-details summary")
+                    assert summary.bounding_box()["height"]>=44
+                    summary.tap()
+                    expect(mobile.locator("#destination-details")).to_have_attribute("open","")
+                    expect(mobile.locator("#mobile-target")).to_have_css("display","block")
+                    assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                    summary.tap()
+                    expect(mobile.locator("#hop-count")).to_have_text("0")
                 assert mobile.locator("#leave-button").bounding_box()["height"]>=44
                 assert mobile.evaluate("document.activeElement.id !== 'filter'")
                 mobile.locator("#race-graph-toggle").tap()

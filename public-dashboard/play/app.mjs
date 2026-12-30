@@ -884,6 +884,9 @@ function startRace(){
   input.value='';
   savedResult=false;reportSnapshot=null;$('result-career').hidden=true;$('new-achievements').hidden=true;visibleLimit=60;$('filter').value='';clearTour();
   if(practice)step=0;display('race');renderVisualBanner();$('race-title').textContent=practice?'Guided practice':race.visualGhost?'Visual ghost practice':'Race in progress';$('race-corpus').textContent=entry.title+(practice?' · fictional':' · '+hintLabel(race.targetHint)+' · '+MODIFIERS[modifier].label);
+  $('destination-details').open=false;
+  $('next-move').textContent=race.challenge.direction==='references'?'Choose a reference':
+    race.challenge.direction==='citing'?'Choose a citing paper':'Choose your next paper';
   $('mobile-target').textContent=model.papers.get(selected.target).title;
   $('race-target').textContent=model.papers.get(selected.target).title;$('race-target-meta').textContent=metadata(model.papers.get(selected.target));$('race-min').textContent=modifier==='blind'?'Hidden':selected.minHops;
   $('race-rule').hidden=modifier==='standard';$('race-rule').textContent=MODIFIERS[modifier].label+' · '+MODIFIERS[modifier].description;
@@ -943,6 +946,13 @@ function refreshRouteGraph(){
     $(view+'-graph').replaceChildren(node('p','This route is too large to draw readably. The full route is preserved in the results timeline.','muted'));
   }else renderRouteGraph($(view+'-graph'),graph,view+'-network');
   graphViewports[view].refresh();
+}
+// Describe the legal move even when the underlying citation is reciprocal.
+function moveLabel(direction,relation){
+  if(direction==='references')return 'Cited by the current paper';
+  if(direction==='citing')return 'Cites the current paper';
+  return relation==='Both directions'?'These papers cite each other':
+    relation==='Reference'?'Cited by the current paper':'Cites the current paper';
 }
 function renderGraphText(){
   if(!graphText||graphText.view!==view||!$(view+'-graph-text').open)return;
@@ -1004,7 +1014,7 @@ function renderLinks(){
     const {paper:p,relation}=item;const highlighted=race.targetHint&&p.id===race.challenge.target;
     const b=node('button',undefined,'link-button'+(highlighted?' is-target':''));
     b.type='button';b.dataset.paperId=p.id;
-    b.append(node('strong',p.title),node('small',metadata(p)),node('small',relation+(highlighted?' · TARGET':'') ,'relation'));
+    b.append(node('strong',p.title),node('small',metadata(p)),node('small',moveLabel(race.challenge.direction,relation)+(highlighted?' · TARGET':'') ,'relation'));
     if(practice){
       b.disabled=s?.value!==p.id;
     }
