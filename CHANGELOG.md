@@ -48,6 +48,8 @@
 
 - Serialize cooperating tabs’ local writes and resets with Web Locks, prevent stale race saves after resets, provide save opt-out, storage inventory, JSON export and delete-all, and purge private collection records when bibliography content is removed. Unsupported browsers are read-only for saved data.
 
+- After a win, the result tells you whether you matched the shortest route and how many extra hops you took. Race this challenge again starts a fresh attempt.
+
 - Introduce Race Cost v5: show a positive time reward that decreases as elapsed time increases, correct the unassisted credit to reward faster finishes, preserve historical v4 best scores separately and keep assistance and prediction penalties.
 
 - Document the P1 security and publication control verification from PR #35, including owner-only ruleset, secret scanning and historical scan sign-off. No runtime or repository settings changed.
