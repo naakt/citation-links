@@ -1344,6 +1344,8 @@ def main():
                 page.locator("#practice-button").click()
                 expect(page.locator("#start-button")).to_be_enabled()
                 assert_tour("Step 1 of 6", page.locator("#start-button"))
+                for selector in ("#challenge-step .setup-step-label","#challenge-back","#hint-select","#practice-button","#setup-log"):
+                    expect(page.locator(selector)).to_be_hidden()
                 challenge_page(page)
                 page.locator("#start-button").click()
                 first=page.locator('[data-paper-id="DEMO_2"]')

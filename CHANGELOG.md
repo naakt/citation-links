@@ -4,6 +4,8 @@
 
 - Add Automatic, Mobile and Desktop game layouts in Settings. Adapt to orientation during play, remember manual choices locally and include the preference in export and reset. No dataset or scoring changes.
 
+- Simplify guided practice setup to show one progress counter, the route and Play.
+
 - Require both Quick Play and Custom race in desktop and touch browser checks. Document the first-race options and how to verify the Pages release.
 
 - Quick Play starts a random standard race immediately from the active public academic collection. You get five minutes and a final-paper hint. Choose Custom race to set options or use your own bibliography.
