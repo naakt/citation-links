@@ -216,7 +216,7 @@ def capture(work):
             shot("08  REVIEW YOUR ROUTE", "Inspect your completed citation graph and transition timeline.", 5, "#results-graph")
             page.locator("#main-menu-button").click()
             expect(page.locator("#menu")).to_be_visible()
-            shot("09  PRACTICE AND IMPROVE", "Try How to play or Explore citation hubs to build your navigation skills.", 5, "#menu-explore")
+            shot("09  PRACTICE AND IMPROVE", "Try How to play or Explore citation links to build your navigation skills.", 5, "#menu-explore")
             assert not errors, errors
             context.close()
             browser.close()
