@@ -888,7 +888,10 @@ function startRace(){
   $('race-target').textContent=model.papers.get(selected.target).title;$('race-target-meta').textContent=metadata(model.papers.get(selected.target));$('race-min').textContent=modifier==='blind'?'Hidden':selected.minHops;
   $('race-rule').hidden=modifier==='standard';$('race-rule').textContent=MODIFIERS[modifier].label+' · '+MODIFIERS[modifier].description;
   renderRace();lockSetup();
-  if(practice)raceTour(true,'✓ NOICE! You started the race.');else if(touch())$('race-title').focus({preventScroll:true});else $('filter').focus();
+  if(practice)raceTour(true,'✓ NOICE! You started the race.');else if(touch()){
+    if(matchMedia('(max-width:820px)').matches)$('race').scrollIntoView({block:'start',behavior:'instant'});
+    $('race-title').focus({preventScroll:true});
+  }else $('filter').focus();
 }
 function renderClock(){
   if(!race||view!=='race')return;
@@ -911,6 +914,7 @@ function renderRace(){
     route.append(node('li',model.papers.get(m?.to??selected.start).title+(m?.backtrack?' · Backtrack':'')));
   }
   const deadEnd=race.status==='running'&&!raceCanReach(model,race);
+  $('jump-choices').hidden=practice||race.visualGhost||deadEnd;
   $('unreachable-warning').hidden=!deadEnd;
   const previous=practice?null:backtrackTarget(model,race);
   $('backtrack-button').hidden=previous===null;
@@ -970,6 +974,16 @@ function toggleRouteGraph(){
   graphOpen=!graphOpen;lastGraphRender=null;refreshRouteGraph();
   if(graphOpen){graphViewports[view].reset();$(view+'-graph-panel').scrollIntoView({block:'start',behavior:'instant'});if(interaction==='keyboard')$(view+'-graph-text').querySelector('summary').focus({preventScroll:true});}
 }
+$('jump-choices').addEventListener('click',()=>{
+  if(view!=='race'||practice||!race||race.status!=='running')return;
+  if($('links').getAttribute('aria-busy')==='true')renderLinks();
+  const choice=$('links').querySelector('button:not(:disabled)')||$('filter');
+  const destination=$('mobile-target').closest('details');
+  if(destination)destination.open=false;
+  choice.focus({preventScroll:true});
+  const offset=choice.getBoundingClientRect().top-$('race-sticky').getBoundingClientRect().height-8;
+  window.scrollBy({top:offset,behavior:'instant'});
+});
 $('race-graph-toggle').addEventListener('click',toggleRouteGraph);
 $('results-graph-toggle').addEventListener('click',toggleRouteGraph);
 $('graph-back').addEventListener('click',()=>{$('filter').scrollIntoView({block:'center',behavior:'instant'});if(!touch())$('filter').focus({preventScroll:true});});

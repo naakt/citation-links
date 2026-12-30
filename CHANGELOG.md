@@ -54,6 +54,8 @@
 
 - Add seven independently solvability-checked challenge modifiers with directional/visit/year/budget enforcement, separated local leaderboard scopes, modifier-aware share URLs and balanced Shuffle, and preserve the Standard tutorial/score experience.
 
+- On a phone, See choices moves focus to the first available paper without choosing it. You can scroll back to review the current paper. The timer continues.
+
 - Add optional personal ghost races with scoped fastest replay times, live hop counts and post-race split comparison. Keep paper identities hidden and preserve Race Cost, practice and local privacy.
 
 - Add seven local academic achievement badges with progress indicators, newly unlocked badges in race results, bounded unique paper/challenge/day retention and separate reset.
