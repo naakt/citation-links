@@ -1,4 +1,4 @@
-import {POLICY_KEY,LOCAL_KEYS,readPolicy,rotatePolicy,maySave,withLocalWrite,supportsLocalWrites,purgePrivateResults,inventory,exportLocalState} from './local-state.mjs';
+import {LAYOUT_KEY,readLayout,POLICY_KEY,LOCAL_KEYS,readPolicy,rotatePolicy,maySave,withLocalWrite,supportsLocalWrites,purgePrivateResults,inventory,exportLocalState} from './local-state.mjs';
 import {makeRaceEvidence} from './race-evidence.mjs';
 import {EVIDENCE_KEY,EVIDENCE_FORMAT_KEY,memoryStorage,readEvidence,sealLegacyEvidence,saveEvidence,clearEvidenceCategory,clearLocalEvidence,clearAllEvidence,projectEvidenceAsync} from './evidence-store.mjs';
 import {pageSlice,MODIFIERS,validModifier,modifiedChallenge,modifierChallenges,raceCanReach} from './core.mjs';
@@ -23,11 +23,38 @@ function applyTheme(preference){
   $('theme-select').value=value;$('settings-theme-select').value=value;
 }
 applyTheme(readThemePreference(storage));
+// Use viewport and input capabilities, without identifying or tracking devices.
+const mobileScreen=matchMedia('(max-width:820px), (pointer:coarse) and (max-width:1180px), (orientation:landscape) and (max-height:500px) and (max-width:1024px)');
+const portrait=matchMedia('(orientation:portrait)');
+function applyLayout(value){
+  const mobile=value==='mobile'||(value==='auto'&&mobileScreen.matches);
+  const layout=mobile?'mobile':'desktop';
+  const previous=document.documentElement.dataset.layout;
+  document.documentElement.dataset.layout=layout;
+  if(previous&&previous!==layout)requestAnimationFrame(()=>{
+    for(const viewport of Object.values(graphViewports))viewport.refresh();
+  });
+  $('layout-select').value=value;
+  $('layout-status').textContent=(mobile?'Mobile':'Desktop')+' · '+(portrait.matches?'Portrait':'Landscape')+
+    (value==='auto'?' · Adjusts when you rotate or resize.':'');
+}
+applyLayout(readLayout(storage));
+for(const query of [mobileScreen,portrait])query.addEventListener('change',()=>applyLayout($('layout-select').value));
+$('layout-select').addEventListener('change',()=>{
+  const value=$('layout-select').value;
+  applyLayout(value);
+  withLocalWrite(locks,()=>{
+    if(value==='auto')storage.removeItem(LAYOUT_KEY);
+    else storage.setItem(LAYOUT_KEY,value);
+    renderPrivacy();
+  }).catch(()=>notice('Layout changed for this tab only. Local saving is unavailable.'));
+});
 for(const id of ['theme-select','settings-theme-select'])$(id).addEventListener('change',()=>{
   const value=normalizeTheme($(id).value);
   applyTheme(value);withLocalWrite(locks,()=>saveThemePreference(storage,value)).catch(()=>notice('Theme changed for this tab only; safe local saving is unavailable.'));
 });
 window.addEventListener('storage',event=>{
+  if(event.key===null||event.key===LAYOUT_KEY)applyLayout(readLayout(storage));
   if(event.key===null||event.key===THEME_KEY)applyTheme(readThemePreference(storage));
 });
 
@@ -139,7 +166,7 @@ $('privacy-export').addEventListener('click',()=>{
 $('privacy-delete-all').addEventListener('click',()=>{
   if(!confirm('Delete all local race data, career, achievements, ghosts, bibliography and appearance? Your save preference is retained; races already running will not save.'))return;
   resetLocal(async()=>{if(!await clearAllEvidence(storage))return false;for(const key of LOCAL_KEYS)if(![POLICY_KEY,EVIDENCE_FORMAT_KEY,EVIDENCE_KEY].includes(key))storage.removeItem(key);return true;},async()=>{
-    raceSaveEpoch=null;applyTheme('system');projectionCache=null;await refreshProofs();bibDirty=true;await prepareBibliography();
+    raceSaveEpoch=null;applyTheme('system');applyLayout('auto');projectionCache=null;await refreshProofs();bibDirty=true;await prepareBibliography();
   });
 });
 window.addEventListener('storage',event=>{
@@ -892,7 +919,7 @@ function startRace(){
   $('race-rule').hidden=modifier==='standard';$('race-rule').textContent=MODIFIERS[modifier].label+' · '+MODIFIERS[modifier].description;
   renderRace();lockSetup();
   if(practice)raceTour(true,'✓ NOICE! You started the race.');else if(touch()){
-    if(matchMedia('(max-width:820px)').matches)$('race').scrollIntoView({block:'start',behavior:'instant'});
+    if(document.documentElement.dataset.layout==='mobile')$('race').scrollIntoView({block:'start',behavior:'instant'});
     $('race-title').focus({preventScroll:true});
   }else $('filter').focus();
 }

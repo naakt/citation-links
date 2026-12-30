@@ -5,6 +5,14 @@ import {VISUAL_GHOST_KEY,purgePrivateVisualGhosts} from './visual-ghost.mjs';
 import {BIB_KEY} from './bibliography.mjs';
 import {PROGRESSION_KEY} from './progression.mjs';
 import {ACHIEVEMENTS_KEY} from './achievements.mjs';
+export const LAYOUT_KEY='research-race-lite-layout-v1';
+export function readLayout(storage){
+  try{
+    const value=storage.getItem(LAYOUT_KEY);
+    if(value==='mobile'||value==='desktop')return value;
+  }catch{}
+  return 'auto';
+}
 export const POLICY_KEY='research-race-lite-save-policy-v1';
 const LOCK='research-race-lite-local-state-v1';
 export const SCORE_KEYS=[SCORE_KEY,...Object.keys(MODIFIERS).map(leaderboardKey)];
@@ -16,7 +24,7 @@ export const LOCAL_GROUPS=[
   {name:'Archived ghosts',keys:[GHOST_KEY],limit:'64 records; 256 hops each; 200,000 characters'},
   {name:'Visual ghost cursor recordings',keys:[VISUAL_GHOST_KEY],limit:'8 fastest recorded traces; 250,000 characters total; 256 hops each'},
   {name:'Bibliography',keys:[BIB_KEY],limit:'100 papers; 500 citations; 250,000 characters'},
-  {name:'Appearance and save preference',keys:[THEME_KEY,POLICY_KEY],limit:'Two small settings'}
+  {name:'Appearance and save preference',keys:[THEME_KEY,LAYOUT_KEY,POLICY_KEY],limit:'Three small settings'}
 ];
 export const LOCAL_KEYS=LOCAL_GROUPS.flatMap(g=>g.keys);
 export function readPolicy(storage){

@@ -64,40 +64,38 @@
 /* Mobile race context and usable hit areas, without changing desktop rules. */
 .mobile-objective{display:none}
 #jump-choices{display:none}
-@media(max-width:820px){
-  #jump-choices:not([hidden]){display:inline-flex;align-items:center;color:var(--shell-accent);min-height:44px}
-  .race-head:has(#jump-choices:not([hidden])) #race-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-}
+  :where(html[data-layout="mobile"]) #jump-choices:not([hidden]){display:inline-flex;align-items:center;color:var(--shell-accent);min-height:44px}
+  :where(html[data-layout="mobile"]) .race-head:has(#jump-choices:not([hidden])) #race-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 button,select,input{touch-action:manipulation}
 .ghost,.text-btn,.tour-exit,.graph-toggle,.graph-back{min-height:44px;min-width:44px}
 .link-button,.section-head,.race-head,.metric-strip>div{min-width:0}
 .panel,.race-head,.link-button small,.mobile-objective{overflow-wrap:anywhere}
 :where(h1,h2)[tabindex="-1"]:focus{outline:none}
+  :where(html[data-layout="mobile"]) .race-sticky{position:sticky;top:0;z-index:12;background:var(--bg);padding:calc(6px + env(safe-area-inset-top)) 0 8px;border-bottom:1px solid var(--line);margin-bottom:14px}
+  :where(html[data-layout="mobile"]) .race-sticky .race-head{margin:0 0 5px;align-items:center}
+  :where(html[data-layout="mobile"]) .race-sticky .race-head h1{font-size:clamp(1.05rem,3.8vw,1.5rem);letter-spacing:-.02em}
+  :where(html[data-layout="mobile"]) .race-sticky .eyebrow{display:none}
+  :where(html[data-layout="mobile"]) .race-sticky .metric-strip{margin:4px 0;gap:6px}
+  :where(html[data-layout="mobile"]) .race-sticky .metric-strip>div{padding:5px 8px;border-radius:8px}
+  :where(html[data-layout="mobile"]) .race-sticky .metric-strip strong{font-size:1.15rem;margin:0}
+  :where(html[data-layout="mobile"]) .race-sticky .metric-strip span{font-size:.59rem;letter-spacing:.03em}
+  :where(html[data-layout="mobile"]) .mobile-objective{display:block;min-width:0}
+  :where(html[data-layout="mobile"]) .mobile-objective summary{display:flex;align-items:center;gap:7px;min-height:44px;cursor:pointer;list-style:none}
+  :where(html[data-layout="mobile"]) .mobile-objective summary::-webkit-details-marker{display:none}
+  :where(html[data-layout="mobile"]) .mobile-objective summary::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 6px 4px auto;flex:none}
+  :where(html[data-layout="mobile"]) .mobile-objective[open] summary::after{transform:rotate(225deg)}
+  :where(html[data-layout="mobile"]) .mobile-objective[open] strong{display:block;max-height:24svh;overflow:auto}
+  :where(html[data-layout="mobile"]) .mobile-objective summary:focus-visible{outline:2px solid var(--shell-focus)}
+  :where(html[data-layout="mobile"]) .race-active .race-main>.panel{padding:12px}
+  :where(html[data-layout="mobile"]) .race-active .race-main{gap:10px}
+  :where(html[data-layout="mobile"]) #current-title,:where(html[data-layout="mobile"]) #next-move{font-size:1.12rem;line-height:1.3;margin:4px 0}
+  :where(html[data-layout="mobile"]) .mobile-objective span{font-size:.62rem;font-weight:800;flex-shrink:0}
+  :where(html[data-layout="mobile"]) .mobile-objective strong{font-size:.82rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  :where(html[data-layout="mobile"]) .race-grid .sidebar>.target{display:none}
+  :where(html[data-layout="mobile"]) .race-active .race-grid,:where(html[data-layout="mobile"]) .race-active .route-graph-panel,:where(html[data-layout="mobile"]) .race-active #filter,:where(html[data-layout="mobile"]) .race-active .link-button{scroll-margin-top:185px}
+  :where(html[data-layout="mobile"]) .tour-active .race-sticky{position:static}
+  :where(html[data-layout="mobile"]) .tour-active .race-grid,:where(html[data-layout="mobile"]) .tour-active #filter,:where(html[data-layout="mobile"]) .tour-active .link-button{scroll-margin-top:0}
 @media(max-width:820px){
-  .race-sticky{position:sticky;top:0;z-index:12;background:var(--bg);padding:calc(6px + env(safe-area-inset-top)) 0 8px;border-bottom:1px solid var(--line);margin-bottom:14px}
-  .race-sticky .race-head{margin:0 0 5px;align-items:center}
-  .race-sticky .race-head h1{font-size:clamp(1.05rem,3.8vw,1.5rem);letter-spacing:-.02em}
-  .race-sticky .eyebrow{display:none}
-  .race-sticky .metric-strip{margin:4px 0;gap:6px}
-  .race-sticky .metric-strip>div{padding:5px 8px;border-radius:8px}
-  .race-sticky .metric-strip strong{font-size:1.15rem;margin:0}
-  .race-sticky .metric-strip span{font-size:.59rem;letter-spacing:.03em}
-  .mobile-objective{display:block;min-width:0}
-  .mobile-objective summary{display:flex;align-items:center;gap:7px;min-height:44px;cursor:pointer;list-style:none}
-  .mobile-objective summary::-webkit-details-marker{display:none}
-  .mobile-objective summary::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 6px 4px auto;flex:none}
-  .mobile-objective[open] summary::after{transform:rotate(225deg)}
-  .mobile-objective[open] strong{display:block;max-height:24svh;overflow:auto}
-  .mobile-objective summary:focus-visible{outline:2px solid var(--shell-focus)}
-  .race-active .race-main>.panel{padding:12px}
-  .race-active .race-main{gap:10px}
-  #current-title,#next-move{font-size:1.12rem;line-height:1.3;margin:4px 0}
-  .mobile-objective span{font-size:.62rem;font-weight:800;flex-shrink:0}
-  .mobile-objective strong{font-size:.82rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .race-grid .sidebar>.target{display:none}
-  .race-active .race-grid,.race-active .route-graph-panel,.race-active #filter,.race-active .link-button{scroll-margin-top:185px}
-  .tour-active .race-sticky{position:static}
-  .tour-active .race-grid,.tour-active #filter,.tour-active .link-button{scroll-margin-top:0}
   .graph-scroll{max-height:min(65dvh,445px)}
   .topinner nav>a{display:inline-flex;align-items:center;min-height:44px}
   .table-wrap,.graph-scroll{max-width:100%}
@@ -110,12 +108,12 @@ button,select,input{touch-action:manipulation}
   .config-row>div:first-child{min-width:145px}
   .race-head h1{overflow-wrap:anywhere}
 }
-@media(max-height:500px) and (max-width:900px){
-  .race-sticky{padding-top:2px;padding-bottom:3px}
-  .race-sticky .race-head{margin:0}
-  .mobile-objective{padding:2px 0}
-  .mobile-objective strong{-webkit-line-clamp:1}
-  .race-active .race-grid,.race-active .route-graph-panel,.race-active #filter,.race-active .link-button{scroll-margin-top:145px}
+@media(orientation:landscape) and (max-height:500px){
+  :where(html[data-layout="mobile"]) .race-sticky{padding-top:2px;padding-bottom:3px}
+  :where(html[data-layout="mobile"]) .race-sticky .race-head{margin:0}
+  :where(html[data-layout="mobile"]) .mobile-objective{padding:2px 0}
+  :where(html[data-layout="mobile"]) .mobile-objective strong{-webkit-line-clamp:1}
+  :where(html[data-layout="mobile"]) .race-active .race-grid,:where(html[data-layout="mobile"]) .race-active .route-graph-panel,:where(html[data-layout="mobile"]) .race-active #filter,:where(html[data-layout="mobile"]) .race-active .link-button{scroll-margin-top:145px}
 }
 
 /* Compact two-part cost report; same static, responsive layout as other panels. */
@@ -462,4 +460,18 @@ a.menu-choice{text-decoration:none}
   #setup .screen-heading h1{font-size:1.75rem}
   #setup .challenge-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
   #setup .challenge-summary>div:last-child{grid-column:1/-1}
+}
+
+/* Manual Mobile uses the same stacked game panels even on larger displays.
+   Narrow desktop windows retain the existing safe reflow rules. */
+#settings label[for="layout-select"]{margin-top:16px}
+#layout-status{margin:8px 0 0}
+html[data-layout="mobile"] :is(#race,#setup,#results){max-width:760px;margin-inline:auto}
+html[data-layout="mobile"] :is(.race-grid,.wizard-grid,.report-grid,.reading-grid,.sidebar){grid-template-columns:minmax(0,1fr)}
+html[data-layout="mobile"] .race-head{flex-wrap:wrap}
+html[data-layout="mobile"] .race-sticky{max-height:65svh;overflow-y:auto}
+html[data-layout="desktop"] .race-grid .sidebar>.target{display:block}
+@media(max-width:820px){
+  html[data-layout="desktop"] .race-grid .sidebar{display:contents}
+  html[data-layout="desktop"] .race-grid .target{order:-1}
 }
