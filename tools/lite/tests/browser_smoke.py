@@ -724,7 +724,9 @@ def main():
                 expect(page.locator("#link-count")).to_contain_text("0 of ")
                 expect(page.locator("#race-graph-summary")).to_contain_text("0 of ")
                 assert stale.evaluate("el=>!el.isConnected")
-                page.locator("#filter").fill("")
+                expect(page.locator("#clear-filter")).to_be_visible()
+                page.locator("#clear-filter").press("Enter")
+                expect(page.locator("#filter")).to_be_focused()
                 wait_for_citation_render(page,previous_revision+1,"")
                 expect(page.locator("#links .link-button").first).to_have_attribute("data-paper-id",route[-1])
                 # Force the exact original Playwright detachment error on the
@@ -1081,6 +1083,10 @@ def main():
                 expect(choices).to_have_count(full)
                 aid.locator("#filter").fill("no matching paper")
                 expect(choices).to_have_count(0)
+                expect(aid.locator("#link-hint-button")).to_be_hidden()
+                aid.locator("#clear-filter").click()
+                expect(choices).to_have_count(full)
+                expect(aid.locator("#hop-count")).to_have_text("0")
                 aid.locator("#link-hint-button").click()
                 removed=full*30//100
                 expect(choices).to_have_count(full-removed)

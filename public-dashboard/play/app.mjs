@@ -988,12 +988,17 @@ function renderLinkAssist(available){
   panel.hidden=!race.linkHints;
   if(panel.hidden)return;
   const rescue=rescueActive(race),removed=race.hiddenLinks.length,n=manualHintRemovalCount(model,race);
-  button.hidden=rescue;
+  const filtering=Boolean($('filter').value.trim());
+  // Avoid charging for a hint against a different set of links than the player sees.
+  panel.hidden=!rescue&&!removed&&(filtering||!n)&&!assistancePenalty(race);
+  button.hidden=rescue||filtering||!n;
   button.disabled=!n;
-  button.textContent=n?'Remove '+n+' link'+(n===1?'':'s')+' (+'+MANUAL_HINT_COST+' cost)':'Link hint (+50 cost)';
+  button.textContent=n?'Hint: hide '+n+' choice'+(n===1?'':'s')+' (+'+MANUAL_HINT_COST+' cost)':'Link hint (+50 cost)';
   const label=rescue?'Rescue mode: '+removed+' removed, '+available+' remain. '+(race.rescueUsed?'One-time +'+RESCUE_COST+' cost applied.':'No rescue penalty unless links are removed.'):
     removed?'Link hint: '+removed+' removed, '+available+' remain.':n?'Remove 30% of choices (rounded down), once per paper visit.':'Not enough eligible links to use a hint.';
-  status.textContent=label+' · Rescue at '+rescueThreshold(race)+' hops · Assistance cost: +'+assistancePenalty(race);
+  const penalty=assistancePenalty(race);
+  status.textContent=rescue||removed?label+' · Assistance cost: +'+penalty:
+    [!filtering&&n?'Rescue at '+rescueThreshold(race)+' hops':'',penalty?'Assistance cost: +'+penalty:''].filter(Boolean).join(' · ');
 }
 function renderLinks(){
   cancelAnimationFrame(linkFrame);linkFrame=0;
@@ -1020,7 +1025,19 @@ function renderLinks(){
     }
     $('links').append(b);
   }
-  if(!filtered.length&&!append)$('links').append(node('p','No matching citations. '+(all.length?'Try a different filter.':'No legal next paper under these rules.'),'muted'));
+  if(!filtered.length&&!append){
+    links.append(node('p',all.length?'No matches among these choices.':'No legal next paper under these rules.','muted'));
+    if(all.length&&!practice){
+      const clear=node('button','Clear filter','secondary');
+      clear.type='button';clear.id='clear-filter';
+      clear.addEventListener('click',()=>{
+        $('filter').value='';visibleLimit=60;renderLinks();
+        if(touch()){$('current-title').tabIndex=-1;$('current-title').focus({preventScroll:true});}
+        else $('filter').focus();
+      });
+      links.append(clear);
+    }
+  }
   $('more-links').hidden=filtered.length<=visibleLimit||practice;
   refreshRouteGraph();renderVisualCursor();
   // Publish completion only after cards, count, pagination and graph are current.
@@ -1267,6 +1284,7 @@ async function restartSameRace(){
 $('restart-dead-end').addEventListener('click',()=>{if(confirm('Restart this challenge with a fresh timer?'))restartSameRace();});
 $('more-links').addEventListener('click',()=>{visibleLimit+=60;renderLinks();});
 $('link-hint-button').addEventListener('click',()=>{
+  if($('filter').value.trim())return;
   if(view!=='race'||!race)return;
   const previous=race;race=useLinkHint(model,race,performance.now());
   if(race.status==='timeout'){finish();return;}
