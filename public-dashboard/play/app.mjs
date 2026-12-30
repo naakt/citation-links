@@ -252,7 +252,7 @@ function renderCareer(){
 $('menu-career').addEventListener('click',()=>navigateIdle('career'));
 $('career-back').addEventListener('click',goMenu);
 $('career-clear').addEventListener('click',()=>{
-  if(confirm('Reset your academic career progression in this browser? Race records and bibliography will not be changed.')){
+  if(confirm('Reset your rank and XP in this browser? Race records and bibliography will not be changed.')){
     resetCategory('career',clearProgression);
   }
 });

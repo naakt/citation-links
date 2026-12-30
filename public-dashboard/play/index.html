@@ -23,10 +23,10 @@
           <nav class="menu-options" aria-label="Game menu">
             <button type="button" class="menu-choice menu-primary" id="quick-play" disabled><span><strong>Quick Play · 5 min</strong></span><span class="menu-arrow" aria-hidden="true">→</span></button>
             <button type="button" class="menu-choice" id="menu-play"><span><strong>Custom race</strong></span><span class="menu-arrow" aria-hidden="true">→</span></button>
-            <a class="menu-choice" id="menu-explore" href="./explore.html"><span><strong>Explore citation hubs</strong></span><span class="menu-arrow" aria-hidden="true">→</span></a>
+            <a class="menu-choice" id="menu-explore" href="./explore.html"><span><strong>Explore citation links</strong></span><span class="menu-arrow" aria-hidden="true">→</span></a>
             <button type="button" class="menu-choice" id="menu-help"><span><strong>How to play</strong></span><span class="menu-arrow" aria-hidden="true">→</span></button>
-            <button type="button" class="menu-choice" id="menu-leaderboard"><span><strong>Lending log</strong></span><span class="menu-arrow" aria-hidden="true">→</span></button>
-            <button type="button" class="menu-choice" id="menu-career"><span><strong>Academic career</strong></span><span class="menu-arrow" aria-hidden="true">→</span></button>
+            <button type="button" class="menu-choice" id="menu-leaderboard"><span><strong>Scores and history</strong></span><span class="menu-arrow" aria-hidden="true">→</span></button>
+            <button type="button" class="menu-choice" id="menu-career"><span><strong>Progress and achievements</strong></span><span class="menu-arrow" aria-hidden="true">→</span></button>
             <button type="button" class="menu-choice" id="menu-settings"><span><strong>Settings</strong></span><span class="menu-arrow" aria-hidden="true">→</span></button>
           </nav>
         </div>
@@ -145,25 +145,25 @@
         </div>
         <div class="play-footer"><p>The timer starts when you select Play.</p><button type="button" class="primary" id="start-button" disabled><strong>Play</strong><span aria-hidden="true">→</span></button></div>
       </div>
-      <div class="setup-secondary-actions"><button type="button" class="ghost" id="practice-button">Start guided tutorial</button><button type="button" class="ghost" id="setup-log">View lending log</button></div>
+      <div class="setup-secondary-actions"><button type="button" class="ghost" id="practice-button">Start guided tutorial</button><button type="button" class="ghost" id="setup-log">View scores and history</button></div>
     </section>
     <section id="career" class="menu-subscreen" aria-labelledby="career-title" hidden>
-      <div class="screen-heading"><div><h1 id="career-title" tabindex="-1">Academic career</h1><p class="intro">Build your research experience by exploring new citation challenges.</p></div><button type="button" class="ghost" id="career-back">← Main menu</button></div>
+      <div class="screen-heading"><div><h1 id="career-title" tabindex="-1">Progress and achievements</h1><p class="intro">Build your research experience by exploring new citation challenges.</p></div><button type="button" class="ghost" id="career-back">← Main menu</button></div>
       <article class="panel career-card"><p class="eyebrow">YOUR RESEARCH RANK</p><h2 id="career-rank">Undergraduate Researcher</h2><p id="career-xp"></p><progress id="career-progress" max="1" value="0" aria-label="Progress toward the next research rank"></progress><p id="career-next" class="muted small"></p><p id="career-completed"></p><p id="career-integrity-status" class="muted small" role="status">Checking local records…</p><p class="muted small">Older rewards without route evidence remain archived locally, but do not count as validated progression.</p><details><summary>Archived unverified career</summary><p class="muted small" id="legacy-career"></p></details>
         <p class="muted small">Earn 25 XP per shortest-route hop (50–150 XP) for your first win on each public challenge, plus 50 XP for your first optimal finish. Repeats, modified races, fictional practice, personal collections and incomplete races do not earn XP. Ranks are fictional and do not change Race Cost or award academic qualifications.</p>
-        <button type="button" class="secondary" id="career-clear">Reset career progress</button>
+        <button type="button" class="secondary" id="career-clear">Reset rank and XP</button>
       </article>
       <article class="panel achievements-panel" aria-labelledby="achievement-title"><div class="section-head"><div><h2 id="achievement-title">Achievements</h2><p id="achievement-count" class="muted small"></p></div><button id="achievements-clear" type="button" class="secondary">Reset achievements</button></div><div id="achievement-list" class="achievement-grid"></div><p class="muted small">Only completed standard public academic races count. Badges are cosmetic and saved locally.</p></article>
     </section>
     <section id="leaderboard" class="menu-subscreen" aria-labelledby="leaderboard-title" hidden>
-      <div class="screen-heading"><div><h1 id="leaderboard-title" tabindex="-1">Lending log</h1><p class="intro">Your local leaderboard and research borrowing history.</p></div><button type="button" class="ghost" id="leaderboard-back">← Main menu</button></div>
+      <div class="screen-heading"><div><h1 id="leaderboard-title" tabindex="-1">Scores and history</h1><p class="intro">Your race results on this browser.</p></div><button type="button" class="ghost" id="leaderboard-back">← Main menu</button></div>
       <div class="lending-cover">
-          <article class="panel lending-card"><div class="section-head"><h2>Borrower’s record</h2><button class="text-btn" type="button" id="clear-scores">Clear</button></div>
+          <article class="panel lending-card"><div class="section-head"><h2>Personal records</h2><button class="text-btn" type="button" id="clear-scores">Clear</button></div>
           <p class="muted small">Private to this browser. Not verified rankings. Finish times and counts include all completed runs in the selected scope; best costs compare only matching formula versions. Recent entries span the selected modifier; favorite linking papers are scoped to this collection version.</p>
           <label for="leader-modifier">Record category</label><select id="leader-modifier"><option value="standard">Standard</option><option value="references">Citation Purist</option><option value="citing">Forward in Time</option><option value="no-repeats">No Repeats</option><option value="limited">Limited Hops</option><option value="blind">Blind Navigation</option><option value="hardcore">Hardcore</option><option value="historical">Historical Research</option></select><p class="muted small" id="leader-scope">Select a challenge to view records.</p><p class="muted small" id="record-integrity-status" role="status">Checking local records…</p><p class="muted small">Legacy records without route evidence are archived locally, not ranked here.</p><details><summary>Archived unverified records</summary><p class="muted small" id="legacy-leader"></p></details>
           <dl class="leader-records"><div><dt>Fastest finish</dt><dd id="leader-fastest">—</dd></div><div><dt>Slowest finish</dt><dd id="leader-slowest">—</dd></div><div><dt>Best race cost</dt><dd id="leader-cost">—</dd><dd id="leader-cost-version" class="muted small"></dd></div><div><dt>Completed races</dt><dd id="leader-finishes">0</dd></div></dl>
           <h3 class="leader-subhead">Favorite linking paper</h3><p class="leader-favorite" id="favorite-paper">No linking-paper selections recorded yet.</p><p class="muted small" id="favorite-count">Counts intermediate papers chosen in completed real-paper races; not the required destination.</p>
-          <h3 class="leader-subhead">Recent entries · completed races</h3><div id="score-list" class="score-list"></div><button id="ghost-clear" type="button" class="secondary wide">Clear personal ghosts (timing and cursor)</button><button id="clear-evidence" type="button" class="secondary wide">Clear all verified evidence</button></article>
+          <h3 class="leader-subhead">Recent races</h3><div id="score-list" class="score-list"></div><button id="ghost-clear" type="button" class="secondary wide">Clear personal ghosts (timing and cursor)</button><button id="clear-evidence" type="button" class="secondary wide">Clear all verified evidence</button></article>
       </div>
     </section>
     <section id="race" hidden aria-labelledby="race-title">
