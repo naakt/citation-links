@@ -1,0 +1,52 @@
+#!/bin/sh
+# Check the actual public Compose model without binding ports or contacting an ACME server.
+set -eu
+cd "$(dirname "$0")/../.."
+sh -n deploy/vps/install-debian13.sh
+sh -n deploy/vps/release.sh
+plan=$(sh deploy/vps/release.sh plan game.example.org)
+printf '%s\n' "$plan" | grep -q 'SITE_ADDRESS: game.example.org'
+printf '%s\n' "$plan" | grep -q 'target: 8443'
+printf '%s\n' "$plan" | grep -q 'target: 8080'
+for bad in localhost 'https://game.example.org' 'a..org' 'host:123' 'foo.example/path' '-site.example.org'; do
+    if sh deploy/vps/release.sh plan "$bad" >/dev/null 2>&1; then
+        echo "Invalid hostname accepted" >&2
+        exit 1
+    fi
+done
+
+# Exercise release decisions offline. Never start the production project in CI.
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+export TRACE="$work/trace"
+cat > "$work/docker" <<'MOCK'
+#!/bin/sh
+echo "$*" >> "$TRACE"
+case "$*" in
+    "image inspect "*) exit "${MISSING:-0}";;
+esac
+MOCK
+cat > "$work/curl" <<'MOCK'
+#!/bin/sh
+case "$*" in
+    *redirect_url*) printf https://game.example.org/play/;;
+    *http_code*) printf 404;;
+    *manifest.json*) echo '"datasets"';;
+    *core.mjs*) echo 'Content-Type: text/javascript';;
+    *play/) echo 'id="menu-play"';;
+esac
+MOCK
+chmod +x "$work/docker" "$work/curl"
+export PATH="$work:$PATH"
+MISSING=1 sh deploy/vps/release.sh deploy game.example.org
+grep -q 'build --pull game' "$TRACE"
+grep -q 'up -d --no-build --pull never --wait' "$TRACE"
+: > "$TRACE"
+old=$(git rev-parse HEAD)
+sh deploy/vps/release.sh rollback game.example.org "$old"
+grep -q "image inspect citation-lite:$old" "$TRACE"
+if grep -q ' build ' "$TRACE"; then exit 1; fi
+: > "$TRACE"
+if MISSING=1 sh deploy/vps/release.sh rollback game.example.org "$old"; then exit 1; fi
+if grep -q ' up ' "$TRACE"; then exit 1; fi
+echo 'Release command checks passed'

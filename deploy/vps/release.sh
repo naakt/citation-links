@@ -1,0 +1,46 @@
+#!/bin/sh
+# Run from a reviewed Git checkout. Never read shell code from a configuration file.
+set -eu
+cd "$(dirname "$0")/../.."
+fail() { echo "$*" >&2; exit 1; }
+[ "$#" -ge 2 ] || fail "Usage: sh release.sh plan|deploy|verify|rollback game.example.org [previous-commit]"
+action=$1
+domain=$2
+case "$domain" in *[!a-z0-9.-]*|'') fail "Use a lowercase DNS name only.";; esac
+[ "${#domain}" -le 253 ] && printf '%s\n' "$domain" | grep -Eq '^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$' || fail "Invalid DNS name."
+export SITE_ADDRESS="$domain" HTTP_BIND=0.0.0.0:80 HTTPS_BIND=0.0.0.0:443
+RELEASE_TAG=$(git rev-parse --verify HEAD)
+export RELEASE_TAG
+stack() { docker compose --env-file /dev/null -p citation-lite -f deploy/vps/compose.yaml "$@"; }
+verify() { sh deploy/vps/check.sh "https://$domain"; }
+case "$action" in
+    plan) stack config; exit 0;;
+    verify) verify; exit 0;;
+    deploy) [ "$#" = 2 ] || fail "Deploy uses the checked-out revision.";;
+    rollback)
+        [ "$#" = 3 ] && printf '%s\n' "$3" | grep -Eq '^([a-f0-9]{40}|[a-f0-9]{64})$' || fail "Specify the full previous commit."
+        RELEASE_TAG=$3;;
+    *) fail "Unknown command.";;
+esac
+[ -z "$(git status --porcelain --untracked-files=normal)" ] || fail "Use a clean checkout."
+stack config -q
+docker info >/dev/null
+previous=$(stack ps -q game)
+if [ -n "$previous" ]; then
+    echo "Previous image: $(docker inspect --format '{{.Config.Image}}' "$previous")"
+fi
+image="citation-lite:$RELEASE_TAG"
+if [ "$action" = rollback ]; then
+    docker image inspect "$image" >/dev/null || fail "Previous image missing."
+elif ! docker image inspect "$image" >/dev/null 2>&1; then
+    stack build --pull game
+fi
+echo "Starting $image"
+stack up -d --no-build --pull never --wait --wait-timeout 90
+# Allow time for DNS and certificate issuance, but report failure to automation.
+attempt=1
+until verify; do
+    [ "$attempt" -lt 12 ] || fail "Public verification failed. Check DNS, firewall and Compose logs before retry or rollback."
+    sleep 5
+    attempt=$((attempt+1))
+done

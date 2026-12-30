@@ -460,3 +460,7 @@ Idle menu, settings, career, scores and history, catalogue and public challenge 
 CI pins Node 22.23.5 (the actual version from PR #43) and Playwright 1.52.0 plus its three upstream pinned runtime dependencies. The committed requirements file serves local installs too. CI checks the resolved Python environment and logs version information, syntax-checks every Lite module and prints descriptive graph benchmarks without timing thresholds. GitHub-hosted Ubuntu system libraries and runner images remain managed by GitHub; this is version-pinned validation, not a hermetic bit-for-bit build. Review upgrades periodically in dedicated tested PRs.
 
 Ghost timestamps from qualifying finishes are saved automatically only while automatic race saving is enabled. The timing ghost checkbox opts into replay comparison, not cursor recording; the separate visual recording checkbox is always an explicit opt-in.
+
+## Optional self-hosting on Debian 13
+
+The [VPS runbook](../deploy/vps/README.md#debian-13-production-checklist) serves the same static Lite game under `/play/`. Published graph snapshots are validated at build time and shipped with the image. Updating the data requires a new reviewed release. No live ingestion, shared scores, account service or private export runs on the server. GitHub Pages retains its own deployment workflow.
