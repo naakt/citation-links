@@ -25,7 +25,7 @@ The goal is to reach the destination paper by following genuine citation links b
 
 1. Select **New here? Try guided practice**. You can also start the tutorial from **How to play** or race setup. A Santa-hat marker highlights each control.
 2. Select **Play** to start the timer. Your current paper is **Demo: Bee Navigation**.
-3. In **Browse citations**, type *Navigation Algorithms* into **Filter reachable papers**, or select its outlined card directly. Each selection is one hop, even if you revisit a paper.
+3. Type *Navigation Algorithms* into **Filter these choices**, or select its outlined card directly. Each selection is one hop, even if you revisit a paper.
 4. Choose **Demo: Neural Networks**, then **Demo: Attention Mechanisms** (search for *attention* if desired). Finally, select **Demo: Transformer Architectures** to reach the destination.
 5. Select **Review my route**. The report shows four hops, elapsed and per-hop timings, Race Cost, the reading list and optional graphical route. Use **New challenge** to return to where you started. You can also exit during practice.
 
@@ -33,9 +33,11 @@ The fictional tutorial is assisted, disables paid link hints, rescue and hop pre
 
 ### Set up a custom race
 
+On phones, tap Destination to read the full title and tap again to collapse it. The timer keeps running. Each choice describes how it connects to the current paper.
+
 1. Select **Custom race**. Choose the active academic collection, fictional practice, or a playable personal bibliography if you have created one. Select a specific challenge, **Daily challenge** (same UTC-day challenge for that snapshot), or **Shuffle**. Choose a 3-, 5-, 10- or 15-minute time limit (five minutes by default). For modifiers or a maximum shuffle hop count, expand **Advanced options**; the standard rules are ready to play. Expand **About this collection** for dataset details. Select **Review challenge**.
 2. On the second screen, review the starting paper, destination, citation direction and shortest route. Choose the final-paper hint if desired, then select **Play**. Optional **Hop prediction**, **Personal ghost**, and **Scoring & sharing** panels are collapsed by default; expand only what you need. Use **Change challenge** to return to the catalogue. Open **Scores and history** for saved results. Copying a challenge link or navigating settings never starts a race.
-3. Look at the current paper and destination. The citation list contains only reachable papers: **Reference** means the current paper cites that paper; **Citing paper** means it cites the current paper and is permitted only in two-way challenges. Search by title, author or year and choose any legal citation. The search filters adjacent links, not the entire catalogue. Clear a filter if it hides your desired option.
+3. Look at the current paper and destination. The citation list contains only reachable papers: **Cited by the current paper** follows a reference. **Cites the current paper** follows a link in reverse. The challenge determines which directions you can use. Search by title, author or year and choose any legal citation. The search filters adjacent links, not the entire catalogue. Clear a filter if it hides your desired option.
 4. Open **Paper details** for authors and available excerpts, or **Hop history** for earlier moves. Use **Show route graph** to view your journey: solid arrows show actual travel (including cycles), dashed arrows are available next hops. On mobile the entire graph initially fits; tap or use +/− to zoom and **Fit** to reset. If a directed detour becomes unreachable, select **Back to previous paper** to retrace one step; the dead end and return remain in the route graph and transition timeline. Each return counts as a hop, and the timer continues. Restart is still available if you want to abandon the current route. Paid assistance can narrow links but increases Race Cost.
 5. Reach the target before expiry to obtain a scored result. Review your Race Cost, route, transition timings, graph and reading list. **Race this challenge again** restarts with a fresh timer; **New challenge** returns to setup. Timeouts and quits are not scored. Copy a result or open **Scoring & sharing → Copy challenge link** on review to race independently with friends.
 

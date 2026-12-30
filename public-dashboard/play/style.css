@@ -77,7 +77,16 @@ button,select,input{touch-action:manipulation}
   .race-sticky .metric-strip>div{padding:5px 8px;border-radius:8px}
   .race-sticky .metric-strip strong{font-size:1.15rem;margin:0}
   .race-sticky .metric-strip span{font-size:.59rem;letter-spacing:.03em}
-  .mobile-objective{display:flex;align-items:baseline;gap:7px;min-width:0;padding:5px 0;color:var(--yellow)}
+  .mobile-objective{display:block;min-width:0}
+  .mobile-objective summary{display:flex;align-items:center;gap:7px;min-height:44px;cursor:pointer;list-style:none}
+  .mobile-objective summary::-webkit-details-marker{display:none}
+  .mobile-objective summary::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 6px 4px auto;flex:none}
+  .mobile-objective[open] summary::after{transform:rotate(225deg)}
+  .mobile-objective[open] strong{display:block;max-height:24svh;overflow:auto}
+  .mobile-objective summary:focus-visible{outline:2px solid var(--shell-focus)}
+  .race-active .race-main>.panel{padding:12px}
+  .race-active .race-main{gap:10px}
+  #current-title,#next-move{font-size:1.12rem;line-height:1.3;margin:4px 0}
   .mobile-objective span{font-size:.62rem;font-weight:800;flex-shrink:0}
   .mobile-objective strong{font-size:.82rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .race-grid .sidebar>.target{display:none}
