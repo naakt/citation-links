@@ -1422,7 +1422,7 @@ def main():
                 guided_pair=next(c for c in demo_graph["challenges"] if c["start"]=="DEMO_0" and c["target"]=="DEMO_7" and c["direction"]=="both" and c["minHops"]==4)
                 solve=browser.new_page(viewport={"width":844,"height":390},is_mobile=True,has_touch=True)
                 solve.goto(url+f"#dataset={demo_entry['id']}&challenge={guided_pair['id']}&seconds=300")
-                challenge_page(solve)
+                expect(solve.locator("#start-button")).to_be_enabled()
                 solve.locator("#start-button").tap()
                 for i in range(9):
                     expect(solve.locator("#resolve")).to_be_hidden()

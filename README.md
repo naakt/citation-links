@@ -31,7 +31,7 @@ Open **Settings → Appearance → Game layout**. **Automatic** follows your scr
 2. Select **Play** to start the timer. Your current paper is **Demo: Bee Navigation**.
 3. Type *Navigation Algorithms* into **Filter these choices**, or select its outlined card directly. Each selection is one hop, even if you revisit a paper.
 4. Choose **Demo: Neural Networks**, then **Demo: Attention Mechanisms** (search for *attention* if desired). Finally, select **Demo: Transformer Architectures** to reach the destination.
-5. Select **Review my route**. The report shows four hops, elapsed and per-hop timings, Race Cost, the reading list and optional graphical route. Use **New challenge** to return to where you started. You can also exit during practice.
+5. Select **Review my route**. The report shows four hops, elapsed and per-hop timings, a practice score, the reading list and optional graphical route. Use **New challenge** to return to where you started. You can also exit during practice.
 
 The fictional tutorial is assisted, disables paid link hints, rescue and hop predictions, and never modifies ranked local results.
 
@@ -57,13 +57,13 @@ On the review screen, expand **Hop prediction**. Before pressing Play, predict t
 
 On successful completion:
 
-| Prediction | Race Cost adjustment (lower wins) |
+| Prediction | Score adjustment (higher wins) |
 |---|---:|
-| Exact | −25, limited to the available base cost (never negative) |
-| Actual hops fewer or greater than guessed | +25 per hop of absolute error, capped at +150 |
+| Exact | +25, limited to the available base cost |
+| Actual hops fewer or greater than guessed | −25 per hop of absolute error, capped at −150 |
 | No prediction | 0 |
 
-For a four-hop optimum and 90-second finish with a 120-point base cost, guessing 4 gives a final cost of 95; guessing 6 gives 170. A long exact guess cannot earn more credit than a short exact guess. Quits and timeouts are unscored. Predictions lock at Play, are not included in shared challenge URLs, and do not carry into retries or reloads. A new review can set another guess. Personal bibliography races support the same rules; guided practice disables prediction. The old full-attempt forecast has been replaced, with no currency, stakes or prizes.
+For a four-hop optimum and 90-second finish with a 120-point base cost, finishing in four hops with a prediction of 4 earns 905 points. Predicting 6 earns 830. A long exact guess cannot earn more credit than a short exact guess. Quits and timeouts are unscored. Predictions lock at Play, are not included in shared challenge URLs, and do not carry into retries or reloads. A new review can set another guess. Personal bibliography races support the same rules; guided practice disables prediction. The old full-attempt forecast has been replaced, with no currency, stakes or prizes.
 
 ## Explore citation hubs
 
@@ -111,7 +111,7 @@ After a win or timeout, the reading list shows each real paper’s references an
 
 ## Local leaderboard
 
-Your browser retains fastest and slowest completed times, lowest Race Cost and completed-race counts for each comparable challenge (both hint modes, with adjusted cost and mode labels), independently of the 50-entry recent history. Your favorite linking paper is the most frequently chosen intermediate paper in completed real-paper races in the selected snapshot. Practice, expired and quit races do not contribute. Records are bounded, stored locally without cookies, not verified or shared, and can be cleared together. See [retention and migration details](docs/LITE.md#browser-local-leaderboard).
+Your browser retains fastest and slowest completed times, highest comparable score and completed-race counts for each comparable challenge (both hint modes, with adjusted cost and mode labels), independently of the 50-entry recent history. Your favorite linking paper is the most frequently chosen intermediate paper in completed real-paper races in the selected snapshot. Practice, expired and quit races do not contribute. Records are bounded, stored locally without cookies, not verified or shared, and can be cleared together. See [retention and migration details](docs/LITE.md#browser-local-leaderboard).
 
 ## Progress and achievements
 
