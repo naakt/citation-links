@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Show larger Start and Destination bullets in Custom race, separate rules from papers and tuck author and year details behind a summary.
+
 - Open Lite directly from the Pages root. Exclude the VPS rankings page, statistics snapshot and dashboard script from the deployed site. Keep local scores and all three exploration modes.
 
 - Offer a negative-score Auto-resolve after nine unsuccessful hops, separate from link rescue.
