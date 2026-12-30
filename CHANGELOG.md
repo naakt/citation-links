@@ -40,6 +40,8 @@
 
 - During a race, open Paper details for authors and excerpts or Hop history for your previous steps. Both start closed so the current title and citation choices stay easy to find. The route graph remains directly accessible.
 
+- Clear filter restores the current paper’s choices without taking a hop. Link hints apply to the entire list, so clear the search before using a hint. Each use adds 50 to Race Cost.
+
 - Add a keyboard-readable graph alternative with bounded direction pages, improve focus contrast and narrow-screen reflow, announce current paper changes, and clarify leaderboard and ghost scope. Extend keyboard/mobile/contrast checks.
 
 - Results show the outcome, time, hops and Race Cost up front. Open Cost breakdown for scored runs, Transition timeline for individual hops, or Reading list and download for the complete dossier.
