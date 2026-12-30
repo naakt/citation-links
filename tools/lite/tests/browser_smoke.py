@@ -410,6 +410,9 @@ def check_layout_modes(browser, url):
         page.locator("#links [data-paper-id]").first.tap()
         expect(page.locator("#hop-count")).to_have_text("1")
         current=page.locator("#current-title").inner_text()
+        page.locator("#race-graph-toggle").tap()
+        expect(page.locator("#race-graph")).to_have_attribute("data-fitted","true")
+        page.locator("#race-graph-toggle").tap()
         other.locator("#layout-select").select_option("auto")
         expect(root).to_have_attribute("data-layout","desktop")
         for width,height,mode in [(390,844,"mobile"),(932,430,"mobile"),(1280,920,"desktop"),(320,640,"mobile")]:

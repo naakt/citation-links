@@ -171,7 +171,8 @@ export function createGraphViewport(container,{toolbar,zoomIn,zoomOut,fitButton,
     const viewportHeight=parseFloat(css.maxHeight)-parseFloat(css.borderTopWidth)-parseFloat(css.borderBottomWidth);
     fit=graphFitScale(width,height,viewportWidth,viewportHeight);
     maximum=Math.max(1.5,fit*2);
-    scale=mode==='auto'?(narrow.matches?fit:1):mode==='fit'?fit:Math.max(fit,Math.min(maximum,scale));
+    const fitOnOpen=narrow.matches||document.documentElement.dataset.layout==='mobile';
+    scale=mode==='auto'?(fitOnOpen?fit:1):mode==='fit'?fit:Math.max(fit,Math.min(maximum,scale));
     const fitted=scale<=fit+1e-6;
     svg.style.width=Math.max(1,Math.floor(width*scale))+'px';
     svg.style.height=Math.max(1,Math.floor(height*scale))+'px';

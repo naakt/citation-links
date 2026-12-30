@@ -106,7 +106,7 @@ The final report shows the guess, actual hops, exact/under/over outcome and cred
 
 ### Game layout
 
-Settings → Appearance → Game layout defaults to Automatic. Mobile applies at widths up to 820 CSS pixels, on coarse primary pointers up to 1180 pixels wide, or in landscape windows at most 1024 × 500. Media queries follow viewport changes without device identification, orientation permission or a reload. Manual Mobile and Desktop override this selection. The compact landscape header still adapts to short windows. Narrow desktop views reflow to avoid horizontal scrolling.
+Settings → Appearance → Game layout defaults to Automatic. Mobile applies at widths up to 820 CSS pixels, on coarse primary pointers up to 1180 pixels wide, or in landscape windows at most 1024 × 500. Media queries follow viewport changes without device identification, orientation permission or a reload. Manual Mobile and Desktop override this selection. Mobile opens the route graph fitted to its panel, including on wide screens. The compact landscape header still adapts to short windows. Narrow desktop views reflow to avoid horizontal scrolling.
 
 The browser stores only a manual choice in `research-race-lite-layout-v1`. Automatic removes that key. The preference participates in the storage inventory, export, cross-tab updates and delete-all. Without Web Locks or writable storage, the change applies to this tab only. Changing layout leaves the challenge, timer, route, score and data files alone.
 

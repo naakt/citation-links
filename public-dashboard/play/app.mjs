@@ -28,7 +28,12 @@ const mobileScreen=matchMedia('(max-width:820px), (pointer:coarse) and (max-widt
 const portrait=matchMedia('(orientation:portrait)');
 function applyLayout(value){
   const mobile=value==='mobile'||(value==='auto'&&mobileScreen.matches);
-  document.documentElement.dataset.layout=mobile?'mobile':'desktop';
+  const layout=mobile?'mobile':'desktop';
+  const previous=document.documentElement.dataset.layout;
+  document.documentElement.dataset.layout=layout;
+  if(previous&&previous!==layout)requestAnimationFrame(()=>{
+    for(const viewport of Object.values(graphViewports))viewport.refresh();
+  });
   $('layout-select').value=value;
   $('layout-status').textContent=(mobile?'Mobile':'Desktop')+' · '+(portrait.matches?'Portrait':'Landscape')+
     (value==='auto'?' · Adjusts when you rotate or resize.':'');
