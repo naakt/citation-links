@@ -63,6 +63,11 @@
 
 /* Mobile race context and usable hit areas, without changing desktop rules. */
 .mobile-objective{display:none}
+#jump-choices{display:none}
+@media(max-width:820px){
+  #jump-choices:not([hidden]){display:inline-flex;align-items:center;color:var(--shell-accent);min-height:44px}
+  .race-head:has(#jump-choices:not([hidden])) #race-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
 button,select,input{touch-action:manipulation}
 .ghost,.text-btn,.tour-exit,.graph-toggle,.graph-back{min-height:44px;min-width:44px}
 .link-button,.section-head,.race-head,.metric-strip>div{min-width:0}

@@ -419,6 +419,20 @@ def measure_first_race(browser, url):
                 print(f"First choice {width}x{height} {mode}: top={first['y']:.0f} bottom={first['y']+first['height']:.0f}")
                 elapsed=time.perf_counter()-started
                 clicks=page.evaluate("window.firstRaceClicks")
+                if touch:
+                    jump=page.locator("#jump-choices")
+                    expect(jump).to_be_in_viewport()
+                    assert jump.bounding_box()["height"]>=44
+                    first=page.locator("#links [data-paper-id]").first
+                    initial=first.bounding_box()
+                    header=page.locator("#race-sticky")
+                    header_height=header.bounding_box()["height"]
+                    jump.tap()
+                    expect(first).to_be_focused()
+                    expect(page.locator("#hop-count")).to_have_text("0")
+                    box=first.bounding_box()
+                    assert box["y"]>=header_height-1 and box["y"]<height,box
+                    print(f"Touch choices {width}x{height} {mode}: before={initial['y']:.0f} after={box['y']:.0f}")
                 assert clicks==len(actions),(width,mode,clicks)
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),(width,mode)
                 print(f"First race {width}x{height} {mode}: {clicks} activations, {elapsed:.3f}s automated")
