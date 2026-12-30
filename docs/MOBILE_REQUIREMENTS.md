@@ -119,6 +119,10 @@ Existing commands from README/AGENTS.md remain required. Add mobile-focused Play
 
 This specification is prospective. No responsive UI, code, dataset, repository setting, or deployment is changed by this documentation PR.
 
+## Layout selection and rotation
+
+Check Settings → Appearance → Game layout on a wide screen and a phone. Confirm Mobile keeps the destination and See choices available during a normal race, Desktop restores the separate target card, and Automatic responds to viewport changes. Rotate after the first hop and verify the current paper and clock stay in the same race. Check 320-pixel reflow, touch landscape, reload, another tab, blocked writes and delete-all. The browser smoke suite covers these changes using emulated touch.
+
 ## First-race usability check
 
 Run the README browser smoke command before Pages deployment. Check the first-race lines for 1280×920, 320×640, 390×844 and 667×375. Expect three activations with default custom settings and one with Quick Play. Both paths must pass at every size. Timings start at a ready menu and stop at the first visible citation. They include automation overhead and exclude initial page loading. Compare repeated runs on the same runner. Do not use a fixed latency threshold.

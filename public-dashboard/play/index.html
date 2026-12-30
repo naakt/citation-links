@@ -48,7 +48,15 @@
     <section id="settings" class="menu-subscreen" aria-labelledby="settings-title" hidden>
       <div class="screen-heading"><h1 id="settings-title" tabindex="-1">Settings</h1><button type="button" class="ghost" id="settings-back">← Main menu</button></div>
       <div class="settings-stack">
-        <article class="panel"><h2>Appearance</h2><label for="settings-theme-select">Visual theme</label><select id="settings-theme-select"><option value="system">System (follow device)</option><option value="light">Reading Room</option><option value="dark">After Hours — Dark Walnut</option></select></article>
+        <article class="panel"><h2>Appearance</h2><label for="settings-theme-select">Visual theme</label><select id="settings-theme-select"><option value="system">System (follow device)</option><option value="light">Reading Room</option><option value="dark">After Hours — Dark Walnut</option></select>
+          <label for="layout-select">Game layout</label>
+          <select id="layout-select" aria-describedby="layout-status">
+            <option value="auto">Automatic</option>
+            <option value="mobile">Mobile</option>
+            <option value="desktop">Desktop</option>
+          </select>
+          <p id="layout-status" class="muted small" role="status"></p>
+        </article>
         <details class="panel disclosure" id="privacy-details">
           <summary>Local data &amp; privacy</summary>
           <div class="disclosure-content bibliography-panel">

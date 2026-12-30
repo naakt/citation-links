@@ -994,7 +994,21 @@ test('sealed historical v4 evidence retains hash and cost beside v5 proof',async
   assert.equal(JSON.parse(storage.getItem(EVIDENCE_KEY)).rows[0].hash,hash);
 });
 
-import {POLICY_KEY,readPolicy,rotatePolicy,maySave,withLocalWrite,purgePrivateResults,inventory,exportLocalState} from '../../../public-dashboard/play/local-state.mjs';
+import {LAYOUT_KEY,readLayout,POLICY_KEY,readPolicy,rotatePolicy,maySave,withLocalWrite,purgePrivateResults,inventory,exportLocalState} from '../../../public-dashboard/play/local-state.mjs';
+test('layout is local, allowlisted, exported and defaults to automatic on invalid or blocked storage',()=>{
+  const storage=lbStorage();
+  assert.equal(readLayout(storage),'auto');
+  assert.equal(readLayout({getItem(){throw Error('blocked');}}),'auto');
+  for(const mode of ['mobile','desktop']){
+    storage.setItem(LAYOUT_KEY,mode);
+    assert.equal(readLayout(storage),mode);
+    assert.equal(JSON.parse(exportLocalState(storage)).values[LAYOUT_KEY],mode);
+    assert.ok(inventory(storage).some(group=>group.keys.includes(LAYOUT_KEY)&&group.bytes>0));
+  }
+  storage.setItem(LAYOUT_KEY,'unknown');
+  assert.equal(readLayout(storage),'auto');
+});
+
 test('local lifecycle serializes independent writers and a reset invalidates a queued finish',async()=>{
   const storage=lbStorage();let tail=Promise.resolve();
   const locks={request:(key,options,fn)=>{const job=tail.then(fn);tail=job.catch(()=>{});return job;}};

@@ -21,6 +21,10 @@ The goal is to reach the destination paper by following genuine citation links b
 | **Custom race** | Choose a challenge, rules and a time limit. Review your challenge before starting. |
 | **Explore citation links** | Browse connected papers and paths without a timer. |
 
+### Choose your layout
+
+Open **Settings → Appearance → Game layout**. **Automatic** follows your screen size and orientation. Choose **Mobile** for a single column, a pinned destination and a **See choices** shortcut, or **Desktop** for the standard layout. Narrow screens still wrap controls. Your choice stays in this browser when local saving is available.
+
 ### Learn with the guided tutorial
 
 1. Select **New here? Try guided practice**. You can also start the tutorial from **How to play** or race setup. A Santa-hat marker highlights each control.
@@ -212,6 +216,8 @@ python3 -m http.server 8085 --bind 127.0.0.1 --directory public-dashboard
 Open [http://localhost:8085/play/](http://localhost:8085/play/) in the browser ([http://localhost:8085/play/explore.html](http://localhost:8085/play/explore.html) for the read-only explorer, or [http://localhost:8085/](http://localhost:8085/) for the public statistics dashboard). If port 8085 is occupied, choose a free port and update the URL. Stop the server with Ctrl+C. Do not double-click the HTML via a `file://` URL; the game fetches its datasets and checks their hashes with Web Crypto, so it requires localhost or HTTPS. Local browser records are separate from the GitHub Pages origin, and records are not sent to a server.
 
 ### 4. Deploy to GitHub Pages
+
+After deployment, try Automatic in portrait and landscape, then reload with Mobile selected. Confirm the layout persists and rotating during play keeps the current paper and hop count.
 
 Check the workflow for the latest commit on `main`. Confirm that both race paths ran at all four viewport sizes, the walkthrough passed validation and the **deploy** job succeeded. Open the game link above in a fresh browser session to check the published menu.
 
