@@ -1321,3 +1321,24 @@ test('points keep falling beyond the shortest route, including long detours',asy
   assert.equal(score(11,5),498);
   for(let n=4;n<100;n++)assert.ok(score(n)-score(n+1)>=50);
 });
+
+test('auto-resolve after nine unsuccessful moves reveals a separate route without a win',async()=>{
+  const {canResolve,resolveRace,resolvePoints}=await import('../../../public-dashboard/play/core.mjs');
+  let r=newRace(practice,c,300,0);
+  for(let i=0;i<9;i++){
+    assert.equal(resolveRace(practice,r,i),r);
+    r=move(practice,r,i%2?'DEMO_0':'DEMO_2',i+1);
+  }
+  assert.ok(canResolve(r));
+  assert.equal(canResolve({...r,linkHints:false}),false);
+  assert.equal(canResolve({...r,visualGhost:true}),false);
+  assert.equal(resolveRace(practice,r,r.deadline).status,'timeout');
+  const end=resolveRace(practice,r,10);
+  assert.equal(end.status,'resolved');
+  assert.equal(end.moves.length,9);
+  assert.equal(resolvePoints(end),-400);
+  assert.equal(completedRaceCost(end),null);
+  assert.equal(end.solution.length,c.minHops+1);
+  assert.equal(end.solution.at(-1),c.target);
+  for(let i=1;i<end.solution.length;i++)assert.ok(linked(practice,end.solution[i-1],c.direction).some(x=>x.paper.id===end.solution[i]));
+});

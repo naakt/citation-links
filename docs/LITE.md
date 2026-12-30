@@ -79,6 +79,10 @@ Let H be actual hops, S the verified minimum hops, T elapsed milliseconds and L 
 
 Choose the Final-paper hint in setup; it cannot change in a running race. Assisted mode pins only legal matching destination citations first before pagination and clearly highlights them. Unassisted mode keeps alphabetical order, removes the target badge and live graph marker, but retains the destination title in the objective. Searches still apply in both modes. Guided practice forces assisted mode and restores the previous setup on exit. Existing URLs default to assisted; unassisted links add `&hint=off`. For example, 90 seconds on a four-hop optimum costs 120 assisted versus 64 unassisted, with a time reward of 280 and 56 credit. A slower finish can never earn greater time reward or unassisted credit. A timeout never earns a credit.
 
+### Auto-resolve
+
+After nine unsuccessful moves (including retracing), link-enabled races offer a confirmed exit for −150 − 50 × max(0, H − S) points. The clock still applies. Guided and visual ghost practice are excluded. The solution follows decreasing target distances from the original start using the configured direction. It never adds moves to the player history or creates completion evidence.
+
 ### Link reduction and rescue
 
 - **Manual link hint:** once per paper visit, click the hint button to remove floor(30% × N) options from all N legal adjacent citations, even when a search filter is active. The hint clears the active search, the remaining list stays alphabetical apart from the optional final-target pin, and unavailable choices stay unavailable in search, pagination, graph and move validation until the next hop. There is no charge if zero links can be removed or the destination is unreachable.

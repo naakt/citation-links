@@ -6,7 +6,7 @@ import {bestGhost,ghostHopCount,ghostSplit,clearGhosts,ghostScope} from './ghost
 import {VISUAL_GHOST_KEY,createVisualRecorder,bestVisualGhost,saveVisualGhost,clearVisualGhosts,visualPointAt} from './visual-ghost.mjs';
 import {readAchievements,achievementProgress,clearAchievements} from './achievements.mjs';
 import {readProgression,careerProgress,clearProgression} from './progression.mjs';
-import {racePoints,EXTRA_HOP_COST,DURATIONS,THEME_KEY,normalizeTheme,readThemePreference,saveThemePreference,VERSION_RE,graphModel,paperCitationCounts,linked,shortest,newRace,expire,move,backtrackTarget,backtrack,report,formatTime,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,readLeaderboard,personalRecords,favoritePaper,clearLeaderboard,raceCost,completedRaceCost,COST_LIMIT,PRACTICE_ROUTE,PRACTICE_STEPS,raceLinks,canReach,readBounded,legalRaceLinks,manualHintRemovalCount,useLinkHint,rescueActive,rescueThreshold,assistancePenalty,MANUAL_HINT_COST,RESCUE_COST} from './core.mjs';
+import {canResolve,resolveRace,resolvePoints,racePoints,EXTRA_HOP_COST,DURATIONS,THEME_KEY,normalizeTheme,readThemePreference,saveThemePreference,VERSION_RE,graphModel,paperCitationCounts,linked,shortest,newRace,expire,move,backtrackTarget,backtrack,report,formatTime,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,readLeaderboard,personalRecords,favoritePaper,clearLeaderboard,raceCost,completedRaceCost,COST_LIMIT,PRACTICE_ROUTE,PRACTICE_STEPS,raceLinks,canReach,readBounded,legalRaceLinks,manualHintRemovalCount,useLinkHint,rescueActive,rescueThreshold,assistancePenalty,MANUAL_HINT_COST,RESCUE_COST} from './core.mjs';
 import {routeGraph,renderRouteGraph,createGraphViewport} from './route-graph.mjs';
 import {maxPredictedHops,validHopPrediction,hopPredictionOutcome,PREDICTION_EXACT_CREDIT,PREDICTION_ERROR_COST,PREDICTION_MAX_PENALTY} from './core.mjs';
 import {BIB_KEY,readBibliography,saveBibliography,clearBibliography,addLocalPaper,removeLocalPaper,addLocalCitation,removeLocalCitation,buildLocalCollection} from './bibliography.mjs';
@@ -1048,6 +1048,8 @@ function renderLinks(){
   links.setAttribute('aria-busy','true');
   const all=legalRaceLinks(model,race);
   renderLinkAssist(all.length);
+  $('resolve').hidden=!canResolve(race);
+  if(canResolve(race))$('resolve').textContent='Auto-resolve ('+resolvePoints(race)+' points)';
   const filtered=raceLinks(all,$('filter').value,race.challenge.target,race.targetHint);
   $('link-count').textContent=filtered.length+' of '+all.length+' links';
   const query=$('filter').value,append=lastLinkRender?.race===race&&lastLinkRender.query===query&&lastLinkRender.limit<visibleLimit;
@@ -1105,12 +1107,12 @@ function follow(id){
 function resultText(){
   const r=report(model,race);
   const cost=completedRaceCost(race);
-  const costText=cost?'Score v'+cost.version+': '+costLabel(cost)+' (extra hop deduction '+EXTRA_HOP_COST*(r.hops-race.challenge.minHops)+', path '+cost.pathCost+'/600, time reward '+cost.timeReward+'/400, time penalty '+cost.timeCost+'/400, unassisted credit +'+cost.hintCredit+', assistance −'+cost.assistCost+', prediction penalty −'+cost.predictionPenalty+', prediction credit +'+cost.predictionCredit+'; shortest '+race.challenge.minHops+' hops)\n':race.visualGhost?'Race cost: not scored (visual ghost assisted practice).\n':'Race cost: not scored (target not reached within the race rules).\n';
+  const costText=race.status==='resolved'?'Auto-resolved: '+resolvePoints(race)+' points (unranked).\n':cost?'Score v'+cost.version+': '+costLabel(cost)+' (extra hop deduction '+EXTRA_HOP_COST*(r.hops-race.challenge.minHops)+', path '+cost.pathCost+'/600, time reward '+cost.timeReward+'/400, time penalty '+cost.timeCost+'/400, unassisted credit +'+cost.hintCredit+', assistance −'+cost.assistCost+', prediction penalty −'+cost.predictionPenalty+', prediction credit +'+cost.predictionCredit+'; shortest '+race.challenge.minHops+' hops)\n':race.visualGhost?'Race cost: not scored (visual ghost assisted practice).\n':'Race cost: not scored (target not reached within the race rules).\n';
   const prediction=describePrediction(race,cost);
   const predicted=prediction?'Hop prediction: '+prediction.label+' — '+prediction.detail+'\n':'';
   const returns=r.moves.filter(m=>m.backtrack).length;
   const returned=returns?'Backtracks: '+returns+' (included in hops and time)\n':'';
-  return 'Research Race Lite — '+entry.title+'\n'+model.papers.get(selected.start).title+' → '+model.papers.get(selected.target).title+'\n'+(race.status==='complete'?'Finished':race.status==='failed'?'Hop budget exhausted':'Time expired')+': '+formatTime(r.elapsedMs,true)+' · '+r.hops+' hops · limit '+race.duration/60+' min\n'+'Modifier: '+MODIFIERS[race.modifier].label+'\n'+'Final-paper hint: '+hintLabel(race.targetHint)+'\nLink assistance: '+helpLabel(race)+'\n'+costText+predicted+returned+(entry.corpus==='demo'?'Fictional practice; unranked.\n':'')+(entry.corpus==='local'?'Browser-measured, unverified personal collection; no shareable challenge link.':'Browser-measured, unverified. Compare identical pinned challenges, modifiers and time limits.\n'+urlFor());
+  return 'Research Race Lite — '+entry.title+'\n'+model.papers.get(selected.start).title+' → '+model.papers.get(selected.target).title+'\n'+(race.status==='complete'?'Finished':race.status==='resolved'?'Auto-resolved':race.status==='failed'?'Hop budget exhausted':'Time expired')+': '+formatTime(r.elapsedMs,true)+' · '+r.hops+' hops · limit '+race.duration/60+' min\n'+'Modifier: '+MODIFIERS[race.modifier].label+'\n'+'Final-paper hint: '+hintLabel(race.targetHint)+'\nLink assistance: '+helpLabel(race)+'\n'+costText+predicted+returned+(entry.corpus==='demo'?'Fictional practice; unranked.\n':'')+(entry.corpus==='local'?'Browser-measured, unverified personal collection; no shareable challenge link.':'Browser-measured, unverified. Compare identical pinned challenges, modifiers and time limits.\n'+urlFor());
 }
 function safeLink(p){
   if(typeof p.url!=='string'||/[%\\]/.test(p.url)||/(?:^|\/)\.{1,2}(?:\/|$)/.test(p.url))return null;
@@ -1174,7 +1176,11 @@ function renderReport(){
   $('result-time').textContent=formatTime(r.elapsedMs,true);$('result-hops').textContent=r.hops;$('result-average').textContent=formatTime(r.average,true);
   const cost=completedRaceCost(race);
   renderPredictionReport(cost);renderGhostResult();
-  $('result-cost').textContent=cost?costLabel(cost):'Not scored';
+  const resolved=race.status==='resolved';
+  $('solution-panel').hidden=!resolved;
+  $('solution').replaceChildren(...(race.solution??[]).map(id=>node('li',model.papers.get(id).title)));
+  $('cost-heading').nextElementSibling.hidden=!cost;
+  $('result-cost').textContent=resolved?resolvePoints(race)+' points':cost?costLabel(cost):'Not scored';
   $('cost-breakdown').hidden=!cost;
   $('score-details').hidden=!cost;
   $('cost-path').textContent=cost?cost.pathCost+' / 600':'—';
@@ -1190,7 +1196,7 @@ function renderReport(){
   $('result-hint-mode').textContent='Final-paper hint: '+hintLabel(race.targetHint)+' · '+helpLabel(race);
   $('cost-route-detail').textContent=r.hops+' hops taken · '+race.challenge.minHops+' shortest · '+(r.hops-race.challenge.minHops)+' extra × '+EXTRA_HOP_COST+' points';
   $('cost-time-detail').textContent=formatTime(r.elapsedMs,true)+' elapsed · '+race.duration/60+' min limit'+(cost?' · Time penalty '+cost.timeCost:'');
-  $('cost-note').textContent=cost?(entry.corpus==='demo'?'Practice score — unranked and not saved.':entry.corpus==='local'?'Score v'+cost.version+' · personal collection; compare the same local version, challenge and time limit. Browser-measured, unverified.':'Score v'+cost.version+' · compare the same pinned challenge, modifier and time limit. Browser-measured, unverified.'):race.visualGhost?'Visual ghost assisted practice: no score, XP, badges or ghost recordings are saved.':'No cost is awarded: the target must be reached within the race rules.';
+  $('cost-note').textContent=resolved?'Auto-resolve costs 150 points plus 50 per extra hop. No win, XP or record saved.':cost?(entry.corpus==='demo'?'Practice score — unranked and not saved.':entry.corpus==='local'?'Score v'+cost.version+' · personal collection; compare the same local version, challenge and time limit. Browser-measured, unverified.':'Score v'+cost.version+' · compare the same pinned challenge, modifier and time limit. Browser-measured, unverified.'):race.visualGhost?'Visual ghost assisted practice: no score, XP, badges or ghost recordings are saved.':'No cost is awarded: the target must be reached within the race rules.';
   $('timing-details').textContent=r.hops?'Fastest: '+formatTime(r.fastest,true)+' · Slowest: '+formatTime(r.slowest,true):'No citation transitions were recorded.';
   reportSnapshot=r;reportPages={timeline:0,dossier:0};
   const isAcademic=['arxiv','computer','local'].includes(model.data.corpus);
@@ -1244,13 +1250,14 @@ async function saveCompletedEvidence(finishedEntry,finishedModel,finishedRace,st
 }
 function finish(guided=false){
   if(view!=='race')return;activeVisual=null;removeVisualMarker();clearTour();display('results');
-  $('results-title').textContent=race.status==='complete'?'Destination reached':race.status==='failed'?'Hop budget exhausted':'Time expired';
+  $('results-title').textContent=race.status==='complete'?'Destination reached':race.status==='resolved'?'Auto-resolved':race.status==='failed'?'Hop budget exhausted':'Time expired';
   $('results').dataset.outcome=race.status==='complete'?'win':'timeout';
   const hops=race.moves.length,minimum=race.challenge.minHops,extra=hops-minimum;
   const count=n=>n+(n===1?' hop':' hops');
   $('result-caption').textContent=race.status==='complete'?
     (extra===0?'Shortest route matched in '+count(hops)+'.':
       count(hops)+' taken · '+count(extra)+' beyond the shortest route ('+minimum+').'):
+    race.status==='resolved'?'Solution revealed after '+count(hops)+'. Your own route is shown separately.':
     'No score this time. Review your route or try the same challenge again.';
   $('review-button').disabled=false;
   if(practice&&guided&&race.status==='complete'){
@@ -1324,6 +1331,12 @@ async function restartSameRace(){
 }
 $('restart-dead-end').addEventListener('click',()=>{if(confirm('Restart this challenge with a fresh timer?'))restartSameRace();});
 $('more-links').addEventListener('click',()=>{visibleLimit+=60;renderLinks();});
+$('resolve').addEventListener('click',()=>{
+  if(view!=='race'||!race||!canResolve(race))return;
+  if(!confirm('End this race for '+resolvePoints(race)+' points and see a shortest route? This will not count as a win.'))return;
+  race=resolveRace(model,race,performance.now());
+  if(race.status!=='running')finish();
+});
 $('link-hint-button').addEventListener('click',()=>{
   if($('filter').value.trim())return;
   if(view!=='race'||!race)return;

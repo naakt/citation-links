@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Offer a negative-score Auto-resolve after nine unsuccessful hops, separate from link rescue.
+
 - Show higher-is-better v6 points and deduct 50 more per extra hop. Preserve v4/v5 replay and costs.
 
 - Add Automatic, Mobile and Desktop game layouts in Settings. Adapt to orientation during play, remember manual choices locally and include the preference in export and reset. No dataset or scoring changes.
