@@ -532,6 +532,7 @@ def check_mode_gallery(browser,url):
                 expect(page.locator("#setup-next")).to_be_enabled()
                 page.locator("#setup-next").click()
                 expect(page.locator("#setup-citation-view")).to_have_value(key)
+                if key=="fog":expect(page.locator("#hint-select")).to_have_value("off")
                 expect(page.locator("#race")).to_be_hidden()
                 page.goto(url+"#other-game-modes")
                 expect(page.locator("#modes")).to_be_visible()
@@ -555,43 +556,126 @@ def check_mode_gallery(browser,url):
 def check_alternative_views(browser,url,entry,graph,challenge):
     route=path_for(graph,challenge)
     titles={p["id"]:p["title"] for p in graph["papers"]}
-    for mode in ("graph","dungeon","tree","metro","fog",):
-        for width,touch in ((1280,False),(360,True)):
-            context=browser.new_context(viewport={"width":width,"height":920},is_mobile=touch,has_touch=touch)
+    for mode in ("graph","dungeon","tree","metro","fog"):
+        for width,height,touch,theme in ((1280,920,False,"light"),(320,640,True,"dark"),(390,844,True,"light"),(667,375,True,"dark")):
+            context=browser.new_context(viewport={"width":width,"height":height},is_mobile=touch,has_touch=touch,color_scheme=theme)
             try:
                 page=context.new_page()
                 page.goto(url+f"#dataset={entry['id']}&challenge={challenge['id']}&seconds=900")
                 expect(page.locator("#start-button")).to_be_enabled()
                 page.locator("#setup-citation-view").select_option(mode)
+                if mode=="fog":
+                    page.locator("#hint-select").select_option("off")
+                    expect(page.locator("#visual-record")).to_be_disabled()
+                    expect(page.locator("#visual-enabled")).to_be_disabled()
                 page.locator("#start-button").click()
                 expect(page.locator("#citation-view-select")).to_have_value(mode)
                 expect(page.locator("#links")).to_have_attribute("data-citation-view",mode)
                 expect(page.locator("#hop-count")).to_have_text("0")
-                if page.locator("#filter").is_visible():
-                    page.locator("#filter").fill("no matching paper zz-qa-48291")
-                    expect(page.locator("#clear-filter")).to_be_visible()
-                    context_selector={"graph":".citation-graph-center","dungeon":".citation-dungeon-center",
-                                      "tree":".citation-tree-current","metro":".citation-subway-hub","fog":".citation-atlas-current"}
-                    expect(page.locator("#links "+context_selector[mode])).to_be_visible()
-                    expect(page.locator("#hop-count")).to_have_text("0")
-                    page.locator("#clear-filter").click()
-                    expect(page.locator("#clear-filter")).to_be_hidden()
+                if mode=="fog":
+                    expect(page.locator("#filter")).to_be_hidden()
+                    expect(page.locator("#citation-view-select")).to_be_disabled()
+                    unknown=page.locator("#links [data-atlas-frontier]")
+                    assert unknown.count()>0
+                    hidden=[b.get_attribute("data-paper-id") for b in unknown.all()]
+                    for b in unknown.all():
+                        assert titles[b.get_attribute("data-paper-id")] not in b.inner_text()
+                        assert b.get_attribute("title") is None
+                    page.locator("#race-graph-toggle").click()
+                    expect(page.locator("#race-graph-panel")).to_be_visible()
+                    for paper_id in hidden:
+                        assert titles[paper_id] not in page.locator("#race-graph-panel").inner_text()
+                    page.locator("#race-graph-toggle").click()
+                else:
+                    expect(page.locator('#citation-view-select option[value="fog"]')).to_be_disabled()
+                    if page.locator("#filter").is_visible():
+                        page.locator("#filter").fill("no matching paper zz-qa-48291")
+                        expect(page.locator("#clear-filter")).to_be_visible()
+                        context_selector={"graph":".citation-graph-center","dungeon":".citation-dungeon-center",
+                                          "tree":".citation-tree-current","metro":".citation-subway-hub"}
+                        expect(page.locator("#links "+context_selector[mode])).to_be_visible()
+                        expect(page.locator("#hop-count")).to_have_text("0")
+                        page.locator("#clear-filter").click()
+                        expect(page.locator("#clear-filter")).to_be_hidden()
                 for i,hop in enumerate(route):
                     card=page.locator(f'#links [data-paper-id="{hop}"]')
                     inspect=page.locator(f'#links [data-inspect-id="{hop}"]')
                     if not card.count() and not inspect.count():
-                        page.locator("#filter").fill(titles[hop])
+                        if mode=="fog":
+                            # QA knows the IDs; players only see anonymous tiles.
+                            for _ in range(len(titles)):
+                                if card.count():break
+                                nxt=page.locator('#links [data-citation-page="next"]')
+                                expect(nxt).to_be_enabled();nxt.click()
+                        else:
+                            page.locator("#filter").fill(titles[hop])
                     if mode=="tree":
                         expect(inspect).to_be_visible()
                         inspect.click()
                         expect(page.locator("#hop-count")).to_have_text(str(i))
+                        if page.locator("#links").bounding_box()["width"]<=520 and page.locator(".citation-tree-siblings button").count():
+                            preview=page.locator(".citation-tree-next").bounding_box()
+                            sibling=page.locator(".citation-tree-siblings button").first.bounding_box()
+                            assert preview["y"]<sibling["y"]
                     expect(card).to_be_visible()
-                    assert page.locator("#links").evaluate("el=>el.scrollWidth<=el.clientWidth+2")
-                    card.click()
+                    assert page.locator("#links").evaluate("el=>el.scrollWidth<=el.clientWidth+2"), (mode,width,height)
+                    assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth+2"), (mode,width,height)
+                    assert card.bounding_box()["height"]>=44 and card.bounding_box()["width"]>=44, (mode,width,height)
+                    if mode=="fog":
+                        expect(card).to_have_attribute("data-atlas-frontier","true")
+                    if touch:card.tap()
+                    else:card.click()
+                    if i+1<len(route):
+                        expect(page.locator("#current-title")).to_have_text(titles[hop])
+                        expect(page.locator("#hop-count")).to_have_text(str(i+1))
                 expect(page.locator("#results")).to_be_visible()
                 expect(page.locator("#result-hops")).to_have_text(str(len(route)))
             finally:
                 context.close()
+
+def check_fog_discovery(browser,url,entry,graph):
+    challenge=next(c for c in graph["challenges"] if c["direction"]=="both" and c["minHops"]>=2)
+    route=path_for(graph,challenge)
+    titles={p["id"]:p["title"] for p in graph["papers"]}
+    start=challenge["start"]
+    context=browser.new_context(viewport={"width":390,"height":844},is_mobile=True,has_touch=True,color_scheme="dark")
+    try:
+        page=context.new_page()
+        page.goto(url+f"#dataset={entry['id']}&challenge={challenge['id']}&seconds=900")
+        expect(page.locator("#start-button")).to_be_enabled()
+        page.locator("#setup-citation-view").select_option("fog")
+        page.locator("#hint-select").select_option("on")
+        page.locator("#start-button").click()
+        def find_tile(paper_id):
+            card=page.locator(f'#links [data-paper-id="{paper_id}"]')
+            for _ in range(len(titles)):
+                if card.count():return card
+                page.locator('#links [data-citation-page="next"]').click()
+            raise AssertionError("Missing legal atlas tile")
+        first=find_tile(route[0])
+        expect(first).to_have_attribute("data-atlas-frontier","true")
+        first.tap()
+        expect(page.locator("#current-title")).to_have_text(titles[route[0]])
+        # In a two-way challenge the prior paper remains a marked, legal exit.
+        previous=find_tile(start)
+        expect(previous).to_contain_text(titles[start])
+        expect(previous).to_contain_text("Previous paper")
+        previous.tap()
+        expect(page.locator("#hop-count")).to_have_text("2")
+        revisited=find_tile(route[0])
+        expect(revisited).to_contain_text(titles[route[0]])
+        expect(revisited).to_contain_text("Previous paper")
+        revisited.tap()
+        for hop in route[1:]:
+            next_tile=find_tile(hop)
+            if hop==challenge["target"]:
+                expect(next_tile).to_contain_text(titles[hop])
+                expect(next_tile).to_contain_text("TARGET")
+            next_tile.tap()
+        expect(page.locator("#results")).to_be_visible()
+        expect(page.locator("#result-hops")).to_have_text(str(len(route)+2))
+    finally:
+        context.close()
 
 def main():
     with tempfile.TemporaryDirectory() as temp:
@@ -617,6 +701,7 @@ def main():
                 browser=pw.chromium.launch(**options)
                 check_mode_gallery(browser,url)
                 check_alternative_views(browser,url,entry,graph,challenge)
+                check_fog_discovery(browser,url,entry,graph)
                 check_layout_modes(browser,url)
                 measure_first_race(browser,url)
                 explore_hubs(browser,url,entry,graph,manifest)
@@ -2217,8 +2302,12 @@ def main():
                         expect(perf.locator("#links .link-button")).to_have_count(120)
                         perf.locator("#citation-view-select").select_option("dungeon")
                         expect(perf.locator("#links [data-door]")).to_have_count(4)
-                        perf.locator("#links .citation-pages button").last.click()
+                        perf.locator('#links [data-citation-page="next"]').click()
                         expect(perf.locator("#links .citation-pages span")).to_contain_text("Page 2")
+                        perf.locator('#links [data-citation-page="jump"]').fill("1000")
+                        perf.locator("#links .citation-page-jump button").click()
+                        expect(perf.locator("#links .citation-pages span")).to_contain_text("Page 1000 of")
+                        expect(perf.locator("#links [data-door]")).to_have_count(4)
                         expect(perf.locator("#hop-count")).to_have_text("0")
                         perf.locator("#filter").fill("Paper 09999")
                         expect(perf.locator('#links [data-paper-id="P9999"]')).to_be_visible()

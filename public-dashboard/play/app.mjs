@@ -1,4 +1,4 @@
-import {CITATION_VIEWS,activeCitationView,citationContext} from './citation-views.mjs';
+import {CITATION_VIEWS,activeCitationView,citationContext,fogRevealed} from './citation-views.mjs';
 import {LAYOUT_KEY,readLayout,POLICY_KEY,LOCAL_KEYS,readPolicy,rotatePolicy,maySave,withLocalWrite,supportsLocalWrites,purgePrivateResults,inventory,exportLocalState} from './local-state.mjs';
 import {makeRaceEvidence} from './race-evidence.mjs';
 import {EVIDENCE_KEY,EVIDENCE_FORMAT_KEY,memoryStorage,readEvidence,sealLegacyEvidence,saveEvidence,clearEvidenceCategory,clearLocalEvidence,clearAllEvidence,projectEvidenceAsync} from './evidence-store.mjs';
@@ -130,13 +130,17 @@ const touch=()=>interaction==='touch';
 let graphText=null,graphTextPage=0;
 let graphOpen=false,loadAbort=null,linkFrame=0,lastLinkRender=null,lastGraphRender=null;
 let linkRenderRevision=0;
-let citationPreference='list',citationState=null,alternateChoices=null;
+let citationPreference='list',citationState=null,alternateChoices=null,fogRace=false;
 function setCitationPreference(requested){
+  // Fog must be chosen before the race; switching views would disclose the map.
+  if(view==='race'&&(fogRace||requested==='fog')){$('citation-view-select').value=fogRace?'fog':activeCitationView(citationPreference);return;}
   citationPreference=Object.hasOwn(CITATION_VIEWS,requested)?requested:'list';
   $('setup-citation-view').value=citationPreference;
   $('citation-view-select').value=citationPreference;
   citationState=null;lastLinkRender=null;
+  $('setup-fog-note').hidden=citationPreference!=='fog';
   if(view==='race')renderLinks();
+  else if(view==='setup'){renderVisualSetup();renderPredictionSetup();}
 }
 for(const id of ['setup-citation-view','citation-view-select']){
   const select=$(id);
@@ -148,7 +152,7 @@ for(const [key,mode] of Object.entries(CITATION_VIEWS)){
   const art=node('span',undefined,'game-mode-art '+key);art.setAttribute('aria-hidden','true');
   for(let i=0;i<5;i++)art.append(node('i'));
   card.append(art,node('strong',mode.label),node('span',mode.description,'game-mode-description'),node('span','Choose mode →','game-mode-action'));
-  card.addEventListener('click',()=>{if(view==='modes'&&!practice){setCitationPreference(key);navigateIdle('setup');}});
+  card.addEventListener('click',()=>{if(view==='modes'&&!practice){setCitationPreference(key);if(key==='fog')$('hint-select').value='off';navigateIdle('setup');}});
   $('game-mode-cards').append(card);
 }
 const controls=['dataset-select','challenge-select','shuffle-max','daily-button','random-button','duration-select','hint-select','start-button','share-button','setup-next'];
@@ -394,6 +398,7 @@ function lockSetup(){
   const blocked=loading||!model||!selected;
   $('preview-papers').hidden=blocked;
   $('setup-citation-view-control').hidden=practice;
+  $('setup-fog-note').hidden=practice||citationPreference!=='fog';
   $('setup-citation-view').disabled=blocked||practice;
   for(const id of controls)$(id).disabled=blocked||(practice&&!['start-button'].includes(id));
   $('dataset-select').disabled=loading||!entries.length||practice;
@@ -475,7 +480,7 @@ function renderGhostSetup(){
 }
 
 function visualScope(){
-  return !practice&&entry&&model&&selected&&entry.corpus!=='demo'&&currentModifier()!=='blind'?
+  return !practice&&citationPreference!=='fog'&&entry&&model&&selected&&entry.corpus!=='demo'&&currentModifier()!=='blind'?
     ghostScope(entry.id,selected.id,currentDuration(),currentHint(),currentModifier()):null;
 }
 function setupVisual(){
@@ -495,7 +500,7 @@ function renderVisualSetup(){
   if(record.disabled)record.checked=false;
   $('visual-opacity-control').hidden=!play.checked;
   renderGhostState();
-  $('visual-ghost-status').textContent=trace?'Fastest cursor-recorded finish: '+formatTime(trace.elapsedMs,true)+' · '+(trace.visits.length-1)+' hops.':
+  $('visual-ghost-status').textContent=citationPreference==='fog'?'Cursor recording and replay are unavailable in Fog Atlas.':trace?'Fastest cursor-recorded finish: '+formatTime(trace.elapsedMs,true)+' · '+(trace.visits.length-1)+' hops.':
     !canRecord?'No cursor recording available; automatic saving and safe local writes are required to record.':'No cursor recorded yet. Opt in above and complete this exact challenge to save your cursor.';
 }
 function renderGhostState(){
@@ -937,7 +942,7 @@ function startRace(){
   }
   const original=model.challenges.get(selected.id),modifier=currentModifier(),checked=modifiedChallenge(model,original,modifier);
   if(!checked||checked.minHops!==selected.minHops||(modifier!=='historical'&&shortest(model,selected.start,selected.target,selected.direction)!==selected.minHops)){notice('This challenge failed its path check. Choose a different one.',true);return;}
-  const input=$('prediction-guess'),visualSelected=!practice&&$('visual-enabled').checked;
+  const input=$('prediction-guess'),visualSelected=!practice&&citationPreference!=='fog'&&$('visual-enabled').checked;
   const chosenVisual=visualSelected?setupVisual():null;
   if(visualSelected&&!chosenVisual){notice('The cursor recording is no longer available. Review the challenge before starting.');renderVisualSetup();return;}
   let predictedHops=null;
@@ -957,11 +962,12 @@ function startRace(){
   raceSaveEpoch=readPolicy(storage)?.epoch??null;raceStartDate=new Date();activeGhost=$('ghost-enabled').checked?setupGhost():null;
   activeVisual=chosenVisual;visualOpacity=['20','30','45'].includes($('visual-opacity').value)?$('visual-opacity').value:'30';
   race={...race,visualGhost:!!activeVisual};
-  visualRecorder=!practice&&!activeVisual&&$('visual-record').checked&&visualScope()&&supportsLocalWrites(locks)&&maySave(storage,raceSaveEpoch)?createVisualRecorder(model,race.duration):null;
+  fogRace=!practice&&citationPreference==='fog';
+  visualRecorder=!practice&&!fogRace&&!activeVisual&&$('visual-record').checked&&visualScope()&&supportsLocalWrites(locks)&&maySave(storage,raceSaveEpoch)?createVisualRecorder(model,race.duration):null;
   $('visual-record').checked=false;
   input.value='';citationState=null;alternateChoices=null;
   savedResult=false;reportSnapshot=null;$('result-career').hidden=true;$('new-achievements').hidden=true;visibleLimit=60;$('filter').value='';clearTour();
-  if(practice)step=0;display('race');renderVisualBanner();$('race-title').textContent=practice?'Guided practice':race.visualGhost?'Visual ghost practice':'Race in progress';$('race-corpus').textContent=entry.title+(practice?' · fictional':' · '+hintLabel(race.targetHint)+' · '+MODIFIERS[modifier].label);
+  if(practice)step=0;display('race');renderVisualBanner();$('race-title').textContent=practice?'Guided practice':race.visualGhost?'Visual ghost practice':fogRace?'Fog Atlas':'Race in progress';$('race-corpus').textContent=entry.title+(practice?' · fictional':' · '+hintLabel(race.targetHint)+' · '+MODIFIERS[modifier].label);
   $('destination-details').open=false;
   $('mobile-target').textContent=model.papers.get(selected.target).title;
   $('race-target').textContent=model.papers.get(selected.target).title;$('race-target-meta').textContent=metadata(model.papers.get(selected.target));$('race-min').textContent=modifier==='blind'?'Hidden':selected.minHops;
@@ -1014,14 +1020,15 @@ function refreshRouteGraph(){
   if(!graphOpen||!race||!['race','results'].includes(view))return;
   const live=view==='race';
   const all=live?legalRaceLinks(model,race):[];
-  const choices=live?(alternateChoices??raceLinks(all,$('filter').value,race.challenge.target,race.targetHint).slice(0,visibleLimit)):[];
+  const displayed=live?(alternateChoices??raceLinks(all,$('filter').value,race.challenge.target,race.targetHint).slice(0,visibleLimit)):[];
+  const choices=live&&fogRace?displayed.filter(item=>fogRevealed(race,item.paper.id)):displayed;
   const choiceKey=choices.map(x=>x.paper.id).join('|');
   if(lastGraphRender?.race===race&&lastGraphRender?.view===view&&lastGraphRender?.key===choiceKey)return;
   lastGraphRender={race,view,key:choiceKey};
   const graph=routeGraph(model,race,choices);
   graphText={view,graph};graphTextPage=0;renderGraphText();
   const directions=graph.edges.filter(e=>e.count).length;
-  $(view+'-graph-summary').textContent=graph.visitedCount+' visited '+(graph.visitedCount===1?'paper':'papers')+' · '+race.moves.length+' hops across '+directions+' travelled '+(directions===1?'direction':'directions')+(live?' · '+graph.choiceCount+' of '+all.length+' adjacent choices shown':'');
+  $(view+'-graph-summary').textContent=graph.visitedCount+' visited '+(graph.visitedCount===1?'paper':'papers')+' · '+race.moves.length+' hops across '+directions+' travelled '+(directions===1?'direction':'directions')+(live?(fogRace?' · '+graph.choiceCount+' revealed adjacent choices shown; unknown tiles hidden':' · '+graph.choiceCount+' of '+all.length+' adjacent choices shown'):'');
   if(graph.nodes.length>250||graph.edges.length>1000){
     $(view+'-graph').replaceChildren(node('p','This route is too large to draw readably. The full route is preserved in the results timeline.','muted'));
   }else renderRouteGraph($(view+'-graph'),graph,view+'-network');
@@ -1091,10 +1098,27 @@ function renderLinkAssist(available){
     [!filtering&&n?'Rescue at '+rescueThreshold(race)+' hops':'',penalty?'Assistance: −'+penalty:''].filter(Boolean).join(' · ');
 }
 function choiceControl(){
-  if($('links').dataset.citationView==='dungeon'){const door=$('links').querySelector('[data-door]');if(door)return door;}
+  const mode=$('links').dataset.citationView;
+  if(mode==='dungeon'||mode==='fog'){
+    const door=$('links').querySelector('[data-paper-id]');
+    if(door)return door;
+    if(!$('backtrack-button').hidden)return $('backtrack-button');
+    if(!$('restart-dead-end').closest('#unreachable-warning').hidden)return $('restart-dead-end');
+    $('current-title').tabIndex=-1;return $('current-title');
+  }
   return $('filter').getClientRects().length?$('filter'):$('links').querySelector('button')||$('filter');
 }
 function focusChoices(){choiceControl().focus();}
+function orientAfterHop(){
+  if(!touch()){focusChoices();return;}
+  const title=$('current-title');title.tabIndex=-1;title.focus({preventScroll:true});
+  if($('links').dataset.citationView==='list')return;
+  // A tapped tile may have been far down the page. Return to the new room
+  // with the sticky destination/timer still visible, including landscape.
+  const panel=title.closest('.current-panel'),sticky=$('race-sticky');
+  const top=getComputedStyle(sticky).position==='sticky'?sticky.getBoundingClientRect().height:0;
+  window.scrollBy({top:panel.getBoundingClientRect().top-top-8,behavior:'instant'});
+}
 function renderChoiceCard(item){
   const {paper:p,relation}=item;const highlighted=race.targetHint&&p.id===race.challenge.target;
   const b=node('button',undefined,'link-button'+(highlighted?' is-target':''));
@@ -1123,31 +1147,36 @@ function renderLinks(){
   const links=$('links');
   if(view!=='race'||!race){links.setAttribute('aria-busy','false');return;}
   links.setAttribute('aria-busy','true');
-  const all=legalRaceLinks(model,race);
+  const all=legalRaceLinks(model,race),mode=fogRace?'fog':activeCitationView(citationPreference,{practice,visual:!!(race.visualGhost||visualRecorder)});
+  const fog=mode==='fog';
+  $('filter').hidden=fog;$('filter').disabled=fog;$('filter-label').hidden=fog;
+  if(fog)$('filter').value='';
   // A filtered list of one still needs its search field for recovery.
   const only=!practice&&!race.visualGhost&&all.length===1&&!$('filter').value;
-  $('next-move').textContent=only?'Follow the only link':race.challenge.direction==='references'?'Choose a reference':
+  $('next-move').textContent=fog?'Explore the frontier':only?'Follow the only link':race.challenge.direction==='references'?'Choose a reference':
     race.challenge.direction==='citing'?'Choose a citing paper':'Choose your next paper';
   $('filter').closest('article').classList.toggle('only-link',only);
   renderLinkAssist(all.length);
   $('resolve').hidden=!canResolve(race);
   if(canResolve(race))$('resolve').textContent='Auto-resolve ('+resolvePoints(race)+' points)';
-  const filtered=raceLinks(all,$('filter').value,race.challenge.target,race.targetHint);
-  $('link-count').textContent=filtered.length+' of '+all.length+' links';
-  const query=$('filter').value,mode=activeCitationView(citationPreference,{practice,visual:!!(race.visualGhost||visualRecorder)});
+  const filtered=fog?all:raceLinks(all,$('filter').value,race.challenge.target,race.targetHint);
+  $('link-count').textContent=fog?all.length+' reachable '+(all.length===1?'tile':'tiles'):filtered.length+' of '+all.length+' links';
+  const query=$('filter').value;
   $('citation-view-control').hidden=practice||!!(race.visualGhost||visualRecorder);
   $('citation-view-select').value=mode;
+  $('citation-view-select').disabled=fog;
+  $('citation-view-select').querySelector('option[value="fog"]').disabled=!fog;
+  $('race-fog-note').hidden=!fog;
   links.dataset.citationView=mode;
   alternateChoices=null;
-  $('filter').disabled=false;
   if(mode!=='list'){
     if(citationState?.race!==race||citationState.query!==query||citationState.mode!==mode)citationState={race,query,mode,page:0,inspect:null};
     const ctx=citationContext(model,race,filtered,mode,citationState.page);
     citationState.page=ctx.page.index;
-    const rerender=(changes,focus)=>{Object.assign(citationState,changes);renderLinks();if(focus)links.querySelector(focus)?.focus();};
+    const rerender=(changes,focus)=>{Object.assign(citationState,changes);renderLinks();if(focus)(links.querySelector(focus)||links.querySelector('[data-paper-id], [data-inspect-id]'))?.focus();};
     links.replaceChildren();
     CITATION_VIEWS[mode].render(links,ctx,{card:renderChoiceCard,inspect:citationState.inspect,
-      page:index=>rerender({page:index,inspect:null},'[data-paper-id], [data-inspect-id]'),
+      page:(index,side)=>rerender({page:index,inspect:null},'[data-citation-page=+side+]:not(:disabled)'),
       select:id=>rerender({inspect:id},'[data-preview-commit]'),
       clear:()=>rerender({inspect:null},'[data-inspect-id]')});
     renderEmptyChoices(links,all,filtered);
@@ -1184,7 +1213,7 @@ function follow(id){
       renderRace();raceTour(true,'✓ NOICE! Valid citation hop.');
     }else{
       renderRace();
-      if(race.status!=='running')finish();else if(touch()){$('current-title').setAttribute('tabindex','-1');$('current-title').focus({preventScroll:true});}else focusChoices();
+      if(race.status!=='running')finish();else orientAfterHop();
     }
   }catch(error){notice(error.message,true);}
 }
@@ -1353,7 +1382,7 @@ function finish(guided=false){
 async function returnHome(restore=true,updateHash=true){
   guardUrl=null;visualRecorder=null;activeVisual=null;removeVisualMarker();
   cancelAnimationFrame(linkFrame);linkFrame=0;lastLinkRender=null;lastGraphRender=null;citationState=null;alternateChoices=null;
-  $('review-button').disabled=false;clearTour();practice=false;step=-1;race=null;reportSnapshot=null;graphOpen=false;graphText=null;for(const name of ['race','results']){$(name+'-graph-text').open=false;$(name+'-graph-text-list').replaceChildren();}display('setup');setSetupStep('challenge',{focus:false,updateHash});for(const viewport of Object.values(graphViewports))viewport.reset();refreshRouteGraph();refreshScores();lockSetup();
+  $('review-button').disabled=false;clearTour();practice=false;step=-1;race=null;fogRace=false;reportSnapshot=null;graphOpen=false;graphText=null;for(const name of ['race','results']){$(name+'-graph-text').open=false;$(name+'-graph-text-list').replaceChildren();}display('setup');setSetupStep('challenge',{focus:false,updateHash});for(const viewport of Object.values(graphViewports))viewport.reset();refreshRouteGraph();refreshScores();lockSetup();
   if(restore!==false&&prePractice){
     const saved=prePractice;prePractice=null;$('modifier-select').value=saved.modifier||'standard';$('duration-select').value=String(saved.duration);$('hint-select').value=saved.targetHint?'on':'off';await loadVersion(saved.version,saved.challenge,saved.shuffleCap);updateBest();
     if(selected&&saved.predictionDraft!==''&&validHopPrediction(Number(saved.predictionDraft),selected.minHops))$('prediction-guess').value=saved.predictionDraft;
@@ -1402,8 +1431,7 @@ $('backtrack-button').addEventListener('click',()=>{
     $('filter').value='';visibleLimit=60;renderRace();
     // Keep focus on the next return action if the player is still in a dead end.
     if(!$('backtrack-button').hidden)$('backtrack-button').focus({preventScroll:true});
-    else if(touch()){$('current-title').setAttribute('tabindex','-1');$('current-title').focus({preventScroll:true});}
-    else focusChoices();
+    else orientAfterHop();
   }catch(error){notice(error.message,true);}
 });
 async function restartSameRace(){
