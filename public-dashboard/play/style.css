@@ -200,6 +200,7 @@ h2,h3{letter-spacing:-.01em}
 
 /* Original reading-room entrance: distinct from the race and catalogue screens. */
 body[data-view="menu"] .topbar{display:none}
+body[data-view="menu"] .footer{justify-content:center;text-align:center}
 body[data-view="settings"] .topinner nav,body[data-view="help"] .topinner nav{display:none}
 .splash{min-height:calc(100svh - 70px);display:flex;flex-direction:column;justify-content:center;position:relative;padding:26px 0 34px}
 .splash-identity{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:clamp(22px,6vh,70px)}

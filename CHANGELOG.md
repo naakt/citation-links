@@ -6,6 +6,8 @@
 
 - Use Node 24 actions and skip superseded Pages releases without failing the revision check.
 
+- Center the Lite footer attribution beneath the home menu on desktop and mobile.
+
 - Document first installation, preflight checks and rollback for the combined Debian 13 release (#76 and #77).
 - Package the validated Lite game in a non-root Caddy container with a loopback smoke test.
 - Add Debian 13 installation, HTTPS release checks and rollback to a retained local image.
