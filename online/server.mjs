@@ -1,4 +1,4 @@
-import {raceRequest,initRaces,leaderboard,maintain,catalog,version} from './races.mjs';
+import {raceRequest,initRaces,leaderboard,maintain,catalog,version,model} from './races.mjs';
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
@@ -6,10 +6,12 @@ import {identities, requireThat} from './identity.mjs';
 
 import {limiter} from './limits.mjs';
 import {progressView} from './progress.mjs';
+import {createExplorer,canExplore} from './explore.mjs';
 
+const explore=createExplorer(model,version);
 const assets = new Map([
   ['/', ['index.html','text/html']], ['/app.mjs',['app.mjs','text/javascript']],
-  ['/style.css',['style.css','text/css']], ['/preferences.mjs',['preferences.mjs','text/javascript']], ['/projection.mjs',['projection.mjs','text/javascript']]
+  ['/style.css',['style.css','text/css']], ['/preferences.mjs',['preferences.mjs','text/javascript']], ['/projection.mjs',['projection.mjs','text/javascript']], ['/explore.html',['explore.html','text/html']], ['/explore.mjs',['explore.mjs','text/javascript']]
 ].map(([path,[name,type]])=>[path,[readFileSync(new URL('./ui/'+name,import.meta.url)),type]]));
 async function readInput(req,origin) {
   requireThat(req.headers.origin===origin,403);
@@ -37,6 +39,7 @@ export function createApp({file,origin}) {
   const globalCreations=limiter({maxKeys:1});
   let boardCache={until:0,data:[]};
   const global=limiter({maxKeys:4,windowMs:1000});
+  const exploreGlobal=limiter({maxKeys:1,windowMs:1000}),explorePlayer=limiter({maxKeys:6000});
   const maintenance=setInterval(()=>{
     try{maintain(db);}catch(error){console.error('Maintenance failed',error.code??'internal');}
   },60000);
@@ -83,6 +86,10 @@ export function createApp({file,origin}) {
       }
       requireThat(player,401);
       if(path==='/race')return send(raceRequest(db,player,input));
+      if(path==='/explore'){
+        requireThat(exploreGlobal('all',12)&&explorePlayer(player,30),429);
+        requireThat(canExplore(db,player,Date.now(),version),409);return send(explore(input));
+      }
       requireThat(false,404);
     } catch (error) {
       res.statusCode=error.status||500;

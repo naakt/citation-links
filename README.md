@@ -79,3 +79,5 @@ The optional anonymous, server-verified edition lives at `/online/` on the same 
 ## Full VPS catalogue (offline preparation)
 
 See [OpenAlex/OpenCitations ingestion](docs/CATALOG_INGESTION.md). Keep bulk data and intermediate exports off the VPS and outside Git; Lite remains unchanged. See [SQLite catalogue and bounded race editions](docs/CATALOG_SQLITE.md).
+
+The VPS online menu also offers a separate, authenticated active-edition citation explorer (hubs, individual incoming/outgoing links, shortest paths and one-hop neighbors). It uses the active race edition, not the entire private catalogue; the Pages explorer remains independent.
