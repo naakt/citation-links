@@ -511,7 +511,7 @@ def measure_first_race(browser, url):
 def check_alternative_views(browser,url,entry,graph,challenge):
     route=path_for(graph,challenge)
     titles={p["id"]:p["title"] for p in graph["papers"]}
-    for mode in ("metro","fog",):
+    for mode in ("tree","metro","fog",):
         for width,touch in ((1280,False),(360,True)):
             context=browser.new_context(viewport={"width":width,"height":920},is_mobile=touch,has_touch=touch)
             try:

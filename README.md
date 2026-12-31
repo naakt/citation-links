@@ -31,6 +31,8 @@ Choose **Citation view** in Custom race review or during play. Classic list rema
 
 - **Subway Transit** — Builds a chronological train line of your actual travelled stops and distinguishes references (papers this article cites), citing papers (papers that cite it) and mutual citations. Visited stations remain marked.
 
+- **Branching Tree** — Inspect a one-hop candidate without committing, with a centered travel button and muted alternatives. Previews disclose at most six legal prospective next links; they are disabled in Blind Navigation, Hardcore and when link assistance would affect the preview. The timer continues and scores are not reclassified; the preview provides extra information compared with Classic list.
+
 ### Learn with the guided tutorial
 
 1. Select **New here? Try guided practice**. You can also start the tutorial from **How to play** or race setup. A Santa-hat marker highlights each control.

@@ -1,6 +1,6 @@
 /** Alternative, browser-local presentation of the existing legal citation choices.
  * This module never commits a move, changes a timer, writes storage or requests data. */
-import {pageSlice} from './core.mjs';
+import {pageSlice,legalRaceLinks,move,rescueActive} from './core.mjs';
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const button=(text,action,disabled=false)=>{const n=el('button',text,'secondary');n.type='button';n.disabled=disabled;n.addEventListener('click',action);return n;};
 export function citationMemory(race,limit=12){
@@ -64,7 +64,60 @@ function subway(root,ctx,ui){
   root.append(journey,el('div',ctx.current.title,'citation-subway-hub'),routes,paging(ctx,ui));
 }
 
+/** A speculative next-hop snapshot. Never mutates the running race or uses real time.
+ * Do not disclose hint/rescue-filtered alternatives or weaken Blind/Hardcore rules. */
+export function branchPreview(model,race,id){
+  if(['blind','hardcore'].includes(race.modifier)||race.hiddenLinks.length||rescueActive(race))return null;
+  if(!legalRaceLinks(model,race).some(x=>x.paper.id===id))return null;
+  const projected=move(model,race,id,race.moves.at(-1)?.at??race.startAt);
+  if(projected.status!=='running')return [];
+  if(rescueActive(projected))return null;
+  return legalRaceLinks(model,projected);
+}
+function branchingTree(root,ctx,ui){
+  if(['blind','hardcore'].includes(ctx.race.modifier)||ctx.race.hiddenLinks.length||rescueActive(ctx.race)){
+    root.append(el('p','Branch inspection is unavailable under the current race rules or assistance.','muted small'));
+    for(const entry of ctx.page.visible)root.append(card(ctx,ui,entry));
+    root.append(paging(ctx,ui));return;
+  }
+  const picked=ctx.page.visible.find(x=>x.paper.id===ui.inspect);
+  const current=el('div',ctx.current.title,'citation-tree-current');
+  const inspect=(item,dim=false)=>{
+    const target=ctx.race.targetHint&&item.paper.id===ctx.race.challenge.target;
+    const b=button('',()=>ui.select(item.paper.id));
+    b.className='citation-inspect link-button'+(dim?' citation-inspect-muted':'')+(target?' is-target':'');
+    b.dataset.inspectId=item.paper.id;b.setAttribute('aria-pressed',String(item===picked));
+    b.append(el('strong',item.paper.title),el('small',marker(ctx,item.paper.id)+(target?' · TARGET':'')+' · Inspect branches'));
+    return b;
+  };
+  root.append(current);
+  if(!picked){
+    const choices=el('div',undefined,'citation-tree-options');
+    for(const item of ctx.page.visible)choices.append(inspect(item));
+    root.append(el('p','Inspect a choice before committing a hop.','muted small'),choices,paging(ctx,ui));return;
+  }
+  const other=ctx.page.visible.filter(x=>x!==picked),split=Math.ceil(other.length/2),focus=el('div',undefined,'citation-tree-focus');
+  const siblings=items=>{const col=el('div',undefined,'citation-tree-siblings');for(const item of items)col.append(inspect(item,true));return col;};
+  const middle=el('div',undefined,'citation-tree-middle');
+  const commit=card(ctx,ui,picked);commit.dataset.previewCommit='true';commit.append(el('small','Travel to this paper →','relation'));
+  middle.append(el('span','↓ Inspecting · no hop yet','muted small'),commit,button('Close preview',ui.clear));
+  focus.append(siblings(other.slice(0,split)),middle,siblings(other.slice(split)));
+  root.append(focus);
+  const branches=branchPreview(ctx.model,ctx.race,picked.paper.id);
+  if(branches===null)root.append(el('p','Further preview unavailable under current assistance.','muted small'));
+  else{
+    const preview=el('div',undefined,'citation-tree-next');
+    preview.append(el('h3','Potential next choices · '+branches.length,'small'));
+    for(const item of branches.slice(0,6)){const tile=el('div',undefined,'citation-tree-preview');tile.append(el('strong',item.paper.title),el('small',marker(ctx,item.paper.id)));preview.append(tile);}
+    if(branches.length>6)preview.append(el('p','Showing six of '+branches.length+' potential choices.','muted small'));
+    if(!branches.length)preview.append(el('p','No onward choice in this preview.','muted small'));
+    root.append(preview);
+  }
+  root.append(paging(ctx,ui));
+}
+
 export const CITATION_VIEWS=Object.freeze({
+  tree:Object.freeze({label:'Branching Tree',size:6,render:branchingTree}),
   metro:Object.freeze({label:'Subway Transit',size:6,render:subway}),
   fog:Object.freeze({label:'Fog Atlas',size:6,render:fogAtlas}),
 });
