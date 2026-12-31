@@ -8,7 +8,7 @@ import {limiter} from './limits.mjs';
 
 const assets = new Map([
   ['/', ['index.html','text/html']], ['/app.mjs',['app.mjs','text/javascript']],
-  ['/style.css',['style.css','text/css']], ['/preferences.mjs',['preferences.mjs','text/javascript']]
+  ['/style.css',['style.css','text/css']], ['/preferences.mjs',['preferences.mjs','text/javascript']], ['/projection.mjs',['projection.mjs','text/javascript']]
 ].map(([path,[name,type]])=>[path,[readFileSync(new URL('./ui/'+name,import.meta.url)),type]]));
 async function readInput(req,origin) {
   requireThat(req.headers.origin===origin,403);

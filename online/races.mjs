@@ -111,10 +111,13 @@ export function view(row,now){
   if(now<race.startAt)return {id,sequence,status:'starting',startsIn:race.startAt-now};
   const title=id=>model.papers.get(id).title;
   const target=race.challenge.target;
-  const choices=race.status==='running'?legalRaceLinks(model,race).map(({paper})=>({
-    id:paper.id,title:paper.title,goal:race.targetHint&&paper.id===target
+  const choices=race.status==='running'?legalRaceLinks(model,race).map(({paper,relation})=>({
+    id:paper.id,title:paper.title,authors:paper.authors,year:paper.year,relation,goal:race.targetHint&&paper.id===target
   })).sort((a,b)=>Number(b.goal)-Number(a.goal)):[];
-  return {id,sequence,status:race.status,remaining:Math.max(0,race.deadline-(race.endAt??now)),
+  const trail=[race.challenge.start,...race.moves.map(m=>m.to)];
+  const route={trail,papers:[...new Set(trail)].map(id=>({id,title:title(id)})),
+    returns:race.moves.flatMap((m,i)=>m.backtrack?[i+1]:[]),target:race.status!=='running'||race.targetHint?target:null};
+  return {id,sequence,route,status:race.status,remaining:Math.max(0,race.deadline-(race.endAt??now)),
     current:title(race.current),destination:title(target),hops:race.moves.length,
     minimum:race.modifier==='blind'&&race.status==='running'?null:race.challenge.minHops,choices,points:points(race),rescue:race.rescueUsed,
     ranked:race.ranked!==false,modifier:race.modifier,prediction:race.predictedHops,hopBudget:race.hopBudget,

@@ -13,6 +13,13 @@
 <div id="room" class="online-card" hidden><h2 id="phase"></h2><p id="invite"></p><ol id="players"></ol>
 <button id="launch">Start group race</button> <button id="leave">Leave room</button></div>
 <div id="race" aria-label="Race"></div>
+<section id="route-review" class="online-card" hidden><h2>Your route</h2>
+<details id="timeline"><summary>Hop history</summary><ol id="route-list" class="route-list"></ol><div class="online-paging"><button id="route-prev">Previous</button><span id="route-page"></span><button id="route-next">Next</button></div></details>
+<details id="route-toggle"><summary>Show route graph</summary>
+<p>Solid arrows are travelled hops; dashed arrows are currently legal choices. Select a graph or use the zoom buttons to enlarge it.</p>
+<div id="route-graph" class="graph-scroll" tabindex="0" aria-label="Citation route network"></div>
+<div class="graph-zoom" id="graph-tools" hidden><button id="zoom-out" aria-label="Zoom out">−</button><span id="zoom-level"></span><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-fit">Fit</button></div>
+</details></section>
 <div id="menu" class="online-menu">
 <section id="solo" class="online-card"><h2>Solo race</h2><p>Five minutes · follow references or citing papers.</p>
 <button class="online-primary" id="start">Quick Play · ranked</button>

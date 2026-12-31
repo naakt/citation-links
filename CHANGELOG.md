@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add online citation search, paginated authoritative hop history and a shared zoomable route graph with reciprocal travel and legal frontier markers.
+
 - Add server-validated custom solo challenge setup, equal-hop shuffle, duration, modifiers, hints, hop prediction and v6 score breakdown. Isolate custom scores from standard anonymous rankings with an additive SQLite migration.
 
 - Match the VPS online menu to the Lite library palette, with responsive settings, same-origin tutorial/explorer links and separate solo/anonymous/private controls.
