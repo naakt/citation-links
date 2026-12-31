@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add opt-in VPS alias accounts and server sessions outside the Lite artifact.
+
 - Use Node 24 actions and skip superseded Pages releases without failing the revision check.
 
 - Document first installation, preflight checks and rollback for the combined Debian 13 release (#76 and #77).

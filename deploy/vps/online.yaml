@@ -1,0 +1,23 @@
+services:
+  game:
+    volumes:
+      - ./routes.caddy:/etc/caddy/online/routes.caddy:ro
+  online:
+    image: citation-online:${RELEASE_TAG:?Set RELEASE_TAG}
+    build:
+      context: ../..
+      dockerfile: online/Dockerfile
+    environment:
+      ORIGIN: ${ONLINE_ORIGIN:?Set ONLINE_ORIGIN}
+      SIGNUP: ${SIGNUP:-closed}
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - players:/state
+    mem_limit: 768m
+    logging:
+      driver: local
+volumes:
+  players:

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research Race Online</title><link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.mjs"></script></head>
+<body><main>
+<header><a href="/play/">Play Lite locally</a><button id="logout" hidden>Sign out</button></header>
+<h1>Research Race Online</h1>
+<p id="message" role="status"></p>
+<form id="account" hidden method="post">
+<h2 id="heading">Sign in</h2>
+<label>Player alias<input id="alias" required pattern="[a-z0-9_]{3,24}" autocomplete="username"></label>
+<small>3–24 lowercase letters, digits or underscores. Use a pseudonym.</small>
+<label>Password<input id="secret" type="password" required minlength="15" maxlength="128" autocomplete="current-password"></label>
+<small>15–128 characters. Use a unique password. No email recovery.</small>
+<p><button id="submit">Sign in</button> <button type="button" id="switch" hidden>Create account</button></p>
+</form>
+<section id="home" hidden><h2 id="welcome"></h2></section>
+</main></body></html>

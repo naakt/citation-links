@@ -1,0 +1,4 @@
+redir /online /online/ 308
+reverse_proxy /online/* online:3000 {
+	header_up X-Race-Client {remote_host}
+}
