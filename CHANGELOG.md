@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add Subway Transit as a browser-local alternative citation view. Builds a chronological train line of your actual travelled stops and distinguishes references (papers this article cites), citing papers (papers that cite it) and mutual citations. Visited stations remain marked.
+
 - Add Fog Atlas and the tab-local citation view selector. Retain the classic list, scoring, existing legal links, dataset versions and static deployment.
 
 - Center the Lite footer attribution beneath the home menu on desktop and mobile.
