@@ -21,3 +21,7 @@ The online production override uses a bounded on-failure restart, not Docker's u
 ## P0 — SSH-preserving hardening
 
 [Guard procedures](../deploy/vps/HARDENING.md) integrate #85. No unattended firewall, SSH, key or account change. Run the timed trial with existing provider console and both independent human and agent SSH paths; confirm only after external HTTPS and SSH checks. The disposable CI network test never uses the host network.
+
+## P1 — Cloudflare optional loopback profile
+
+[Cloudflare ingress and cache plan](../deploy/vps/CLOUDFLARE.md) incorporates #88. Explicit EDGE=tunnel keeps both origin ports loopback-only while API Origin remains HTTPS. Existing client-address limits conservatively aggregate tunnel peers: verify multi-player performance and cloudflared RSS before public cutover. No automatic DNS, credentials, SSH or provider firewall changes.

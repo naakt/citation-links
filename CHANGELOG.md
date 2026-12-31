@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add explicit loopback-only Cloudflare Tunnel release profile, preserving the public HTTPS cookie origin and trusted proxy boundary; retain direct rollback.
+
 - Integrate the opt-in SSH-preserving Debian guard, timed firewall rollback, review instructions and isolated network-namespace QA.
 
 - Add mount-ordered systemd startup and local-only start/stop actions; bound production online crash restarts and preserve attached-disk fail-closed checks.

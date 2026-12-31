@@ -8,7 +8,11 @@ action=$1
 domain=$2
 case "$domain" in *[!a-z0-9.-]*|'') fail "Use a lowercase DNS name only.";; esac
 [ "${#domain}" -le 253 ] && printf '%s\n' "$domain" | grep -Eq '^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$' || fail "Invalid DNS name."
-export SITE_ADDRESS="$domain" HTTP_BIND=0.0.0.0:80 HTTPS_BIND=0.0.0.0:443
+case "${EDGE:-direct}" in
+    direct) export SITE_ADDRESS="$domain" HTTP_BIND=0.0.0.0:80 HTTPS_BIND=0.0.0.0:443;;
+    tunnel) export SITE_ADDRESS=http://:8080 HTTP_BIND=127.0.0.1:8080 HTTPS_BIND=127.0.0.1:8443;;
+    *) fail "EDGE must be direct or tunnel.";;
+esac
 RELEASE_TAG=$(git rev-parse --verify HEAD)
 export RELEASE_TAG
 export ONLINE_ORIGIN="https://$domain"

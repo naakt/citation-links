@@ -18,6 +18,11 @@ printf '%s\n' "$catalog_plan" | grep -q '/srv/citation-test/catalog'
 printf '%s\n' "$catalog_plan" | grep -q 'target: /catalog'
 printf '%s\n' "$catalog_plan" | grep -q 'read_only: true'
 printf '%s\n' "$catalog_plan" | grep -q 'CITATION_CATALOG: /catalog/citations.sqlite'
+tunnel_plan=$(EDGE=tunnel sh deploy/vps/release.sh plan game.example.org)
+printf '%s\n' "$tunnel_plan" | grep -q 'SITE_ADDRESS: http://:8080'
+printf '%s\n' "$tunnel_plan" | grep -q 'host_ip: 127.0.0.1'
+if printf '%s\n' "$tunnel_plan" | grep -q 'host_ip: 0.0.0.0'; then exit 1; fi
+if EDGE=bad sh deploy/vps/release.sh plan game.example.org >/dev/null 2>&1; then exit 1; fi
 if CATALOG=1 sh deploy/vps/release.sh plan game.example.org >/dev/null 2>&1; then exit 1; fi
 for bad in localhost 'https://game.example.org' 'a..org' 'host:123' 'foo.example/path' '-site.example.org'; do
     if sh deploy/vps/release.sh plan "$bad" >/dev/null 2>&1; then
