@@ -48,3 +48,16 @@ html[data-layout=desktop] .online-shell{max-width:1120px}
 .online #mode-gallery .game-mode-card{display:flex;flex-direction:column;align-items:stretch;text-align:left;padding:10px;background:var(--panel2)}
 .online .citation-atlas .link-button{margin:0}
 .online .citation-dungeon .choice{margin:0}
+
+.online #explore-result{margin-top:14px}
+.explore-paper{padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.explore-paper button{margin-right:8px!important}
+.explore-graph{width:100%;overflow:auto;background:var(--graph-bg);border:1px solid var(--line);border-radius:8px}
+.explore-graph svg{display:block;width:100%;height:auto;max-height:520px}
+.explore-graph.zoomed svg{width:max(100%,900px);max-width:none;max-height:none}
+.explore-node{fill:var(--panel2);stroke:var(--graph-travel);stroke-width:2}
+.explore-node.focus{fill:var(--graph-current);stroke:var(--graph-target);stroke-width:3}
+.explore-number{fill:var(--graph-label);font-size:13px;font-weight:800}
+.explore-edge{fill:none;stroke:var(--graph-travel);stroke-width:2}
+.explore-edge.route{stroke:var(--graph-target);stroke-width:3}
+.explore-arrow.citation{fill:var(--graph-travel)}.explore-arrow.route{fill:var(--graph-target)}

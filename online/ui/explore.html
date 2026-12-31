@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research Race · Citation explorer</title><link rel="stylesheet" href="/play/style.css"><link rel="stylesheet" href="./style.css"><script type="module" src="./explore.mjs"></script></head>
+<body class="online"><main class="online-shell">
+<header class="online-header"><a href="./">← Online menu</a><a href="/play/explore.html">Lite explorer</a></header>
+<h1>Citation explorer<span>.</span></h1><p class="online-intro">Browse the active race edition, not the complete global catalogue. No timer or scores.</p>
+<p id="explore-status" role="status"></p>
+<section class="online-card" id="explorer" hidden>
+<label for="explore-mode">Explore</label><select id="explore-mode"><option value="hubs">Citation hubs</option><option value="paper">Individual paper</option><option value="path">Paths between papers</option></select>
+<div id="direction-box"><label for="direction">Citation direction</label><select id="direction"><option value="both">Both directions</option><option value="references">References only</option><option value="citing">Citing papers only</option></select></div>
+<div id="hubs-form"><label for="minimum">Minimum playable links</label><input id="minimum" type="number" min="1" max="128" value="2"><button id="hubs-go">Show hubs</button></div>
+<div id="search-box" hidden><form id="search-form"><label for="query">Search title, author, year or ID</label><input id="query" maxlength="160" type="search"><button>Search papers</button></form>
+<div id="search-results"></div><div class="online-paging"><button id="search-prev">Previous</button><span id="search-page"></span><button id="search-next">Next</button></div></div>
+<div id="path-box" hidden><p id="start-paper">Start: not selected</p><p id="end-paper">Destination: not selected</p><button class="online-primary" id="path-go" disabled>Find shortest path and one-hop neighbors</button></div>
+</section>
+<section class="online-card" id="explore-result" hidden>
+<h2 id="result-title"></h2><p id="result-detail"></p>
+<div id="segment-controls" class="online-paging" hidden><button id="segment-prev">Previous segment</button><span id="segment-page"></span><button id="segment-next">Next segment</button></div>
+<div class="online-paging"><button id="result-prev">Previous</button><span id="result-page"></span><button id="result-next">Next</button></div>
+<div id="explore-graph" class="explore-graph" tabindex="0" aria-label="Citation diagram"></div><button id="explore-zoom" type="button">Zoom in</button>
+<ol id="explore-list"></ol>
+</section></main></body></html>

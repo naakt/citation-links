@@ -15,7 +15,7 @@ A single Node 24 process owns the SQLite database. Keep both prior images and ba
 
 ## Server-scored races
 
-After opening online play, start a five-minute race or reload to resume. The server verifies the active arXiv graph digest, selects a solvable two-way challenge and validates each move, player, race ID and sequence inside a SQLite transaction. The clock includes network delay. A graph or scoring version change invalidates unfinished races. Only one active run per anonymous player is supported.
+After opening online play, start a five-minute race or reload to resume. The server verifies the active race-edition graph digest, selects a solvable two-way challenge and validates each move, player, race ID and sequence inside a SQLite transaction. The clock includes network delay. A graph or scoring version change invalidates unfinished races. Only one active run per anonymous player is supported.
 
 The shared Lite engine calculates v6 points including detours and rescue. After nine unsuccessful hops, Auto-resolve records a negative result, never a win. Quit and timeout are unscored. The UI shows the last five scores and a read-only top 20 board across both solo and group races for the active graph and scoring formula. The board uses each title’s best completed score (ties ordered by elapsed time, then finish time and title); resolved, quit and expired races are not ranked. SQLite retains up to 20 recent results plus the current best result per title for at most 30 days. Expired identities and dependent data are removed by minute maintenance; the latest route is retained until replaced or identity expiry. Provide a contact for deletion before inviting users. No endpoint accepts browser scores or imports Lite progress. Legal-move verification cannot rule out route solvers or automation.
 
@@ -47,3 +47,7 @@ Use the online menu to select a feasible challenge from the active curated arXiv
 ## Full scholarly catalogue
 
 Optionally configure `CITATION_CATALOG` through the production read-only catalogue overlay. The server verifies the immutable edition digest, loads only the bounded edition, and uses the existing version-scoped authoritative race engine. Without the option, the bundled Lite starter remains the test/default graph. See [catalogue storage](../docs/CATALOG_SQLITE.md).
+
+## Active-edition exploration
+
+Open **Explore the active citation edition** from the online menu. Browse citation hubs, inspect a paper's incoming and outgoing citations, or select two papers and a citation direction to compute the shortest path and one-hop neighbors. The graph starts fitted; zoom and pages show more detail. This is a separate, untimed activity. Finish or leave your current race or waiting/private room first. The authenticated read-only POST endpoint is limited to the bounded active edition, not the full catalogue, with a 4 KiB input limit, 30 requests/minute per identity and 12/second globally. The public Lite explorer remains independent.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a rate-limited, authenticated active-edition online explorer for hubs, individual-paper citations and shortest routes with paginated one-hop neighborhoods, fit and zoom; keep the private full catalogue out of the web API.
+
 - Integrate the pending offline catalogue and indexed, read-only bounded race editions with the current Lite-parity online features; preserve version-scoped scoring and private progress.
 
 - Add the UTC daily challenge, server-computed private research career and seven achievements for anonymous browser identities; bound state and prevent repeat XP farming.
