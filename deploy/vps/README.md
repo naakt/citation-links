@@ -13,6 +13,8 @@ docker compose -f deploy/vps/compose.yaml down
 
 The default binds are loopback only. Use HTTPS for a public hostname because the game uses Web Crypto. For a host-managed HTTPS proxy, use the loopback preview configuration as the upstream, preserve the original Host and forward the whole origin. The application stores scores in each browser. It includes no accounts, multiplayer backend or VPS dashboard. Keep certificates in the Compose volumes and out of Git. The VPS test workflow builds and checks the container without deploying it.
 
+For an alternative DigitalOcean edge-protected design, see [Cloudflare Free priorities and SSH-preserving rollout](CLOUDFLARE.md). This is a proposal, not a configured deployment profile. The steps below still publish direct HTTPS on 80/443; do not apply them unchanged to a tunnel-only origin.
+
 ## Debian 13 production checklist
 
 These commands target a **fresh, dedicated Debian 13 VPS** with systemd. The public configuration uses a dedicated DNS hostname and publishes IPv4 TCP ports 80 and 443. Do not use it beside an existing web server on those ports. Use the loopback proxy option above instead. Do not publish the Docker API or the internal health port. Check the provider firewall as published Docker ports can bypass host firewall rules.

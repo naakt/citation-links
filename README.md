@@ -246,4 +246,6 @@ Browser Back/Forward navigates idle screens; it asks before leaving an active ra
 
 The [Debian 13 deployment checklist](deploy/vps/README.md#debian-13-production-checklist) covers DNS, Docker, HTTPS verification and rollback. Use a dedicated hostname with TCP ports 80 and 443 available. The [first combined VPS revision](https://github.com/naakt/citation-links/commit/f4ca09673aa780394a1c61ed73f6771958bc0a1fd0a6ef242105daab3cd435d6) includes #76 and #77. Git pushes do not install anything on your server.
 
+For an optional edge-protected DigitalOcean deployment, see the [prioritized Cloudflare Free proposal](deploy/vps/CLOUDFLARE.md). It documents a future tunnel-only web setup, preserving existing direct human and agent SSH access; the current direct-HTTPS release script is unchanged.
+
 Run `sh deploy/vps/test.sh` on a disposable Docker Engine host with Compose v2 or newer and curl. This builds the image, tests the game on loopback and removes its test containers and volumes. See [VPS image notes](deploy/vps/README.md). GitHub Pages continues to publish independently.
