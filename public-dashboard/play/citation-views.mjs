@@ -167,7 +167,7 @@ export function branchPreview(model,race,id){
 }
 function branchingTree(root,ctx,ui){
   const current=el('div',ctx.current.title,'citation-tree-current');root.append(current,paging(ctx,ui));
-  if(!canInspectBranches(ctx.race)){
+  if(!(ui.canInspect??canInspectBranches(ctx.race))){
     root.append(el('p','Branch inspection unavailable under these rules or assistance. Choose a paper to travel directly.','muted small'));
     for(const entry of ctx.page.visible)root.append(card(ctx,ui,entry));
     return;
@@ -194,13 +194,18 @@ function branchingTree(root,ctx,ui){
   middle.append(el('span','↓ Inspecting · no hop yet','muted small'),commit,button('Close preview',ui.clear));
   focus.append(middle);
   root.append(focus);
-  const branches=branchPreview(ctx.model,ctx.race,picked.paper.id);
-  if(branches===null)focus.append(el('p','Further preview unavailable under current assistance.','muted small citation-tree-next'));
+  // The online edition supplies a server-authorized preview instead of a client graph.
+  const external=typeof ui.preview==='function';
+  const supplied=external?ui.preview(picked.paper.id):null;
+  const branches=external?(supplied?.items??null):branchPreview(ctx.model,ctx.race,picked.paper.id);
+  if(supplied?.pending)focus.append(el('p','Loading legal branches…','muted small citation-tree-next'));
+  else if(branches===null)focus.append(el('p','Further preview unavailable under current assistance.','muted small citation-tree-next'));
   else{
     const preview=el('div',undefined,'citation-tree-next');
-    preview.append(el('h3','Potential next choices · '+branches.length,'small'));
+    const total=external?supplied.total:branches.length;
+    preview.append(el('h3','Potential next choices · '+total,'small'));
     for(const item of branches.slice(0,6)){const tile=el('div',undefined,'citation-tree-preview');tile.append(el('strong',item.paper.title),el('small',marker(ctx,item.paper.id)));preview.append(tile);}
-    if(branches.length>6)preview.append(el('p','Showing six of '+branches.length+' potential choices.','muted small'));
+    if(total>6)preview.append(el('p','Showing six of '+total+' potential choices.','muted small'));
     if(!branches.length)preview.append(el('p','No onward choice in this preview.','muted small'));
     focus.append(preview);
   }

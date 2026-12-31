@@ -3,6 +3,7 @@ import {randomUUID,randomBytes,createHash} from 'node:crypto';
 import {COST_VERSION,graphModel,shortest,newRace,expire,move,legalRaceLinks,completedRaceCost,
   racePoints,resolveRace,resolvePoints,canResolve,randomChallenge,manualHintRemovalCount,useLinkHint,backtrackTarget,backtrack} from '../public-dashboard/play/core.mjs';
 import {requireThat} from './identity.mjs';
+import {branchPreview,canInspectBranches} from '../public-dashboard/play/citation-views.mjs';
 import {createCatalog,random} from './options.mjs';
 
 const play=new URL('../public-dashboard/play/',import.meta.url);
@@ -120,7 +121,8 @@ export function view(row,now){
   return {id,sequence,route,status:race.status,remaining:Math.max(0,race.deadline-(race.endAt??now)),
     current:title(race.current),destination:title(target),hops:race.moves.length,
     minimum:race.modifier==='blind'&&race.status==='running'?null:race.challenge.minHops,choices,points:points(race),rescue:race.rescueUsed,
-    ranked:race.ranked!==false,presentation:race.presentation??'list',modifier:race.modifier,prediction:race.predictedHops,hopBudget:race.hopBudget,
+    ranked:race.ranked!==false,presentation:race.presentation??'list',modifier:race.modifier,
+    canInspect:race.ranked===false&&race.presentation==='tree'&&canInspectBranches(race),prediction:race.predictedHops,hopBudget:race.hopBudget,
     hint:manualHintRemovalCount(model,race),backtrack:backtrackTarget(model,race)!==null,cost:completedRaceCost(race),
     resolve:canResolve(race)?resolvePoints(race):null,solution:race.solution?.map(title)};
 }
@@ -161,6 +163,18 @@ function pairWaiting(db,now){
   }
 }
 export function raceRequest(db,player,input,now=Date.now()){
+  // Read only: no SQLite write transaction or sequence mutation for previews.
+  if(input.action==='preview'){
+    exact(input,'action','id','sequence','destination');
+    const row=current(db,player,now);
+    requireThat(row&&row.id===input.id&&row.sequence===input.sequence&&now>=row.race.startAt&&
+      row.race.ranked===false&&row.race.presentation==='tree'&&canInspectBranches(row.race),409);
+    requireThat(typeof input.destination==='string'&&legalRaceLinks(model,row.race).some(x=>x.paper.id===input.destination));
+    const links=branchPreview(model,row.race,input.destination);
+    requireThat(links!==null,409);
+    return {preview:{id:row.id,sequence:row.sequence,candidate:input.destination,total:links.length,
+      choices:links.slice(0,6).map(({paper})=>({id:paper.id,title:paper.title}))}};
+  }
   const work=()=>{
     if(input.action!=='state'){
       db.prepare('DELETE FROM rooms WHERE expires<=? OR rules<>?').run(now,rules);
