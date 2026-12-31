@@ -1,0 +1,6 @@
+# Test only: pin both services to the same single logical CPU.
+services:
+  game:
+    cpuset: "${QA_CPU:?Set QA_CPU to one allowed CPU}"
+  online:
+    cpuset: "${QA_CPU:?Set QA_CPU to one allowed CPU}"

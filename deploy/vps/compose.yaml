@@ -10,6 +10,10 @@ services:
     ports:
       - "${HTTP_BIND:-127.0.0.1:8080}:8080"
       - "${HTTPS_BIND:-127.0.0.1:8443}:8443"
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpu_shares: 512
+    pids_limit: 64
     restart: unless-stopped
     read_only: true
     cap_drop: [ALL]

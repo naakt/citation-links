@@ -11,7 +11,7 @@ sh deploy/vps/check.sh http://127.0.0.1:8080
 docker compose -f deploy/vps/compose.yaml down
 ```
 
-The default binds are loopback only. Use HTTPS for a public hostname because the game uses Web Crypto. For a host-managed HTTPS proxy, use the loopback preview configuration as the upstream, preserve the original Host and forward the whole origin. The application stores scores in each browser. It includes no accounts, multiplayer backend or VPS dashboard. Keep certificates in the Compose volumes and out of Git. The VPS test workflow builds and checks the container without deploying it.
+The default binds are loopback only. Use HTTPS for a public hostname because the game uses Web Crypto. For a host-managed HTTPS proxy, use the loopback preview configuration as the upstream, preserve the original Host and forward the whole origin. The default application stores scores in each browser. It includes no accounts or multiplayer backend unless the optional anonymous online service is enabled. Keep certificates in the Compose volumes and out of Git. The VPS test workflow builds and checks the container without deploying it.
 
 ## Debian 13 production checklist
 
@@ -36,12 +36,12 @@ Confirm Debian 13, the correct IPv4 address and no existing listeners on those p
 
 ### 2. Check out the combined release
 
-The first production candidate below is the merged #76 and #77 revision. Start with an unused directory. Stop if any command fails.
+Start with an unused directory. Choose the exact reviewed main commit whose VPS image-artifact workflow succeeded. Stop if any command fails.
 
 ```sh
 git clone https://github.com/naakt/citation-links.git /opt/citation-lite
 cd /opt/citation-lite
-REVISION=f4ca09673aa780394a1c61ed73f6771958bc0a1fd0a6ef242105daab3cd435d6
+REVISION=REPLACE_WITH_REVIEWED_MAIN_COMMIT
 git checkout --detach "$REVISION"
 git rev-parse HEAD
 git status --short
@@ -62,7 +62,16 @@ sh deploy/vps/release.sh plan "$DOMAIN"
 
 Check the hostname, image tag and port mappings (80 to 8080 and 443 to 8443). The plan does not start containers. Keep credentials, backups and manual data exports outside the checkout.
 
-### 4. Deploy and verify
+### 4. Load prebuilt images, deploy and verify
+
+On a separate machine, obtain the artifact named `vps-images-$REVISION` from the successful **main** VPS workflow run; verify the run SHA and source branch. Transfer the extracted three files (images.tar.gz, SHA256SUMS, REVISION) securely to the VPS outside the checkout, for example /srv/citation-release. The archive is integrity-checked and both image revision labels must match the checkout; checksums alone do not authenticate an untrusted artifact. Build off-host via package-images.sh if CI is unavailable. Use the same CPU architecture as the VPS (the hosted runner builds amd64 by default). No production container is started by CI. PR workflows only test and do not produce production artifacts.
+
+```sh
+sh deploy/vps/load-images.sh /srv/citation-release
+```
+
+The deploy command never builds or pulls images on the VPS. Remove the transferred archive after verification and retain current and previous image only. Never prune live volumes.
+
 
 ```sh
 sh deploy/vps/release.sh deploy "$DOMAIN"
@@ -82,7 +91,7 @@ CONTAINER=$(docker ps -aq --filter label=com.docker.compose.project=citation-lit
 docker logs --tail 100 "$CONTAINER"
 ```
 
-If no container exists, inspect the build output first. Keep certificate volume backups private. Never remove the certificate volumes during a routine update.
+If no container exists, inspect the artifact load and release-plan output first. Keep certificate volume backups private. Never remove the certificate volumes during a routine update.
 
 ### Updating and rolling back
 
@@ -97,7 +106,7 @@ git fetch origin main
 git log -1 --oneline FETCH_HEAD
 ```
 
-Record the full previous tag outside the checkout. Review the fetched revision, then use `git checkout --detach FETCH_HEAD` and repeat the plan, deploy and verify steps. The first build pulls current base image tags. Repeated deploys of the same revision reuse its local image.
+Record the full previous tag outside the checkout. Review the fetched revision, then use `git checkout --detach FETCH_HEAD` and repeat the plan, deploy and verify steps. Load the matching reviewed artifact before deployment. Repeated deploys reuse the exact local image.
 
 For rollback, set `PREVIOUS_SHA` to the recorded full tag if the shell has changed. Check out the matching Compose configuration and use the retained image.
 
@@ -108,3 +117,71 @@ sh deploy/vps/release.sh rollback "$DOMAIN" "$PREVIOUS_SHA"
 ```
 
 Rollback does not rebuild or pull a missing image. On first installation there is no previous release to restore.
+
+## Minimum supported VPS target (initial acceptance profile)
+
+Debian 13, 1 vCPU, 1 GiB RAM, 25 GB system SSD and a separate 20 GB attached SSD. Keep Docker, Caddy, images and logs on the system disk; do not ingest large academic datasets here. The default Caddy limit is 128 MiB and the optional Node/SQLite service limit is 448 MiB (128 MiB V8 old-space, not total RSS). Combined container limits leave approximately 448 MiB on a true 1 GiB host for Debian, Docker, file cache and overhead. Each service has a 64 PID limit, bounded rotating logs and no container swap allowance. CPU shares are relative priorities, not reserved cores. A provider-supported 1–2 GiB emergency host swap file is optional; sustained swap is a failed load test. Verify available memory and CPU with `free -h`, `docker stats --no-stream`, `vmstat 1` and `df -h`. Keep at least 5 GB of system disk free; keep only active and previous reviewed release images.
+
+### Prepare attached SSD before online deployment
+
+Use the provider's instructions to identify and mount the existing filesystem by UUID at `/srv/citation-data` (or set `STATE_MOUNT` consistently). Do not format a drive containing data. Configure a persistent mount in /etc/fstab; verify after a reboot, and order the deployment after the filesystem is mounted. On a fresh empty mount:
+
+```sh
+export ONLINE=1 STATE_MOUNT=/srv/citation-data
+mountpoint -q "$STATE_MOUNT" || exit 1
+install -d -m 0700 -o 1000 -g 1000 "$STATE_MOUNT/players"
+sh deploy/vps/release.sh plan "$DOMAIN"
+```
+
+Check the bind source is the mounted disk and target is /state. The production release script refuses deploy or rollback if the SSD is unmounted or the directory is absent. Compose will not silently create the bind directory. The image runs as UID/GID 1000. The optional online service's local test profile uses the disposable named volume; never assume existing named-volume data migrates automatically. Stop the service and make a backup before moving an existing **compatible** anonymous SQLite database and WAL/SHM together, then restore ownership. Do not mount player data in Caddy. See [online limits and privacy](../../online/README.md).
+
+
+## Resource-constrained acceptance tests
+
+Do not load-test a live public server or reuse player cookies/data. Run from a disposable checkout with Docker Engine, Compose v2, Node 24 and curl:
+
+```sh
+LOAD_SECONDS=45 sh deploy/vps/test.sh
+```
+
+The test brings up loopback-only Caddy and Node/SQLite, pins both containers to one shared allowed logical CPU using the test-only qa-resources.yaml override, asserts 128 MiB and 448 MiB hard memory/swap limits, drives 5, 10 and 20 synthetic concurrent clients through real HTTP (a mixture of solo and automatically paired races), verifies completed moves and rank ordering, and requires p95 response latency no greater than 500 ms, no container restart or OOM kill. The driver runs outside the two containers. The test also prints runtime memory, CPU and, when available, cgroup peak memory/oom counters. GitHub CI installs Chromium and adds mobile/desktop online queue, reload, race ownership, leaderboard and Lite isolation smoke tests on loopback HTTPS (a test-only internal Caddy certificate). Those tests are separate from the Pages browser regression suite. The host runner itself is not a 1 GiB VPS.
+
+Without Docker, an isolated Node-only check uses a real file-backed SQLite database, live local HTTP and a single logical CPU with a 128 MiB V8 old-generation heap cap. On Linux, replace 0 with a CPU allowed by `taskset -pc $$`:
+
+```sh
+LOAD_SECONDS=45 taskset -c 0 node online/test/load-local.mjs
+```
+
+It prints per-stage requests, moves, completions, duels and p95 latency plus peak sampled Node RSS and CPU. The synthetic driver shares this CPU in the local test. The RSS check is an observed process limit, not a Linux cgroup memory restriction. It does not measure Caddy, Debian, Docker, real network or whole-host memory. On the first local 20-second-per-stage run, 5/10/20 clients completed 7/14/26 races respectively; p95 time to response headers was approximately 40/45/93 ms, sampled peak Node RSS 52 MiB. This is a preliminary synthetic baseline, not a production capacity claim. The subsequent local 30-second-per-stage run measured full JSON processing, with 62/132/242 requests, 35/78/133 legal moves, 9/23/36 completed races and p95 of 33.23/51.28/146.73 ms for 5/10/20 clients. Peak sampled Node RSS was 51.44 MiB (mean sampled CPU 1.10%, peak 7.94% of one logical CPU). Both local runs exited successfully. Docker and the Chromium executable were absent in the local executor. The initial GitHub Actions one-CPU container run passed all 45-second load stages: 93/193/363 requests, 18/34/59 completed races, p95 16.12/25.13/41.87 ms and cgroup peaks 21.3 MiB Caddy / 31.0 MiB Node, zero OOM events and zero restarts. Its browser check on plain loopback HTTP failed to initialize the anonymous identity; an initial IP-address TLS fixture then failed to establish TLS. Browser QA now uses localhost with SNI and an explicit test-only internal Caddy TLS issuer, before the longer load check. The client explicitly uses same-origin fetch and referrer policy without relaxing server Origin or cookie checks. Review the rerun before accepting the stack. On the rented VPS, reserve at least 150 MiB available host RAM, 5 GB free system disk, and no sustained swap; run 15–30 minutes of realistic activity in a separate disposable deployment. Start with a small invite-only beta and 20-player acceptance target. Record `free -h`, `vmstat 1`, `df -h`, `docker stats --no-stream`, SQLite/WAL size, responsiveness and restart counts. Do not raise hard admission ceilings until the real host passes the test.
+
+The API deliberately uses bounded, foreground-only queue lease requests and low-frequency standings polling rather than opening a persistent WebSocket/SSE connection to every browser. This keeps connection lifetime, endpoint count and resource accounting simple on the 1 GiB host. Revisit event-driven updates only if measured polling overhead justifies another transport. If a reverse proxy such as Cloudflare is added, verify trusted client-IP handling first: never accept arbitrary client-supplied forwarding headers or expose the internal Node port.
+
+
+## SQLite backup and recovery
+
+Backups contain temporary player identities (token hashes), ranks and race routes and must be treated as private. They are never published, checked into Git or served by Caddy. The native SQLite backup API copies committed pages including WAL contents while races remain available; the helper verifies SQLite quick_check and foreign keys before producing a snapshot. It uses a short-lived second Node process with a 64 MiB old-space cap under the existing container memory limit, not a new server. Run in a low-traffic window and monitor resource usage. The host wrapper refuses an unmounted disk or wrong container mount, streams the snapshot through the non-root container into a private root-controlled directory, writes a SHA-256 checksum, and retains roughly seven days of local snapshots after a successful backup.
+
+```sh
+export STATE_MOUNT=/srv/citation-data
+sh deploy/vps/backup-state.sh
+sh deploy/vps/health-report.sh
+```
+
+The mount and root backup directory must be administrator-controlled; the players subdirectory is owned by UID/GID 1000. Keep completed snapshots on the private attached disk, and transfer encrypted copies to an independent off-site location using your existing trusted backup service. A copy on a second SSD attached to the same VPS is not a disaster-recovery backup. Do not copy cookie/token values, logs or credentials into the repository. Review backups and deletion retention before inviting players. The local timer does not configure off-site storage.
+
+Optional daily systemd automation (adjust the reviewed checkout path, STATE_MOUNT, mount dependency and low-traffic schedule in the files if needed; use the actual paths on your VPS):
+
+```sh
+install -m 0644 deploy/vps/citation-backup.service /etc/systemd/system/
+install -m 0644 deploy/vps/citation-backup.timer /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now citation-backup.timer
+systemctl list-timers citation-backup.timer
+journalctl -u citation-backup.service --no-pager -n 50
+```
+
+To recover, arrange a maintenance window, record the current reviewed revision and stop the optional online container using the same Compose project/config files. Check the chosen backup checksum from its trusted directory (`sha256sum -c <snapshot>.sqlite.sha256`), its date, release/schema compatibility, and verify that the attached SSD is mounted. Move the entire current players directory (including WAL/SHM) to a private quarantine directory on the same filesystem; do **not** overwrite the existing live database or delete the only copy. Create an empty /state bind source with UID/GID 1000, install the verified snapshot as online.sqlite with mode 0600 and that ownership, then restart using the matching reviewed image and production config. A restored snapshot is a point-in-time state: later runs may be lost, stale waiting leases expire, and guests whose tokens were not present at snapshot time get a new title. Test on a disposable recovery stack before production restoration; confirm server health, a known anonymous cookie/score if available, solo/queue behavior and Lite. Retain the quarantine until verification and securely dispose of it according to the retention policy. No automated destructive restore is provided.
+
+### Lightweight monitoring
+
+Run health-report.sh locally on the VPS (or via operator monitoring/SSH). It checks available RAM (150 MiB threshold), free root SSD (5 GiB) and attached disk (2 GiB), mount status, SQLite/WAL size, container restarts/OOM flags, and current Docker memory/CPU stats. It is not a public metrics endpoint or a replacement for sustained load testing. Review timer failures and off-site recovery periodically; avoid adding an always-on monitoring stack to the 1 GiB host unless measurements show room.

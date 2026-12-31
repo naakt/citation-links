@@ -11,8 +11,20 @@ case "$domain" in *[!a-z0-9.-]*|'') fail "Use a lowercase DNS name only.";; esac
 export SITE_ADDRESS="$domain" HTTP_BIND=0.0.0.0:80 HTTPS_BIND=0.0.0.0:443
 RELEASE_TAG=$(git rev-parse --verify HEAD)
 export RELEASE_TAG
-stack() { docker compose --env-file /dev/null -p citation-lite -f deploy/vps/compose.yaml "$@"; }
-verify() { sh deploy/vps/check.sh "https://$domain"; }
+export ONLINE_ORIGIN="https://$domain"
+export STATE_MOUNT="${STATE_MOUNT:-/srv/citation-data}"
+stack() {
+    if [ "${ONLINE:-0}" = 1 ]; then
+        set -- -f deploy/vps/online.yaml -f deploy/vps/storage.yaml "$@"
+    fi
+    docker compose --env-file /dev/null -p citation-lite -f deploy/vps/compose.yaml "$@"
+}
+verify() {
+    sh deploy/vps/check.sh "$ONLINE_ORIGIN" || return 1
+    if [ "${ONLINE:-0}" = 1 ]; then
+        curl -fsS --max-time 15 "$ONLINE_ORIGIN/online/me" | grep -q '"player":null'
+    fi
+}
 case "$action" in
     plan) stack config; exit 0;;
     verify) verify; exit 0;;
@@ -23,6 +35,10 @@ case "$action" in
     *) fail "Unknown command.";;
 esac
 [ -z "$(git status --porcelain --untracked-files=normal)" ] || fail "Use a clean checkout."
+if [ "${ONLINE:-0}" = 1 ]; then
+    mountpoint -q "$STATE_MOUNT" || fail "Mount the attached SSD at $STATE_MOUNT first."
+    [ -d "$STATE_MOUNT/players" ] || fail "Create the private players directory on the attached drive first."
+fi
 stack config -q
 docker info >/dev/null
 previous=$(stack ps -q game)
@@ -30,10 +46,17 @@ if [ -n "$previous" ]; then
     echo "Previous image: $(docker inspect --format '{{.Config.Image}}' "$previous")"
 fi
 image="citation-lite:$RELEASE_TAG"
-if [ "$action" = rollback ]; then
-    docker image inspect "$image" >/dev/null || fail "Previous image missing."
-elif ! docker image inspect "$image" >/dev/null 2>&1; then
-    stack build --pull game
+check_image() {
+    docker image inspect "$1" >/dev/null 2>&1 ||
+        fail "Missing image $1. Load the reviewed CI artifact on this VPS first; no on-host builds."
+    if [ "$action" = deploy ]; then
+        revision=$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$1")
+        [ "$revision" = "$RELEASE_TAG" ] || fail "Image revision label does not match the reviewed checkout."
+    fi
+}
+check_image "$image"
+if [ "${ONLINE:-0}" = 1 ]; then
+    check_image "citation-online:$RELEASE_TAG"
 fi
 echo "Starting $image"
 stack up -d --no-build --pull never --wait --wait-timeout 90

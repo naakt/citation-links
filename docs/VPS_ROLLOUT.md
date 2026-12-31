@@ -1,0 +1,21 @@
+# Academic Citation: VPS rollout and Lite parity
+
+## Baseline and review order
+
+This integration aligns the pending VPS series (#79, #84, #86, #87, #89, #90, #91) with the latest published Lite source, including Fog Atlas compass and all alternative views. It retains the static Pages artifact and the existing server-authoritative SQLite implementation; no account creation, public opponent discovery, chat, user-supplied aliases, or uploaded bibliography API. Existing private invite rooms are bounded and not publicly discoverable.
+
+The integration is an alternative to merging the older VPS stack separately. Review it against main, not in addition to the older chain. Leave unrelated SSH/Cloudflare proposals (#85/#88) and experimental 3D library prototype (#98) separate; the latter is not part of the current production Lite and needs independent mobile/performance review.
+
+| Feature | VPS Lite /play/ | Verified /online/ at baseline |
+| --- | --- | --- |
+| Classic + Fog Atlas, Subway, Tree, Retro, Knowledge Graph | Present | Classic list only |
+| Reading Room, After Hours, System, layout preference | Present | Single theme |
+| Quick Play, settings, custom cap/length, prediction, modifiers | Present | Fixed 5-minute standard rules |
+| Guided practice, paper/hub/path exploration | Present | Use local Lite on same host |
+| Route graph, results, histories, ghost and achievements | Local | Five recent scores and server leaderboard |
+| Own bibliography and client evidence | Local only | Not accepted as ranked evidence |
+| Anonymous waiting room / private invitation | Not available | Server-owned bounded sessions |
+
+Target rental: 1 vCPU, 1 GiB RAM, 25 GB system disk + 20 GB attached disk. Keep Caddy and one Node/SQLite process, existing 448 MiB online container ceiling, 128 MiB Node old-space ceiling, and no new service. Use reviewed off-host images, production compose limits and backup/restore procedures. The attached disk can hold state/backup under the documented storage override; confirm mount persistence and disk space before starting. Backups must also be copied off-host.
+
+Each subsequent feature PR is stacked against the preceding review branch so its diff is focused. Review and land in dependency order, retargeting the next PR as needed. Do not deploy a draft or merge both this integration and the old stack. CI runs Pages validation independently and exercises the combined container stack with resource caps; real VPS network/TLS, disk and sustained load must still be verified by the operator.

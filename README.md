@@ -31,7 +31,7 @@ Change **Citation view** in race review or during play, except Fog Atlas is chos
 
 ## Local play and validation
 
-Requires Python 3 and a current browser; CI uses Node.js 22. No npm dependencies, accounts, API keys, or backend are needed.
+Requires Python 3 and a current browser; CI uses Node.js 24. No npm dependencies, accounts, API keys, or backend are needed.
 
 ```bash
 git clone https://github.com/naakt/citation-links.git
@@ -71,3 +71,7 @@ Open [localhost:8085/play/](http://localhost:8085/play/). Use localhost or HTTPS
 - [Changelog](CHANGELOG.md) · [Contributor instructions](AGENTS.md) · [Debian 13 VPS deployment](deploy/vps/README.md).
 
 GitHub Pages deploys from `main` via [GitHub Actions](https://github.com/naakt/citation-links/actions). Confirm validation and deployment succeed on the intended commit. Settings offers local data export/deletion; private bibliographies and race records remain in the browser. Never publish private datasets, credentials or VPS data.
+
+### VPS edition (review branch)
+
+The optional anonymous, server-verified edition lives at `/online/` on the same origin; `/play/` continues to run the latest Lite with no network calls to online APIs. See [VPS rollout and parity plan](docs/VPS_ROLLOUT.md), [online architecture](online/README.md) and the [deployment runbook](deploy/vps/README.md). Do not build on the 1 GB production host. Load a reviewed prebuilt image, preserve database and TLS volumes, and verify in a staging environment before any public rollout.
