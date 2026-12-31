@@ -44,8 +44,8 @@
           <div id="choices" class="choices" aria-label="Available citation choices"></div><div class="pagination" id="choice-pages" hidden><button id="previous">Previous</button><span id="page-count"></span><button id="next">Next</button></div>
         </section>
         <section class="side-panel" aria-label="Book details and research trail">
-          <p class="small">BOOK IN FOCUS</p><div class="book-card"><div class="book-icon" aria-hidden="true"></div><div><h2 id="book-title">Inspect a book</h2><p id="book-meta" class="muted">Click a spine or aim and press E.</p><button id="retrieve" disabled>Retrieve selected paper</button></div></div>
-          <div class="npc-dialog" id="npc-dialog" hidden><div class="dialog-header"><strong id="npc-name"></strong><button id="close-dialog" aria-label="Close hint">×</button></div><p id="npc-hint"></p></div>
+          <p class="small">BOOK IN FOCUS</p><div class="book-card"><canvas id="book-preview" class="book-cover" width="208" height="288" aria-hidden="true" hidden></canvas><div><h2 id="book-title">Inspect a book</h2><p id="book-meta" class="muted">Click a spine or aim and press E.</p><p id="book-design" class="book-design" hidden></p><button id="retrieve" disabled>Retrieve selected paper</button></div></div>
+          <div class="npc-dialog" id="npc-dialog" hidden><div class="dialog-header"><strong id="npc-name"></strong><button id="close-dialog" aria-label="Close hint">×</button></div><p id="npc-attire" class="book-design"></p><p id="npc-hint"></p></div>
           <p class="small trail-label">RESEARCH TRAIL <span id="hints-count"></span></p><ol id="trail" class="trail"></ol>
         </section>
       </div>
