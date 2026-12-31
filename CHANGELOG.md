@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add private 2–8 player VPS races with shared challenges and live standings.
+
 - Add VPS-only timed races, server validation and per-account v6 results.
 - Add opt-in VPS alias accounts and server sessions outside the Lite artifact.
 

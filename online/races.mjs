@@ -1,5 +1,5 @@
 import {readFileSync} from 'node:fs';
-import {randomUUID,randomInt,createHash} from 'node:crypto';
+import {randomUUID,randomBytes,randomInt,createHash} from 'node:crypto';
 import {COST_VERSION,graphModel,shortest,newRace,expire,move,legalRaceLinks,completedRaceCost,
   racePoints,resolveRace,resolvePoints,canResolve} from '../public-dashboard/play/core.mjs';
 import {requireThat} from './accounts.mjs';
@@ -34,6 +34,9 @@ export function initRaces(db) {
       challenge TEXT, points INTEGER, hops INTEGER, elapsed INTEGER, finished INTEGER, status TEXT
     );
     CREATE INDEX IF NOT EXISTS recent ON results(player,finished DESC);
+    CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY, host TEXT, phase TEXT, expires INTEGER, rules TEXT);
+    CREATE TABLE IF NOT EXISTS members(player TEXT PRIMARY KEY REFERENCES players(name), code TEXT REFERENCES rooms(code) ON DELETE CASCADE);
+    CREATE INDEX IF NOT EXISTS roster ON members(code);
   `);
 }
 export function start(db,player,challenge,now) {
@@ -90,19 +93,63 @@ export function view(row,now){
     minimum:race.challenge.minHops,choices,points:points(race),rescue:race.rescueUsed,
     resolve:canResolve(race)?resolvePoints(race):null,solution:race.solution?.map(title)};
 }
+const rules=version+'-'+COST_VERSION;
+function members(db,code){
+  return db.prepare('SELECT player FROM members WHERE code=? ORDER BY player').all(code);
+}
+function standings(db,player,now){
+  const room=db.prepare('SELECT rooms.* FROM rooms JOIN members USING(code) WHERE player=?').get(player);
+  if(!room)return null;
+  const {code,host,phase}=room;
+  const players=members(db,code).map(({player:name})=>{
+    if(phase==='waiting')return {name};
+    const {race}=current(db,name,now);
+    return {name,hops:race.moves.length,status:race.status,points:points(race)};
+  });
+  players.sort((a,b)=>(b.points??-Infinity)-(a.points??-Infinity));
+  const finished=phase==='racing' && players.every(p=>p.status!=='running');
+  return {code,host,players,phase:finished?'finished':phase};
+}
 export function raceRequest(db,player,input,now=Date.now()){
   return atomic(db,()=>{
+    db.prepare('DELETE FROM rooms WHERE expires<=? OR rules<>?').run(now,rules);
     const row=current(db,player,now);
-    if(input.action==='start'){
-      exact(input,'action');
-      requireThat(row?.race.status!=='running',409);
-      start(db,player,choose(),now);
-    }else if(input.action==='state')exact(input,'action');
+    const room=standings(db,player,now);
+    const {action,code}=input;
+    if(['start','create','join'].includes(action)){
+      exact(input,'action',...(action==='join'?['code']:[]));
+      requireThat(!room && row?.race.status!=='running',409);
+      if(action==='start')start(db,player,choose(),now);
+      else{
+        const invite=action==='create'?randomBytes(8).toString('hex'):code;
+        requireThat(typeof invite==='string' && /^[a-f0-9]{16}$/.test(invite));
+        if(action==='create'){
+          db.prepare("INSERT INTO rooms VALUES (?,?,'waiting',?,?)").run(invite,player,now+900000,rules);
+        }
+        requireThat(db.prepare("SELECT 1 FROM rooms WHERE code=? AND phase='waiting'").get(invite)
+          && members(db,invite).length<8,409);
+        db.prepare('INSERT INTO members VALUES (?,?)').run(player,invite);
+      }
+    }else if(action==='launch'){
+      exact(input,'action','code');
+      requireThat(room && room.code===code && room.phase==='waiting' && room.host===player && room.players.length>=2,409);
+      const challenge=choose();
+      for(const {name} of room.players)start(db,name,challenge,now);
+      db.prepare("UPDATE rooms SET phase='racing', expires=? WHERE code=?").run(now+900000,code);
+    }else if(action==='leave'){
+      exact(input,'action','code');
+      requireThat(room && room.code===code && room.phase!=='racing',409);
+      db.prepare('DELETE FROM members WHERE player=?').run(player);
+      if(room.players.length===1 || (room.host===player && room.phase==='waiting')){
+        db.prepare('DELETE FROM rooms WHERE code=?').run(code);
+      }
+    }else if(action==='state')exact(input,'action');
     else{
-      requireThat(row,409);
+      requireThat(row && room?.phase!=='waiting',409);
       act(db,row,input,now);
     }
     const recent=db.prepare('SELECT points,hops,elapsed,status,formula FROM results WHERE player=? ORDER BY finished DESC LIMIT 5').all(player);
-    return {race:view(current(db,player,now),now),recent};
+    const next=standings(db,player,now);
+    return {race:next?.phase==='waiting'?null:view(current(db,player,now),now),recent,room:next};
   });
 }
