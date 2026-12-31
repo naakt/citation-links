@@ -570,3 +570,31 @@ html[data-layout="desktop"] .race-grid .sidebar>.target{display:block}
 .citation-graph-center small{color:var(--muted);font-size:.69rem;font-weight:700}
 .citation-graph-center:has(+.citation-node-row)::after,.citation-node-row+.citation-graph-center::before{content:"";position:absolute;left:50%;width:2px;height:9px;background:var(--graph-travel)}
 .citation-graph-center::before{bottom:100%}.citation-graph-center::after{top:100%}
+
+/* Alternative mode gallery: schematic previews, with the same library theme tokens. */
+.game-mode-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px}
+.game-mode-card{display:flex;flex-direction:column;align-items:stretch;gap:12px;min-width:0;padding:16px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;text-align:left;overflow-wrap:anywhere}
+.game-mode-card strong{font-family:Georgia,'Times New Roman',serif;font-size:1.55rem;font-weight:600;line-height:1.15}
+.game-mode-description{color:var(--muted);font-size:.92rem;font-weight:400;line-height:1.5}
+.game-mode-action{margin-top:auto;color:var(--teal);font-size:.88rem;font-weight:750}
+.game-mode-card:hover,.game-mode-card:focus-visible{outline:2px solid var(--shell-focus);outline-offset:3px}
+.game-mode-art{height:110px;position:relative;display:block;overflow:hidden;border:1px solid var(--graph-border);border-radius:7px;background:var(--graph-bg);color:var(--graph-travel)}
+.game-mode-art i{position:absolute;display:block;background:var(--graph-current);border:2px solid var(--graph-travel);border-radius:5px;width:23%;height:28%;transform:translate(-50%,-50%)}
+.game-mode-art i:nth-child(1){left:50%;top:50%;background:var(--graph-target);z-index:1}
+.game-mode-art i:nth-child(2){left:22%;top:24%}.game-mode-art i:nth-child(3){left:78%;top:24%}.game-mode-art i:nth-child(4){left:22%;top:76%}.game-mode-art i:nth-child(5){left:78%;top:76%}
+.game-mode-art.fog i:nth-child(n+4){border-style:dashed;background:repeating-linear-gradient(135deg,var(--graph-bg),var(--graph-bg) 5px,var(--panel2) 5px,var(--panel2) 10px)}
+.game-mode-art.metro{background:linear-gradient(0deg,transparent 46%,var(--graph-travel) 46%,var(--graph-travel) 51%,transparent 51%),linear-gradient(24deg,transparent 46%,var(--book2) 46%,var(--book2) 51%,transparent 51%),var(--graph-bg)}
+.game-mode-art.metro i{border-radius:50%;width:17px;height:17px;background:var(--panel);left:50%;top:50%}
+.game-mode-art.metro i:nth-child(2){left:12%}.game-mode-art.metro i:nth-child(3){left:88%}.game-mode-art.metro i:nth-child(4){left:29%;top:27%;border-color:var(--book2)}.game-mode-art.metro i:nth-child(5){left:71%;top:68%;border-color:var(--book2)}
+.game-mode-art.tree{background:linear-gradient(90deg,transparent 49%,var(--graph-travel) 49%,var(--graph-travel) 51%,transparent 51%),linear-gradient(0deg,transparent 49%,var(--graph-travel) 49%,var(--graph-travel) 51%,transparent 51%),var(--graph-bg)}
+.game-mode-art.tree i:nth-child(1){top:24%}.game-mode-art.tree i:nth-child(2){left:25%;top:52%;border-style:dashed}.game-mode-art.tree i:nth-child(3){left:50%;top:52%}.game-mode-art.tree i:nth-child(4){left:75%;top:52%;border-style:dashed}.game-mode-art.tree i:nth-child(5){left:50%;top:80%}
+.game-mode-art.dungeon{background:repeating-linear-gradient(0deg,var(--graph-bg),var(--graph-bg) 11px,var(--panel2) 11px,var(--panel2) 12px)}
+.game-mode-art.dungeon i{border-radius:2px;width:18%;height:24%}.game-mode-art.dungeon i:nth-child(1)::after{content:"@";display:grid;place-items:center;height:100%;font:bold 1rem monospace;color:var(--panel)}
+.game-mode-art.dungeon i:nth-child(2){left:50%;top:17%}.game-mode-art.dungeon i:nth-child(3){left:76%;top:50%}.game-mode-art.dungeon i:nth-child(4){left:50%;top:83%}.game-mode-art.dungeon i:nth-child(5){left:24%;top:50%;border:2px dashed var(--graph-target)}
+.game-mode-art.graph{background:linear-gradient(22deg,transparent 49%,var(--graph-travel) 49%,var(--graph-travel) 51%,transparent 51%),linear-gradient(-22deg,transparent 49%,var(--graph-travel) 49%,var(--graph-travel) 51%,transparent 51%),var(--graph-bg)}
+.game-mode-art.graph i{border-radius:14px}.game-mode-art.graph i:nth-child(4){border-style:dashed}
+.mode-note{margin-top:16px;color:var(--shell-muted);font-size:.87rem}
+.citation-subway-history .citation-stops{gap:0;row-gap:12px}
+.citation-node-row:has(>.link-button:only-child){grid-template-columns:minmax(0,1fr);justify-items:center}
+.citation-node-row:has(>.link-button:only-child)>.link-button{width:min(70%,320px)}
+.citation-node-row:has(>.link-button:only-child)::after{display:none}
