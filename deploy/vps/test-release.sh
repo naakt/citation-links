@@ -12,6 +12,7 @@ printf '%s\n' "$plan" | grep -q 'target: 8080'
 online_plan=$(ONLINE=1 STATE_MOUNT=/srv/citation-test sh deploy/vps/release.sh plan game.example.org)
 printf '%s\n' "$online_plan" | grep -q '/srv/citation-test/players'
 printf '%s\n' "$online_plan" | grep -q 'target: /state'
+printf '%s\n' "$online_plan" | grep -q 'restart: on-failure:3'
 catalog_plan=$(ONLINE=1 CATALOG=1 CATALOG_VERSION=computer-0123456789abcdef01234567 STATE_MOUNT=/srv/citation-test sh deploy/vps/release.sh plan game.example.org)
 printf '%s\n' "$catalog_plan" | grep -q '/srv/citation-test/catalog'
 printf '%s\n' "$catalog_plan" | grep -q 'target: /catalog'
@@ -71,6 +72,12 @@ if grep -q ' up ' "$TRACE"; then exit 1; fi
 sh deploy/vps/release.sh deploy game.example.org
 if grep -q ' build ' "$TRACE"; then exit 1; fi
 grep -q 'up -d --no-build --pull never --wait' "$TRACE"
+: > "$TRACE"
+sh deploy/vps/release.sh start game.example.org
+grep -q 'up -d --no-build --pull never --wait' "$TRACE"
+: > "$TRACE"
+sh deploy/vps/release.sh stop game.example.org
+grep -q ' stop$' "$TRACE"
 : > "$TRACE"
 old=$(git rev-parse HEAD)
 sh deploy/vps/release.sh rollback game.example.org "$old"

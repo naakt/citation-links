@@ -3,7 +3,7 @@
 set -eu
 cd "$(dirname "$0")/../.."
 fail() { echo "$*" >&2; exit 1; }
-[ "$#" -ge 2 ] || fail "Usage: sh release.sh plan|deploy|verify|rollback game.example.org [previous-commit]"
+[ "$#" -ge 2 ] || fail "Usage: sh release.sh plan|start|stop|deploy|verify|rollback game.example.org [previous-commit]"
 action=$1
 domain=$2
 case "$domain" in *[!a-z0-9.-]*|'') fail "Use a lowercase DNS name only.";; esac
@@ -58,7 +58,8 @@ verify() {
 case "$action" in
     plan) stack config; exit 0;;
     verify) verify; exit 0;;
-    deploy) [ "$#" = 2 ] || fail "Deploy uses the checked-out revision.";;
+    stop) lock_release; stack stop; exit 0;;
+    deploy|start) [ "$#" = 2 ] || fail "Deploy/start uses the checked-out revision.";;
     rollback)
         [ "$#" = 3 ] && printf '%s\n' "$3" | grep -Eq '^([a-f0-9]{40}|[a-f0-9]{64})$' || fail "Specify the full previous commit."
         RELEASE_TAG=$3;;
@@ -68,7 +69,7 @@ lock_release
 [ -z "$(git status --porcelain --untracked-files=normal)" ] || fail "Use a clean checkout."
 if [ "${ONLINE:-0}" = 1 ]; then
     mountpoint -q "$STATE_MOUNT" || fail "Mount the attached SSD at $STATE_MOUNT first."
-    [ -d "$STATE_MOUNT/players" ] || fail "Create the private players directory on the attached drive first."
+    [ -d "$STATE_MOUNT/players" ] && [ ! -L "$STATE_MOUNT/players" ] || fail "Create the private players directory on the attached drive first."
     if [ "${CATALOG:-0}" = 1 ]; then
         [ -f "$STATE_MOUNT/catalog/citations.sqlite" ] &&
         [ ! -L "$STATE_MOUNT/catalog/citations.sqlite" ] &&
@@ -89,7 +90,7 @@ image="citation-lite:$RELEASE_TAG"
 check_image() {
     docker image inspect "$1" >/dev/null 2>&1 ||
         fail "Missing image $1. Load the reviewed CI artifact on this VPS first; no on-host builds."
-    if [ "$action" = deploy ]; then
+    if [ "$action" = deploy ] || [ "$action" = start ]; then
         revision=$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$1")
         [ "$revision" = "$RELEASE_TAG" ] || fail "Image revision label does not match the reviewed checkout."
     fi
@@ -100,6 +101,7 @@ if [ "${ONLINE:-0}" = 1 ]; then
 fi
 echo "Starting $image"
 stack up -d --no-build --pull never --wait --wait-timeout 90
+[ "$action" != start ] || exit 0
 # Allow time for DNS and certificate issuance, but report failure to automation.
 attempt=1
 until verify; do
