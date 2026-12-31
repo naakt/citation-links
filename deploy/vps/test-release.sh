@@ -4,6 +4,7 @@ set -eu
 cd "$(dirname "$0")/../.."
 sh -n deploy/vps/install-debian13.sh
 sh -n deploy/vps/release.sh
+if [ "${MOCK_ONLY:-0}" != 1 ]; then
 plan=$(sh deploy/vps/release.sh plan game.example.org)
 printf '%s\n' "$plan" | grep -q 'SITE_ADDRESS: game.example.org'
 printf '%s\n' "$plan" | grep -q 'target: 8443'
@@ -15,14 +16,18 @@ for bad in localhost 'https://game.example.org' 'a..org' 'host:123' 'foo.example
     fi
 done
 
+fi
+
 # Exercise release decisions offline. Never start the production project in CI.
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export TRACE="$work/trace"
+export TEST_REVISION=$(git rev-parse HEAD)
 cat > "$work/docker" <<'MOCK'
 #!/bin/sh
 echo "$*" >> "$TRACE"
 case "$*" in
+    "image inspect --format "*) printf "%s\n" "${LABEL:-$TEST_REVISION}";;
     "image inspect "*) exit "${MISSING:-0}";;
 esac
 MOCK
@@ -38,8 +43,14 @@ esac
 MOCK
 chmod +x "$work/docker" "$work/curl"
 export PATH="$work:$PATH"
-MISSING=1 sh deploy/vps/release.sh deploy game.example.org
-grep -q 'build --pull game' "$TRACE"
+if MISSING=1 sh deploy/vps/release.sh deploy game.example.org; then exit 1; fi
+if grep -q ' up ' "$TRACE"; then exit 1; fi
+: > "$TRACE"
+if LABEL=wrong sh deploy/vps/release.sh deploy game.example.org; then exit 1; fi
+if grep -q ' up ' "$TRACE"; then exit 1; fi
+: > "$TRACE"
+sh deploy/vps/release.sh deploy game.example.org
+if grep -q ' build ' "$TRACE"; then exit 1; fi
 grep -q 'up -d --no-build --pull never --wait' "$TRACE"
 : > "$TRACE"
 old=$(git rev-parse HEAD)

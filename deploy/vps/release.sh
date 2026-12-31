@@ -46,16 +46,17 @@ if [ -n "$previous" ]; then
     echo "Previous image: $(docker inspect --format '{{.Config.Image}}' "$previous")"
 fi
 image="citation-lite:$RELEASE_TAG"
-if [ "$action" = rollback ]; then
-    docker image inspect "$image" >/dev/null || fail "Previous image missing."
-elif ! docker image inspect "$image" >/dev/null 2>&1; then
-    stack build --pull game
-fi
-if [ "${ONLINE:-0}" = 1 ]; then
-    if ! docker image inspect "citation-online:$RELEASE_TAG" >/dev/null 2>&1; then
-        [ "$action" != rollback ] || fail "Previous online image missing."
-        stack build --pull online
+check_image() {
+    docker image inspect "$1" >/dev/null 2>&1 ||
+        fail "Missing image $1. Load the reviewed CI artifact on this VPS first; no on-host builds."
+    if [ "$action" = deploy ]; then
+        revision=$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$1")
+        [ "$revision" = "$RELEASE_TAG" ] || fail "Image revision label does not match the reviewed checkout."
     fi
+}
+check_image "$image"
+if [ "${ONLINE:-0}" = 1 ]; then
+    check_image "citation-online:$RELEASE_TAG"
 fi
 echo "Starting $image"
 stack up -d --no-build --pull never --wait --wait-timeout 90

@@ -36,12 +36,12 @@ Confirm Debian 13, the correct IPv4 address and no existing listeners on those p
 
 ### 2. Check out the combined release
 
-The first production candidate below is the merged #76 and #77 revision. Start with an unused directory. Stop if any command fails.
+Start with an unused directory. Choose the exact reviewed main commit whose VPS image-artifact workflow succeeded. Stop if any command fails.
 
 ```sh
 git clone https://github.com/naakt/citation-links.git /opt/citation-lite
 cd /opt/citation-lite
-REVISION=f4ca09673aa780394a1c61ed73f6771958bc0a1fd0a6ef242105daab3cd435d6
+REVISION=REPLACE_WITH_REVIEWED_MAIN_COMMIT
 git checkout --detach "$REVISION"
 git rev-parse HEAD
 git status --short
@@ -62,7 +62,16 @@ sh deploy/vps/release.sh plan "$DOMAIN"
 
 Check the hostname, image tag and port mappings (80 to 8080 and 443 to 8443). The plan does not start containers. Keep credentials, backups and manual data exports outside the checkout.
 
-### 4. Deploy and verify
+### 4. Load prebuilt images, deploy and verify
+
+On a separate machine, obtain the artifact named `vps-images-$REVISION` from the successful **main** VPS workflow run; verify the run SHA and source branch. Transfer the extracted three files (images.tar.gz, SHA256SUMS, REVISION) securely to the VPS outside the checkout, for example /srv/citation-release. The archive is integrity-checked and both image revision labels must match the checkout; checksums alone do not authenticate an untrusted artifact. Build off-host via package-images.sh if CI is unavailable. Use the same CPU architecture as the VPS (the hosted runner builds amd64 by default). No production container is started by CI. PR workflows only test and do not produce production artifacts.
+
+```sh
+sh deploy/vps/load-images.sh /srv/citation-release
+```
+
+The deploy command never builds or pulls images on the VPS. Remove the transferred archive after verification and retain current and previous image only. Never prune live volumes.
+
 
 ```sh
 sh deploy/vps/release.sh deploy "$DOMAIN"
@@ -82,7 +91,7 @@ CONTAINER=$(docker ps -aq --filter label=com.docker.compose.project=citation-lit
 docker logs --tail 100 "$CONTAINER"
 ```
 
-If no container exists, inspect the build output first. Keep certificate volume backups private. Never remove the certificate volumes during a routine update.
+If no container exists, inspect the artifact load and release-plan output first. Keep certificate volume backups private. Never remove the certificate volumes during a routine update.
 
 ### Updating and rolling back
 
@@ -97,7 +106,7 @@ git fetch origin main
 git log -1 --oneline FETCH_HEAD
 ```
 
-Record the full previous tag outside the checkout. Review the fetched revision, then use `git checkout --detach FETCH_HEAD` and repeat the plan, deploy and verify steps. The first build pulls current base image tags. Repeated deploys of the same revision reuse its local image.
+Record the full previous tag outside the checkout. Review the fetched revision, then use `git checkout --detach FETCH_HEAD` and repeat the plan, deploy and verify steps. Load the matching reviewed artifact before deployment. Repeated deploys reuse the exact local image.
 
 For rollback, set `PREVIOUS_SHA` to the recorded full tag if the shell has changed. Check out the matching Compose configuration and use the retained image.
 
