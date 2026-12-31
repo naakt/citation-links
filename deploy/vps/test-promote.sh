@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export STATE_MOUNT="$work/ssd" RELEASE_LOCK_DIR="$work/locks"
-mkdir -p "$STATE_MOUNT"/catalog "$STATE_MOUNT"/catalog-stage "$STATE_MOUNT"/catalog-prev "$work/bin"
+mkdir -p "$STATE_MOUNT"/catalog "$STATE_MOUNT"/catalog-stage "$STATE_MOUNT"/catalog-rollback "$work/bin"
 cat > "$work/bin/id" <<'MOCK'
 #!/bin/sh
 echo 0
@@ -29,7 +29,7 @@ chmod +x "$work/bin/"*
 export PATH="$work/bin:$PATH"
 a="$STATE_MOUNT/catalog/citations.sqlite"
 s="$STATE_MOUNT/catalog-stage/citations.sqlite"
-p="$STATE_MOUNT/catalog-prev/citations.sqlite"
+p="$STATE_MOUNT/catalog-rollback/citations.sqlite"
 printf 'old' > "$a"; printf 'candidate' > "$s"
 hash=$(sha256sum "$s");hash=${hash%% *}
 edition=computer-0123456789abcdef01234567

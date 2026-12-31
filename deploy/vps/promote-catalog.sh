@@ -18,14 +18,14 @@ install -d -m 0700 "$lockdir"
 exec 9>"$lockdir/release.lock"
 flock -n 9 || fail "Release, backup or promotion already running."
 # All three directories must be pre-created by administrator on the attached filesystem.
-for dir in "$mount/catalog" "$mount/catalog-stage" "$mount/catalog-prev"; do
+for dir in "$mount/catalog" "$mount/catalog-stage" "$mount/catalog-rollback"; do
     [ -d "$dir" ] && [ ! -L "$dir" ] && [ "$(stat -c %u "$dir")" = 0 ] || fail "Invalid root-controlled catalogue directory."
     [ -z "$(find "$dir" -maxdepth 0 -perm /022 -print)" ] || fail "Catalogue directories must not be group/world writable."
     [ "$(stat -c %d "$dir")" = "$(stat -c %d "$mount")" ] || fail "Catalogue directories must share the attached filesystem."
 done
 stage="$mount/catalog-stage/citations.sqlite"
 active="$mount/catalog/citations.sqlite"
-previous="$mount/catalog-prev/citations.sqlite"
+previous="$mount/catalog-rollback/citations.sqlite"
 [ -f "$stage" ] && [ ! -L "$stage" ] && [ "$(stat -c %u "$stage")" = 0 ] || fail "Missing trusted standalone candidate."
 [ -z "$(find "$stage" -maxdepth 0 -perm /022 -print)" ] || fail "Candidate must not be group/world writable."
 [ "$(stat -c %s "$stage")" -gt 0 ] && [ "$(stat -c %s "$stage")" -le 4294967296 ] || fail "Invalid candidate file size."
