@@ -19,6 +19,11 @@ if mountpoint -q "$state"; then
 else
     echo "WARN: attached SSD not mounted"; status=1
 fi
+for service in game $(if [ "${ONLINE:-0}" = 1 ]; then echo online; fi); do
+    if [ -z "$(docker ps -q --filter label=com.docker.compose.project=citation-lite --filter label=com.docker.compose.service="$service")" ]; then
+        echo "WARN: expected $service container is not running"; status=1
+    fi
+done
 ids=$(docker ps -aq --filter label=com.docker.compose.project=citation-lite)
 if [ -n "$ids" ]; then
     # shellcheck disable=SC2086 -- docker prints whitespace-separated IDs.

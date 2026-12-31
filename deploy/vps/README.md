@@ -207,3 +207,7 @@ After staging and verifying the real attached mount and successful manual deploy
 Before public ingress, review and trial [SSH-preserving host hardening](HARDENING.md); do not change existing SSH keys or admin access. The trial is a separate operator action, never invoked by deployment.
 
 Optional [Cloudflare Tunnel profile](CLOUDFLARE.md): set EDGE=tunnel in the same root-owned settings for every command and boot; test the external HTTPS origin before changing provider firewall or DNS. No Cloudflare service or credentials are provisioned by this repo.
+
+### Optional production monitoring
+
+Install citation-monitor.service, citation-monitor.timer and citation-alert@.service in /etc/systemd/system after a verified deploy; use the same root-owned production.env. Enable the timer after the first successful backup. It checks public TLS/release version, expected containers, RAM/disk, and backup freshness every five minutes and writes failures to the system journal using the alert unit (no additional daemon). Configure an independent off-host uptime probe to /online/health (or /play/ for Lite) with a 10–15s timeout and alert on unreachable/wrong edition; forward daemon.err citation-alert events to the operator’s existing alert destination. No external alert account is provisioned. Verify a test failure reaches a real human; do not rely solely on on-host alerts during total VPS outage.

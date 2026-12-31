@@ -62,6 +62,7 @@ jobs:
           sh deploy/vps/test-release.sh
           sh deploy/vps/test-artifacts.sh
           sh deploy/vps/test-backup.sh
+          sh deploy/vps/test-monitor.sh
 
       - name: Build immutable revision-labelled VPS artifact off-host
         if: github.ref == 'refs/heads/main'

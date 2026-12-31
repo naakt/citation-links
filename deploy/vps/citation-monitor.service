@@ -1,0 +1,11 @@
+[Unit]
+Description=Academic Citation public health and resource check
+After=docker.service network-online.target
+OnFailure=citation-alert@%n.service
+
+[Service]
+Type=oneshot
+UMask=0077
+EnvironmentFile=/etc/citation-game/production.env
+ExecStart=/bin/sh /opt/citation-lite/deploy/vps/monitor.sh
+TimeoutStartSec=90

@@ -25,3 +25,7 @@ The online production override uses a bounded on-failure restart, not Docker's u
 ## P1 — Cloudflare optional loopback profile
 
 [Cloudflare ingress and cache plan](../deploy/vps/CLOUDFLARE.md) incorporates #88. Explicit EDGE=tunnel keeps both origin ports loopback-only while API Origin remains HTTPS. Existing client-address limits conservatively aggregate tunnel peers: verify multi-player performance and cloudflared RSS before public cutover. No automatic DNS, credentials, SSH or provider firewall changes.
+
+## P1 — monitoring and alerts
+
+Five-minute one-shot systemd timer checks public verification, local resource thresholds, expected running services and last completed backup within 36 hours. Local journal alerts need an operator-configured independent off-host uptime and notification path before public launch; no daemon or public metrics route.

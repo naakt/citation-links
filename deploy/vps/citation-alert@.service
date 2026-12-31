@@ -1,0 +1,6 @@
+[Unit]
+Description=Academic Citation operator alert for %I
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/logger -p daemon.err -t citation-alert "Academic Citation check failed: %I. Inspect the corresponding unit journal."

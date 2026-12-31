@@ -1,0 +1,11 @@
+[Unit]
+Description=Periodic Academic Citation readiness and resource check
+
+[Timer]
+OnBootSec=5min
+OnUnitInactiveSec=5min
+AccuracySec=30s
+Unit=citation-monitor.service
+
+[Install]
+WantedBy=timers.target
