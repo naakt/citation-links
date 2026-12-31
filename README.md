@@ -25,6 +25,10 @@ The goal is to reach the destination paper by following genuine citation links b
 
 Open **Settings → Appearance → Game layout**. **Automatic** follows your screen size and orientation. Choose **Mobile** for a single column, a pinned destination and a **See choices** shortcut, or **Desktop** for the standard layout. Narrow screens still wrap controls. Your choice stays in this browser when local saving is available.
 
+### Alternative citation views
+
+Choose **Citation view** in Custom race review or during play. Classic list remains the default. **Fog Atlas** reveals reachable tiles, keeps previously visited papers in a discovery map and marks the previous paper. Filter or page through all legal choices. The selection is tab-local; guided practice and cursor-ghost recording/playback keep Classic list.
+
 ### Learn with the guided tutorial
 
 1. Select **New here? Try guided practice**. You can also start the tutorial from **How to play** or race setup. A Santa-hat marker highlights each control.

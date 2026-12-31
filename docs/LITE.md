@@ -165,6 +165,10 @@ GitHub docs: [Configure a publishing source](https://docs.github.com/en/pages/ge
 - Workflows deploy only trusted main branch commits, never pull requests. Validate the output; do not include private DBs, credentials, ingest caches or entire research provider responses. Public artifacts and Git history persist. Review redistribution rights before publishing.
 - The Lite site uses DOM text rendering, relative same-origin assets, a restrictive meta CSP, and HTTPS paper-link allowlists. It does not collect player identities, send gameplay data to a backend, or claim to be secure against browser manipulation. Browser-local stats may disappear if storage is cleared, disabled or a different device is used.
 
+### Alternative citation views
+
+The optional Custom race and in-race citation view selectors use the existing filtered legal choices and route memory. Fog Atlas shows a bounded page of six connected papers, the current paper and recently discovered positions. Fog is a visual metaphor, not an assertion of geographic or pairwise neighborhood adjacency. The views add no dataset fields or network calls; the existing strict Pages asset allowlist includes the local renderer module. Guided practice and visual ghost remain on Classic list. Browser smoke coverage checks desktop and touch race completion in each view.
+
 ## 2. Dataset updates
 
 Use the full application's documented OpenAlex/arXiv/Semantic Scholar/OpenCitations ingestion and licensing gates. Do not scrape Google Scholar, run mass arXiv requests in Actions, or make gameplay depend on a live provider. Export from a consistent **private** SQLite backup on your VPS or workstation (consult the separate VPS edition’s deployment documentation). Keep the backup outside the public Git checkout. The exporter is offline, dependency-free Python 3, read-only and selects only paper fields, citations and optional reviewed excerpts.

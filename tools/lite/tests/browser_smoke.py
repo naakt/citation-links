@@ -508,6 +508,38 @@ def measure_first_race(browser, url):
             finally:
                 context.close()
 
+def check_alternative_views(browser,url,entry,graph,challenge):
+    route=path_for(graph,challenge)
+    titles={p["id"]:p["title"] for p in graph["papers"]}
+    for mode in ("fog",):
+        for width,touch in ((1280,False),(360,True)):
+            context=browser.new_context(viewport={"width":width,"height":920},is_mobile=touch,has_touch=touch)
+            try:
+                page=context.new_page()
+                page.goto(url+f"#dataset={entry['id']}&challenge={challenge['id']}&seconds=900")
+                expect(page.locator("#start-button")).to_be_enabled()
+                page.locator("#setup-citation-view").select_option(mode)
+                page.locator("#start-button").click()
+                expect(page.locator("#citation-view-select")).to_have_value(mode)
+                expect(page.locator("#links")).to_have_attribute("data-citation-view",mode)
+                expect(page.locator("#hop-count")).to_have_text("0")
+                for i,hop in enumerate(route):
+                    card=page.locator(f'#links [data-paper-id="{hop}"]')
+                    inspect=page.locator(f'#links [data-inspect-id="{hop}"]')
+                    if not card.count() and not inspect.count():
+                        page.locator("#filter").fill(titles[hop])
+                    if mode=="tree":
+                        expect(inspect).to_be_visible()
+                        inspect.click()
+                        expect(page.locator("#hop-count")).to_have_text(str(i))
+                    expect(card).to_be_visible()
+                    assert page.locator("#links").evaluate("el=>el.scrollWidth<=el.clientWidth+2")
+                    card.click()
+                expect(page.locator("#results")).to_be_visible()
+                expect(page.locator("#result-hops")).to_have_text(str(len(route)))
+            finally:
+                context.close()
+
 def main():
     with tempfile.TemporaryDirectory() as temp:
         dest=Path(temp)/"project-name"
@@ -530,6 +562,7 @@ def main():
                 if os.environ.get("CHROMIUM_EXECUTABLE"):
                     options["executable_path"]=os.environ["CHROMIUM_EXECUTABLE"]
                 browser=pw.chromium.launch(**options)
+                check_alternative_views(browser,url,entry,graph,challenge)
                 check_layout_modes(browser,url)
                 measure_first_race(browser,url)
                 explore_hubs(browser,url,entry,graph,manifest)
