@@ -185,3 +185,7 @@ To recover, arrange a maintenance window, record the current reviewed revision a
 ### Lightweight monitoring
 
 Run health-report.sh locally on the VPS (or via operator monitoring/SSH). It checks available RAM (150 MiB threshold), free root SSD (5 GiB) and attached disk (2 GiB), mount status, SQLite/WAL size, container restarts/OOM flags, and current Docker memory/CPU stats. It is not a public metrics endpoint or a replacement for sustained load testing. Review timer failures and off-site recovery periodically; avoid adding an always-on monitoring stack to the 1 GiB host unless measurements show room.
+
+## Rollout compatibility
+
+The custom-race release contains an additive `results.ranked` migration. Take and verify the existing online SQLite live backup before first start. The old server inserts positional result columns, so rolling back to an older server requires restoring the matching pre-upgrade database backup (any races since that backup will be lost). Do not roll back blindly on a migrated volume.

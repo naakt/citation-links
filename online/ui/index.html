@@ -15,7 +15,20 @@
 <div id="race" aria-label="Race"></div>
 <div id="menu" class="online-menu">
 <section id="solo" class="online-card"><h2>Solo race</h2><p>Five minutes · follow references or citing papers.</p>
-<button class="online-primary" id="start">Start solo race</button></section>
+<button class="online-primary" id="start">Quick Play · ranked</button>
+<details id="custom"><summary>Custom race · unranked</summary><form id="custom-form">
+<p>Active public research collection. Server-verified custom rules are separate from the standard leaderboard.</p>
+<label for="modifier">Challenge rules</label><select id="modifier"><option value="standard">Standard</option></select>
+<label for="cap">Maximum shuffle hops</label><select id="cap"></select>
+<label for="challenge">Challenge</label><select id="challenge"></select>
+<button type="button" id="shuffle">Shuffle challenge</button><p id="challenge-info" role="status"></p>
+<label for="duration">Time limit</label><select id="duration"><option value="180">3 minutes</option><option value="300" selected>5 minutes</option><option value="600">10 minutes</option><option value="900">15 minutes</option></select>
+<label class="online-check"><input id="target-hint" type="checkbox" checked> Final-paper hint</label>
+<label class="online-check"><input id="link-hints" type="checkbox" checked> Link assistance / rescue</label>
+<label for="prediction">Predict total hops (optional)</label><input id="prediction" type="number" step="1" inputmode="numeric">
+<p id="prediction-help">Exact: up to +25 points; every hop off: −25 points, max −150. No monetary stakes.</p>
+<button class="online-primary" id="custom-start" disabled>Start custom race</button>
+</form></details></section>
 <div id="multi" class="online-card"><h2>Multiplayer</h2>
 <p>Race an anonymous opponent, or invite friends. Only generated titles, hops and scores are visible during a race.</p>
 <button id="enqueue">Join anonymous waiting room</button>

@@ -40,7 +40,7 @@ test('server board only shows each guest’s best completed score on current rul
   t.after(()=>db.close());
   initRaces(db);
   for(const name of ['alice','bob'])db.prepare('INSERT INTO players VALUES (?,?,?)').run(name,name,9999999999999);
-  const insert=db.prepare('INSERT INTO results VALUES (?,?,?,?,?,?,?,?,?,?)');
+  const insert=db.prepare('INSERT INTO results (id,player,version,formula,challenge,points,hops,elapsed,finished,status) VALUES (?,?,?,?,?,?,?,?,?,?)');
   insert.run('one','alice',version,COST_VERSION,'c',100,2,1000,1,'complete');
   insert.run('two','alice',version,COST_VERSION,'c',200,3,2000,2,'complete');
   insert.run('three','bob',version,COST_VERSION,'c',200,2,1000,3,'complete');

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add server-validated custom solo challenge setup, equal-hop shuffle, duration, modifiers, hints, hop prediction and v6 score breakdown. Isolate custom scores from standard anonymous rankings with an additive SQLite migration.
+
 - Match the VPS online menu to the Lite library palette, with responsive settings, same-origin tutorial/explorer links and separate solo/anonymous/private controls.
 
 - Integrate the pending anonymous VPS series with the current Lite baseline; preserve static hosting, off-host images, bounded online queue, server verification, backup/health tools and Node 24 CI. Document parity and staged review.
