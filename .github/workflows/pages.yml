@@ -2,10 +2,6 @@ name: Publish Research Race Lite
 on:
   push:
     branches: [main]
-    paths:
-      - public-dashboard/**
-      - tools/lite/**
-      - .github/workflows/pages.yml
   pull_request:
   workflow_dispatch:
 permissions:
@@ -14,13 +10,14 @@ jobs:
   validate:
     runs-on: ubuntu-24.04
     outputs:
+      current: ${{ steps.tip.outputs.current }}
       walkthrough_id: ${{ steps.walkthrough_upload.outputs.artifact-id }}
       walkthrough_hash: ${{ steps.walkthrough_capture.outputs.media_hash }}
     steps:
       - name: Fetch and verify the proposed merge revision
         env:
           REPOSITORY: ${{ github.repository }}
-          FETCH_REF: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
+          FETCH_REF: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.sha }}
           EXPECTED_SHA: ${{ github.sha }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -64,9 +61,10 @@ jobs:
           result=$?
           set -e
           test "$result" = 1 || { echo "Synthetic secret-scanner negative test failed."; exit 1; }
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: '22.23.5' # resolved in successful PR #43 validation
+          node-version: '24'
+          package-manager-cache: false
       - name: Validate privacy field allowlists, dataset hashes, connectivity and shortest paths
         run: python3 tools/lite/validate_pages.py
       - name: Test browser-only game engine
@@ -107,17 +105,21 @@ jobs:
           printf 'media_hash=%s\n' "$media_hash" >> "$GITHUB_OUTPUT"
       - name: Upload the tested walkthrough media
         id: walkthrough_upload
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: walkthrough-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/walkthrough-media/
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
+      - name: Check whether this release is still current
+        id: tip
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: sh tools/lite/pages_tip.sh
   deploy:
     needs: validate
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.validate.outputs.current == 'true'
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       actions: read
@@ -133,7 +135,6 @@ jobs:
       - name: Fetch and verify the validated production revision
         env:
           REPOSITORY: ${{ github.repository }}
-          BRANCH: ${{ github.ref_name }}
           EXPECTED_SHA: ${{ github.sha }}
         run: |
           case "${#EXPECTED_SHA}" in
@@ -142,11 +143,11 @@ jobs:
             *) echo "Unsupported Git object format"; exit 1 ;;
           esac
           git remote add origin "${GITHUB_SERVER_URL}/${REPOSITORY}.git"
-          git fetch --no-tags --depth=1 origin "refs/heads/${BRANCH}"
+          git fetch --no-tags --depth=1 origin "$EXPECTED_SHA"
           git checkout --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
       - name: Download the exact validated walkthrough artifact
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           artifact-ids: ${{ needs.validate.outputs.walkthrough_id }}
           # ID-based downloads otherwise create a directory named after the artifact.
@@ -166,9 +167,9 @@ jobs:
           test "$actual" = "$EXPECTED_MEDIA_HASH"
           cp "$RUNNER_TEMP/walkthrough-media/walkthrough.mp4" "$RUNNER_TEMP/walkthrough-media/walkthrough-preview.gif" public-dashboard/
           python3 tools/lite/validate_pages.py --generated-walkthrough --pages-output "$RUNNER_TEMP/lite-pages"
-      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
       - id: upload
-        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
           path: ${{ runner.temp }}/lite-pages
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
@@ -196,7 +197,11 @@ jobs:
           done
           echo "Exact Pages artifact not visible after bounded retry."
           exit 1
+      - name: Recheck main immediately before publishing
+        id: publish
+        run: sh tools/lite/pages_tip.sh
       - id: deployment
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+        if: steps.publish.outputs.current == 'true'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
         with:
           artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}

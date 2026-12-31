@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Integrate the pending anonymous VPS series with the current Lite baseline; preserve static hosting, off-host images, bounded online queue, server verification, backup/health tools and Node 24 CI. Document parity and staged review.
+
 - Rework Fog Atlas as a theme-matched 3×3 citation compass: show local paper titles and legal-link count, fog unused cells and any unexplored neighborhood beyond the current paper, re-center after every hop, pin the legal return opposite travel, and support eight exits per page with arrow-key and touch navigation.
 
 - Make Fog Atlas a true blind-frontier exploration presentation: reveal unknown paper identities only after travel, mark visited/return tiles, disable hidden-title filtering and cursor ghosts, restrict the live graph to revealed choices, and lock the selected view for the race. Gallery entry defaults the optional target hint off; scoring and public data remain unchanged.

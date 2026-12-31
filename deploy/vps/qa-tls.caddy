@@ -1,0 +1,2 @@
+# Test only, mounted only into the local HTTPS smoke stack.
+tls internal

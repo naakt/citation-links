@@ -1,0 +1,95 @@
+import {raceRequest,initRaces,leaderboard,maintain} from './races.mjs';
+import {createServer} from 'node:http';
+import {readFileSync} from 'node:fs';
+import {pathToFileURL} from 'node:url';
+import {identities, requireThat} from './identity.mjs';
+
+import {limiter} from './limits.mjs';
+
+const assets = new Map([
+  ['/', ['index.html','text/html']], ['/app.mjs',['app.mjs','text/javascript']],
+  ['/style.css',['style.css','text/css']]
+].map(([path,[name,type]])=>[path,[readFileSync(new URL('./ui/'+name,import.meta.url)),type]]));
+async function readInput(req,origin) {
+  requireThat(req.headers.origin===origin,403);
+  requireThat(req.headers['content-type']==='application/json',415);
+  const chunks=[];
+  let bytes=0;
+  for await (const chunk of req) {
+    bytes+=chunk.length;
+    requireThat(bytes<=4096,413);
+    chunks.push(chunk);
+  }
+  let value;
+  try { value=JSON.parse(Buffer.concat(chunks).toString()); }
+  catch { requireThat(false); }
+  requireThat(value && typeof value==='object' && !Array.isArray(value));
+  return value;
+}
+
+export function createApp({file,origin}) {
+  requireThat(new URL(origin).origin===origin);
+  const {db,identify,authenticate}=identities(file);
+  initRaces(db);
+  maintain(db);
+  const perIP=limiter(), perPlayer=limiter({maxKeys:6000}), creations=limiter();
+  const globalCreations=limiter({maxKeys:1});
+  let boardCache={until:0,data:[]};
+  const global=limiter({maxKeys:4,windowMs:1000});
+  const maintenance=setInterval(()=>{
+    try{maintain(db);}catch(error){console.error('Maintenance failed',error.code??'internal');}
+  },60000);
+  maintenance.unref();
+  const server=createServer({requestTimeout:15000,headersTimeout:10000,keepAliveTimeout:5000,maxHeaderSize:8192},async (req,res)=>{
+    res.setHeader('Cache-Control','no-store');
+    res.setHeader('Content-Security-Policy',"default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+    res.setHeader('X-Content-Type-Options','nosniff');
+    res.setHeader('Content-Type','application/json');
+    const send = result => res.end(JSON.stringify(result));
+    try {
+      requireThat(req.url.startsWith('/online/'),404);
+      const path=req.url.slice(7);
+      if(req.method==='GET' && assets.has(path)) {
+        const [data,type]=assets.get(path);
+        res.setHeader('Content-Type',type+'; charset=utf-8');
+        return res.end(data);
+      }
+      if(req.method==='GET' && path==='/health')return send({ok:true});
+      const ip=req.headers['x-race-client']||req.socket.remoteAddress;
+      requireThat(global('all',120)&&perIP(ip,2400),429);
+      const {player}=authenticate(req);
+      if(player)requireThat(perPlayer(player,180),429);
+      if(req.method==='GET' && path==='/me')return send({player:player??null});
+      if(req.method==='GET' && path==='/leaderboard'){
+        requireThat(player,401);
+        const now=Date.now();
+        if(now>=boardCache.until)boardCache={until:now+5000,data:leaderboard(db)};
+        return send(boardCache.data);
+      }
+      requireThat(req.method==='POST',405);
+      const input=await readInput(req,origin);
+      if(path==='/identity'){
+        requireThat(Object.keys(input).length===0);
+        if(!player)requireThat(creations(ip,30)&&globalCreations('all',60),429);
+        return send(identify(req,res));
+      }
+      requireThat(player,401);
+      if(path==='/race')return send(raceRequest(db,player,input));
+      requireThat(false,404);
+    } catch (error) {
+      res.statusCode=error.status||500;
+      if(!error.status)console.error('Online request failed',error.code??'internal');
+      send({error:res.statusCode});
+    }
+  });
+  server.maxConnections=96;
+  server.maxRequestsPerSocket=300;
+  server.on('close',()=>{clearInterval(maintenance);db.close();});
+  return server;
+}
+if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
+  process.umask(0o077);
+  const app=createApp({file:'/state/online.sqlite',origin:process.env.ORIGIN});
+  app.listen(3000,'0.0.0.0');
+  process.on('SIGTERM',()=>app.close());
+}
