@@ -1356,7 +1356,7 @@ test('alternate citation views use legal, bounded pages and preserve route histo
   assert.equal(activeCitationView('fog'), 'fog');assert.equal(activeCitationView('fog',{practice:true}),'list');assert.equal(activeCitationView('fog',{visual:true}),'list');
   assert.equal(activeCitationView('unknown'),'list');
   const before=JSON.stringify(r);citationMemory(r);assert.equal(JSON.stringify(r),before);
-  assert.equal(CITATION_VIEWS.fog.size,6);
+  assert.equal(CITATION_VIEWS.fog.size,8);
 });
 
 test('Subway Transit exposes bounded legal pages without changing race state',()=>{const r=newRace(practice,c,300,0);const items=legalRaceLinks(practice,r);const before=JSON.stringify(r);const ctx=citationContext(practice,r,items,'metro',0);assert.ok(ctx.page.visible.every(x=>items.includes(x)));assert.ok(ctx.page.visible.length<=6);assert.equal(activeCitationView('metro'),'metro');assert.equal(JSON.stringify(r),before);});
@@ -1421,20 +1421,54 @@ test('branch inspection refuses projections that would activate automatic rescue
   assert.equal(branchPreview(practice,{...r,status:'timeout'},id),null);
 });
 
-import {fogRevealed,fogOrder,canInspectBranches} from '../../../public-dashboard/play/citation-views.mjs';
-test('fog reveals only travelled paper identities and the optional final-paper hint',()=>{
+import {fogVisited,fogOrder,fogCompass,fogOppositeDirection,canInspectBranches} from '../../../public-dashboard/play/citation-views.mjs';
+test('fog memory marks only actually travelled papers, independent of target hint',()=>{
   let race=newRace(practice,c,300,0,false);
   const items=legalRaceLinks(practice,race);
   const first=items.find(x=>x.paper.id!==c.target);
-  assert.ok(first);assert.equal(fogRevealed(race,c.start),true);
-  assert.equal(fogRevealed(race,first.paper.id),false);
-  assert.equal(fogRevealed(race,c.target),false);
-  assert.equal(fogRevealed({...race,targetHint:true},c.target),true);
-  assert.equal(fogRevealed({...race,targetHint:true},first.paper.id),false);
+  assert.ok(first);assert.equal(fogVisited(race,c.start),true);
+  assert.equal(fogVisited(race,first.paper.id),false);
+  assert.equal(fogVisited(race,c.target),false);
+  assert.equal(fogVisited({...race,targetHint:true},c.target),false);
+  assert.equal(fogVisited({...race,targetHint:true},first.paper.id),false);
   race=move(practice,race,first.paper.id,100);
-  assert.ok(fogRevealed(race,first.paper.id));
-  assert.ok(fogRevealed(race,c.start));
-  for(const item of legalRaceLinks(practice,race))if(item.paper.id!==c.start&&item.paper.id!==first.paper.id)assert.equal(fogRevealed(race,item.paper.id),false);
+  assert.ok(fogVisited(race,first.paper.id));
+  assert.ok(fogVisited(race,c.start));
+  for(const item of legalRaceLinks(practice,race))if(item.paper.id!==c.start&&item.paper.id!==first.paper.id)assert.equal(fogVisited(race,item.paper.id),false);
+});
+test('fog compass fills eight unique legal directions with the paper in the center',()=>{
+  const choices=Array.from({length:8},(_,i)=>({paper:{id:'P'+i}}));
+  const grid=fogCompass(citationPage(choices,0,8));
+  assert.deepEqual(grid.map(x=>x.direction),['northwest','north','northeast','west','center','east','southwest','south','southeast']);
+  assert.equal(grid[4].item,null);
+  assert.deepEqual(new Set(grid.flatMap(x=>x.item?[x.item]:[])),new Set(choices));
+  const sparse=fogCompass(citationPage(choices.slice(0,2),0,8));
+  assert.equal(sparse.find(x=>x.direction==='north').item,choices[0]);
+  assert.equal(sparse.find(x=>x.direction==='east').item,choices[1]);
+  assert.equal(sparse.filter(x=>x.item===null).length,7);
+  for(const direction of grid.map(x=>x.direction).filter(x=>x!=='center')){
+    const opposite=fogOppositeDirection(direction);
+    assert.equal(fogOppositeDirection(opposite),direction);
+    const pinned=fogCompass(citationPage(choices,0,8,'P0'),opposite);
+    assert.equal(pinned.find(x=>x.direction===opposite).item,choices[0]);
+    assert.deepEqual(new Set(pinned.flatMap(x=>x.item?[x.item]:[])),new Set(choices));
+  }
+  assert.equal(fogOppositeDirection(null),null);
+  assert.equal(fogOppositeDirection('center'),null);
+});
+test('fog compass bounds dense pages and preserves the legal previous paper in its return slot',()=>{
+  const choices=Array.from({length:41},(_,i)=>({paper:{id:'P'+i}})),seen=new Set();
+  for(let i=0;i<citationPage(choices,0,8,'P4').pages;i++){
+    const page=citationPage(choices,i,8,'P4'),grid=fogCompass(page,'south');
+    assert.equal(grid.find(x=>x.direction==='south').item.paper.id,'P4');
+    const slots=grid.flatMap(x=>x.item?[x.item]:[]);
+    assert.ok(slots.length<=8);assert.equal(new Set(slots).size,slots.length);
+    assert.deepEqual(new Set(slots),new Set(page.visible));
+    for(const item of slots)seen.add(item.paper.id);
+  }
+  assert.equal(seen.size,choices.length);
+  const illegal=fogCompass(citationPage(choices,0,8,'missing'),'south');
+  assert.ok(illegal.every(x=>x.item?.paper.id!=='missing'));
 });
 test('fog ordering is deterministic, independent of title order and lossless across dense pages',()=>{
   const race=newRace(practice,c,300,0,false),items=Array.from({length:10000},(_,i)=>({paper:{id:'P'+i,title:'Title '+i},relation:'Reference'}));

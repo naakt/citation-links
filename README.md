@@ -21,7 +21,7 @@ Open **Other game modes** on the home screen and select a card. All five modes s
 
 | Mode | Navigation |
 | --- | --- |
-| **Fog Atlas** | Explore anonymous citation tiles; reveal papers and their next exits only by traveling. Remember discovered papers. |
+| **Fog Atlas** | Explore a 3×3 compass of named citation tiles. Travel to reveal the next neighborhood; previous unexplored exits return to fog. |
 | **Subway Transit** | Follow reference and citing-paper lines; see your previous stops. |
 | **Branching Tree** | Inspect possible next branches without committing a hop. |
 | **Retro TUI Dungeon** | Explore terminal-style rooms and marked return doors. |

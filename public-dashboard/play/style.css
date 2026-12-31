@@ -506,13 +506,23 @@ html[data-layout="desktop"] .race-grid .sidebar>.target{display:block}
 .citation-stops{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px;font-size:.78rem}
 .citation-stops li{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 8px;overflow-wrap:anywhere;max-width:100%}
 .citation-stops li.citation-current-stop{border:2px solid var(--graph-travel);font-weight:750}
-.citation-atlas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;background:var(--graph-bg);padding:9px;border:1px solid var(--graph-border);border-radius:10px}
-.citation-atlas .link-button,.citation-atlas-tile{min-height:92px;display:flex;flex-direction:column;justify-content:center;overflow-wrap:anywhere;padding:10px;gap:3px}
-.citation-atlas-tile{border:1px solid var(--graph-border);background:var(--graph-adjacent);border-radius:9px;color:var(--graph-label);font-size:.87rem}
-.citation-atlas-current{border:2px solid var(--graph-travel);background:var(--graph-current)}
-.citation-atlas-memory{border-style:dashed;color:var(--muted)}
-.citation-atlas-fog{background:repeating-linear-gradient(135deg,var(--graph-bg),var(--graph-bg) 9px,var(--panel2) 9px,var(--panel2) 18px);color:var(--muted);text-align:center;align-items:center}
-@media(max-width:360px){.citation-atlas .link-button,.citation-atlas-tile{padding:7px}.citation-atlas{padding:5px}}
+.citation-atlas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(90px,auto);align-items:stretch;gap:6px;background:var(--graph-bg);padding:7px;border:1px solid var(--graph-border);border-radius:10px}
+.citation-atlas .link-button,.citation-atlas-tile{min-width:0;min-height:90px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;overflow-wrap:anywhere;padding:8px;gap:4px;line-height:1.3}
+.citation-atlas-tile{border:1px solid var(--graph-border);background:var(--graph-adjacent);border-radius:7px;color:var(--graph-label);font-size:.84rem}
+.citation-atlas .citation-atlas-link{border:1px solid var(--graph-border);background:var(--graph-adjacent);color:var(--graph-label);border-radius:7px}
+.citation-atlas .citation-atlas-paper{font-size:.84rem;line-height:1.3;max-width:100%;overflow-wrap:anywhere}
+.citation-atlas .citation-compass{font-size:.76rem;font-weight:800;color:var(--teal);white-space:nowrap}
+.citation-atlas .relation,.citation-atlas .citation-visit,.citation-atlas small{font-size:.71rem;max-width:100%;overflow-wrap:anywhere}
+.citation-atlas .citation-atlas-current{border:2px solid var(--graph-travel);background:var(--graph-current)}
+.citation-atlas-count{font-size:clamp(1.3rem,3cqi,1.8rem);color:var(--teal);font-variant-numeric:tabular-nums;line-height:1.05}
+.citation-atlas .citation-atlas-known{border:2px dashed var(--graph-travel)}
+.citation-atlas .citation-atlas-return{border:2px solid var(--graph-travel);background:var(--graph-current)}
+.citation-atlas .citation-atlas-link.is-target{border:2px solid var(--yellow);background:var(--target-bg)}
+.citation-atlas .citation-atlas-link:hover,.citation-atlas .citation-atlas-link:focus-visible{border-color:var(--graph-travel);background:var(--graph-current)}
+.citation-atlas-fog{border-style:dashed;background:repeating-linear-gradient(135deg,var(--graph-bg),var(--graph-bg) 9px,var(--panel2) 9px,var(--panel2) 18px);color:var(--muted)}
+.citation-fog-symbol{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:1px solid var(--graph-border);background:var(--panel);color:var(--teal);font-size:1.2rem;font-weight:800}
+@container(max-width:350px){.citation-atlas{gap:4px;padding:4px}.citation-atlas .link-button,.citation-atlas-tile{padding:5px;gap:3px}.citation-atlas .citation-atlas-paper{font-size:.78rem}}
+
 
 /* Subway-style journey: brass travelled line, themed green / burgundy / walnut branches. */
 .citation-subway-history{padding:10px;border:1px solid var(--graph-border);background:var(--graph-bg);border-radius:8px;display:grid;gap:8px}
@@ -582,7 +592,10 @@ html[data-layout="desktop"] .race-grid .sidebar>.target{display:block}
 .game-mode-art i{position:absolute;display:block;background:var(--graph-current);border:2px solid var(--graph-travel);border-radius:5px;width:23%;height:28%;transform:translate(-50%,-50%)}
 .game-mode-art i:nth-child(1){left:50%;top:50%;background:var(--graph-target);z-index:1}
 .game-mode-art i:nth-child(2){left:22%;top:24%}.game-mode-art i:nth-child(3){left:78%;top:24%}.game-mode-art i:nth-child(4){left:22%;top:76%}.game-mode-art i:nth-child(5){left:78%;top:76%}
-.game-mode-art.fog i:nth-child(n+2){border-style:dashed;background:repeating-linear-gradient(135deg,var(--graph-bg),var(--graph-bg) 5px,var(--panel2) 5px,var(--panel2) 10px)}
+.game-mode-art.fog{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:4px;padding:8px}
+.game-mode-art.fog i:nth-child(n){position:static;width:auto;height:auto;transform:none;border-radius:4px;background:var(--graph-adjacent);border:1px solid var(--graph-border);z-index:auto}
+.game-mode-art.fog i:nth-child(5){border:2px solid var(--graph-travel);background:var(--graph-current)}
+.game-mode-art.fog i:nth-child(1),.game-mode-art.fog i:nth-child(9){border-style:dashed;background:repeating-linear-gradient(135deg,var(--graph-bg),var(--graph-bg) 5px,var(--panel2) 5px,var(--panel2) 10px)}
 .game-mode-art.metro{background:linear-gradient(0deg,transparent 46%,var(--graph-travel) 46%,var(--graph-travel) 51%,transparent 51%),linear-gradient(24deg,transparent 46%,var(--book2) 46%,var(--book2) 51%,transparent 51%),var(--graph-bg)}
 .game-mode-art.metro i{border-radius:50%;width:17px;height:17px;background:var(--panel);left:50%;top:50%}
 .game-mode-art.metro i:nth-child(2){left:12%}.game-mode-art.metro i:nth-child(3){left:88%}.game-mode-art.metro i:nth-child(4){left:29%;top:27%;border-color:var(--book2)}.game-mode-art.metro i:nth-child(5){left:71%;top:68%;border-color:var(--book2)}
@@ -610,14 +623,6 @@ html[data-layout="desktop"] .race-grid .sidebar>.target{display:block}
 .citation-earlier[open] summary::before{content:"▾"}
 .citation-earlier .citation-stops{margin-bottom:8px}
 .citation-stops li{min-width:0}
-.citation-atlas{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
-.citation-atlas-current{grid-column:1/-1;min-height:0;padding:12px}
-.citation-atlas .citation-atlas-current{min-height:0}
-.citation-atlas-fog.link-button{border:2px dashed var(--graph-border);background:repeating-linear-gradient(135deg,var(--graph-bg),var(--graph-bg) 9px,var(--panel2) 9px,var(--panel2) 18px);color:var(--text);text-align:center;align-items:center}
-.citation-fog-symbol{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1px solid var(--graph-border);background:var(--panel);color:var(--teal);font-size:1.28rem;font-weight:800}
-.citation-atlas-fog:hover,.citation-atlas-fog:focus-visible{border-color:var(--graph-travel);background:var(--graph-current)}
-.citation-atlas-known{border:2px solid var(--graph-travel)}
-.citation-atlas .citation-atlas-known.is-target{border-color:var(--yellow)}
 .citation-tree-focus{grid-template-areas:"left middle right" "preview preview preview";align-items:start}
 .citation-tree-middle{grid-area:middle;min-width:0}
 .citation-tree-siblings.left{grid-area:left}
@@ -633,7 +638,6 @@ html[data-layout="desktop"] .race-grid .sidebar>.target{display:block}
 .citation-pages>span{text-align:center}
 .citation-pages button{white-space:normal;overflow-wrap:anywhere;min-width:0}
 @container(max-width:520px){
-  .citation-atlas{grid-template-columns:repeat(2,minmax(0,1fr))}
   .citation-tree-focus{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"middle middle" "preview preview" "left right"}
   .citation-tree-middle{grid-column:auto;grid-row:auto}
   .citation-tree-focus .link-button{padding:10px}
@@ -654,7 +658,6 @@ html[data-layout="desktop"] .race-grid .sidebar>.target{display:block}
   .citation-node-row .link-button{min-height:60px}
 }
 @container(max-width:250px){
-  .citation-atlas{grid-template-columns:minmax(0,1fr)}
   .citation-dungeon{grid-template-columns:minmax(0,1fr);grid-template-areas:"current" "north" "east" "south" "west"}
   .citation-pages{grid-template-columns:repeat(2,minmax(0,1fr))}
   .citation-pages>span{grid-row:1;grid-column:1/-1}
