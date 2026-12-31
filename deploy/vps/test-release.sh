@@ -11,7 +11,13 @@ printf '%s\n' "$plan" | grep -q 'target: 8443'
 printf '%s\n' "$plan" | grep -q 'target: 8080'
 online_plan=$(ONLINE=1 STATE_MOUNT=/srv/citation-test sh deploy/vps/release.sh plan game.example.org)
 printf '%s\n' "$online_plan" | grep -q '/srv/citation-test/players'
-printf '%s\n' "$online_plan" | grep -q 'target: /state' 
+printf '%s\n' "$online_plan" | grep -q 'target: /state'
+catalog_plan=$(ONLINE=1 CATALOG=1 STATE_MOUNT=/srv/citation-test sh deploy/vps/release.sh plan game.example.org)
+printf '%s\n' "$catalog_plan" | grep -q '/srv/citation-test/catalog'
+printf '%s\n' "$catalog_plan" | grep -q 'target: /catalog'
+printf '%s\n' "$catalog_plan" | grep -q 'read_only: true'
+printf '%s\n' "$catalog_plan" | grep -q 'CITATION_CATALOG: /catalog/citations.sqlite'
+if CATALOG=1 sh deploy/vps/release.sh plan game.example.org >/dev/null 2>&1; then exit 1; fi
 for bad in localhost 'https://game.example.org' 'a..org' 'host:123' 'foo.example/path' '-site.example.org'; do
     if sh deploy/vps/release.sh plan "$bad" >/dev/null 2>&1; then
         echo "Invalid hostname accepted" >&2

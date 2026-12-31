@@ -46,7 +46,6 @@ export async function runLoad({base,origin,seconds=45,stages=[5,10,20]}){
     client.name=response.player;
   }
   assert.equal(new Set(clients.map(c=>c.name)).size,n);
-  const targetIds=new Map([...model.papers.values()].map(p=>[p.title,p.id]));
   async function tick(client,duel){
     const {race,room,waiting}=client.state??{};
     if(waiting)return send(client,'queue-pulse');
@@ -54,7 +53,8 @@ export async function runLoad({base,origin,seconds=45,stages=[5,10,20]}){
       return send(client,'state');
     if(room?.phase==='finished')return send(client,'leave',{code:room.code});
     if(race?.status==='running'){
-      const target=targetIds.get(race.destination);
+      const target=race.targetId;
+      assert.ok(model.papers.has(target),'Server and load driver catalogue must match');
       const choices=race.choices.slice().sort((a,b)=>shortest(model,a.id,target,'both')-shortest(model,b.id,target,'both'));
       assert.ok(choices.length,'running race has reachable choice');
       return send(client,'move',{id:race.id,sequence:race.sequence,destination:choices[0].id});

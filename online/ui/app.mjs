@@ -38,6 +38,9 @@ async function boot(){
   playerName=player;
   $('home').hidden=false;
   $('welcome').textContent='Playing as '+player;
+  const {catalogVersion}=await api('health');
+  $('collection').textContent=catalogVersion.startsWith('computer-')?'Active scholarly catalogue edition':'Bundled arXiv research collection';
+  $('collection').title=catalogVersion;
   await play();
 }
 async function refreshLeaderboard(){

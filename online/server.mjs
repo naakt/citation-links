@@ -55,7 +55,7 @@ export function createApp({file,origin}) {
         res.setHeader('Content-Type',type+'; charset=utf-8');
         return res.end(data);
       }
-      if(req.method==='GET' && path==='/health')return send({ok:true});
+      if(req.method==='GET' && path==='/health')return send({ok:true,catalogVersion:version});
       const ip=req.headers['x-race-client']||req.socket.remoteAddress;
       requireThat(global('all',120)&&perIP(ip,2400),429);
       const {player}=authenticate(req);

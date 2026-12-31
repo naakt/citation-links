@@ -6,6 +6,7 @@ on:
     paths:
       - deploy/vps/**
       - online/**
+      - tools/catalog/**
       - public-dashboard/**
       - tools/lite/**
       - .github/workflows/vps.yml
@@ -53,7 +54,7 @@ jobs:
       - name: Build, verify and load-test one-CPU container stack
         run: |
           export PATH="$RUNNER_TEMP/vps-browser/bin:$PATH"
-          RUN_ONLINE_BROWSER=1 sh deploy/vps/test.sh
+          RUN_ONLINE_BROWSER=1 QA_CATALOG=1 sh deploy/vps/test.sh
       - name: Verify the production Compose model and test release decisions offline
         run: |
           sh deploy/vps/test-release.sh

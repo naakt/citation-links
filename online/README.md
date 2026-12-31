@@ -43,3 +43,7 @@ The initial profile is bounded to 5,000 active anonymous identities, 64 active r
 ## Custom solo races
 
 Use the online menu to select a feasible challenge from the active curated arXiv collection. Custom settings are validated server-side; the authoritative clock and legal transitions determine results. Custom scores do not enter the standard leaderboard. Quick Play and anonymous/private multiplayer retain uniform rules. Backup the database before upgrading; rollback to a pre-custom-races binary requires restoring the matching pre-upgrade backup.
+
+## Full scholarly catalogue
+
+Optionally configure `CITATION_CATALOG` through the production read-only catalogue overlay. The server verifies the immutable edition digest, loads only the bounded edition, and uses the existing version-scoped authoritative race engine. Without the option, the bundled Lite starter remains the test/default graph. See [catalogue storage](../docs/CATALOG_SQLITE.md).

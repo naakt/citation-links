@@ -189,3 +189,11 @@ Run health-report.sh locally on the VPS (or via operator monitoring/SSH). It che
 ## Rollout compatibility
 
 The custom-race release contains an additive `results.ranked` migration. Take and verify the existing online SQLite live backup before first start. The old server inserts positional result columns, so rolling back to an older server requires restoring the matching pre-upgrade database backup (any races since that backup will be lost). Do not roll back blindly on a migrated volume.
+
+## Scholarly catalogue ingestion (off-host only)
+
+Use the [offline preparation guide](../../docs/CATALOG_INGESTION.md). Do not place raw provider dumps, normalization jobs or credentials on the 1 GiB VPS.
+
+## Optional full scholarly catalogue
+
+Build the SQLite catalogue on a workstation using [catalogue storage and QA](../../docs/CATALOG_SQLITE.md). Install the checked standalone file in the administrator-owned attached SSD catalogue directory and enable `ONLINE=1 CATALOG=1` for plan/deploy/verify/rollback as appropriate. Do not mount it into Caddy, include it in player backups, or build it on the VPS.
