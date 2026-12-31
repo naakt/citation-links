@@ -17,3 +17,7 @@ Operator handoff: choose exact main revision and DNS hostname; obtain that revis
 ## P0 — mount-ordered boot and recovery
 
 The online production override uses a bounded on-failure restart, not Docker's unconditional host-reboot startup. Install `citation-game.service` only after a successful manual deployment and a verified persistent mount at /srv/citation-data. The unit checks the mount, requires it and stops with it; it reuses the approved local images. Public DNS/ACME verification is intentionally separate from boot. Test cold reboot, missing attached volume, and recovery before opening traffic. Custom mount locations require updating the mount unit dependency and environment consistently. The GitHub Pages Lite deployment is unaffected.
+
+## P0 — SSH-preserving hardening
+
+[Guard procedures](../deploy/vps/HARDENING.md) integrate #85. No unattended firewall, SSH, key or account change. Run the timed trial with existing provider console and both independent human and agent SSH paths; confirm only after external HTTPS and SSH checks. The disposable CI network test never uses the host network.

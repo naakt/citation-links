@@ -55,6 +55,8 @@ jobs:
         run: |
           export PATH="$RUNNER_TEMP/vps-browser/bin:$PATH"
           RUN_ONLINE_BROWSER=1 QA_CATALOG=1 sh deploy/vps/test.sh
+      - name: Verify SSH-preserving firewall in disposable network namespace
+        run: sh deploy/vps/test-guard.sh
       - name: Verify the production Compose model and test release decisions offline
         run: |
           sh deploy/vps/test-release.sh
