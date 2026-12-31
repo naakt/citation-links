@@ -248,6 +248,6 @@ The [Debian 13 deployment checklist](deploy/vps/README.md#debian-13-production-c
 
 Run `sh deploy/vps/test.sh` on a disposable Docker Engine host with Compose v2 or newer and curl. This builds the image, tests the game on loopback and removes its test containers and volumes. See [VPS image notes](deploy/vps/README.md). GitHub Pages continues to publish independently.
 
-[Optional VPS online play](online/README.md) automatically assigns a random player title on first visit to `/online/`, using a secure first-party cookie. No account, password or submitted name. Start a server-scored solo race or invite 2–8 players to the same challenge. A read-only leaderboard shows only server-verified results. Pages and the default local game remain browser-local.
+[Optional VPS online play](online/README.md) automatically assigns a random player title on first visit to `/online/`, using a secure first-party cookie. No account, password or submitted name. Start a server-scored solo race, join the anonymous two-player waiting room, or invite 2–8 players to the same challenge. There is no public room directory, chat, user-controlled name or rating-based matchmaking. A read-only leaderboard shows only server-verified results. Pages and the default local game remain browser-local.
 
 The optional server validates individual citation moves and stores its own v6 results. Browser-local scores stay separate.

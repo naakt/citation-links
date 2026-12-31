@@ -25,7 +25,7 @@ async function refreshLeaderboard(){
 }
 $('rankings').ontoggle=()=>{if($('rankings').open)refreshLeaderboard().catch(report);};
 
-let busy=false,clock,poll,queued,lastRace,invite;
+let busy=false,clock,poll,queued,lastRace,invite,inQueue=false;
 function element(tag,text){
   const el=document.createElement(tag);
   el.textContent=text;
@@ -50,6 +50,7 @@ async function play(input={action:'state'}){
   }catch(error){
     report(error);
     $('message').append(' ',action('Refresh',()=>location.reload()));
+    if(inQueue && !document.hidden)poll=setTimeout(()=>play({action:'queue-pulse'}),5000);
    }finally{
     busy=false;
     if(queued){
@@ -60,20 +61,32 @@ async function play(input={action:'state'}){
   }
 }
 $('start').onclick=()=>play({action:'start'});
+$('enqueue').onclick=()=>play({action:'enqueue'});
+$('dequeue').onclick=()=>play({action:'dequeue'});
+document.addEventListener('visibilitychange',()=>{
+  if(inQueue && !document.hidden)play({action:'queue-pulse'});
+});
 $('create').onclick=()=>play({action:'create'});
 $('join').onsubmit=event=>{
   event.preventDefault();
   play({action:'join',code:$('code').value.trim().toLowerCase()});
 };
 for(const name of ['launch','leave'])$(name).onclick=()=>play({action:name,code:invite});
-function render({race,recent,room}){
+function render({race,recent,room,waiting}){
+  inQueue=waiting;
+  $('queue-status').hidden=$('dequeue').hidden=!waiting;
+  $('queue-status').textContent=waiting?'Waiting for another anonymous player. Keep this tab open.':'';
+  $('enqueue').hidden=!!waiting;
+  $('create').hidden=$('join').hidden=!!waiting;
+  if(waiting && !document.hidden)poll=setTimeout(()=>play({action:'queue-pulse'}),3000);
   $('room').hidden=!room;
-  $('multi').hidden=$('start').hidden=!!room || race?.status==='running';
+  $('multi').hidden=!!room || race?.status==='running';
+  $('start').hidden=!!waiting || !!room || race?.status==='running';
   if(room){
     invite=room.code;
     const waiting=room.phase==='waiting';
-    const host=room.host===playerName;
-    $('phase').textContent=waiting?'Waiting for players':room.phase==='finished'?'Final scores':'Live scores';
+    const host=room.kind==='private' && room.host===playerName;
+    $('phase').textContent=room.phase==='waiting'?'Waiting for players':room.phase==='finished'?'Final scores':room.kind==='queue'?'Anonymous duel · live scores':'Live scores';
     $('invite').textContent=waiting?'Share code '+invite+' · '+(host?'Start when everyone has joined.':'The host starts the race.'):
       room.phase==='racing'?'Stay until everyone finishes or time runs out.':'You can leave now.';
     $('launch').hidden=!waiting || !host;
@@ -87,7 +100,7 @@ function render({race,recent,room}){
   }
   // Keep focus and scroll position while polling other players.
   const key=JSON.stringify([race?.id,race?.sequence,race?.status]);
-  if(key===lastRace)return;
+  if(key===lastRace && race?.status!=='starting')return;
   lastRace=key;
   clearInterval(clock);
   $('recent').replaceChildren(...recent.map(r=>element('li',r.points+' points · '+r.hops+' hops · '+r.status+' · v'+r.formula)));
@@ -96,6 +109,19 @@ function render({race,recent,room}){
 
   if(!race)return;
   const {id,sequence}=race;
+  if(race.status==='starting'){
+    const countdown=element('h2','Preparing race');
+    panel.append(countdown);
+    const start=performance.now()+race.startsIn;
+    const tick=()=>{
+      const seconds=Math.max(0,Math.ceil((start-performance.now())/1000));
+      countdown.textContent='Race starts in '+seconds+'…';
+      if(!seconds){clearInterval(clock);play();}
+    };
+    clock=setInterval(tick,250);
+    tick();
+    return;
+  }
   panel.append(element('h2','Destination'),element('p',race.destination),
     element('p',race.hops+(race.hops===1?' hop':' hops')+' · shortest '+race.minimum));
   if(race.status!=='running'){

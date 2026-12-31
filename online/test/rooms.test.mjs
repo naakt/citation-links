@@ -59,3 +59,60 @@ test('one challenge and clock, separate progress, ranked results, timeout and ex
   send(2,'leave',{code});
   assert.equal(send(2,'start').race.status,'running');
 });
+
+test('anonymous FIFO queue pairs only opted-in guests with concealed shared start and isolated state',t=>{
+  const {send,advance,read}=fixture(t);
+  const a=send(1,'enqueue');
+  assert.equal(a.waiting,true);
+  assert.equal(a.room,null);
+  assert.equal(a.race,null);
+  assert.equal(send(3).waiting,false);
+  assert.throws(()=>send(1,'start'));
+  assert.throws(()=>send(1,'create'));
+  assert.throws(()=>send(1,'enqueue',{opponent:'user2'}));
+  assert.equal(send(1,'enqueue').waiting,true); // idempotent
+  const b=send(2,'enqueue');
+  assert.equal(b.waiting,false);
+  assert.equal(b.room.kind,'queue');
+  assert.equal(b.room.host,null);
+  assert.equal(b.race.status,'starting');
+  assert.equal(b.race.choices,undefined);
+  assert.equal(b.race.destination,undefined);
+  const first=send(1,'queue-pulse');
+  assert.equal(first.room.code,b.room.code);
+  assert.equal(first.race.startsIn,b.race.startsIn);
+  assert.deepEqual(read(1),read(2));
+  assert.throws(()=>send(3,'join',{code:b.room.code}));
+  assert.throws(()=>send(2,'launch',{code:b.room.code}));
+  assert.throws(()=>send(2,'move',{id:b.race.id,sequence:0,destination:'invalid'}));
+  assert.equal(send(1,'dequeue').room.code,b.room.code); // raced before cancel arrived
+  assert.equal(send(3).room,null);
+  advance(5000);
+  assert.equal(send(1).race.status,'running');
+  assert.equal(send(1).race.destination,send(2).race.destination);
+  assert.equal(send(1).race.remaining,300000);
+  const one=send(1).race;
+  send(1,'move',{id:one.id,sequence:one.sequence,destination:one.choices[0].id});
+  assert.equal(send(2).race.hops,0);
+  assert.equal(send(1).race.hops,1);
+});
+test('queue lease, explicit cancel, reconnect and private-room exclusivity',t=>{
+  const {send,advance}=fixture(t);
+  send(1,'enqueue');
+  advance(15000);
+  assert.equal(send(1,'queue-pulse').waiting,true);
+  advance(15000);
+  assert.equal(send(1).waiting,true);
+  assert.equal(send(1,'dequeue').waiting,false);
+  send(2,'enqueue');
+  advance(20001);
+  assert.equal(send(2).waiting,false);
+  assert.equal(send(2,'queue-pulse').waiting,false); // pulse never creates a new entry
+  assert.equal(send(3,'enqueue').waiting,true);
+  assert.equal(send(3).room,null);
+  const room=send(4,'create').room;
+  assert.throws(()=>send(4,'enqueue'));
+  assert.throws(()=>send(3,'join',{code:room.code}));
+  assert.equal(send(5,'enqueue').room.kind,'queue');
+  assert.equal(send(2).room,null);
+});

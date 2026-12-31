@@ -9,7 +9,7 @@ import {limiter} from './limits.mjs';
 const assets = new Map([
   ['/', ['index.html','text/html']], ['/app.mjs',['app.mjs','text/javascript']],
   ['/style.css',['style.css','text/css']]
-]);
+].map(([path,[name,type]])=>[path,[readFileSync(new URL('./ui/'+name,import.meta.url)),type]]));
 async function readInput(req,origin) {
   requireThat(req.headers.origin===origin,403);
   requireThat(req.headers['content-type']==='application/json',415);
@@ -33,6 +33,8 @@ export function createApp({file,origin}) {
   initRaces(db);
   maintain(db);
   const perIP=limiter(), perPlayer=limiter({maxKeys:6000}), creations=limiter();
+  const globalCreations=limiter({maxKeys:1});
+  let boardCache={until:0,data:[]};
   const global=limiter({maxKeys:4,windowMs:1000});
   const maintenance=setInterval(()=>{
     try{maintain(db);}catch(error){console.error('Maintenance failed',error.code??'internal');}
@@ -48,23 +50,27 @@ export function createApp({file,origin}) {
       requireThat(req.url.startsWith('/online/'),404);
       const path=req.url.slice(7);
       if(req.method==='GET' && assets.has(path)) {
-        const [name,type]=assets.get(path);
-        const data=readFileSync(new URL('./ui/'+name,import.meta.url));
+        const [data,type]=assets.get(path);
         res.setHeader('Content-Type',type+'; charset=utf-8');
         return res.end(data);
       }
       if(req.method==='GET' && path==='/health')return send({ok:true});
-      const {player}=authenticate(req);
       const ip=req.headers['x-race-client']||req.socket.remoteAddress;
       requireThat(global('all',120)&&perIP(ip,2400),429);
+      const {player}=authenticate(req);
       if(player)requireThat(perPlayer(player,180),429);
       if(req.method==='GET' && path==='/me')return send({player:player??null});
-      if(req.method==='GET' && path==='/leaderboard')return send(leaderboard(db));
+      if(req.method==='GET' && path==='/leaderboard'){
+        requireThat(player,401);
+        const now=Date.now();
+        if(now>=boardCache.until)boardCache={until:now+5000,data:leaderboard(db)};
+        return send(boardCache.data);
+      }
       requireThat(req.method==='POST',405);
       const input=await readInput(req,origin);
       if(path==='/identity'){
         requireThat(Object.keys(input).length===0);
-        if(!player)requireThat(creations(ip,30),429);
+        if(!player)requireThat(creations(ip,30)&&globalCreations('all',60),429);
         return send(identify(req,res));
       }
       requireThat(player,401);

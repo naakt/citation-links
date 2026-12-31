@@ -31,5 +31,33 @@ test('anonymous cookie identity, origin, no chosen name, and isolation',async t=
   assert.equal((await me(first.slice(0,-1)+(first.endsWith('A')?'B':'A'))).player,null);
   const {race}=await post('race',{action:'start'},first).then(r=>r.json());
   assert.equal((await post('race',{action:'move',id:race.id,sequence:0,destination:race.choices[0].id},second)).status,409);
-  assert.deepEqual(await fetch(base+'leaderboard').then(r=>r.json()),[]);
+  assert.equal((await fetch(base+'leaderboard')).status,401);
+  assert.deepEqual(await fetch(base+'leaderboard',{headers:{cookie:first}}).then(r=>r.json()),[]);
+});
+
+test('two server-assigned cookies join the queue, while outsiders cannot inspect or join the match',async t=>{
+  const origin='https://game.example.org';
+  const app=createApp({file:':memory:',origin});
+  await new Promise(resolve=>app.listen(0,'127.0.0.1',resolve));
+  t.after(()=>app.close());
+  const base='http://127.0.0.1:'+app.address().port+'/online/';
+  const post=(path,input={},cookie='')=>fetch(base+path,{method:'POST',
+    headers:{origin,cookie,'content-type':'application/json'},body:JSON.stringify(input)});
+  const client=async()=>{
+    const r=await post('identity');
+    assert.equal(r.status,200);
+    const cookie=r.headers.get('set-cookie').split(';')[0];
+    const {player}=await r.json();
+    return {player,send:(action,fields={})=>post('race',{action,...fields},cookie)};
+  };
+  const [a,b,c]=await Promise.all([client(),client(),client()]);
+  assert.equal((await a.send('enqueue').then(r=>r.json())).waiting,true);
+  const match=await b.send('enqueue').then(r=>r.json());
+  assert.equal(match.room.kind,'queue');
+  assert.equal(match.race.status,'starting');
+  assert.equal(match.race.current,undefined);
+  assert.deepEqual(match.room.players.map(p=>p.name).sort(),[a.player,b.player].sort());
+  assert.equal((await c.send('state').then(r=>r.json())).room,null);
+  assert.equal((await c.send('join',{code:match.room.code})).status,409);
+  assert.equal((await a.send('state').then(r=>r.json())).room.code,match.room.code);
 });

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a bounded anonymous two-player waiting room with automatic pairing, expiring leases, shared start, and no public matchmaking directory or user profiles. Cache verified rankings and bound global identity creation.
+
 - Build revision-labelled VPS images in trusted main CI and transfer checksum-verified bundles; production deploy refuses on-host builds.
 
 - Add the 1 GiB VPS profile: bounded container memory, API/room capacity, expired-identity/result cleanup, slower background polling, and attached-SSD production bind mount.

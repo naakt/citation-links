@@ -14,8 +14,11 @@
 <button id="launch">Start group race</button> <button id="leave">Leave room</button></div>
 <div id="race"></div>
 <button id="start">Start solo race</button>
-<div id="multi"><h2>Play with friends</h2>
-<p>2–8 players · Everyone sees your title, hops and score.</p>
+<div id="multi"><h2>Multiplayer</h2>
+<p>Race an anonymous opponent, or invite 2–8 friends. Only generated titles, hops and scores are visible during a race.</p>
+<button id="enqueue">Join anonymous waiting room</button>
+<p id="queue-status" role="status" hidden></p>
+<button id="dequeue" hidden>Leave waiting room</button>
 <button id="create">Create private room</button>
 <form id="join"><label>Room code<input id="code" required autocomplete="off" autocapitalize="none" spellcheck="false"></label>
 <button>Join room</button></form></div>
