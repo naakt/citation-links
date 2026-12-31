@@ -29,6 +29,10 @@ Open **Other game modes** on the home screen and select a card. All five modes s
 
 Change **Citation view** in race review or during play. Quick Play and new Custom races start in Classic list. The view selection is tab-local; guided practice and cursor ghosts use Classic list. Branch inspection provides additional information, but uses the same local scoring rules (scores are not evidence of equivalent assistance).
 
+## Experimental 3D Library Mode
+
+The standalone, unranked [Library Mode](library-mode/README.md) is a separate seven-level first-/third-person citation adventure. It can be served locally or independently as a static site; it is deliberately excluded from the production Lite game and Pages allowlist. See the dedicated guide for controls, catalogue provenance and tests.
+
 ## Local play and validation
 
 Requires Python 3 and a current browser; CI uses Node.js 22. No npm dependencies, accounts, API keys, or backend are needed.

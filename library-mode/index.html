@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Research Race · Library Mode</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <header class="top">
+    <div><p class="brand">RESEARCH RACE</p><h1>Library Mode</h1></div>
+    <div class="level-picker"><label for="level">Library</label><select id="level" disabled></select><button id="new-game" disabled>New challenge</button></div>
+  </header>
+  <main>
+    <section class="game-shell" aria-label="Library game">
+      <div class="stage" id="stage">
+        <canvas id="scene" tabindex="0" aria-label="First or third person library. Use WASD to walk, drag to look, click or press E to interact."></canvas>
+        <div class="objective"><p id="level-name" class="small"></p><h2 id="next-title">Loading catalogue…</h2><p id="route-distance" class="cyan"></p></div>
+        <div class="map-box"><span>FLOOR PLAN</span><canvas id="map" width="196" height="166" aria-label="Live library floor plan with the player and selected stack"></canvas></div>
+        <div id="crosshair" aria-hidden="true">+</div>
+        <div id="npc-labels" aria-label="People in view"></div>
+        <div id="load-state" class="load-state" role="status">Preparing the library…</div>
+        <div id="interaction-prompt" class="interaction-prompt" aria-hidden="true">WASD · drag to look · E to interact</div>
+        <div class="scene-bottom"><span><i class="cyan-dot"></i> Selected route</span><span><i class="amber-dot"></i> Previous journey</span><span><i class="violet-dot"></i> Target paper</span></div>
+      </div>
+      <div class="toolbar" aria-label="Game controls">
+        <label for="camera" class="visually-hidden">Perspective</label><select id="camera"><option value="first">First person</option><option value="third">Third person</option></select>
+        <button id="route-toggle" aria-pressed="true">Route</button><button id="lantern-toggle" aria-pressed="true">Lantern</button><button id="effects-toggle" aria-pressed="true">Falling books</button>
+        <button id="walk" class="primary" disabled>Walk route</button><button id="interact" disabled>Interact (E)</button>
+        <div class="move-controls" aria-label="Hold to move"><button data-move="a" aria-label="Strafe left">A</button><button data-move="w" aria-label="Move forward">W</button><button data-move="s" aria-label="Move backward">S</button><button data-move="d" aria-label="Strafe right">D</button></div>
+        <button id="turn-left" aria-label="Turn left">↶</button><button id="turn-right" aria-label="Turn right">↷</button>
+      </div>
+      <div class="game-info">
+        <section class="citation-panel" aria-labelledby="current-label">
+          <div class="panel-top"><span class="small" id="current-label">CURRENT PAPER</span><span class="hops"><b id="hop-count">0</b> hops</span></div>
+          <h2 id="current-paper">Find the start paper</h2>
+          <details id="challenge-details"><summary>Destination and rules</summary><p id="target-paper"></p><p id="challenge-rule" class="muted"></p></details>
+          <div class="citation-heading"><strong>Connected papers</strong><span id="choice-count" class="muted"></span></div><button id="backtrack" hidden>Retrace to previous paper</button>
+          <label for="filter" class="visually-hidden">Filter citations by title, author or year</label><input id="filter" type="search" placeholder="Filter title, author, year" autocomplete="off" disabled>
+          <div id="choices" class="choices" aria-label="Available citation choices"></div><div class="pagination" id="choice-pages" hidden><button id="previous">Previous</button><span id="page-count"></span><button id="next">Next</button></div>
+        </section>
+        <section class="side-panel" aria-label="Book details and research trail">
+          <p class="small">BOOK IN FOCUS</p><div class="book-card"><div class="book-icon" aria-hidden="true"></div><div><h2 id="book-title">Inspect a book</h2><p id="book-meta" class="muted">Click a spine or aim and press E.</p><button id="retrieve" disabled>Retrieve selected paper</button></div></div>
+          <div class="npc-dialog" id="npc-dialog" hidden><div class="dialog-header"><strong id="npc-name"></strong><button id="close-dialog" aria-label="Close hint">×</button></div><p id="npc-hint"></p></div>
+          <p class="small trail-label">RESEARCH TRAIL <span id="hints-count"></span></p><ol id="trail" class="trail"></ol>
+        </section>
+      </div>
+      <p class="status" id="status" role="status" aria-live="polite">Loading…</p>
+    </section>
+    <details class="help"><summary>How to play &amp; catalogue information</summary><p>Retrieve the start paper, select a connected citation, and find its book. Only retrieving a connected paper advances the journey. Hold WASD or the on-screen controls and drag the scene to look. Click individual spines or press E; chat with a nearby librarian for a shelf clue. Toggle Route for unassisted exploration. The stack numbers are Dewey-inspired fictional gameplay labels, not authoritative classifications.</p><p id="catalog-info"></p><p>Architecture is stylized and original. No accounts, scores, tracking or backend. Your progress lives only in this tab.</p></details>
+  </main>
+</body>
+</html>

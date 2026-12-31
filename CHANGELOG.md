@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add an isolated `library-mode/` experimental 3D game with seven library layouts, first-/third-person navigation, physical citation retrieval, roaming librarian hints, Dewey-inspired stack labels, dynamic lighting, falling decorative books, a verified compact public catalogue and separate engine/browser tests. No production Pages or scoring changes.
+
 - Add a dedicated Other game modes gallery to the home menu with five themed selectable cards. Quick Play and new Custom races explicitly start in Classic list.
 - Preserve alternative navigation context when no choices match a filter, improve keyboard paging and dungeon arrow-key handling, center single graph nodes, connect subway journey stops, and avoid repeated route scans or full exit-bank copies. Suppress branch projections immediately before automatic rescue.
 - Compact the README into core and alternative mode overviews; retain detailed gameplay and deployment guidance in docs/GAMEPLAY.md. Expand desktop/mobile gallery and empty-filter regression coverage.

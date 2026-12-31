@@ -1,0 +1,55 @@
+name: Validate isolated Library Mode
+on:
+  pull_request:
+    paths:
+      - library-mode/**
+      - .github/workflows/library-mode.yml
+  push:
+    branches: [main]
+    paths:
+      - library-mode/**
+      - .github/workflows/library-mode.yml
+permissions:
+  contents: read
+jobs:
+  library-mode:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Fetch and verify proposed revision
+        env:
+          REPOSITORY: ${{ github.repository }}
+          FETCH_REF: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
+          EXPECTED_SHA: ${{ github.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          case "${#EXPECTED_SHA}" in
+            64) git init --object-format=sha256 ;;
+            40) git init --object-format=sha1 ;;
+            *) echo "Unsupported Git object format"; exit 1 ;;
+          esac
+          git remote add origin "${GITHUB_SERVER_URL}/${REPOSITORY}.git"
+          git fetch --no-tags --depth=1 origin "$FETCH_REF"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          if [ -n "$HEAD_SHA" ]; then
+            parents=$(git cat-file -p HEAD | sed -n 's/^parent //p')
+            test "$parents" = "$(printf '%s\n%s' "$BASE_SHA" "$HEAD_SHA")"
+          fi
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22.23.5'
+      - name: Verify the public catalogue projection and test engine
+        run: |
+          python3 library-mode/build_catalog.py
+          for module in library-mode/*.mjs; do node --check "$module"; done
+          node --test library-mode/tests/engine.test.mjs
+      - name: Install pinned browser test dependencies
+        run: |
+          python3 -m venv .library-test-env
+          .library-test-env/bin/python -m pip install -r tools/lite/tests/requirements-browser.txt
+          .library-test-env/bin/python -m pip check
+          .library-test-env/bin/python -m playwright install --with-deps chromium
+      - name: Smoke test physical retrieval and both perspectives
+        run: .library-test-env/bin/python library-mode/tests/browser_smoke.py
