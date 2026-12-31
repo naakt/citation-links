@@ -511,7 +511,7 @@ def measure_first_race(browser, url):
 def check_alternative_views(browser,url,entry,graph,challenge):
     route=path_for(graph,challenge)
     titles={p["id"]:p["title"] for p in graph["papers"]}
-    for mode in ("tree","metro","fog",):
+    for mode in ("dungeon","tree","metro","fog",):
         for width,touch in ((1280,False),(360,True)):
             context=browser.new_context(viewport={"width":width,"height":920},is_mobile=touch,has_touch=touch)
             try:
@@ -2161,8 +2161,15 @@ def main():
                         expect(links).to_have_attribute("data-render-revision",str(revision+1))
                         expect(links).to_have_attribute("aria-busy","false")
                         expect(perf.locator("#links .link-button")).to_have_count(120)
+                        perf.locator("#citation-view-select").select_option("dungeon")
+                        expect(perf.locator("#links [data-door]")).to_have_count(4)
+                        perf.locator("#links .citation-pages button").last.click()
+                        expect(perf.locator("#links .citation-pages span")).to_contain_text("Page 2")
+                        expect(perf.locator("#hop-count")).to_have_text("0")
                         perf.locator("#filter").fill("Paper 09999")
-                        wait_for_citation_render(perf,revision+1,"Paper 09999")
+                        expect(perf.locator('#links [data-paper-id="P9999"]')).to_be_visible()
+                        expect(perf.locator("#links [data-door]")).to_have_count(1)
+                        perf.locator("#citation-view-select").select_option("list")
                     perf.locator('[data-paper-id="P9999"]').click()
                     expect(perf.locator("#results")).to_be_visible()
                     if mobile_fixture:

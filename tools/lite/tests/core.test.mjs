@@ -1374,3 +1374,13 @@ test('branch inspection is a read-only projection of legal next options and resp
   for(const modifier of ['blind','hardcore'])assert.equal(branchPreview(practice,{...r,modifier},choice),null);
   assert.equal(branchPreview(practice,{...r,hiddenLinks:[choice]},choice),null);
 });
+
+test('Retro TUI Dungeon exposes bounded legal pages without changing race state',()=>{const r=newRace(practice,c,300,0);const items=legalRaceLinks(practice,r);const before=JSON.stringify(r);const ctx=citationContext(practice,r,items,'dungeon',0);assert.ok(ctx.page.visible.every(x=>items.includes(x)));assert.ok(ctx.page.visible.length<=4);assert.equal(activeCitationView('dungeon'),'dungeon');assert.equal(JSON.stringify(r),before);});
+
+test('dungeon pages pin a legal previous entrance across dense citation neighborhoods',()=>{
+  const items=Array.from({length:10000},(_,i)=>({paper:{id:'P'+i}}));
+  const previous='P5000',first=citationPage(items,0,4,previous),union=new Set();
+  for(let i=0;i<first.pages;i++){const p=citationPage(items,i,4,previous);assert.equal(p.pinned.paper.id,previous);assert.ok(p.visible.length<=4);for(const x of p.visible)union.add(x.paper.id);}
+  assert.equal(union.size,items.length);
+  assert.equal(citationPage(items.slice(0,5),0,4,previous).pinned,null);
+});

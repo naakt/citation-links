@@ -1080,6 +1080,7 @@ function renderLinkAssist(available){
     [!filtering&&n?'Rescue at '+rescueThreshold(race)+' hops':'',penalty?'Assistance: −'+penalty:''].filter(Boolean).join(' · ');
 }
 function choiceControl(){
+  if($('links').dataset.citationView==='dungeon'){const door=$('links').querySelector('[data-door]');if(door)return door;}
   return $('filter').getClientRects().length?$('filter'):$('links').querySelector('button')||$('filter');
 }
 function focusChoices(){choiceControl().focus();}
