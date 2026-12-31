@@ -166,7 +166,7 @@ See the [owner security and publication checklist](docs/SECURITY_OWNER_CHECKLIST
 
 ### 1. Get the code
 
-Install Git, Python 3 and a current browser. Node.js 22 (CI pins 22.23.5) is required for JavaScript validation, but not gameplay. The static game has no build step, npm dependencies, database, API keys or server configuration.
+Install Git, Python 3 and a current browser. Node.js 24 is required for JavaScript validation, but not gameplay. The static game has no build step, npm dependencies, database, API keys or server configuration.
 
 ```bash
 git clone https://github.com/naakt/citation-links.git

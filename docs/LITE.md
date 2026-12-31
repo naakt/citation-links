@@ -138,7 +138,7 @@ Use `--pages-output` with a new directory for every build. The validator checks 
 
 
 1. Clone the authoritative repository, `https://github.com/naakt/citation-links`, and create a feature branch for changes. Do not copy private databases, logs or credentials into the clone.
-2. Install Git, Python 3 and Node.js 22. Use GitHub's authorized connector, CLI, SSH or a credential manager; never put tokens in source code.
+2. Install Git, Python 3 and Node.js 24. Use GitHub's authorized connector, CLI, SSH or a credential manager; never put tokens in source code.
 3. From the repository root, validate and preview:
 
    ```bash
@@ -314,8 +314,7 @@ public issues. A deletion commit alone does not erase historical exposure.
 
 All pull requests, including documentation-only proposals, run the `validate`
 job. It checks the exact proposed merge revision and verifies both parent SHAs.
-Main pushes only deploy on relevant paths; the production job refuses a moved
-ref. GitHub's settings must independently enforce the required check on a current
+Every main push validates its exact commit. Superseded commits skip publication. The release checks main again after artifact verification. GitHub's settings must independently enforce the required check on a current
 base, review policy, no force-push/deletion and controlled bypass. The repository
 owner must configure and verify these controls, push protection, secret scanning
 and author-email privacy; workflows alone cannot enforce branch protection.
@@ -457,7 +456,7 @@ Idle menu, settings, career, scores and history, catalogue and public challenge 
 
 ### Reproducible validation
 
-CI pins Node 22.23.5 (the actual version from PR #43) and Playwright 1.52.0 plus its three upstream pinned runtime dependencies. The committed requirements file serves local installs too. CI checks the resolved Python environment and logs version information, syntax-checks every Lite module and prints descriptive graph benchmarks without timing thresholds. GitHub-hosted Ubuntu system libraries and runner images remain managed by GitHub; this is version-pinned validation, not a hermetic bit-for-bit build. Review upgrades periodically in dedicated tested PRs.
+CI uses Node 24 and pins Playwright 1.52.0 plus its three upstream pinned runtime dependencies. The committed requirements file serves local installs too. CI checks the resolved Python environment and logs version information, syntax-checks every Lite module and prints descriptive graph benchmarks without timing thresholds. GitHub-hosted Ubuntu system libraries and runner images remain managed by GitHub; this is version-pinned validation, not a hermetic bit-for-bit build. Review upgrades periodically in dedicated tested PRs.
 
 Ghost timestamps from qualifying finishes are saved automatically only while automatic race saving is enabled. The timing ghost checkbox opts into replay comparison, not cursor recording; the separate visual recording checkbox is always an explicit opt-in.
 
