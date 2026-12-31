@@ -116,7 +116,33 @@ function branchingTree(root,ctx,ui){
   root.append(paging(ctx,ui));
 }
 
+function retroDungeon(root,ctx,ui){
+  const grid=el('div',undefined,'citation-dungeon');
+  grid.setAttribute('role','group');grid.setAttribute('aria-label','Citation dungeon exits');
+  const directions=['north','east','south','west'],glyphs=['↑','→','↓','←'];
+  const slots=ctx.page.items.map((item,i)=>({item,direction:directions[i]}));
+  if(ctx.page.pinned)slots.push({item:ctx.page.pinned,direction:'west'});
+  const center=el('div',undefined,'citation-dungeon-center');
+  center.append(el('strong','@ YOU ARE HERE'),el('span',ctx.current.title));grid.append(center);
+  for(const {item,direction} of slots){
+    const door=card(ctx,ui,item);door.classList.add('citation-door',direction);door.dataset.door=direction;
+    const entry=item.paper.id===ctx.memory.previous;
+    if(entry)door.classList.add('citation-entry-door');
+    door.prepend(el('span',entry?'↶ ENTRY DOOR':glyphs[directions.indexOf(direction)]+' '+(item.relation==='Reference'?'[R]':item.relation==='Citing paper'?'[C]':'[B]'),'citation-door-glyph'));
+    grid.append(door);
+  }
+  grid.addEventListener('keydown',event=>{
+    const dir={ArrowUp:'north',ArrowRight:'east',ArrowDown:'south',ArrowLeft:'west'}[event.key];
+    if(!dir||event.altKey||event.ctrlKey||event.metaKey||event.repeat)return;
+    const door=grid.querySelector('[data-door="'+dir+'"]');if(door){event.preventDefault();door.click();}
+  });
+  const previous=ctx.memory.previous;
+  if(previous&&!ctx.page.pinned)root.append(el('p','↶ Arrived from '+ctx.model.papers.get(previous).title+' · not a displayed legal exit','muted small'));
+  root.append(grid,el('p','Focus a door and use arrow keys to travel. Filter or page the exit bank; ↶ marks the entrance when it is a legal, matching citation.','muted small'),paging(ctx,ui));
+}
+
 export const CITATION_VIEWS=Object.freeze({
+  dungeon:Object.freeze({label:'Retro TUI Dungeon',size:4,pinPrevious:true,render:retroDungeon}),
   tree:Object.freeze({label:'Branching Tree',size:6,render:branchingTree}),
   metro:Object.freeze({label:'Subway Transit',size:6,render:subway}),
   fog:Object.freeze({label:'Fog Atlas',size:6,render:fogAtlas}),

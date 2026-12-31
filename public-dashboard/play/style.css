@@ -544,3 +544,16 @@ html[data-layout="desktop"] .race-grid .sidebar>.target{display:block}
 .citation-tree-preview{border:1px dashed var(--graph-border);background:var(--graph-adjacent);padding:8px;border-radius:6px;overflow-wrap:anywhere;font-size:.81rem}
 .citation-tree-preview small{display:block;color:var(--muted);margin-top:4px}
 @media(max-width:600px){.citation-tree-focus{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.citation-tree-middle{grid-column:1/-1;grid-row:1}.citation-tree-focus .link-button{padding:9px}}
+
+.citation-dungeon{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:". north ." "west current east" ". south .";gap:6px;padding:8px;background:repeating-linear-gradient(0deg,var(--graph-bg),var(--graph-bg) 11px,var(--panel2) 11px,var(--panel2) 12px);border:2px solid var(--graph-border);border-radius:4px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.citation-dungeon-center{grid-area:current;align-self:stretch;border:2px solid var(--graph-travel);background:var(--graph-current);color:var(--graph-label);display:flex;flex-direction:column;justify-content:center;gap:6px;padding:7px;text-align:center;overflow-wrap:anywhere;font-size:.81rem}
+.citation-door{min-height:84px;text-align:center;border-radius:3px;padding:7px;overflow-wrap:anywhere;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.citation-door.north{grid-area:north}.citation-door.east{grid-area:east}.citation-door.south{grid-area:south}.citation-door.west{grid-area:west}
+.citation-door strong{font-size:.77rem}
+.citation-door-glyph{font-weight:750;color:var(--teal);font-size:.73rem}
+.citation-door .relation{font-size:.65rem}
+.citation-door>small:not(.relation):not(.citation-visit){display:none}
+.citation-door .citation-visit{font-size:.66rem}
+.citation-entry-door{border:2px solid var(--graph-target)!important;background:var(--target-bg)}
+.citation-entry-door .citation-door-glyph{color:var(--yellow)}
+@media(max-width:359px){.citation-dungeon{padding:4px;gap:4px}.citation-door{padding:4px}.citation-dungeon-center{padding:4px;font-size:.72rem}}

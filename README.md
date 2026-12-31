@@ -33,6 +33,8 @@ Choose **Citation view** in Custom race review or during play. Classic list rema
 
 - **Branching Tree** — Inspect a one-hop candidate without committing, with a centered travel button and muted alternatives. Previews disclose at most six legal prospective next links; they are disabled in Blind Navigation, Hardcore and when link assistance would affect the preview. The timer continues and scores are not reclassified; the preview provides extra information compared with Classic list.
 
+- **Retro TUI Dungeon** — Uses a top-down terminal-style room and arrow-key exits, with the previous legal matching citation pinned as a marked entrance door on each page. Large citation neighborhoods are searchable and paginated; unavailable return links stay informational.
+
 ### Learn with the guided tutorial
 
 1. Select **New here? Try guided practice**. You can also start the tutorial from **How to play** or race setup. A Santa-hat marker highlights each control.
