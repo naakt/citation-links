@@ -19,3 +19,7 @@ The integration is an alternative to merging the older VPS stack separately. Rev
 Target rental: 1 vCPU, 1 GiB RAM, 25 GB system disk + 20 GB attached disk. Keep Caddy and one Node/SQLite process, existing 448 MiB online container ceiling, 128 MiB Node old-space ceiling, and no new service. Use reviewed off-host images, production compose limits and backup/restore procedures. The attached disk can hold state/backup under the documented storage override; confirm mount persistence and disk space before starting. Backups must also be copied off-host.
 
 Each subsequent feature PR is stacked against the preceding review branch so its diff is focused. Review and land in dependency order, retargeting the next PR as needed. Do not deploy a draft or merge both this integration and the old stack. CI runs Pages validation independently and exercises the combined container stack with resource caps; real VPS network/TLS, disk and sustained load must still be verified by the operator.
+
+### Phase 2 — themed online menu
+
+The full game uses the same published Lite palette and responsive CSS, with Reading Room, After Hours and System plus layout preferences. Online race/queue controls remain distinct; tutorial and the three explorers link to the same-origin Lite site without transmitting play data. The anonymous title is never editable.

@@ -1,27 +1,40 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Research Race Online</title><link rel="stylesheet" href="./style.css">
+<title>Research Race Online</title><link rel="stylesheet" href="/play/style.css"><link rel="stylesheet" href="./style.css">
 <script type="module" src="./app.mjs"></script></head>
-<body><main>
-<header><a href="/play/">Play Lite locally</a></header>
-<h1>Research Race Online</h1>
+<body class="online"><main class="online-shell">
+<header class="online-header"><a class="online-brand" href="./">RESEARCH RACE <small>ONLINE</small></a><a href="/play/">Play Lite locally</a></header>
+<h1>Research Race<span>.</span></h1>
+<p class="online-intro">Follow citations. Find the destination. Race the clock.</p>
 <p id="message" role="status"></p>
-<section id="home" hidden><h2 id="welcome"></h2>
-<p>Your anonymous title is assigned automatically and remembered by this browser’s secure cookie.</p>
-<p>5 minutes · Follow references or citing papers. Choose the destination to finish.</p>
-<div id="room" hidden><h2 id="phase"></h2><p id="invite"></p><ol id="players"></ol>
+<section id="home" hidden>
+<p id="welcome" class="online-identity"></p>
+<div id="room" class="online-card" hidden><h2 id="phase"></h2><p id="invite"></p><ol id="players"></ol>
 <button id="launch">Start group race</button> <button id="leave">Leave room</button></div>
-<div id="race"></div>
-<button id="start">Start solo race</button>
-<div id="multi"><h2>Multiplayer</h2>
-<p>Race an anonymous opponent, or invite 2–8 friends. Only generated titles, hops and scores are visible during a race.</p>
+<div id="race" aria-label="Race"></div>
+<div id="menu" class="online-menu">
+<section id="solo" class="online-card"><h2>Solo race</h2><p>Five minutes · follow references or citing papers.</p>
+<button class="online-primary" id="start">Start solo race</button></section>
+<div id="multi" class="online-card"><h2>Multiplayer</h2>
+<p>Race an anonymous opponent, or invite friends. Only generated titles, hops and scores are visible during a race.</p>
 <button id="enqueue">Join anonymous waiting room</button>
 <p id="queue-status" role="status" hidden></p>
 <button id="dequeue" hidden>Leave waiting room</button>
+<details id="private"><summary>Private invitation room</summary>
 <button id="create">Create private room</button>
-<form id="join"><label>Room code<input id="code" required autocomplete="off" autocapitalize="none" spellcheck="false"></label>
-<button>Join room</button></form></div>
-<details><summary>My last five scores</summary><ol id="recent"></ol></details>
-<details id="rankings"><summary>Server leaderboard</summary><ol id="leaderboard"></ol></details></section>
+<form id="join"><label for="code">Room code</label><input id="code" required autocomplete="off" autocapitalize="none" spellcheck="false">
+<button>Join room</button></form></details></div>
+<section class="online-card online-guide"><h2>Learn and explore</h2>
+<a href="/play/">How to play and guided practice (Lite)</a>
+<a href="/play/explore.html">Citation hubs</a><a href="/play/paper.html">Explore a paper</a><a href="/play/between.html">Paths between papers</a>
+<p>Practice and exploration are untimed and do not submit scores to the server.</p></section>
+<details id="settings" class="online-card"><summary>Settings</summary>
+<label for="theme">Visual theme</label><select id="theme"><option value="system">System (follow device)</option><option value="light">Reading Room</option><option value="dark">After Hours</option></select>
+<label for="layout">Game layout</label><select id="layout"><option value="auto">Automatic</option><option value="mobile">Mobile</option><option value="desktop">Desktop</option></select>
+<p>Appearance stays in this browser. Your server-assigned title is remembered by a secure first-party cookie.</p></details>
+</div>
+<details class="online-card"><summary>My last five scores</summary><ol id="recent"></ol></details>
+<details id="rankings" class="online-card"><summary>Server leaderboard</summary><ol id="leaderboard"></ol></details>
+</section>
 </main></body></html>

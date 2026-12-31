@@ -1,5 +1,20 @@
+import {THEME_KEY,LAYOUT_KEY,normalizeTheme,normalizeLayout,readPreference,savePreference} from './preferences.mjs';
 const $=id=>document.getElementById(id);
 let playerName;
+function appearance(){
+  const theme=$('theme'),layout=$('layout'),root=document.documentElement;
+  let storage;try{storage=localStorage;}catch{}
+  theme.value=readPreference(storage,THEME_KEY,normalizeTheme);
+  layout.value=readPreference(storage,LAYOUT_KEY,normalizeLayout);
+  function apply(){
+    if(theme.value==='system')delete root.dataset.theme;else root.dataset.theme=theme.value;
+    if(layout.value==='auto')delete root.dataset.layout;else root.dataset.layout=layout.value;
+  }
+  theme.onchange=()=>{savePreference(storage,THEME_KEY,theme.value,normalizeTheme);apply();};
+  layout.onchange=()=>{savePreference(storage,LAYOUT_KEY,layout.value,normalizeLayout);apply();};
+  apply();
+}
+appearance();
 async function api(path,body) {
   const response=await fetch('./'+path,{
     // Same-origin only. Explicit same-origin referrer policy preserves the
@@ -84,7 +99,8 @@ function render({race,recent,room,waiting}){
   if(waiting && !document.hidden)poll=setTimeout(()=>play({action:'queue-pulse'}),3000);
   $('room').hidden=!room;
   $('multi').hidden=!!room || race?.status==='running';
-  $('start').hidden=!!waiting || !!room || race?.status==='running';
+  $('solo').hidden=!!waiting || !!room || ['running','starting'].includes(race?.status);
+  document.body.dataset.racing=String(['running','starting'].includes(race?.status));
   if(room){
     invite=room.code;
     const waiting=room.phase==='waiting';
