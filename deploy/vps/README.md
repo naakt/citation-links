@@ -189,3 +189,7 @@ Run health-report.sh locally on the VPS (or via operator monitoring/SSH). It che
 ## Scholarly catalogue ingestion (off-host only)
 
 Use the [offline preparation guide](../../docs/CATALOG_INGESTION.md). Do not place raw provider dumps, normalization jobs or credentials on the 1 GiB VPS.
+
+## Optional full scholarly catalogue
+
+Build the SQLite catalogue on a workstation using [catalogue storage and QA](../../docs/CATALOG_SQLITE.md). Install the checked standalone file in the administrator-owned attached SSD catalogue directory and enable `ONLINE=1 CATALOG=1` for plan/deploy/verify/rollback as appropriate. Do not mount it into Caddy, include it in player backups, or build it on the VPS.

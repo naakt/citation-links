@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Build an indexed, read-only VPS citation catalogue with a bounded digest-pinned playable edition; keep player state separate and exercise it under existing one-core limits.
+
 - Add bounded, offline OpenAlex/OpenCitations normalization for selected public academic metadata and citations.
 
 - Add native SQLite WAL-aware private snapshots, guarded daily timer and local health diagnostics; document encrypted off-site recovery without adding a public metrics or backup endpoint.

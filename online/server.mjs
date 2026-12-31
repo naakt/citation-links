@@ -1,4 +1,4 @@
-import {raceRequest,initRaces,leaderboard,maintain} from './races.mjs';
+import {raceRequest,initRaces,leaderboard,maintain,version} from './races.mjs';
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
@@ -54,7 +54,7 @@ export function createApp({file,origin}) {
         res.setHeader('Content-Type',type+'; charset=utf-8');
         return res.end(data);
       }
-      if(req.method==='GET' && path==='/health')return send({ok:true});
+      if(req.method==='GET' && path==='/health')return send({ok:true,catalogVersion:version});
       const ip=req.headers['x-race-client']||req.socket.remoteAddress;
       requireThat(global('all',120)&&perIP(ip,2400),429);
       const {player}=authenticate(req);

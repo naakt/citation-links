@@ -254,4 +254,4 @@ The optional server validates individual citation moves and stores its own v6 re
 
 ## Full VPS catalogue (offline preparation)
 
-See [OpenAlex/OpenCitations ingestion](docs/CATALOG_INGESTION.md). Keep bulk data and intermediate exports off the VPS and outside Git; Lite remains unchanged.
+See [OpenAlex/OpenCitations ingestion](docs/CATALOG_INGESTION.md). Keep bulk data and intermediate exports off the VPS and outside Git; Lite remains unchanged. See [SQLite catalogue and bounded race editions](docs/CATALOG_SQLITE.md).

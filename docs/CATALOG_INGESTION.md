@@ -21,7 +21,7 @@ sha256sum /data/citation-import/normalized.jsonl
 
 All inputs and output must be outside the Git checkout. Repeat input options for independently prepared shards. Defaults: 100k work events, 1M edge events, 500k alias events, 1 GiB normalized output; configurable hard limits 1M/10M/2M/4 GiB. These are candidate-event counts before deduplication (including unresolved links), not guaranteed final graph counts. Reduce/filter inputs if a bound is exceeded; the tool fails atomically rather than silently truncating the catalogue. It streams bounded records, writes a private temporary file, validates an end count, and never overwrites an existing output. Review aggregate skipped/missing counts before building a release. Store raw file hashes and exact provider release labels in the private import manifest. No credentials or external network needed by the normalizer.
 
-The versioned normalized NDJSON interchange includes a release header, allowlisted work rows, explicit directed edges with provider provenance, OMID-to-DOI aliases, and final counters. It is an intermediate artifact only, not a deployed database or a public dataset. The next PR adds an indexed SQLite builder and runtime integration.
+The versioned normalized NDJSON interchange includes a release header, allowlisted work rows, explicit directed edges with provider provenance, OMID-to-DOI aliases, and final counters. It is an intermediate artifact only, not a deployed database or a public dataset. The indexed SQLite builder and runtime integration are described in [VPS catalogue storage](CATALOG_SQLITE.md).
 
 ## Test
 

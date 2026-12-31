@@ -3,18 +3,25 @@ import {randomUUID,randomBytes,randomInt,createHash} from 'node:crypto';
 import {COST_VERSION,graphModel,shortest,newRace,expire,move,legalRaceLinks,completedRaceCost,
   racePoints,resolveRace,resolvePoints,canResolve} from '../public-dashboard/play/core.mjs';
 import {requireThat} from './identity.mjs';
+import {loadCatalog} from './catalog.mjs';
 
-const play=new URL('../public-dashboard/play/',import.meta.url);
-const manifest=JSON.parse(readFileSync(new URL('manifest.json',play)));
-const dataset=manifest.datasets.find(d=>d.active && d.corpus==='arxiv');
-const bytes=readFileSync(new URL(dataset.file,play));
-if(createHash('sha256').update(bytes).digest('hex')!==dataset.sha256)throw Error('Graph digest mismatch');
-export const model=graphModel(JSON.parse(bytes));
+function bundledGraph(){
+  const play=new URL('../public-dashboard/play/',import.meta.url);
+  const manifest=JSON.parse(readFileSync(new URL('manifest.json',play)));
+  const dataset=manifest.datasets.find(d=>d.active && d.corpus==='arxiv');
+  const bytes=readFileSync(new URL(dataset.file,play));
+  if(createHash('sha256').update(bytes).digest('hex')!==dataset.sha256)throw Error('Graph digest mismatch');
+  return {version:dataset.id,model:graphModel(JSON.parse(bytes))};
+}
+// Operator-controlled configuration only; never accept a path or target from
+// HTTP. Missing/invalid configured catalogue fails startup rather than silently
+// switching ranking scope. Lite does not import this module.
+const edition=process.env.CITATION_CATALOG?loadCatalog(process.env.CITATION_CATALOG):bundledGraph();
+export const {model,version}=edition;
 const pool=[...model.challenges.values()].filter(c=>c.direction==='both' && c.minHops>=2 &&
   shortest(model,c.start,c.target,c.direction)===c.minHops);
 if(!pool.length)throw Error('No verified two-way challenges');
 export const choose=()=>pool[randomInt(pool.length)];
-export const version=dataset.id;
 export function exact(input,...names) {
   requireThat(Object.keys(input).length===names.length && names.every(k=>Object.hasOwn(input,k)));
 }
@@ -105,7 +112,7 @@ export function view(row,now){
     id:paper.id,title:paper.title,goal:paper.id===target
   })).sort((a,b)=>Number(b.goal)-Number(a.goal)):[];
   return {id,sequence,status:race.status,remaining:Math.max(0,race.deadline-(race.endAt??now)),
-    current:title(race.current),destination:title(target),hops:race.moves.length,
+    current:title(race.current),destination:title(target),currentId:race.current,targetId:target,catalogVersion:version,hops:race.moves.length,
     minimum:race.challenge.minHops,choices,points:points(race),rescue:race.rescueUsed,
     resolve:canResolve(race)?resolvePoints(race):null,solution:race.solution?.map(title)};
 }
