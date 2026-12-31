@@ -557,3 +557,16 @@ html[data-layout="desktop"] .race-grid .sidebar>.target{display:block}
 .citation-entry-door{border:2px solid var(--graph-target)!important;background:var(--target-bg)}
 .citation-entry-door .citation-door-glyph{color:var(--yellow)}
 @media(max-width:359px){.citation-dungeon{padding:4px;gap:4px}.citation-door{padding:4px}.citation-dungeon-center{padding:4px;font-size:.72rem}}
+
+.citation-graph-history{border:1px solid var(--graph-border);border-radius:8px;padding:10px;background:var(--graph-bg);display:grid;gap:8px}
+.citation-knowledge-graph{background:radial-gradient(var(--graph-border) .6px,transparent .6px) 0 0/16px 16px,var(--graph-bg);border:1px solid var(--graph-border);padding:10px;border-radius:9px;display:grid;gap:20px;justify-items:center}
+.citation-node-row{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;position:relative}
+.citation-node-row .link-button{position:relative;min-height:72px;z-index:1}
+.citation-node-row.above .link-button::after,.citation-node-row.below .link-button::before{content:"";position:absolute;left:50%;width:2px;height:12px;background:var(--graph-travel)}
+.citation-node-row.above .link-button::after{top:100%}.citation-node-row.below .link-button::before{bottom:100%}
+.citation-node-row::after{content:"";position:absolute;left:25%;right:25%;height:2px;background:var(--graph-travel)}
+.citation-node-row.above::after{bottom:-12px}.citation-node-row.below::after{top:-12px}
+.citation-graph-center{width:min(70%,320px);background:var(--graph-current);color:var(--graph-label);border:2px solid var(--graph-travel);border-radius:14px;padding:10px;text-align:center;overflow-wrap:anywhere;display:grid;gap:4px;position:relative}
+.citation-graph-center small{color:var(--muted);font-size:.69rem;font-weight:700}
+.citation-graph-center:has(+.citation-node-row)::after,.citation-node-row+.citation-graph-center::before{content:"";position:absolute;left:50%;width:2px;height:9px;background:var(--graph-travel)}
+.citation-graph-center::before{bottom:100%}.citation-graph-center::after{top:100%}

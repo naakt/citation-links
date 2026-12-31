@@ -141,7 +141,20 @@ function retroDungeon(root,ctx,ui){
   root.append(grid,el('p','Focus a door and use arrow keys to travel. Filter or page the exit bank; ↶ marks the entrance when it is a legal, matching citation.','muted small'),paging(ctx,ui));
 }
 
+function knowledgeGraph(root,ctx,ui){
+  const history=routeMemory(ctx,'citation-graph-history');
+  history.prepend(el('h3','Your travelled path','small'));
+  const field=el('div',undefined,'citation-knowledge-graph');
+  const top=el('div',undefined,'citation-node-row above'),bottom=el('div',undefined,'citation-node-row below');
+  for(const [i,item] of ctx.page.visible.entries())(i<2?top:bottom).append(card(ctx,ui,item));
+  const center=el('div',undefined,'citation-graph-center');center.append(el('small','CURRENT PAPER'),el('strong',ctx.current.title));
+  if(top.childElementCount)field.append(top);
+  field.append(center);if(bottom.childElementCount)field.append(bottom);
+  root.append(history,field,el('p','Branches lead to legal citation choices. Dashed cards and the return marker identify visited papers. The complete chronology remains in Hop history and results.','muted small'),paging(ctx,ui));
+}
+
 export const CITATION_VIEWS=Object.freeze({
+  graph:Object.freeze({label:'Knowledge Graph',size:4,render:knowledgeGraph}),
   dungeon:Object.freeze({label:'Retro TUI Dungeon',size:4,pinPrevious:true,render:retroDungeon}),
   tree:Object.freeze({label:'Branching Tree',size:6,render:branchingTree}),
   metro:Object.freeze({label:'Subway Transit',size:6,render:subway}),
