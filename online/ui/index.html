@@ -23,6 +23,7 @@
 <div id="menu" class="online-menu">
 <section id="solo" class="online-card"><h2>Solo race</h2><p>Five minutes · follow references or citing papers.</p>
 <button class="online-primary" id="start">Quick Play · ranked</button>
+<button id="daily">UTC daily challenge · unranked</button>
 <details id="custom"><summary>Custom race · unranked</summary><form id="custom-form">
 <p>Active public research collection. Server-verified custom rules are separate from the standard leaderboard.</p>
 <label for="citation-view">Citation view</label><select id="citation-view"><option value="list">Classic list</option><option value="fog">Fog Atlas</option><option value="metro">Subway Transit</option><option value="dungeon">Retro TUI Dungeon</option><option value="graph">Knowledge Graph</option><option value="tree">Branching Tree</option></select>
@@ -58,6 +59,7 @@
 <p>Appearance stays in this browser. Your server-assigned title is remembered by a secure first-party cookie.</p></details>
 </div>
 <details class="online-card"><summary>My last five scores</summary><ol id="recent"></ol></details>
+<details id="progress" class="online-card"><summary>Progress and achievements</summary><p id="career"></p><ul id="badges"></ul><p>Private research progress for your generated browser identity and the active graph. Not a public ranking.</p></details>
 <details id="rankings" class="online-card"><summary>Server leaderboard</summary><ol id="leaderboard"></ol></details>
 </section>
 </main></body></html>

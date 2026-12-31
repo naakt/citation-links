@@ -1,10 +1,11 @@
 import {readFileSync} from 'node:fs';
 import {randomUUID,randomBytes,createHash} from 'node:crypto';
 import {COST_VERSION,graphModel,shortest,newRace,expire,move,legalRaceLinks,completedRaceCost,
-  racePoints,resolveRace,resolvePoints,canResolve,randomChallenge,manualHintRemovalCount,useLinkHint,backtrackTarget,backtrack} from '../public-dashboard/play/core.mjs';
+  racePoints,resolveRace,resolvePoints,canResolve,randomChallenge,manualHintRemovalCount,useLinkHint,backtrackTarget,backtrack,dailyChallenge} from '../public-dashboard/play/core.mjs';
 import {requireThat} from './identity.mjs';
 import {branchPreview,canInspectBranches} from '../public-dashboard/play/citation-views.mjs';
 import {createCatalog,random} from './options.mjs';
+import {initProgress,updateProgress} from './progress.mjs';
 
 const play=new URL('../public-dashboard/play/',import.meta.url);
 const manifest=JSON.parse(readFileSync(new URL('manifest.json',play)));
@@ -51,6 +52,7 @@ export function initRaces(db) {
   `);
   // Preserve old scores and old sessions; custom runs cannot enter the standard board.
   if(!db.prepare('PRAGMA table_info(results)').all().some(c=>c.name==='ranked'))db.exec('ALTER TABLE results ADD COLUMN ranked INTEGER NOT NULL DEFAULT 1');
+  initProgress(db);
 }
 export function start(db,player,challenge,now,config=null) {
   const race={...(config?newRace(model,challenge,config.duration,now,config.targetHint,config.linkHints,config.predictedHops,config.modifier):newRace(model,challenge,300,now,true,true)),ranked:!config,presentation:config?.view??'list'};
@@ -90,6 +92,7 @@ export function act(db,row,input,now) {
   }
   db.prepare('UPDATE races SET sequence=sequence+1,state=? WHERE id=?').run(JSON.stringify(next),id);
   if(['complete','resolved'].includes(next.status)){
+    updateProgress(db,player,version,next,model);
     db.prepare('INSERT INTO results (id,player,version,formula,challenge,points,hops,elapsed,finished,status,ranked) VALUES (?,?,?,?,?,?,?,?,?,?,?)').run(id,player,version,COST_VERSION,
       next.challenge.id,points(next),next.moves.length,now-next.startAt,now,next.status,Number(next.ranked!==false));
     // Keep at most the latest 20 results and the best eligible result.
@@ -203,7 +206,7 @@ export function raceRequest(db,player,input,now=Date.now()){
         db.prepare('UPDATE waiting SET expires=? WHERE player=?').run(now+queueLease,player);
         pairWaiting(db,now);
       }
-    }else if(['start','create','join'].includes(action)){
+    }else if(['start','daily','create','join'].includes(action)){
       exact(input,'action',...(action==='join'?['code']:action==='start'&&Object.hasOwn(input,'settings')?['settings']:[]));
       requireThat(!room && !isWaiting(db,player,now) && row?.race.status!=='running',409);
       if(action==='start'){
@@ -211,7 +214,11 @@ export function raceRequest(db,player,input,now=Date.now()){
         const config=Object.hasOwn(input,'settings')?catalog.configure(input.settings):null;
         start(db,player,config?.challenge??choose(),now,config);
       }
-      else{
+      else if(action==='daily'){
+        requireCapacity(db,1,now);
+        const challenge=dailyChallenge(version,[...model.challenges.values()],new Date(now));
+        start(db,player,challenge,now,{duration:300,targetHint:true,linkHints:true,predictedHops:null,modifier:'standard',view:'list'});
+      }else{
         const invite=action==='create'?randomBytes(8).toString('hex'):code;
         requireThat(typeof invite==='string' && /^[a-f0-9]{16}$/.test(invite));
         if(action==='create'){

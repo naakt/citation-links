@@ -1,10 +1,11 @@
-import {raceRequest,initRaces,leaderboard,maintain,catalog} from './races.mjs';
+import {raceRequest,initRaces,leaderboard,maintain,catalog,version} from './races.mjs';
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {identities, requireThat} from './identity.mjs';
 
 import {limiter} from './limits.mjs';
+import {progressView} from './progress.mjs';
 
 const assets = new Map([
   ['/', ['index.html','text/html']], ['/app.mjs',['app.mjs','text/javascript']],
@@ -63,6 +64,9 @@ export function createApp({file,origin}) {
       if(req.method==='GET' && path.startsWith('/options?modifier=')){
         requireThat(player,401);
         return send(catalog.options(path.slice('/options?modifier='.length)));
+      }
+      if(req.method==='GET' && path==='/progress'){
+        requireThat(player,401);return send(progressView(db,player,version));
       }
       if(req.method==='GET' && path==='/leaderboard'){
         requireThat(player,401);
