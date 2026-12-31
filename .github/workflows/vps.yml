@@ -40,3 +40,5 @@ jobs:
         run: sh deploy/vps/test.sh
       - name: Verify the production Compose model and test release decisions offline
         run: sh deploy/vps/test-release.sh
+      - name: Test SSH preservation and Debian 13 ingress filtering in isolation
+        run: sh deploy/vps/test-guard.sh

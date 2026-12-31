@@ -6,6 +6,7 @@
 
 - Document first installation, preflight checks and rollback for the combined Debian 13 release (#76 and #77).
 - Package the validated Lite game in a non-root Caddy container with a loopback smoke test.
+- Add a reversible Debian 13 ingress filter with timed recovery, SSH access checks and a separate kernel hardening profile.
 - Add Debian 13 installation, HTTPS release checks and rollback to a retained local image.
 
 - Show larger Start and Destination bullets in Custom race, separate rules from papers and tuck author and year details behind a summary.

@@ -49,6 +49,8 @@ git status --short
 
 The displayed revision must match and the status must be empty. Use a separate root-owned checkout, since deployment runs code from it as root.
 
+Before exposing the site, follow the [host hardening guide](HARDENING.md) from a reviewed revision containing `deploy/vps/harden.py`. The historical #76–77 checkout above predates this tool.
+
 ### 3. Install Docker and inspect the plan
 
 The installation script uses the [official Docker Debian repository](https://docs.docker.com/engine/install/debian/) on fresh hosts. It stops on conflicting packages or apt files. If Docker already exists, confirm the daemon, Buildx and a Compose plugin with `up --wait` support are available.
