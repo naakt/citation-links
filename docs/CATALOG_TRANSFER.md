@@ -94,41 +94,23 @@ stat -c %s "$MOUNT/catalog-stage/citations.sqlite"
 
 Stop if the size/hash differs, if any SQLite sidecars exist, or if the previously prepared rollback slot is occupied. No need to run an expensive whole-database integrity scan on the small VPS when the exact verified file hash matches. Verify that nobody can write to the root-owned active/catalogue rollback directories. Do not update player state tables.
 
-Announce maintenance and let in-progress games finish; the edition version changes rankings and incompatible unfinished races. Record the prior active image revision and edition ID. Follow the [VPS release procedure](../deploy/vps/README.md) to select a reviewed **main** checkout and preloaded image. Back up player state using the existing private backup procedure in a low-traffic window. Stop only the online container (Caddy/Lite can remain live):
+Announce maintenance and let in-progress games finish; the edition version changes rankings and incompatible unfinished races. Record the prior active image revision and edition ID. Follow the [VPS release procedure](../deploy/vps/README.md) to select a reviewed **main** checkout and preloaded image. Back up player state using the existing private backup procedure in a low-traffic window. Stop the managed services using the same profile: stop citation-game.service if enabled, or run release.sh stop with the current ONLINE/CATALOG/EDGE settings. The public GitHub Pages Lite remains independently available. Never run direct Compose or change profile flags to bypass the release lock. Prepare the root-owned rollback directory used by the guard.
 
 ```sh
-cd /opt/citation-lite
-export RELEASE_TAG="$(git rev-parse HEAD)"
-export STATE_MOUNT=/srv/citation-data
-export SITE_ADDRESS=game.example.org ONLINE_ORIGIN=https://game.example.org
-export HTTP_BIND=0.0.0.0:80 HTTPS_BIND=0.0.0.0:443
-docker compose --env-file /dev/null -p citation-lite \
-  -f deploy/vps/compose.yaml -f deploy/vps/online.yaml -f deploy/vps/storage.yaml stop online
+# Set TRUSTED_SHA256 and APPROVED_EDITION from the independently reviewed manifest.
+sh deploy/vps/promote-catalog.sh "$TRUSTED_SHA256" "$APPROVED_EDITION"
+export CATALOG_VERSION="$APPROVED_EDITION"
+# Preserve the actual ONLINE, CATALOG, STATE_MOUNT and EDGE settings.
+sh deploy/vps/release.sh plan game.example.org
+sh deploy/vps/release.sh deploy game.example.org
+sh deploy/vps/release.sh verify game.example.org
 ```
 
-Use the actual current Compose project settings if different; confirm the online container stopped before proceeding. Move the previous catalogue into its rollback slot (if this is the first deployment, there may not be one). Then activate the candidate.
-
-```sh
-set -eu
-MOUNT=/srv/citation-data
-mountpoint -q "$MOUNT"
-test ! -e "$MOUNT/catalog-rollback/citations.sqlite"
-test -f "$MOUNT/catalog-stage/citations.sqlite"
-if [ -e "$MOUNT/catalog/citations.sqlite" ]; then
-  mv -T -- "$MOUNT/catalog/citations.sqlite" "$MOUNT/catalog-rollback/citations.sqlite"
-fi
-mv -T -- "$MOUNT/catalog-stage/citations.sqlite" "$MOUNT/catalog/citations.sqlite"
-ONLINE=1 CATALOG=1 CATALOG_VERSION="$APPROVED_EDITION" sh deploy/vps/release.sh plan game.example.org
-ONLINE=1 CATALOG=1 CATALOG_VERSION="$APPROVED_EDITION" sh deploy/vps/release.sh deploy game.example.org
-ONLINE=1 CATALOG=1 CATALOG_VERSION="$APPROVED_EDITION" sh deploy/vps/release.sh verify game.example.org
-curl -fsS https://game.example.org/online/health
-```
-
-Both moves are local renames of prepared standalone files on the same filesystem; the online service is stopped through the sequence. A failed/interrupted activation requires the rollback check below, not a blind retry. Compare the health edition ID exactly to the approved one, test a real solo race + anonymous queue, check that Pages/Lite are unchanged, and record free space, memory, no sustained swap, response latency and container restart/OOM counters. Run the documented 15–30-minute whole-host acceptance before expanding the beta.
+Update the root-owned service environment to the same approved version before re-enabling managed startup. The guarded same-filesystem promotion retains the previous inode and refuses occupied rollback slots. A failed/interrupted activation requires the rollback check below, not a blind retry. Compare the health edition ID exactly to the approved one, test a real solo race + anonymous queue, check that Pages/Lite are unchanged, and record free space, memory, no sustained swap, response latency and container restart/OOM counters. Run the documented 15–30-minute whole-host acceptance before expanding the beta.
 
 ## P1: rollback
 
-If activation or health verification fails, stop online again using the same Compose project. Quarantine the failed candidate (or move it off-host if disk margin is insufficient), then rename the retained previous verified file into the active location. Restore the matching reviewed image revision with the existing release rollback procedure and CATALOG=1 **only if** that previous image supports the catalogue and a compatible file exists. If returning to the original bundled starter, omit CATALOG rather than supplying a mismatched file. Verify edition ID, game and local health. The catalogue rollback is independent of private player-state disaster recovery; do not overwrite or restore player state unnecessarily. Never delete the only good copy. After acceptance retain at most one on-host prior file, with longer-term copies and checksums outside the VPS.
+If activation or health verification fails, stop managed online services again using the same profile. Quarantine the failed candidate (or move it off-host if disk margin is insufficient), then rename the retained previous verified file into the active location. Restore the matching reviewed image revision with the existing release rollback procedure and CATALOG=1 **only if** that previous image supports the catalogue and a compatible file exists. If returning to the original bundled starter, omit CATALOG rather than supplying a mismatched file. Verify edition ID, game and local health. The catalogue rollback is independent of private player-state disaster recovery; do not overwrite or restore player state unnecessarily. Never delete the only good copy. After acceptance retain at most one on-host prior file, with longer-term copies and checksums outside the VPS.
 
 ## P2: cadence and automation
 
@@ -150,4 +132,4 @@ The manifest binds whole-file SHA-256, bytes, provider release evidence, exact e
 
 ### Versioned rotation (operator-controlled)
 
-For regular updates build and validate a fresh catalogue off-host with the selected reviewed seed and release metadata. Keep the approved manifest and compatible image revision; re-run the one-CPU QA with actual candidate data before accepting rotation. Place the verified standalone file in root-owned catalog-stage/citations.sqlite; create root-owned catalog, catalog-stage and catalog-prev on the attached SSD (container needs read access to catalog only). During maintenance drain online, stop the service with matching settings, and run `sh deploy/vps/promote-catalog.sh TRUSTED_SHA256 APPROVED_EDITION`. It locks against release/backup, refuses running online, insufficient disk, symlinks, sidecars and existing rollback slot; streams the trusted hash, retains the previous inode and atomically renames the candidate on the same filesystem. Set CATALOG_VERSION in the root-owned profile and verify before resuming public play. The script does not read raw dumps or query the whole DB. For rollback quarantine the failed file and place the independently verified previous version in staging, with the old slot archived off-host first; never overwrite the sole good copy. Plan monthly/quarterly content review based on measured off-host data cost and user engagement, not a mandatory background import. Edition changes invalidate unfinished races and version-scope rankings/progress.
+For regular updates build and validate a fresh catalogue off-host with the selected reviewed seed and release metadata. Keep the approved manifest and compatible image revision; re-run the one-CPU QA with actual candidate data before accepting rotation. Place the verified standalone file in root-owned catalog-stage/citations.sqlite; create root-owned catalog, catalog-stage and catalog-rollback on the attached SSD (container needs read access to catalog only). During maintenance drain online, stop the service with matching settings, and run `sh deploy/vps/promote-catalog.sh TRUSTED_SHA256 APPROVED_EDITION`. It locks against release/backup, refuses running online, insufficient disk, symlinks, sidecars and existing rollback slot; streams the trusted hash, retains the previous inode and atomically renames the candidate on the same filesystem. Set CATALOG_VERSION in the root-owned profile and verify before resuming public play. The script does not read raw dumps or query the whole DB. For rollback quarantine the failed file and place the independently verified previous version in staging, with the old slot archived off-host first; never overwrite the sole good copy. Plan monthly/quarterly content review based on measured off-host data cost and user engagement, not a mandatory background import. Edition changes invalidate unfinished races and version-scope rankings/progress.
