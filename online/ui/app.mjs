@@ -83,7 +83,7 @@ async function play(input={action:'state'}){
   }
 }
 $('start').onclick=()=>play({action:'start'});
-const presentModes=['fog','metro','dungeon','graph'];
+const presentModes=['fog','metro','dungeon','graph','tree'];
 let viewMode='list',viewRaceId=null,returnDirection=null;
 function setupView(){
   const view=$('citation-view').value;
@@ -188,13 +188,22 @@ function renderChoices(panel,serverRace,submit){
   if(locked)viewMode='fog';
   const label=element('label','Citation view');label.htmlFor='race-view';
   const select=element('select','');select.id='race-view';
-  const modes=locked?['fog']:['list','metro','dungeon','graph'];
+  const modes=locked?['fog']:['list','metro','dungeon','graph',...(serverRace.presentation==='tree'?['tree']:[])];
   replaceOptions(select,modes.map(m=>[m,CITATION_VIEWS[m]?.label??'Classic list']),viewMode);
   select.disabled=locked;panel.append(label,select);
   const search=element('input','');search.type='search';search.placeholder='Search title, author or year';search.setAttribute('aria-label','Filter reachable papers');
   const controls=element('p',''),field=element('div','');field.className='online-choices';
   const paging=element('div','');paging.className='online-paging';
-  let index=0;
+  let index=0,inspect=null,preview=null,previewToken=0;
+  function clear(){inspect=null;preview=null;previewToken++;draw();}
+  async function inspectChoice(candidate){
+    inspect=candidate;preview={pending:true};const token=++previewToken;draw();
+    try{
+      const {preview:result}=await api('race',{action:'preview',id:serverRace.id,sequence:serverRace.sequence,destination:candidate});
+      if(token!==previewToken||!field.isConnected||result.id!==serverRace.id||result.sequence!==serverRace.sequence||result.candidate!==inspect)return;
+      preview={total:result.total,items:result.choices.map(paper=>({paper}))};draw();
+    }catch(error){if(token===previewToken&&field.isConnected){preview=null;draw();report(error);}}
+  }
   function card({paper,relation}){
     const b=action('',()=>submit(paper.id));b.className='choice link-button'+(paper.goal?' is-target':'');
     b.dataset.paperId=paper.id;
@@ -207,7 +216,8 @@ function renderChoices(panel,serverRace,submit){
     field.dataset.citationView=viewMode;field.replaceChildren();paging.hidden=true;
     if(viewMode!=='list'){
       const ctx=citationContext(model,race,filtered,viewMode,index);index=ctx.page.index;
-      CITATION_VIEWS[viewMode].render(field,ctx,{card,page:n=>{index=n;draw();},returnDirection});
+      CITATION_VIEWS[viewMode].render(field,ctx,{card,page:n=>{index=n;clear();},returnDirection,
+        canInspect:serverRace.canInspect,inspect,select:inspectChoice,clear,preview:id=>id===inspect?preview:null});
       if(!filtered.length&&viewMode!=='fog')field.append(element('p','No matching legal links.'));
     }else{
       const page=pageSlice(filtered,index,40);index=page.index;
@@ -222,8 +232,8 @@ function renderChoices(panel,serverRace,submit){
     if(!choices.some(x=>x.paper.id===tile.dataset.paperId))return;
     returnDirection=fogOppositeDirection(tile.dataset.atlasDirection);submit(tile.dataset.paperId);
   };
-  select.onchange=()=>{viewMode=select.value;index=0;draw();};
-  search.oninput=()=>{index=0;draw();};panel.append(search,controls,paging,field);draw();
+  select.onchange=()=>{viewMode=select.value;index=0;clear();};
+  search.oninput=()=>{index=0;clear();};panel.append(search,controls,paging,field);draw();
 }
 function render({race,recent,room,waiting}){
   inQueue=waiting;

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Port Branching Tree with authenticated, bounded, read-only server previews restricted to opted-in unranked custom races and the existing assistance restrictions.
+
 - Port Fog Atlas, Subway Transit, Retro TUI Dungeon and Knowledge Graph to online racing with the same Lite renderers, responsive theme, gallery and server-owned Fog lock.
 
 - Add online citation search, paginated authoritative hop history and a shared zoomable route graph with reciprocal travel and legal frontier markers.
