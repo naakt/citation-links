@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add guarded immutable catalogue rotation with streamed trusted digest, stopped-service check, same-filesystem atomic promotion and previous-inode retention.
+
 - Add online privacy notice, configurable operator contact URL and confirmed authenticated self-deletion for anonymous live data.
 
 - Route the VPS root to the full online menu only when ONLINE=1; preserve static Lite and verify both root profiles.

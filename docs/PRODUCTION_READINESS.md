@@ -41,3 +41,7 @@ Explicit ONLINE=1 production releases redirect / to /online/; static-only deploy
 ## P1 — player privacy and anonymous deletion
 
 Online privacy page describes identity, expiry, rankings and backups. Cookie-authenticated exact-origin self-deletion removes only that guest from live state, resets leaderboard cache and clears cookie. No new account or user-entered identity/contact data. Set PUBLIC_PRIVACY_CONTACT_URL to a real HTTPS operator contact page; review actual log/backup retention and notice before launch. Existing backups require policy-controlled retention, not silent promises of instant erasure.
+
+## P2 — catalogue lifecycle and rollback
+
+Offline release manifests and atomic stopped-service promotion preserve the prior catalogue slot and exact edition, fail closed for hash mismatch or insufficient space, and avoid in-place mutation. Test the actual content, drain sessions, retain off-host copies, review a periodic candidate edition; never ingest on the VPS.
