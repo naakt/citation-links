@@ -5,20 +5,27 @@ import {COST_VERSION,graphModel,shortest,newRace,expire,move,legalRaceLinks,comp
 import {requireThat} from './identity.mjs';
 import {branchPreview,canInspectBranches} from '../public-dashboard/play/citation-views.mjs';
 import {createCatalog,random} from './options.mjs';
+import {loadCatalog} from './catalog.mjs';
 import {initProgress,updateProgress} from './progress.mjs';
 
-const play=new URL('../public-dashboard/play/',import.meta.url);
-const manifest=JSON.parse(readFileSync(new URL('manifest.json',play)));
-const dataset=manifest.datasets.find(d=>d.active && d.corpus==='arxiv');
-const bytes=readFileSync(new URL(dataset.file,play));
-if(createHash('sha256').update(bytes).digest('hex')!==dataset.sha256)throw Error('Graph digest mismatch');
-export const model=graphModel(JSON.parse(bytes));
+function bundledGraph(){
+  const play=new URL('../public-dashboard/play/',import.meta.url);
+  const manifest=JSON.parse(readFileSync(new URL('manifest.json',play)));
+  const dataset=manifest.datasets.find(d=>d.active && d.corpus==='arxiv');
+  const bytes=readFileSync(new URL(dataset.file,play));
+  if(createHash('sha256').update(bytes).digest('hex')!==dataset.sha256)throw Error('Graph digest mismatch');
+  return {version:dataset.id,model:graphModel(JSON.parse(bytes))};
+}
+// Operator-controlled configuration only; never accept a path or target from
+// HTTP. Missing/invalid configured catalogue fails startup rather than silently
+// switching ranking scope. Lite does not import this module.
+const edition=process.env.CITATION_CATALOG?loadCatalog(process.env.CITATION_CATALOG):bundledGraph();
+export const {model,version}=edition;
 const pool=[...model.challenges.values()].filter(c=>c.direction==='both' && c.minHops>=2 &&
   shortest(model,c.start,c.target,c.direction)===c.minHops);
 if(!pool.length)throw Error('No verified two-way challenges');
 export const choose=()=>randomChallenge(pool,null,Infinity,random);
 export const catalog=createCatalog(model);
-export const version=dataset.id;
 export function exact(input,...names) {
   requireThat(Object.keys(input).length===names.length && names.every(k=>Object.hasOwn(input,k)));
 }
@@ -122,7 +129,7 @@ export function view(row,now){
   const route={trail,papers:[...new Set(trail)].map(id=>({id,title:title(id)})),
     returns:race.moves.flatMap((m,i)=>m.backtrack?[i+1]:[]),target:race.status!=='running'||race.targetHint?target:null};
   return {id,sequence,route,status:race.status,remaining:Math.max(0,race.deadline-(race.endAt??now)),
-    current:title(race.current),destination:title(target),hops:race.moves.length,
+    current:title(race.current),destination:title(target),currentId:race.current,targetId:route.target,catalogVersion:version,hops:race.moves.length,
     minimum:race.modifier==='blind'&&race.status==='running'?null:race.challenge.minHops,choices,points:points(race),rescue:race.rescueUsed,
     ranked:race.ranked!==false,presentation:race.presentation??'list',modifier:race.modifier,
     canInspect:race.ranked===false&&race.presentation==='tree'&&canInspectBranches(race),prediction:race.predictedHops,hopBudget:race.hopBudget,

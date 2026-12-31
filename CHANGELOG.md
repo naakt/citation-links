@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Integrate the pending offline catalogue and indexed, read-only bounded race editions with the current Lite-parity online features; preserve version-scoped scoring and private progress.
+
 - Add the UTC daily challenge, server-computed private research career and seven achievements for anonymous browser identities; bound state and prevent repeat XP farming.
 
 - Port Branching Tree with authenticated, bounded, read-only server previews restricted to opted-in unranked custom races and the existing assistance restrictions.

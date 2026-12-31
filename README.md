@@ -75,3 +75,7 @@ GitHub Pages deploys from `main` via [GitHub Actions](https://github.com/naakt/c
 ### VPS edition (review branch)
 
 The optional anonymous, server-verified edition lives at `/online/` on the same origin; `/play/` continues to run the latest Lite with no network calls to online APIs. See [VPS rollout and parity plan](docs/VPS_ROLLOUT.md), [online architecture](online/README.md) and the [deployment runbook](deploy/vps/README.md). Do not build on the 1 GB production host. Load a reviewed prebuilt image, preserve database and TLS volumes, and verify in a staging environment before any public rollout.
+
+## Full VPS catalogue (offline preparation)
+
+See [OpenAlex/OpenCitations ingestion](docs/CATALOG_INGESTION.md). Keep bulk data and intermediate exports off the VPS and outside Git; Lite remains unchanged. See [SQLite catalogue and bounded race editions](docs/CATALOG_SQLITE.md).

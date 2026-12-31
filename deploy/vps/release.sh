@@ -13,7 +13,11 @@ RELEASE_TAG=$(git rev-parse --verify HEAD)
 export RELEASE_TAG
 export ONLINE_ORIGIN="https://$domain"
 export STATE_MOUNT="${STATE_MOUNT:-/srv/citation-data}"
+[ "${CATALOG:-0}" != 1 ] || [ "${ONLINE:-0}" = 1 ] || fail "CATALOG=1 requires ONLINE=1."
 stack() {
+    if [ "${CATALOG:-0}" = 1 ]; then
+        set -- -f deploy/vps/catalog.yaml "$@"
+    fi
     if [ "${ONLINE:-0}" = 1 ]; then
         set -- -f deploy/vps/online.yaml -f deploy/vps/storage.yaml "$@"
     fi
@@ -22,7 +26,11 @@ stack() {
 verify() {
     sh deploy/vps/check.sh "$ONLINE_ORIGIN" || return 1
     if [ "${ONLINE:-0}" = 1 ]; then
-        curl -fsS --max-time 15 "$ONLINE_ORIGIN/online/me" | grep -q '"player":null'
+        curl -fsS --max-time 15 "$ONLINE_ORIGIN/online/me" | grep -q '"player":null' || return 1
+        if [ "${CATALOG:-0}" = 1 ]; then
+            curl -fsS --max-time 15 "$ONLINE_ORIGIN/online/health" |
+                grep -Eq '"catalogVersion":"computer-[a-f0-9]{24}"' || return 1
+        fi
     fi
 }
 case "$action" in
@@ -38,6 +46,14 @@ esac
 if [ "${ONLINE:-0}" = 1 ]; then
     mountpoint -q "$STATE_MOUNT" || fail "Mount the attached SSD at $STATE_MOUNT first."
     [ -d "$STATE_MOUNT/players" ] || fail "Create the private players directory on the attached drive first."
+    if [ "${CATALOG:-0}" = 1 ]; then
+        [ -f "$STATE_MOUNT/catalog/citations.sqlite" ] &&
+        [ ! -L "$STATE_MOUNT/catalog/citations.sqlite" ] &&
+        [ ! -e "$STATE_MOUNT/catalog/citations.sqlite-wal" ] &&
+        [ ! -e "$STATE_MOUNT/catalog/citations.sqlite-shm" ] &&
+        [ ! -e "$STATE_MOUNT/catalog/citations.sqlite-journal" ] ||
+            fail "Install a verified standalone read-only catalogue before deployment."
+    fi
 fi
 stack config -q
 docker info >/dev/null
