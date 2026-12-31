@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Package the validated Lite game in a non-root Caddy container with a loopback smoke test.
+- Add Debian 13 installation, HTTPS release checks and rollback to a retained local image.
 
 - Show larger Start and Destination bullets in Custom race, separate rules from papers and tuck author and year details behind a summary.
 

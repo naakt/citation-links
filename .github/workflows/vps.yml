@@ -38,3 +38,5 @@ jobs:
           fi
       - name: Build and verify the loopback-only container
         run: sh deploy/vps/test.sh
+      - name: Verify the production Compose model and test release decisions offline
+        run: sh deploy/vps/test-release.sh

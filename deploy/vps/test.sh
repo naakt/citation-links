@@ -12,3 +12,4 @@ stack build
 stack up -d --no-build --pull never --wait --wait-timeout 90
 stack exec -T game id -u | grep -qx 10001
 sh check.sh http://127.0.0.1:18080
+stack exec -T -e SITE_ADDRESS=game.example.org game caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile

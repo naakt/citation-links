@@ -245,3 +245,5 @@ Browser Back/Forward navigates idle screens; it asks before leaving an active ra
 ## Docker preview of Lite
 
 Run `sh deploy/vps/test.sh` on a disposable Docker Engine host with Compose v2 or newer and curl. This builds the image, tests the game on loopback and removes its test containers and volumes. See [VPS image notes](deploy/vps/README.md). GitHub Pages continues to publish independently.
+
+For a dedicated Debian 13 host, follow the [HTTPS deployment and rollback guide](deploy/vps/README.md#debian-13-production-checklist). The scripts install Docker on a fresh host, preview the public configuration, deploy a selected Git revision and verify the site. No VPS deployment is triggered by a Git push.
