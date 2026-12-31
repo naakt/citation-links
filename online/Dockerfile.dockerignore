@@ -4,3 +4,4 @@
 !public-dashboard/play/core.mjs
 !public-dashboard/play/manifest.json
 !public-dashboard/play/datasets/**
+!public-dashboard/play/citation-views.mjs
