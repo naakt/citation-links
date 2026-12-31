@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add opt-in 15-minute single-stage constrained soak workflow, validated load stages and browser privacy-deletion smoke, with explicit real-host launch gates.
+
 - Add guarded immutable catalogue rotation with streamed trusted digest, stopped-service check, same-filesystem atomic promotion and previous-inode retention.
 
 - Add online privacy notice, configurable operator contact URL and confirmed authenticated self-deletion for anonymous live data.

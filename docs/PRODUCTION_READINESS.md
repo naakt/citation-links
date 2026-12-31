@@ -45,3 +45,13 @@ Online privacy page describes identity, expiry, rankings and backups. Cookie-aut
 ## P2 — catalogue lifecycle and rollback
 
 Offline release manifests and atomic stopped-service promotion preserve the prior catalogue slot and exact edition, fail closed for hash mismatch or insufficient space, and avoid in-place mutation. Test the actual content, drain sessions, retain off-host copies, review a periodic candidate edition; never ingest on the VPS.
+
+## P2 — extended acceptance and public launch decision
+
+PR CI retains 45-second 5/10/20-player one-CPU synthetic tests. A manually selected soak input on the reviewed workflow runs one 900-second 20-client stage on a disposable container project (35-minute runner timeout). LOAD_STAGES=20 LOAD_SECONDS=900 supports the same off-host test, never public traffic. Browser QA includes root route, anonymous privacy deletion, mobile citations, reload, queue and explorer. Require actual Debian VPS separate staged prebuilt test, 15–30 minutes, real catalogue, HTTP p95 <=500 ms, 150 MiB available RAM, 5/2 GiB free disk, zero OOM/restarts/sustained swap; record baseline and post-reboot retention. Security checks: independent human+agent SSH, no public API/Docker/admin listener, cookie/origin protections and proxy/cache configuration. Confirm backup/restore and external alerts; do not launch if any gate fails. Stage /play/ independently, keep Pages unaffected.
+
+### Measured local integration QA (synthetic only)
+
+Final local implementation: 124 combined Node tests, 27 Lite Python tests, 8 catalogue Python tests, 6 nonprivileged firewall tests; tracked-file policy, Pages asset/dataset validation, module/shell syntax, mock release/artifact/backup/freshness/promotion tests, and native WAL snapshot/recovery passed. A 100,000-paper / 1,000,000-edge synthetic indexed database (37,797,888 bytes) with 5,000/35,000 active edition passed whole-file manifest verification with explicit synthetic QA flag, and was rejected without that flag. No real provider corpus was fabricated or deployed.
+
+With single logical CPU affinity and 128 MiB Node old-space, a 120.08s 20-client actual HTTP load against the same synthetic catalogue made 949 requests, 688 legal moves, completed 90 races and 21 anonymous duels. p95 116.08 ms, max 161.44 ms, peak sampled API RSS 90.14 MiB, mean sampled API CPU 1.57%, peak 10.22%. This is API process sampling, not total VPS memory, real network, Caddy, cloudflared or guaranteed public capacity. Run the optional 15-minute container soak and actual rented-host acceptance before approving public traffic.
