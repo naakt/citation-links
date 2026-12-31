@@ -21,17 +21,17 @@ Open **Other game modes** on the home screen and select a card. All five modes s
 
 | Mode | Navigation |
 | --- | --- |
-| **Fog Atlas** | Reveal neighboring tiles and remember discovered papers. |
+| **Fog Atlas** | Explore anonymous citation tiles; reveal papers and their next exits only by traveling. Remember discovered papers. |
 | **Subway Transit** | Follow reference and citing-paper lines; see your previous stops. |
 | **Branching Tree** | Inspect possible next branches without committing a hop. |
 | **Retro TUI Dungeon** | Explore terminal-style rooms and marked return doors. |
 | **Knowledge Graph** | Choose labeled paper nodes and retain a visible trail of visits. |
 
-Change **Citation view** in race review or during play. Quick Play and new Custom races start in Classic list. The view selection is tab-local; guided practice and cursor ghosts use Classic list. Branch inspection provides additional information, but uses the same local scoring rules (scores are not evidence of equivalent assistance).
+Change **Citation view** in race review or during play, except Fog Atlas is chosen and locked before the race. Its gallery entry defaults the final-paper hint off; title search and cursor ghosts are unavailable. Quick Play and new Custom races start in Classic list. The view selection is tab-local; guided practice and cursor ghosts use Classic list. Fog Atlas hides information and Branching Tree provides extra inspection; both use the same local scoring rules (scores are not evidence of equivalent assistance).
 
 ## Experimental 3D Library Mode
 
-The standalone, unranked [Library Mode](library-mode/README.md) is a separate seven-level first-/third-person citation adventure. It can be served locally or independently as a static site; it is deliberately excluded from the production Lite game and Pages allowlist. See the dedicated guide for controls, catalogue provenance and tests.
+The standalone, unranked [Library Mode](library-mode/README.md) is a separate seven-level first-/third-person citation adventure with selectable graphics quality and manifest-driven levels and public catalogue packs. It can be served locally or independently as a static site; it is deliberately excluded from the production Lite game and Pages allowlist. See the dedicated guide for controls, catalogue provenance, expansion and tests.
 
 ## Local play and validation
 

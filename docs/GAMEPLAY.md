@@ -27,7 +27,7 @@ Open **Settings → Appearance → Game layout**. **Automatic** follows your scr
 
 ### Alternative citation views
 
-Open **Other game modes** from the main menu to choose one of five illustrated mode cards. The card opens race setup without starting the timer. You can also change **Citation view** in Custom race review or during play. Classic list remains the default for Quick Play and a new Custom race. **Fog Atlas** reveals reachable tiles, keeps previously visited papers in a discovery map and marks the previous paper. Filter or page through all legal choices. The selection is tab-local; guided practice and cursor-ghost recording/playback keep Classic list.
+Open **Other game modes** from the main menu to choose one of five illustrated mode cards. The card opens race setup without starting the timer. You can also change **Citation view** in Custom race review or during play, except Fog Atlas must be selected before the timer starts and remains locked until the race ends. Classic list remains the default for Quick Play and a new Custom race. **Fog Atlas** shows only anonymous, playable frontier tiles for unvisited citations. Their relation is a clue, but title, author and year are revealed only after committing a hop. That paper’s citations then become the new frontier; no unvisited paper’s onward links are displayed. Previously visited choices stay labeled and the previous legal paper is pinned on every page. The live route graph contains only revealed choices; title search and cursor recording/replay are disabled. The gallery defaults the final-paper hint off (turn it on explicitly to identify the destination tile). Page through all legal choices. Fog is a visual exploration constraint, not hidden information at the server: the public snapshot and shared scoring still exist. The selection is tab-local and not encoded in challenge links; guided practice and cursor-ghost recording/playback keep Classic list. Fog Atlas does not accept a switch to another view during its race.
 
 - **Subway Transit** — Builds a chronological train line of your actual travelled stops and distinguishes references (papers this article cites), citing papers (papers that cite it) and mutual citations. Visited stations remain marked.
 
@@ -36,6 +36,8 @@ Open **Other game modes** from the main menu to choose one of five illustrated m
 - **Retro TUI Dungeon** — Uses a top-down terminal-style room and arrow-key exits, with the previous legal matching citation pinned as a marked entrance door on each page. Large citation neighborhoods are searchable and paginated; unavailable return links stay informational.
 
 - **Knowledge Graph** — Displays clickable labelled nodes around the current paper and a persistent recent travelled path. Revisited nodes are marked; repeated trips and backtracks remain in history. Pages make high-degree papers manageable without bypassing legal choices.
+
+On narrow panels, dungeon exits use a roomy two-column layout; branch inspection puts the selected paper and preview before muted siblings; the knowledge graph uses stacked connected nodes. Recent trail summaries disclose earlier stops on request and page controls appear above the choices.
 
 ### Learn with the guided tutorial
 
