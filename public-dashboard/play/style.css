@@ -491,3 +491,25 @@ html[data-layout="desktop"] .race-grid .sidebar>.target{display:block}
 .tour-active #challenge-step :is(.setup-step-label,#challenge-back,.challenge-panel:last-child),
 .tour-active #setup .setup-secondary-actions{display:none}
 .tour-active #challenge-step .wizard-grid{grid-template-columns:minmax(0,1fr)}
+
+/* Citation presentations reuse Reading Room / After Hours tokens. */
+.citation-view-control{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+.citation-view-control label{margin:0;flex:0 0 auto}
+.citation-view-control select{width:auto;min-width:0;flex:1}
+.links[data-citation-view]:not([data-citation-view="list"]){gap:12px}
+.citation-pages{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
+.citation-pages:empty{display:none}
+.citation-pages .secondary{min-height:44px;padding:8px 10px}
+.citation-visit{color:var(--yellow)!important;font-weight:700}
+.citation-visited:not(.is-target){border-style:dashed}
+.citation-route{border-top:1px solid var(--line);padding-top:8px;display:grid;gap:8px}
+.citation-stops{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px;font-size:.78rem}
+.citation-stops li{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 8px;overflow-wrap:anywhere;max-width:100%}
+.citation-stops li.citation-current-stop{border:2px solid var(--graph-travel);font-weight:750}
+.citation-atlas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;background:var(--graph-bg);padding:9px;border:1px solid var(--graph-border);border-radius:10px}
+.citation-atlas .link-button,.citation-atlas-tile{min-height:92px;display:flex;flex-direction:column;justify-content:center;overflow-wrap:anywhere;padding:10px;gap:3px}
+.citation-atlas-tile{border:1px solid var(--graph-border);background:var(--graph-adjacent);border-radius:9px;color:var(--graph-label);font-size:.87rem}
+.citation-atlas-current{border:2px solid var(--graph-travel);background:var(--graph-current)}
+.citation-atlas-memory{border-style:dashed;color:var(--muted)}
+.citation-atlas-fog{background:repeating-linear-gradient(135deg,var(--graph-bg),var(--graph-bg) 9px,var(--panel2) 9px,var(--panel2) 18px);color:var(--muted);text-align:center;align-items:center}
+@media(max-width:360px){.citation-atlas .link-button,.citation-atlas-tile{padding:7px}.citation-atlas{padding:5px}}

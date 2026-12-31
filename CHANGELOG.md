@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add Fog Atlas and the tab-local citation view selector. Retain the classic list, scoring, existing legal links, dataset versions and static deployment.
+
 - Center the Lite footer attribution beneath the home menu on desktop and mobile.
 
 - Document first installation, preflight checks and rollback for the combined Debian 13 release (#76 and #77).

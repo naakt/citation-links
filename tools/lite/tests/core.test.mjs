@@ -1342,3 +1342,19 @@ test('auto-resolve after nine unsuccessful moves reveals a separate route withou
   assert.equal(end.solution.at(-1),c.target);
   for(let i=1;i<end.solution.length;i++)assert.ok(linked(practice,end.solution[i-1],c.direction).some(x=>x.paper.id===end.solution[i]));
 });
+
+import {CITATION_VIEWS,activeCitationView,citationMemory,citationPage,citationContext} from '../../../public-dashboard/play/citation-views.mjs';
+test('alternate citation views use legal, bounded pages and preserve route history',()=>{
+  let r=newRace(practice,c,300,0);r=move(practice,r,PRACTICE_ROUTE[1],100);
+  const items=legalRaceLinks(practice,r);
+  const context=citationContext(practice,r,items,'fog',0);
+  assert.ok(context.page.visible.every(x=>items.includes(x)));
+  assert.equal(context.memory.previous,c.start);assert.ok(context.memory.seen.has(c.start));assert.equal(r.moves.length,1);
+  const dense=Array.from({length:10000},(_,i)=>({paper:{id:'P'+i}}));
+  const first=citationPage(dense,0,6),last=citationPage(dense,99999,6);
+  assert.equal(first.visible.length,6);assert.ok(last.visible.length<=6);assert.equal(last.visible.at(-1).paper.id,'P9999');
+  assert.equal(activeCitationView('fog'), 'fog');assert.equal(activeCitationView('fog',{practice:true}),'list');assert.equal(activeCitationView('fog',{visual:true}),'list');
+  assert.equal(activeCitationView('unknown'),'list');
+  const before=JSON.stringify(r);citationMemory(r);assert.equal(JSON.stringify(r),before);
+  assert.equal(CITATION_VIEWS.fog.size,6);
+});

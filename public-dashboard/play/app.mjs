@@ -1,3 +1,4 @@
+import {CITATION_VIEWS,activeCitationView,citationContext} from './citation-views.mjs';
 import {LAYOUT_KEY,readLayout,POLICY_KEY,LOCAL_KEYS,readPolicy,rotatePolicy,maySave,withLocalWrite,supportsLocalWrites,purgePrivateResults,inventory,exportLocalState} from './local-state.mjs';
 import {makeRaceEvidence} from './race-evidence.mjs';
 import {EVIDENCE_KEY,EVIDENCE_FORMAT_KEY,memoryStorage,readEvidence,sealLegacyEvidence,saveEvidence,clearEvidenceCategory,clearLocalEvidence,clearAllEvidence,projectEvidenceAsync} from './evidence-store.mjs';
@@ -129,6 +130,18 @@ const touch=()=>interaction==='touch';
 let graphText=null,graphTextPage=0;
 let graphOpen=false,loadAbort=null,linkFrame=0,lastLinkRender=null,lastGraphRender=null;
 let linkRenderRevision=0;
+let citationPreference='list',citationState=null,alternateChoices=null;
+for(const id of ['setup-citation-view','citation-view-select']){
+  const select=$(id);
+  for(const [key,mode] of Object.entries(CITATION_VIEWS)){const option=node('option',mode.label);option.value=key;select.append(option);}
+  select.addEventListener('change',()=>{
+    citationPreference=select.value;
+    $('setup-citation-view').value=citationPreference;
+    $('citation-view-select').value=citationPreference;
+    citationState=null;lastLinkRender=null;
+    if(view==='race')renderLinks();
+  });
+}
 const controls=['dataset-select','challenge-select','shuffle-max','daily-button','random-button','duration-select','hint-select','start-button','share-button','setup-next'];
 function notice(message,error=false){
   clearTimeout(noticeTimer);$('notice').hidden=!message;$('notice').textContent=message||'';$('notice').classList.toggle('error',error);
@@ -369,6 +382,8 @@ function lockSetup(){
   $('quick-play').disabled=loading||practice||!baseEntry||view!=='menu';
   const blocked=loading||!model||!selected;
   $('preview-papers').hidden=blocked;
+  $('setup-citation-view-control').hidden=practice;
+  $('setup-citation-view').disabled=blocked||practice;
   for(const id of controls)$(id).disabled=blocked||(practice&&!['start-button'].includes(id));
   $('dataset-select').disabled=loading||!entries.length||practice;
   $('modifier-select').disabled=loading||!model||practice;$('leader-modifier').disabled=loading||!model||practice;
@@ -933,7 +948,7 @@ function startRace(){
   race={...race,visualGhost:!!activeVisual};
   visualRecorder=!practice&&!activeVisual&&$('visual-record').checked&&visualScope()&&supportsLocalWrites(locks)&&maySave(storage,raceSaveEpoch)?createVisualRecorder(model,race.duration):null;
   $('visual-record').checked=false;
-  input.value='';
+  input.value='';citationState=null;alternateChoices=null;
   savedResult=false;reportSnapshot=null;$('result-career').hidden=true;$('new-achievements').hidden=true;visibleLimit=60;$('filter').value='';clearTour();
   if(practice)step=0;display('race');renderVisualBanner();$('race-title').textContent=practice?'Guided practice':race.visualGhost?'Visual ghost practice':'Race in progress';$('race-corpus').textContent=entry.title+(practice?' · fictional':' · '+hintLabel(race.targetHint)+' · '+MODIFIERS[modifier].label);
   $('destination-details').open=false;
@@ -988,7 +1003,7 @@ function refreshRouteGraph(){
   if(!graphOpen||!race||!['race','results'].includes(view))return;
   const live=view==='race';
   const all=live?legalRaceLinks(model,race):[];
-  const choices=live?raceLinks(all,$('filter').value,race.challenge.target,race.targetHint).slice(0,visibleLimit):[];
+  const choices=live?(alternateChoices??raceLinks(all,$('filter').value,race.challenge.target,race.targetHint).slice(0,visibleLimit)):[];
   const choiceKey=choices.map(x=>x.paper.id).join('|');
   if(lastGraphRender?.race===race&&lastGraphRender?.view===view&&lastGraphRender?.key===choiceKey)return;
   lastGraphRender={race,view,key:choiceKey};
@@ -1037,7 +1052,7 @@ function toggleRouteGraph(){
 $('jump-choices').addEventListener('click',()=>{
   if(view!=='race'||practice||!race||race.status!=='running')return;
   if($('links').getAttribute('aria-busy')==='true')renderLinks();
-  const choice=$('links').querySelector('button:not(:disabled)')||$('filter');
+  const choice=$('links').querySelector('button[data-paper-id]:not(:disabled),button[data-inspect-id]:not(:disabled)')||$('filter');
   const destination=$('mobile-target').closest('details');
   if(destination)destination.open=false;
   choice.focus({preventScroll:true});
@@ -1068,6 +1083,14 @@ function choiceControl(){
   return $('filter').getClientRects().length?$('filter'):$('links').querySelector('button')||$('filter');
 }
 function focusChoices(){choiceControl().focus();}
+function renderChoiceCard(item){
+  const {paper:p,relation}=item;const highlighted=race.targetHint&&p.id===race.challenge.target;
+  const b=node('button',undefined,'link-button'+(highlighted?' is-target':''));
+  b.type='button';b.dataset.paperId=p.id;
+  b.append(node('strong',p.title),node('small',metadata(p)),node('small',moveLabel(race.challenge.direction,relation)+(highlighted?' · TARGET':'') ,'relation'));
+  if(practice)b.disabled=PRACTICE_STEPS[step]?.value!==p.id;
+  return b;
+}
 function renderLinks(){
   cancelAnimationFrame(linkFrame);linkFrame=0;
   const links=$('links');
@@ -1084,22 +1107,35 @@ function renderLinks(){
   if(canResolve(race))$('resolve').textContent='Auto-resolve ('+resolvePoints(race)+' points)';
   const filtered=raceLinks(all,$('filter').value,race.challenge.target,race.targetHint);
   $('link-count').textContent=filtered.length+' of '+all.length+' links';
-  const query=$('filter').value,append=lastLinkRender?.race===race&&lastLinkRender.query===query&&lastLinkRender.limit<visibleLimit;
+  const query=$('filter').value,mode=activeCitationView(citationPreference,{practice,visual:!!(race.visualGhost||visualRecorder)});
+  $('citation-view-control').hidden=practice||!!(race.visualGhost||visualRecorder);
+  $('citation-view-select').value=mode;
+  links.dataset.citationView=mode;
+  alternateChoices=null;
+  if(mode!=='list'&&filtered.length){
+    if(citationState?.race!==race||citationState.query!==query||citationState.mode!==mode)citationState={race,query,mode,page:0,inspect:null};
+    const ctx=citationContext(model,race,filtered,mode,citationState.page);
+    citationState.page=ctx.page.index;
+    const rerender=(changes,focus)=>{Object.assign(citationState,changes);renderLinks();if(focus)links.querySelector(focus)?.focus({preventScroll:true});};
+    links.replaceChildren();
+    CITATION_VIEWS[mode].render(links,ctx,{card:renderChoiceCard,inspect:citationState.inspect,
+      page:index=>rerender({page:index,inspect:null},'button'),
+      select:id=>rerender({inspect:id},'[data-preview-commit]'),
+      clear:()=>rerender({inspect:null},'[data-inspect-id]')});
+    alternateChoices=ctx.page.visible;
+    lastLinkRender=null;
+    $('more-links').hidden=true;
+    refreshRouteGraph();renderVisualCursor();
+    links.dataset.renderRevision=String(++linkRenderRevision);
+    links.setAttribute('aria-busy','false');
+    return;
+  }
+  const append=lastLinkRender?.race===race&&lastLinkRender.query===query&&lastLinkRender.limit<visibleLimit;
   const offset=append?lastLinkRender.limit:0;
   if(!append)$('links').replaceChildren();
   lastLinkRender={race,query,limit:visibleLimit};
-  const s=practice?PRACTICE_STEPS[step]:null;
   $('filter').disabled=false;
-  for(const item of filtered.slice(offset,visibleLimit)){
-    const {paper:p,relation}=item;const highlighted=race.targetHint&&p.id===race.challenge.target;
-    const b=node('button',undefined,'link-button'+(highlighted?' is-target':''));
-    b.type='button';b.dataset.paperId=p.id;
-    b.append(node('strong',p.title),node('small',metadata(p)),node('small',moveLabel(race.challenge.direction,relation)+(highlighted?' · TARGET':'') ,'relation'));
-    if(practice){
-      b.disabled=s?.value!==p.id;
-    }
-    $('links').append(b);
-  }
+  for(const item of filtered.slice(offset,visibleLimit))links.append(renderChoiceCard(item));
   if(!filtered.length&&!append){
     links.append(node('p',all.length?'No matches among these choices.':'No legal next paper under these rules.','muted'));
     if(all.length&&!practice){
@@ -1300,7 +1336,7 @@ function finish(guided=false){
 }
 async function returnHome(restore=true,updateHash=true){
   guardUrl=null;visualRecorder=null;activeVisual=null;removeVisualMarker();
-  cancelAnimationFrame(linkFrame);linkFrame=0;lastLinkRender=null;lastGraphRender=null;
+  cancelAnimationFrame(linkFrame);linkFrame=0;lastLinkRender=null;lastGraphRender=null;citationState=null;alternateChoices=null;
   $('review-button').disabled=false;clearTour();practice=false;step=-1;race=null;reportSnapshot=null;graphOpen=false;graphText=null;for(const name of ['race','results']){$(name+'-graph-text').open=false;$(name+'-graph-text-list').replaceChildren();}display('setup');setSetupStep('challenge',{focus:false,updateHash});for(const viewport of Object.values(graphViewports))viewport.reset();refreshRouteGraph();refreshScores();lockSetup();
   if(restore!==false&&prePractice){
     const saved=prePractice;prePractice=null;$('modifier-select').value=saved.modifier||'standard';$('duration-select').value=String(saved.duration);$('hint-select').value=saved.targetHint?'on':'off';await loadVersion(saved.version,saved.challenge,saved.shuffleCap);updateBest();
