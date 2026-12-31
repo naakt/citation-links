@@ -14,10 +14,25 @@ function raceMemory(race){
   if(!memory){memory=citationMemory(race);memoryByRace.set(race,memory);}
   return memory;
 }
-/** Fog is a presentation rule, not a hidden server-side dataset. Keep unknown
- * titles out of rendered choices/graphs, even if a player searches or pages. */
-export function fogRevealed(race,id){
-  return raceMemory(race).seen.has(id)||(race.targetHint===true&&id===race.challenge.target);
+/** A discovered paper has actually been visited, even if a target was hinted. */
+export function fogVisited(race,id){return raceMemory(race).seen.has(id);}
+const FOG_DIRECTIONS=Object.freeze({
+  northwest:['NW','Northwest','↖','southeast'],north:['N','North','↑','south'],northeast:['NE','Northeast','↗','southwest'],
+  west:['W','West','←','east'],east:['E','East','→','west'],
+  southwest:['SW','Southwest','↙','northeast'],south:['S','South','↓','north'],southeast:['SE','Southeast','↘','northwest'],
+});
+const FOG_GRID=Object.freeze(['northwest','north','northeast','west','center','east','southwest','south','southeast']);
+const FOG_PRIORITY=Object.freeze(['north','east','south','west','northeast','southeast','southwest','northwest']);
+export function fogOppositeDirection(direction){return Object.hasOwn(FOG_DIRECTIONS,direction)?FOG_DIRECTIONS[direction][3]:null;}
+/** Local graph neighborhood, not a globally embeddable spatial graph.
+ * Keep a legal return opposite the entry direction; fill other slots in a
+ * deterministic cardinal-first order, leaving empty cells non-interactive. */
+export function fogCompass(page,returnDirection=null){
+  const slots=new Map();
+  if(page.pinned)slots.set(fogOppositeDirection(returnDirection)?returnDirection:'west',page.pinned);
+  const free=FOG_PRIORITY.filter(direction=>!slots.has(direction));
+  for(const [i,item] of page.items.entries())if(i<free.length)slots.set(free[i],item);
+  return FOG_GRID.map(direction=>({direction,item:slots.get(direction)??null}));
 }
 function fogHash(from,id){
   let hash=2166136261;
@@ -28,7 +43,7 @@ const fogOrderByRace=new WeakMap();
 export function fogOrder(items,race){
   const cached=fogOrderByRace.get(race);if(cached?.items===items)return cached.ordered;
   // Stable by current paper and opaque paper ID, not alphabetical title.
-  const key=item=>({item,rank:race.targetHint&&item.paper.id===race.challenge.target?0:fogRevealed(race,item.paper.id)?1:2,hash:fogHash(race.current,item.paper.id)});
+  const key=item=>({item,rank:race.targetHint&&item.paper.id===race.challenge.target?0:fogVisited(race,item.paper.id)?1:2,hash:fogHash(race.current,item.paper.id)});
   const ordered=items.map(key).sort((a,b)=>a.rank-b.rank||a.hash-b.hash||(a.item.paper.id>b.item.paper.id?1:a.item.paper.id<b.item.paper.id?-1:0)).map(x=>x.item);
   fogOrderByRace.set(race,{items,ordered});return ordered;
 }
@@ -88,20 +103,38 @@ function routeMemory(ctx,cls='citation-route'){
 }
 function fogAtlas(root,ctx,ui){
   const grid=el('div',undefined,'citation-atlas');
-  const current=el('div',undefined,'citation-atlas-tile citation-atlas-current');
-  current.append(el('small','◎ You are here · Revealed'),el('strong',ctx.current.title));grid.append(current);
-  for(const [i,entry] of ctx.page.visible.entries()){
-    if(fogRevealed(ctx.race,entry.paper.id)){
-      const known=card(ctx,ui,entry);known.classList.add('citation-atlas-known');grid.append(known);
-    }else{
-      // Do not call the ordinary title/metadata card renderer for an unknown tile.
-      const tile=el('button',undefined,'link-button citation-atlas-fog');
-      tile.type='button';tile.dataset.paperId=entry.paper.id;tile.dataset.atlasFrontier='true';
-      tile.append(el('span','?','citation-fog-symbol'),el('strong','Unknown tile '+(ctx.page.start+i+1)),el('small',entry.relation==='Reference'?'Reference':entry.relation==='Citing paper'?'Citing paper':'Mutual citation','relation'),el('small','Explore · 1 hop','citation-unvisited'));
-      grid.append(tile);
+  grid.setAttribute('role','group');grid.setAttribute('aria-label','Fog Atlas citation compass');
+  for(const {direction,item} of fogCompass(ctx.page,ui.returnDirection)){
+    if(direction==='center'){
+      const current=el('div',undefined,'citation-atlas-tile citation-atlas-current');
+      current.dataset.atlasCenter='true';
+      current.append(el('small','◎ Current'),el('strong',String(ctx.filtered.length),'citation-atlas-count'),el('small',ctx.filtered.length===1?'legal link':'legal links'),el('strong',ctx.current.title,'citation-atlas-paper'));
+      grid.append(current);continue;
     }
+    const [short,label,arrow]=FOG_DIRECTIONS[direction];
+    if(!item){
+      const fog=el('div',undefined,'citation-atlas-tile citation-atlas-fog');
+      fog.dataset.atlasEmpty='true';fog.setAttribute('aria-hidden','true');
+      fog.append(el('span',arrow+' '+short,'citation-compass'),el('span','?','citation-fog-symbol'));grid.append(fog);continue;
+    }
+    const visited=fogVisited(ctx.race,item.paper.id),target=ctx.race.targetHint&&item.paper.id===ctx.race.challenge.target;
+    const previous=item.paper.id===ctx.memory.previous,relation=item.relation==='Reference'?'Reference':item.relation==='Citing paper'?'Citing paper':'Mutual citation';
+    const tile=el('button',undefined,'link-button citation-atlas-link'+(visited?' citation-atlas-known citation-visited':'')+(previous?' citation-atlas-return':'')+(target?' is-target':''));
+    tile.type='button';tile.dataset.paperId=item.paper.id;tile.dataset.atlasDirection=direction;
+    if(!visited)tile.dataset.atlasFrontier='true';
+    tile.setAttribute('aria-label',label+': '+item.paper.title+' · '+relation+' · '+marker(ctx,item.paper.id)+(target?' · Target':''));
+    tile.append(el('span',arrow+' '+short,'citation-compass'),el('strong',item.paper.title,'citation-atlas-paper'),el('small',relation,'relation'),el('small',marker(ctx,item.paper.id)+(target?' · TARGET':''),'citation-visit'+(visited?'':' citation-unvisited')));
+    grid.append(tile);
   }
-  root.append(el('p','Explore a fog tile to reveal its paper and new exits. Only the current paper’s citations are reachable.','muted small'),paging(ctx,ui),grid,routeMemory(ctx));
+  grid.addEventListener('keydown',event=>{
+    if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+    const direction={ArrowUp:'north',ArrowRight:'east',ArrowDown:'south',ArrowLeft:'west',Numpad7:'northwest',Numpad8:'north',Numpad9:'northeast',Numpad4:'west',Numpad6:'east',Numpad1:'southwest',Numpad2:'south',Numpad3:'southeast'}[event.code]||
+      {ArrowUp:'north',ArrowRight:'east',ArrowDown:'south',ArrowLeft:'west'}[event.key];
+    if(!direction)return;
+    event.preventDefault();
+    const tile=grid.querySelector('button[data-atlas-direction="'+direction+'"]');if(tile&&!event.repeat)tile.click();
+  });
+  root.append(el('p','Tap a compass tile or use arrow keys to travel. Diagonals: click, Enter or number pad. The next ring appears only after a hop.','muted small'),paging(ctx,ui),grid,routeMemory(ctx));
 }
 function subway(root,ctx,ui){
   const journey=routeMemory(ctx,'citation-subway-history');
@@ -212,7 +245,7 @@ function knowledgeGraph(root,ctx,ui){
 }
 
 export const CITATION_VIEWS=Object.freeze({
-  fog:Object.freeze({label:'Fog Atlas',description:'Venture into unknown citation tiles; reveal each paper only after you travel.',size:6,pinPrevious:true,render:fogAtlas}),
+  fog:Object.freeze({label:'Fog Atlas',description:'Travel through a compass grid of citation tiles; reveal each new neighborhood as you explore.',size:8,pinPrevious:true,render:fogAtlas}),
   metro:Object.freeze({label:'Subway Transit',description:'Ride citation lines and trace your journey through past stations.',size:6,render:subway}),
   tree:Object.freeze({label:'Branching Tree',description:'Inspect possible onward links before committing your next hop.',size:6,render:branchingTree}),
   dungeon:Object.freeze({label:'Retro TUI Dungeon',description:'Navigate terminal-style rooms and marked return doors.',size:4,pinPrevious:true,render:retroDungeon}),

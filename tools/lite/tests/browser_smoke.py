@@ -553,6 +553,24 @@ def check_mode_gallery(browser,url):
         finally:
             context.close()
 
+def assert_fog_grid(page):
+    grid=page.locator("#links .citation-atlas")
+    expect(grid.locator(":scope > *")).to_have_count(9)
+    expect(grid.locator(":scope > [data-atlas-center]")).to_have_count(1)
+    assert grid.locator(":scope > *").nth(4).get_attribute("data-atlas-center")=="true"
+    assert grid.evaluate("el=>getComputedStyle(el).gridTemplateColumns.split(' ').length") == 3
+    assert grid.evaluate("el=>el.scrollWidth<=el.clientWidth+2")
+    tiles=grid.locator("button[data-paper-id]")
+    assert tiles.count()<=8
+    for tile in tiles.all():
+        bounds=tile.bounding_box()
+        assert bounds["width"]>=44 and bounds["height"]>=44
+    for cell in grid.locator("[data-atlas-empty]").all():
+        assert cell.get_attribute("data-paper-id") is None
+        assert cell.get_attribute("aria-hidden")=="true"
+        assert cell.evaluate("el=>el.tagName!=='BUTTON'&&el.tabIndex===-1")
+    return grid
+
 def check_alternative_views(browser,url,entry,graph,challenge):
     route=path_for(graph,challenge)
     titles={p["id"]:p["title"] for p in graph["papers"]}
@@ -575,16 +593,18 @@ def check_alternative_views(browser,url,entry,graph,challenge):
                 if mode=="fog":
                     expect(page.locator("#filter")).to_be_hidden()
                     expect(page.locator("#citation-view-select")).to_be_disabled()
+                    assert_fog_grid(page)
                     unknown=page.locator("#links [data-atlas-frontier]")
                     assert unknown.count()>0
-                    hidden=[b.get_attribute("data-paper-id") for b in unknown.all()]
+                    displayed=[b.get_attribute("data-paper-id") for b in unknown.all()]
                     for b in unknown.all():
-                        assert titles[b.get_attribute("data-paper-id")] not in b.inner_text()
+                        expect(b).to_contain_text(titles[b.get_attribute("data-paper-id")])
                         assert b.get_attribute("title") is None
                     page.locator("#race-graph-toggle").click()
                     expect(page.locator("#race-graph-panel")).to_be_visible()
-                    for paper_id in hidden:
-                        assert titles[paper_id] not in page.locator("#race-graph-panel").inner_text()
+                    graph_titles=page.locator("#race-graph-panel svg title").all_text_contents()
+                    for paper_id in displayed:
+                        assert any(titles[paper_id] in title for title in graph_titles)
                     page.locator("#race-graph-toggle").click()
                 else:
                     expect(page.locator('#citation-view-select option[value="fog"]')).to_be_disabled()
@@ -602,7 +622,7 @@ def check_alternative_views(browser,url,entry,graph,challenge):
                     inspect=page.locator(f'#links [data-inspect-id="{hop}"]')
                     if not card.count() and not inspect.count():
                         if mode=="fog":
-                            # QA knows the IDs; players only see anonymous tiles.
+                            # Page through named local citation tiles.
                             for _ in range(len(titles)):
                                 if card.count():break
                                 nxt=page.locator('#links [data-citation-page="next"]')
@@ -622,12 +642,21 @@ def check_alternative_views(browser,url,entry,graph,challenge):
                     assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth+2"), (mode,width,height)
                     assert card.bounding_box()["height"]>=44 and card.bounding_box()["width"]>=44, (mode,width,height)
                     if mode=="fog":
+                        assert_fog_grid(page)
                         expect(card).to_have_attribute("data-atlas-frontier","true")
+                        expect(card).to_contain_text(titles[hop])
+                        old_frontier=set(page.locator("#links [data-atlas-frontier]").evaluate_all("els=>els.map(el=>el.dataset.paperId)"))
                     if touch:card.tap()
                     else:card.click()
                     if i+1<len(route):
                         expect(page.locator("#current-title")).to_have_text(titles[hop])
                         expect(page.locator("#hop-count")).to_have_text(str(i+1))
+                        if mode=="fog":
+                            assert_fog_grid(page)
+                            legal_neighbors={b for a,b in graph["edges"] if a==hop and challenge["direction"]!="citing"}
+                            legal_neighbors.update(a for a,b in graph["edges"] if b==hop and challenge["direction"]!="references")
+                            for stale in old_frontier-legal_neighbors-{hop}:
+                                expect(page.locator(f'#links [data-paper-id="{stale}"]')).to_have_count(0)
                 expect(page.locator("#results")).to_be_visible()
                 expect(page.locator("#result-hops")).to_have_text(str(len(route)))
             finally:
@@ -654,13 +683,22 @@ def check_fog_discovery(browser,url,entry,graph):
             raise AssertionError("Missing legal atlas tile")
         first=find_tile(route[0])
         expect(first).to_have_attribute("data-atlas-frontier","true")
+        assert_fog_grid(page)
+        expect(first).to_contain_text(titles[route[0]])
+        direction=first.get_attribute("data-atlas-direction")
+        opposite={"north":"south","south":"north","east":"west","west":"east",
+                  "northwest":"southeast","southeast":"northwest","northeast":"southwest","southwest":"northeast"}
         first.tap()
         expect(page.locator("#current-title")).to_have_text(titles[route[0]])
         # In a two-way challenge the prior paper remains a marked, legal exit.
         previous=find_tile(start)
         expect(previous).to_contain_text(titles[start])
         expect(previous).to_contain_text("Previous paper")
-        previous.tap()
+        expect(previous).to_have_attribute("data-atlas-direction",opposite[direction])
+        # Keyboard travel commits the corresponding compass exit, not the focused paper.
+        keys={"north":"ArrowUp","east":"ArrowRight","south":"ArrowDown","west":"ArrowLeft",
+              "northwest":"Numpad7","northeast":"Numpad9","southwest":"Numpad1","southeast":"Numpad3"}
+        previous.press(keys[opposite[direction]])
         expect(page.locator("#hop-count")).to_have_text("2")
         revisited=find_tile(route[0])
         expect(revisited).to_contain_text(titles[route[0]])
@@ -2315,6 +2353,26 @@ def main():
                         perf.locator("#citation-view-select").select_option("list")
                     perf.locator('[data-paper-id="P9999"]').click()
                     expect(perf.locator("#results")).to_be_visible()
+                    if not mobile_fixture:
+                        perf.goto(url+f"#dataset={fixture_id}&challenge={hub_id}&seconds=900");perf.reload()
+                        expect(perf.locator("#start-button")).to_be_enabled(timeout=30000)
+                        perf.locator("#setup-citation-view").select_option("fog")
+                        perf.locator("#hint-select").select_option("on")
+                        perf.locator("#start-button").click()
+                        grid=assert_fog_grid(perf)
+                        expect(grid.locator("button[data-paper-id]")).to_have_count(8)
+                        expect(grid.locator(".citation-atlas-count")).to_have_text(str(n-62))
+                        expect(grid.locator("[data-atlas-empty]")).to_have_count(0)
+                        perf.locator('#links [data-citation-page="jump"]').fill("1000")
+                        perf.locator("#links .citation-page-jump button").click()
+                        expect(perf.locator("#links .citation-pages span")).to_contain_text("Page 1000 of")
+                        expect(grid.locator("button[data-paper-id]")).to_have_count(8)
+                        expect(perf.locator("#hop-count")).to_have_text("0")
+                        perf.locator('#links [data-citation-page="jump"]').fill("1")
+                        perf.locator("#links .citation-page-jump button").click()
+                        expect(grid.locator('[data-paper-id="P9999"]')).to_contain_text("Paper 09999")
+                        grid.locator('[data-paper-id="P9999"]').click()
+                        expect(perf.locator("#results")).to_be_visible()
                     if mobile_fixture:
                         perf.goto(url+f"#dataset={fixture_id}&challenge={chain_id}&seconds=900");perf.reload()
                         expect(perf.locator("#start-button")).to_be_enabled(timeout=30000)

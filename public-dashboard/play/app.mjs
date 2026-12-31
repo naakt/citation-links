@@ -1,4 +1,4 @@
-import {CITATION_VIEWS,activeCitationView,citationContext,fogRevealed} from './citation-views.mjs';
+import {CITATION_VIEWS,activeCitationView,citationContext,fogOppositeDirection} from './citation-views.mjs';
 import {LAYOUT_KEY,readLayout,POLICY_KEY,LOCAL_KEYS,readPolicy,rotatePolicy,maySave,withLocalWrite,supportsLocalWrites,purgePrivateResults,inventory,exportLocalState} from './local-state.mjs';
 import {makeRaceEvidence} from './race-evidence.mjs';
 import {EVIDENCE_KEY,EVIDENCE_FORMAT_KEY,memoryStorage,readEvidence,sealLegacyEvidence,saveEvidence,clearEvidenceCategory,clearLocalEvidence,clearAllEvidence,projectEvidenceAsync} from './evidence-store.mjs';
@@ -130,7 +130,7 @@ const touch=()=>interaction==='touch';
 let graphText=null,graphTextPage=0;
 let graphOpen=false,loadAbort=null,linkFrame=0,lastLinkRender=null,lastGraphRender=null;
 let linkRenderRevision=0;
-let citationPreference='list',citationState=null,alternateChoices=null,fogRace=false;
+let citationPreference='list',citationState=null,alternateChoices=null,fogRace=false,fogReturnDirection=null;
 function setCitationPreference(requested){
   // Fog must be chosen before the race; switching views would disclose the map.
   if(view==='race'&&(fogRace||requested==='fog')){$('citation-view-select').value=fogRace?'fog':activeCitationView(citationPreference);return;}
@@ -150,7 +150,7 @@ for(const id of ['setup-citation-view','citation-view-select']){
 for(const [key,mode] of Object.entries(CITATION_VIEWS)){
   const card=node('button',undefined,'game-mode-card');card.type='button';card.dataset.mode=key;
   const art=node('span',undefined,'game-mode-art '+key);art.setAttribute('aria-hidden','true');
-  for(let i=0;i<5;i++)art.append(node('i'));
+  for(let i=0;i<(key==='fog'?9:5);i++)art.append(node('i'));
   card.append(art,node('strong',mode.label),node('span',mode.description,'game-mode-description'),node('span','Choose mode →','game-mode-action'));
   card.addEventListener('click',()=>{if(view==='modes'&&!practice){setCitationPreference(key);if(key==='fog')$('hint-select').value='off';navigateIdle('setup');}});
   $('game-mode-cards').append(card);
@@ -962,7 +962,7 @@ function startRace(){
   raceSaveEpoch=readPolicy(storage)?.epoch??null;raceStartDate=new Date();activeGhost=$('ghost-enabled').checked?setupGhost():null;
   activeVisual=chosenVisual;visualOpacity=['20','30','45'].includes($('visual-opacity').value)?$('visual-opacity').value:'30';
   race={...race,visualGhost:!!activeVisual};
-  fogRace=!practice&&citationPreference==='fog';
+  fogRace=!practice&&citationPreference==='fog';fogReturnDirection=null;
   visualRecorder=!practice&&!fogRace&&!activeVisual&&$('visual-record').checked&&visualScope()&&supportsLocalWrites(locks)&&maySave(storage,raceSaveEpoch)?createVisualRecorder(model,race.duration):null;
   $('visual-record').checked=false;
   input.value='';citationState=null;alternateChoices=null;
@@ -1021,14 +1021,15 @@ function refreshRouteGraph(){
   const live=view==='race';
   const all=live?legalRaceLinks(model,race):[];
   const displayed=live?(alternateChoices??raceLinks(all,$('filter').value,race.challenge.target,race.targetHint).slice(0,visibleLimit)):[];
-  const choices=live&&fogRace?displayed.filter(item=>fogRevealed(race,item.paper.id)):displayed;
+  // The graph receives only the current displayed frontier; previous unvisited neighbors disappear.
+  const choices=displayed;
   const choiceKey=choices.map(x=>x.paper.id).join('|');
   if(lastGraphRender?.race===race&&lastGraphRender?.view===view&&lastGraphRender?.key===choiceKey)return;
   lastGraphRender={race,view,key:choiceKey};
   const graph=routeGraph(model,race,choices);
   graphText={view,graph};graphTextPage=0;renderGraphText();
   const directions=graph.edges.filter(e=>e.count).length;
-  $(view+'-graph-summary').textContent=graph.visitedCount+' visited '+(graph.visitedCount===1?'paper':'papers')+' · '+race.moves.length+' hops across '+directions+' travelled '+(directions===1?'direction':'directions')+(live?(fogRace?' · '+graph.choiceCount+' revealed adjacent choices shown; unknown tiles hidden':' · '+graph.choiceCount+' of '+all.length+' adjacent choices shown'):'');
+  $(view+'-graph-summary').textContent=graph.visitedCount+' visited '+(graph.visitedCount===1?'paper':'papers')+' · '+race.moves.length+' hops across '+directions+' travelled '+(directions===1?'direction':'directions')+(live?(fogRace?' · '+graph.choiceCount+' local citation tiles shown; other neighborhoods hidden':' · '+graph.choiceCount+' of '+all.length+' adjacent choices shown'):'');
   if(graph.nodes.length>250||graph.edges.length>1000){
     $(view+'-graph').replaceChildren(node('p','This route is too large to draw readably. The full route is preserved in the results timeline.','muted'));
   }else renderRouteGraph($(view+'-graph'),graph,view+'-network');
@@ -1175,8 +1176,8 @@ function renderLinks(){
     citationState.page=ctx.page.index;
     const rerender=(changes,focus)=>{Object.assign(citationState,changes);renderLinks();if(focus)(links.querySelector(focus)||links.querySelector('[data-paper-id], [data-inspect-id]'))?.focus();};
     links.replaceChildren();
-    CITATION_VIEWS[mode].render(links,ctx,{card:renderChoiceCard,inspect:citationState.inspect,
-      page:(index,side)=>rerender({page:index,inspect:null},'[data-citation-page=+side+]:not(:disabled)'),
+    CITATION_VIEWS[mode].render(links,ctx,{card:renderChoiceCard,inspect:citationState.inspect,returnDirection:fogReturnDirection,
+      page:(index,side)=>rerender({page:index,inspect:null},'[data-citation-page="'+side+'"]:not(:disabled)' ),
       select:id=>rerender({inspect:id},'[data-preview-commit]'),
       clear:()=>rerender({inspect:null},'[data-inspect-id]')});
     renderEmptyChoices(links,all,filtered);
@@ -1201,11 +1202,13 @@ function renderLinks(){
   links.dataset.renderRevision=String(++linkRenderRevision);
   links.setAttribute('aria-busy','false');
 }
-function follow(id){
+function follow(id,atlasDirection=null){
   if(view!=='race'||!race||race.status!=='running')return;
   if(practice&&PRACTICE_STEPS[step]?.value!==id)return;
   try{
-    race=move(model,race,id,performance.now());$('filter').value='';visibleLimit=60;
+    const before=race;race=move(model,race,id,performance.now());
+    if(fogRace&&race.moves.length>before.moves.length)fogReturnDirection=fogOppositeDirection(atlasDirection);
+    $('filter').value='';visibleLimit=60;
     if(race.status==='timeout'){finish();return;}
     if(practice){
       step++;
@@ -1382,7 +1385,7 @@ function finish(guided=false){
 async function returnHome(restore=true,updateHash=true){
   guardUrl=null;visualRecorder=null;activeVisual=null;removeVisualMarker();
   cancelAnimationFrame(linkFrame);linkFrame=0;lastLinkRender=null;lastGraphRender=null;citationState=null;alternateChoices=null;
-  $('review-button').disabled=false;clearTour();practice=false;step=-1;race=null;fogRace=false;reportSnapshot=null;graphOpen=false;graphText=null;for(const name of ['race','results']){$(name+'-graph-text').open=false;$(name+'-graph-text-list').replaceChildren();}display('setup');setSetupStep('challenge',{focus:false,updateHash});for(const viewport of Object.values(graphViewports))viewport.reset();refreshRouteGraph();refreshScores();lockSetup();
+  $('review-button').disabled=false;clearTour();practice=false;step=-1;race=null;fogRace=false;fogReturnDirection=null;reportSnapshot=null;graphOpen=false;graphText=null;for(const name of ['race','results']){$(name+'-graph-text').open=false;$(name+'-graph-text-list').replaceChildren();}display('setup');setSetupStep('challenge',{focus:false,updateHash});for(const viewport of Object.values(graphViewports))viewport.reset();refreshRouteGraph();refreshScores();lockSetup();
   if(restore!==false&&prePractice){
     const saved=prePractice;prePractice=null;$('modifier-select').value=saved.modifier||'standard';$('duration-select').value=String(saved.duration);$('hint-select').value=saved.targetHint?'on':'off';await loadVersion(saved.version,saved.challenge,saved.shuffleCap);updateBest();
     if(selected&&saved.predictionDraft!==''&&validHopPrediction(Number(saved.predictionDraft),selected.minHops))$('prediction-guess').value=saved.predictionDraft;
@@ -1421,13 +1424,14 @@ $('filter').addEventListener('input',()=>{
     cancelAnimationFrame(linkFrame);linkFrame=requestAnimationFrame(renderLinks);
   }
 });
-$('links').addEventListener('click',event=>{const b=event.target.closest('button[data-paper-id]');if(b&&!b.disabled&&$('links').contains(b)){if(event.isTrusted&&event.detail>0)captureVisual(event,touch()?'tap':'click');follow(b.dataset.paperId);}});
+$('links').addEventListener('click',event=>{const b=event.target.closest('button[data-paper-id]');if(b&&!b.disabled&&$('links').contains(b)){if(event.isTrusted&&event.detail>0)captureVisual(event,touch()?'tap':'click');follow(b.dataset.paperId,b.dataset.atlasDirection);}});
 $('backtrack-button').addEventListener('click',()=>{
   if(view!=='race'||!race||practice)return;
   try{
     const before=race;race=backtrack(model,race,performance.now());
     if(race.status!=='running'){finish();return;}
     if(race===before)return;
+    if(fogRace)fogReturnDirection=null;
     $('filter').value='';visibleLimit=60;renderRace();
     // Keep focus on the next return action if the player is still in a dead end.
     if(!$('backtrack-button').hidden)$('backtrack-button').focus({preventScroll:true});
