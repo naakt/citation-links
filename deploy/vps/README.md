@@ -19,13 +19,13 @@ The default binds are loopback only. Use HTTPS for a public hostname because the
 
 ## Debian 13 production checklist
 
-These commands target a **fresh, dedicated Debian 13 VPS** with systemd. The public configuration uses a dedicated DNS hostname and publishes IPv4 TCP ports 80 and 443. Do not use it beside an existing web server on those ports. Use the loopback proxy option above instead. Do not publish the Docker API or the internal health port. Check the provider firewall as published Docker ports can bypass host firewall rules.
+These commands target a **fresh, dedicated Debian 13 VPS** with systemd. The public configuration publishes IPv4 TCP ports 80 and 443 for a dedicated DNS hostname or the assigned public IPv4. Do not use it beside an existing web server on those ports. Use the loopback proxy option above instead. Do not publish the Docker API or the internal health port. Check the provider firewall as published Docker ports can bypass host firewall rules.
 
 ### 1. Prepare DNS and network access
 
-Point a dedicated hostname's A record at the VPS public IPv4 address. Leave out AAAA for the current IPv4-only direct launch; the public-first verification fails if the resolver returns IPv6 or an unexpected IPv4 address. Allow inbound TCP 80 and 443 and keep SSH restricted to your administration network. Allow outbound DNS, HTTPS and access to your configured package mirrors. Caddy uses [automatic HTTPS](https://caddyserver.com/docs/automatic-https) and stores certificates in the Compose volumes.
+For a DNS hostname, point its A record at the VPS public IPv4 address. Leave out AAAA for the current IPv4-only direct launch; the public-first verification fails if the resolver returns IPv6 or an unexpected IPv4 address. Allow inbound TCP 80 and 443 and keep SSH restricted to your administration network. Allow outbound DNS, HTTPS and access to your configured package mirrors. Caddy uses [automatic HTTPS](https://caddyserver.com/docs/automatic-https) and stores certificates in the Compose volumes.
 
-Run the commands below in one root shell on the VPS. Replace `game.example.org` with your own lowercase hostname, without a scheme, port or path.
+Run the commands below in one root shell on the VPS. Replace `game.example.org` with your lowercase hostname or assigned public IPv4, without a scheme, port or path. The [IP-only release instructions](PUBLIC_HOSTING.md) cover certificate renewal and verification.
 
 ```sh
 DOMAIN=game.example.org

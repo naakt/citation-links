@@ -1,0 +1,7 @@
+# Only for a directly reachable public IPv4 origin.
+services:
+  game:
+    volumes:
+      - ./ip-default-sni.caddy:/etc/caddy/global/ip.caddy:ro
+      - ./ip-tls.caddy:/etc/caddy/online/ip-tls.caddy:ro
+      - ./ip-http.caddy:/etc/caddy/sites/ip-http.caddy:ro

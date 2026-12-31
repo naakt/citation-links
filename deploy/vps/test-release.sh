@@ -13,6 +13,12 @@ printf '%s\n' "$plan" | grep -q 'target: 8080'
 printf '%s\n' "$plan" | grep -q 'host_ip: 0.0.0.0'
 printf '%s\n' "$plan" | grep -Eq 'published: "80"'
 printf '%s\n' "$plan" | grep -Eq 'published: "443"'
+ip_plan=$(sh deploy/vps/release.sh plan 8.8.8.8)
+printf '%s\n' "$ip_plan" | grep -q 'SITE_ADDRESS: 8.8.8.8'
+for mount in /etc/caddy/global/ip.caddy /etc/caddy/sites/ip-http.caddy /etc/caddy/online/ip-tls.caddy; do
+    printf '%s\n' "$ip_plan" | grep -Fq "$mount"
+done
+if EDGE=tunnel sh deploy/vps/release.sh plan 8.8.8.8 >/dev/null 2>&1; then exit 1; fi
 online_plan=$(ONLINE=1 STATE_MOUNT=/srv/citation-test sh deploy/vps/release.sh plan game.example.org)
 printf '%s\n' "$online_plan" | grep -q '/srv/citation-test/players'
 printf '%s\n' "$online_plan" | grep -q 'HOME_PATH: /online/'

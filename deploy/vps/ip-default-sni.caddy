@@ -1,0 +1,2 @@
+# Browsers reaching an IP literal can omit SNI.
+default_sni {$SITE_ADDRESS}

@@ -1,5 +1,6 @@
 {
 	admin off
+	import /etc/caddy/global/*.caddy
 	http_port 8080
 	https_port 8443
 }
@@ -27,3 +28,5 @@ http://127.0.0.1:9090 {
 	redir /walkthrough.html https://naakt.github.io/citation-links/walkthrough.html 302
 	file_server
 }
+
+import /etc/caddy/sites/*.caddy

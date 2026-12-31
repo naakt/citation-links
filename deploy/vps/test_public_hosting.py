@@ -38,6 +38,17 @@ class PublicHostingTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate_target(domain, IP)
 
+    def test_public_ip_literal_must_match_the_assignment(self):
+        with patch("public_hosting.socket.getaddrinfo") as resolver:
+            self.assertEqual(dns_check(IP, IP), IP)
+            resolver.assert_not_called()
+        for candidate in ("9.9.9.9", "8.8.8.08", "127.0.0.1", "224.1.1.1", "::1"):
+            with self.assertRaises(ValueError):
+                dns_check(candidate, IP)
+        for candidate in ("127.0.0.1", "224.1.1.1", "192.0.2.1"):
+            with self.assertRaises(ValueError):
+                dns_check(candidate, candidate)
+
     def test_curl_does_not_follow_redirect_or_disable_trust(self):
         output = "body\n200\t" + IP + "\t\ttext/html"
         with patch("public_hosting.subprocess.run", return_value=subprocess.CompletedProcess([], 0, output, "")) as run:
