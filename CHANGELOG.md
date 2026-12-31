@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add Branching Tree as a browser-local alternative citation view. Inspect a one-hop candidate without committing, with a centered travel button and muted alternatives. Previews disclose at most six legal prospective next links; they are disabled in Blind Navigation, Hardcore and when link assistance would affect the preview. The timer continues and scores are not reclassified; the preview provides extra information compared with Classic list.
+
 - Add Subway Transit as a browser-local alternative citation view. Builds a chronological train line of your actual travelled stops and distinguishes references (papers this article cites), citing papers (papers that cite it) and mutual citations. Visited stations remain marked.
 
 - Add Fog Atlas and the tab-local citation view selector. Retain the classic list, scoring, existing legal links, dataset versions and static deployment.

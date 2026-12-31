@@ -530,3 +530,17 @@ html[data-layout="desktop"] .race-grid .sidebar>.target{display:block}
 .citation-subway-line.citing .link-button::before{border-color:var(--book2)}
 .citation-subway-line.mutual .link-button::before{border-color:var(--graph-target)}
 .citation-subway-label,.citation-line-name{font-size:.87rem!important}
+
+.citation-tree-current{text-align:center;background:var(--graph-current);border:2px solid var(--graph-travel);border-radius:8px;padding:12px;font-weight:750;overflow-wrap:anywhere}
+.citation-tree-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.citation-inspect{min-height:44px;text-align:left;background:var(--graph-adjacent);color:var(--graph-label);border:1px solid var(--graph-border)}
+.citation-inspect-muted:not(.is-target){background:var(--panel2);border-style:dashed;color:var(--muted)}
+.citation-tree-focus{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr);gap:6px;align-items:center}
+.citation-tree-siblings,.citation-tree-middle{display:grid;gap:6px;min-width:0}
+.citation-tree-middle{text-align:center}
+.citation-tree-middle .link-button{border:2px solid var(--graph-travel)}
+.citation-tree-next{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:10px;border:1px dashed var(--graph-border);background:var(--graph-bg);border-radius:8px}
+.citation-tree-next h3,.citation-tree-next p{grid-column:1/-1}
+.citation-tree-preview{border:1px dashed var(--graph-border);background:var(--graph-adjacent);padding:8px;border-radius:6px;overflow-wrap:anywhere;font-size:.81rem}
+.citation-tree-preview small{display:block;color:var(--muted);margin-top:4px}
+@media(max-width:600px){.citation-tree-focus{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.citation-tree-middle{grid-column:1/-1;grid-row:1}.citation-tree-focus .link-button{padding:9px}}

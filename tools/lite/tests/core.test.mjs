@@ -1360,3 +1360,17 @@ test('alternate citation views use legal, bounded pages and preserve route histo
 });
 
 test('Subway Transit exposes bounded legal pages without changing race state',()=>{const r=newRace(practice,c,300,0);const items=legalRaceLinks(practice,r);const before=JSON.stringify(r);const ctx=citationContext(practice,r,items,'metro',0);assert.ok(ctx.page.visible.every(x=>items.includes(x)));assert.ok(ctx.page.visible.length<=6);assert.equal(activeCitationView('metro'),'metro');assert.equal(JSON.stringify(r),before);});
+
+test('Branching Tree exposes bounded legal pages without changing race state',()=>{const r=newRace(practice,c,300,0);const items=legalRaceLinks(practice,r);const before=JSON.stringify(r);const ctx=citationContext(practice,r,items,'tree',0);assert.ok(ctx.page.visible.every(x=>items.includes(x)));assert.ok(ctx.page.visible.length<=6);assert.equal(activeCitationView('tree'),'tree');assert.equal(JSON.stringify(r),before);});
+
+import {branchPreview} from '../../../public-dashboard/play/citation-views.mjs';
+test('branch inspection is a read-only projection of legal next options and respects assistance',()=>{
+  const r=newRace(practice,c,300,0);const choice=legalRaceLinks(practice,r)[0].paper.id;const before=JSON.stringify(r);
+  const preview=branchPreview(practice,r,choice);
+  const projected=move(practice,r,choice,r.startAt);
+  assert.deepEqual(preview,projected.status==='running'?legalRaceLinks(practice,projected):[]);
+  assert.equal(JSON.stringify(r),before);assert.equal(r.moves.length,0);
+  assert.equal(branchPreview(practice,r,'missing'),null);
+  for(const modifier of ['blind','hardcore'])assert.equal(branchPreview(practice,{...r,modifier},choice),null);
+  assert.equal(branchPreview(practice,{...r,hiddenLinks:[choice]},choice),null);
+});
