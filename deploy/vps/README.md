@@ -185,3 +185,7 @@ To recover, arrange a maintenance window, record the current reviewed revision a
 ### Lightweight monitoring
 
 Run health-report.sh locally on the VPS (or via operator monitoring/SSH). It checks available RAM (150 MiB threshold), free root SSD (5 GiB) and attached disk (2 GiB), mount status, SQLite/WAL size, container restarts/OOM flags, and current Docker memory/CPU stats. It is not a public metrics endpoint or a replacement for sustained load testing. Review timer failures and off-site recovery periodically; avoid adding an always-on monitoring stack to the 1 GiB host unless measurements show room.
+
+## Scholarly catalogue ingestion (off-host only)
+
+Use the [offline preparation guide](../../docs/CATALOG_INGESTION.md). Do not place raw provider dumps, normalization jobs or credentials on the 1 GiB VPS.

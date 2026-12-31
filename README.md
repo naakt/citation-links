@@ -251,3 +251,7 @@ Run `sh deploy/vps/test.sh` on a disposable Docker Engine host with Compose v2 o
 [Optional VPS online play](online/README.md) automatically assigns a random player title on first visit to `/online/`, using a secure first-party cookie. No account, password or submitted name. Start a server-scored solo race, join the anonymous two-player waiting room, or invite 2–8 players to the same challenge. There is no public room directory, chat, user-controlled name or rating-based matchmaking. A read-only leaderboard shows only server-verified results. Pages and the default local game remain browser-local.
 
 The optional server validates individual citation moves and stores its own v6 results. Browser-local scores stay separate. Use the [attached-SSD backup, recovery and health guidance](deploy/vps/README.md#sqlite-backup-and-recovery) for the online edition.
+
+## Full VPS catalogue (offline preparation)
+
+See [OpenAlex/OpenCitations ingestion](docs/CATALOG_INGESTION.md). Keep bulk data and intermediate exports off the VPS and outside Git; Lite remains unchanged.

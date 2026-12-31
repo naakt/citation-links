@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add bounded, offline OpenAlex/OpenCitations normalization for selected public academic metadata and citations.
+
 - Add native SQLite WAL-aware private snapshots, guarded daily timer and local health diagnostics; document encrypted off-site recovery without adding a public metrics or backup endpoint.
 
 - Add reproducible 5/10/20-client HTTP acceptance benchmarks, one-CPU container QA, memory and no-OOM checks, and online desktop/mobile browser smoke coverage.
