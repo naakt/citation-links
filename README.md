@@ -29,6 +29,8 @@ Open **Settings → Appearance → Game layout**. **Automatic** follows your scr
 
 Choose **Citation view** in Custom race review or during play. Classic list remains the default. **Fog Atlas** reveals reachable tiles, keeps previously visited papers in a discovery map and marks the previous paper. Filter or page through all legal choices. The selection is tab-local; guided practice and cursor-ghost recording/playback keep Classic list.
 
+- **Subway Transit** — Builds a chronological train line of your actual travelled stops and distinguishes references (papers this article cites), citing papers (papers that cite it) and mutual citations. Visited stations remain marked.
+
 ### Learn with the guided tutorial
 
 1. Select **New here? Try guided practice**. You can also start the tutorial from **How to play** or race setup. A Santa-hat marker highlights each control.

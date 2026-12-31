@@ -1358,3 +1358,5 @@ test('alternate citation views use legal, bounded pages and preserve route histo
   const before=JSON.stringify(r);citationMemory(r);assert.equal(JSON.stringify(r),before);
   assert.equal(CITATION_VIEWS.fog.size,6);
 });
+
+test('Subway Transit exposes bounded legal pages without changing race state',()=>{const r=newRace(practice,c,300,0);const items=legalRaceLinks(practice,r);const before=JSON.stringify(r);const ctx=citationContext(practice,r,items,'metro',0);assert.ok(ctx.page.visible.every(x=>items.includes(x)));assert.ok(ctx.page.visible.length<=6);assert.equal(activeCitationView('metro'),'metro');assert.equal(JSON.stringify(r),before);});

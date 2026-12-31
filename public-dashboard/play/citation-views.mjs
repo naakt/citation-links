@@ -48,6 +48,23 @@ function fogAtlas(root,ctx,ui){
   if(prior.length+ctx.page.visible.length<8)grid.append(mapTile('?', 'Unexplored','citation-atlas-fog'));
   root.append(top,grid,paging(ctx,ui),routeMemory(ctx));
 }
+function subway(root,ctx,ui){
+  const journey=routeMemory(ctx,'citation-subway-history');
+  const label=el('h3','Your journey','citation-subway-label');journey.prepend(label);
+  const routes=el('div',undefined,'citation-subway');
+  const groups=[['References','Papers cited by this article','reference'],['Citing paper','Papers that cite this article','citing'],['Both directions','Mutual citations','mutual']];
+  // Keep the highlighted matching target's group first, without exposing it when the hint is off.
+  if(ctx.race.targetHint){const target=ctx.page.visible.find(x=>x.paper.id===ctx.race.challenge.target);if(target){const i=groups.findIndex(g=>g[0]===(target.relation==='Reference'?'References':target.relation));if(i>0)groups.unshift(...groups.splice(i,1));}}
+  for(const [rel,label,cls] of groups){
+    const choices=ctx.page.visible.filter(x=>x.relation===(rel==='References'?'Reference':rel));
+    if(!choices.length)continue;
+    const line=el('div',undefined,'citation-subway-line '+cls),head=el('h3',label,'citation-line-name');
+    line.append(head);for(const item of choices)line.append(card(ctx,ui,item));routes.append(line);
+  }
+  root.append(journey,el('div',ctx.current.title,'citation-subway-hub'),routes,paging(ctx,ui));
+}
+
 export const CITATION_VIEWS=Object.freeze({
+  metro:Object.freeze({label:'Subway Transit',size:6,render:subway}),
   fog:Object.freeze({label:'Fog Atlas',size:6,render:fogAtlas}),
 });
