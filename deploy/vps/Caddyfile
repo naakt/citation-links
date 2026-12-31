@@ -1,0 +1,28 @@
+{
+	admin off
+	http_port 8080
+	https_port 8443
+}
+
+# No host port is published for the health probe.
+http://127.0.0.1:9090 {
+	root * /srv
+	file_server
+}
+
+{$SITE_ADDRESS:http://:8080} {
+	root * /srv
+	encode gzip
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		X-Frame-Options DENY
+		Cache-Control "no-cache"
+		-Server
+	}
+	@modules path *.mjs
+	header @modules Content-Type text/javascript
+	redir / /play/ 302
+	redir /walkthrough.html https://naakt.github.io/citation-links/walkthrough.html 302
+	file_server
+}
