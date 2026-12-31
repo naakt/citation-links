@@ -1,4 +1,5 @@
 import {randomChallenge,maxPredictedHops,filterLinks,pageSlice} from '/play/core.mjs';
+import {CITATION_VIEWS,citationContext,fogOppositeDirection} from '/play/citation-views.mjs';
 import {routeGraph,renderRouteGraph,createGraphViewport} from '/play/route-graph.mjs';
 import {projection} from './projection.mjs';
 import {THEME_KEY,LAYOUT_KEY,normalizeTheme,normalizeLayout,readPreference,savePreference} from './preferences.mjs';
@@ -82,6 +83,24 @@ async function play(input={action:'state'}){
   }
 }
 $('start').onclick=()=>play({action:'start'});
+const presentModes=['fog','metro','dungeon','graph'];
+let viewMode='list',viewRaceId=null,returnDirection=null;
+function setupView(){
+  const view=$('citation-view').value;
+  $('view-description').textContent=CITATION_VIEWS[view]?.description??'Search and select a legal citation from the classic list.';
+  if(view==='fog')$('target-hint').checked=false;
+}
+$('citation-view').onchange=setupView;
+for(const mode of presentModes){
+  const card=action('',()=>{
+    $('custom').open=true;$('citation-view').value=mode;setupView();$('citation-view').focus();
+  });card.className='game-mode-card';
+  const art=element('span','');art.className='game-mode-art '+mode;art.setAttribute('aria-hidden','true');
+  for(let i=0;i<(mode==='fog'?9:5);i++)art.append(element('i',''));
+  const desc=element('span',CITATION_VIEWS[mode].description);desc.className='game-mode-description';
+  card.append(art,element('strong',CITATION_VIEWS[mode].label),desc);$('mode-cards').append(card);
+}
+setupView();
 let challengeOptions=[],optionsRequest=0;
 function replaceOptions(select,items,value){
   select.replaceChildren(...items.map(([id,label])=>{const option=element('option',label);option.value=id;return option;}));
@@ -120,7 +139,7 @@ $('custom-form').onsubmit=event=>{
   event.preventDefault();
   if(!selectedChallenge()||!$('custom-form').reportValidity())return;
   play({action:'start',settings:{modifier:$('modifier').value,duration:Number($('duration').value),
-    maxHops:Number($('cap').value),challenge:$('challenge').value,targetHint:$('target-hint').checked,
+    maxHops:Number($('cap').value),challenge:$('challenge').value,view:$('citation-view').value,targetHint:$('target-hint').checked,
     linkHints:$('link-hints').checked,predictedHops:$('prediction').disabled||$('prediction').value===''?null:Number($('prediction').value)}});
 };
 $('enqueue').onclick=()=>play({action:'enqueue'});
@@ -157,29 +176,53 @@ $('route-next').onclick=()=>{routePage++;drawTimeline();};
 function updateRoute(race){
   routeState=race?.route?race:null;$('route-review').hidden=!routeState;
   if(!routeState)return;
+  $('route-toggle').hidden=race.presentation==='fog'&&race.status==='running';
+  if($('route-toggle').hidden)$('route-toggle').open=false;
   if(routeId!==race.id){routeId=race.id;routePage=0;$('route-toggle').open=false;$('timeline').open=false;}
   drawTimeline();drawGraph();
 }
-function renderChoices(panel,race,submit){
-  const {choices}=projection(race);
+function renderChoices(panel,serverRace,submit){
+  const data=projection(serverRace),{choices,race,model}=data;
+  if(viewRaceId!==serverRace.id){viewRaceId=serverRace.id;viewMode=serverRace.presentation;returnDirection=null;}
+  const locked=serverRace.presentation==='fog';
+  if(locked)viewMode='fog';
+  const label=element('label','Citation view');label.htmlFor='race-view';
+  const select=element('select','');select.id='race-view';
+  const modes=locked?['fog']:['list','metro','dungeon','graph'];
+  replaceOptions(select,modes.map(m=>[m,CITATION_VIEWS[m]?.label??'Classic list']),viewMode);
+  select.disabled=locked;panel.append(label,select);
   const search=element('input','');search.type='search';search.placeholder='Search title, author or year';search.setAttribute('aria-label','Filter reachable papers');
-  const controls=element('div',''),field=element('div','');field.className='online-choices';
+  const controls=element('p',''),field=element('div','');field.className='online-choices';
   const paging=element('div','');paging.className='online-paging';
   let index=0;
-  function draw(){
-    const filtered=filterLinks(choices,search.value),page=pageSlice(filtered,index,40);index=page.index;
-    const cards=page.items.map(({paper})=>{
-      const b=action('',()=>submit(paper.id));b.className='choice link-button'+(paper.goal?' is-target':'');
-      b.append(element('strong',(paper.goal?'Destination · ':'')+paper.title),element('small',[paper.authors,paper.year].filter(Boolean).join(' · ')),element('small',paper.relation));
-      return b;
-    });
-    controls.textContent=filtered.length+' of '+choices.length+' legal links';
-    field.replaceChildren(...cards);
-    if(!cards.length)field.append(element('p','No matching legal links.'));
-    const prev=action('Previous',()=>{index--;draw();}),next=action('Next',()=>{index++;draw();});
-    prev.disabled=index===0;next.disabled=index===page.pages-1;
-    paging.replaceChildren(prev,element('span','Page '+(index+1)+' of '+page.pages),next);paging.hidden=page.pages<2;
+  function card({paper,relation}){
+    const b=action('',()=>submit(paper.id));b.className='choice link-button'+(paper.goal?' is-target':'');
+    b.dataset.paperId=paper.id;
+    b.append(element('strong',(paper.goal?'Destination · ':'')+paper.title),element('small',[paper.authors,paper.year].filter(Boolean).join(' · ')),element('small',relation));return b;
   }
+  function draw(){
+    search.hidden=locked;
+    const filtered=locked?choices:filterLinks(choices,search.value);
+    controls.textContent=filtered.length+' of '+choices.length+' legal links';
+    field.dataset.citationView=viewMode;field.replaceChildren();paging.hidden=true;
+    if(viewMode!=='list'){
+      const ctx=citationContext(model,race,filtered,viewMode,index);index=ctx.page.index;
+      CITATION_VIEWS[viewMode].render(field,ctx,{card,page:n=>{index=n;draw();},returnDirection});
+      if(!filtered.length&&viewMode!=='fog')field.append(element('p','No matching legal links.'));
+    }else{
+      const page=pageSlice(filtered,index,40);index=page.index;
+      field.append(...page.items.map(card));if(!page.items.length)field.append(element('p','No matching legal links.'));
+      const prev=action('Previous',()=>{index--;draw();}),next=action('Next',()=>{index++;draw();});
+      prev.disabled=index===0;next.disabled=index===page.pages-1;
+      paging.replaceChildren(prev,element('span','Page '+(index+1)+' of '+page.pages),next);paging.hidden=page.pages<2;
+    }
+  }
+  // Fog uses the shared compass's delegated click/keyboard behavior. No local move.
+  field.onclick=event=>{const tile=event.target.closest('button[data-atlas-direction][data-paper-id]');if(!tile||viewMode!=='fog')return;
+    if(!choices.some(x=>x.paper.id===tile.dataset.paperId))return;
+    returnDirection=fogOppositeDirection(tile.dataset.atlasDirection);submit(tile.dataset.paperId);
+  };
+  select.onchange=()=>{viewMode=select.value;index=0;draw();};
   search.oninput=()=>{index=0;draw();};panel.append(search,controls,paging,field);draw();
 }
 function render({race,recent,room,waiting}){
