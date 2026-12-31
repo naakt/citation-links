@@ -89,6 +89,9 @@ def main(url):
             expect(a.locator("#race-view")).to_be_disabled()
             expect(a.locator(".citation-atlas")).to_be_visible()
             a.get_by_role("button", name="Quit race").click()
+            # Reload resets native details state; reopen custom settings after the Fog race.
+            a.locator("#custom summary").click()
+            expect(a.locator("#citation-view")).to_be_visible()
             a.locator("#citation-view").select_option("tree")
             a.locator("#modifier").select_option("standard")
             expect(a.locator("#custom-start")).to_be_enabled()
