@@ -6,6 +6,12 @@ import {setTimeout as sleep} from 'node:timers/promises';
 import {model} from '../races.mjs';
 import {shortest} from '../../public-dashboard/play/core.mjs';
 
+export function loadStages(value='5,10,20'){
+  assert.match(value,/^(?:[2-9]|1[0-9]|20)(?:,(?:[2-9]|1[0-9]|20)){0,2}$/,'Use one to three stages, 2–20 clients each');
+  const stages=value.split(',').map(Number);
+  assert.ok(stages.every((n,i)=>i===0||n>stages[i-1]),'Stages must be strictly increasing');
+  return stages;
+}
 const quantile=(values,q)=>values.slice().sort((a,b)=>a-b)[Math.ceil(values.length*q)-1]??0;
 export async function runLoad({base,origin,seconds=45,stages=[5,10,20]}){
   assert.match(base,/^http:\/\/(127\.0\.0\.1|localhost):\d+\/online\/$/,'disposable loopback only');
@@ -109,5 +115,5 @@ export async function runLoad({base,origin,seconds=45,stages=[5,10,20]}){
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href)await runLoad({
   base:process.argv[2],origin:process.argv[3]||new URL(process.argv[2]).origin,
-  seconds:Number(process.env.LOAD_SECONDS||45),stages:[5,10,20]
+  seconds:Number(process.env.LOAD_SECONDS||45),stages:loadStages(process.env.LOAD_STAGES)
 });

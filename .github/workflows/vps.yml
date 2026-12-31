@@ -11,12 +11,17 @@ on:
       - tools/lite/**
       - .github/workflows/vps.yml
   workflow_dispatch:
+    inputs:
+      soak:
+        description: Run 15-minute 20-client disposable soak (no production access)
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
   smoke:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - name: Fetch and verify the proposed merge revision
         env:
@@ -52,6 +57,9 @@ jobs:
           "$RUNNER_TEMP/vps-browser/bin/pip" install -r tools/lite/tests/requirements-browser.txt
           "$RUNNER_TEMP/vps-browser/bin/python" -m playwright install --with-deps chromium
       - name: Build, verify and load-test one-CPU container stack
+        env:
+          LOAD_SECONDS: ${{ inputs.soak && '900' || '45' }}
+          LOAD_STAGES: ${{ inputs.soak && '20' || '5,10,20' }}
         run: |
           export PATH="$RUNNER_TEMP/vps-browser/bin:$PATH"
           RUN_ONLINE_BROWSER=1 QA_CATALOG=1 sh deploy/vps/test.sh

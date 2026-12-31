@@ -45,3 +45,7 @@ Online privacy page describes identity, expiry, rankings and backups. Cookie-aut
 ## P2 — catalogue lifecycle and rollback
 
 Offline release manifests and atomic stopped-service promotion preserve the prior catalogue slot and exact edition, fail closed for hash mismatch or insufficient space, and avoid in-place mutation. Test the actual content, drain sessions, retain off-host copies, review a periodic candidate edition; never ingest on the VPS.
+
+## P2 — extended acceptance and public launch decision
+
+PR CI retains 45-second 5/10/20-player one-CPU synthetic tests. A manually selected soak input on the reviewed workflow runs one 900-second 20-client stage on a disposable container project (35-minute runner timeout). LOAD_STAGES=20 LOAD_SECONDS=900 supports the same off-host test, never public traffic. Browser QA includes root route, anonymous privacy deletion, mobile citations, reload, queue and explorer. Require actual Debian VPS separate staged prebuilt test, 15–30 minutes, real catalogue, HTTP p95 <=500 ms, 150 MiB available RAM, 5/2 GiB free disk, zero OOM/restarts/sustained swap; record baseline and post-reboot retention. Security checks: independent human+agent SSH, no public API/Docker/admin listener, cookie/origin protections and proxy/cache configuration. Confirm backup/restore and external alerts; do not launch if any gate fails. Stage /play/ independently, keep Pages unaffected.
