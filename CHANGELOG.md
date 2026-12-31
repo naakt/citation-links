@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add VPS-only timed races, server validation and per-account v6 results.
 - Add opt-in VPS alias accounts and server sessions outside the Lite artifact.
 
 - Use Node 24 actions and skip superseded Pages releases without failing the revision check.

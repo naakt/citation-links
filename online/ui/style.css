@@ -10,3 +10,4 @@ button{color:#193b32;border:1px solid #806231;background:#f1ce96;font-weight:650
 input{display:block;width:100%;border:1px solid #806231}
 label{display:block;margin-top:1rem;font-weight:bold}
 :focus-visible{outline:3px solid #d17215;outline-offset:3px}
+.choice{display:block;width:100%;text-align:left;background:#fffaf0;margin-bottom:.6rem}

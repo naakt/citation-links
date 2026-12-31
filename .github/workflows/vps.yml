@@ -41,6 +41,7 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+      - run: for file in online/*.mjs online/ui/*.mjs; do node --check "$file"; done
       - run: node --test online/test/*.test.mjs
       - name: Build and verify the loopback-only container
         run: sh deploy/vps/test.sh

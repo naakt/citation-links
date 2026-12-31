@@ -249,3 +249,5 @@ The [Debian 13 deployment checklist](deploy/vps/README.md#debian-13-production-c
 Run `sh deploy/vps/test.sh` on a disposable Docker Engine host with Compose v2 or newer and curl. This builds the image, tests the game on loopback and removes its test containers and volumes. See [VPS image notes](deploy/vps/README.md). GitHub Pages continues to publish independently.
 
 [Optional VPS accounts](online/README.md) use a separate HTTPS sign-in page and private SQLite volume. Pages and the default local game require no account.
+
+The optional server validates individual citation moves and stores its own v6 results. Browser-local scores stay separate.

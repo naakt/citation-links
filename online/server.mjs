@@ -1,3 +1,4 @@
+import {raceRequest,initRaces} from './races.mjs';
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
@@ -27,6 +28,7 @@ async function readInput(req,origin) {
 export function createApp({file,origin,signup=false}) {
   requireThat(new URL(origin).origin===origin);
   const {db,account,authenticate}=accounts(file,signup);
+  initRaces(db);
   const server=createServer({requestTimeout:15000},async (req,res)=>{
     res.setHeader('Cache-Control','no-store');
     res.setHeader('Content-Security-Policy',"default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
@@ -48,6 +50,7 @@ export function createApp({file,origin,signup=false}) {
       const input=await readInput(req,origin);
       if(path==='/account')return send(await account(req,res,input));
       requireThat(player,401);
+      if(path==='/race')return send(raceRequest(db,player,input));
       requireThat(false,404);
     } catch (error) {
       res.statusCode=error.status||500;
