@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Integrate the opt-in SSH-preserving Debian guard, timed firewall rollback, review instructions and isolated network-namespace QA.
+
 - Add mount-ordered systemd startup and local-only start/stop actions; bound production online crash restarts and preserve attached-disk fail-closed checks.
 
 - Add offline catalogue release manifest and secure transfer runbook (including explicit synthetic rejection, whole-file digest and edition pin).
