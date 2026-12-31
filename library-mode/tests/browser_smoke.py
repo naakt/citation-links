@@ -50,6 +50,41 @@ def run():
             page.add_init_script("Math.random = () => 0.271828;")
             page.goto(url)
             ready(page)
+            # Render the actual three rigs explicitly, including the near High
+            # profile that a random starting viewpoint may otherwise miss.
+            assert page.evaluate("""async () => {
+                const {Renderer}=await import('./renderer.mjs');
+                const {PROFILES}=await import('./graphics.mjs');
+                const canvas=document.createElement('canvas');
+                canvas.width=240;canvas.height=240;
+                const renderer=new Renderer(canvas,PROFILES.high);
+                const {gl,scholars}=renderer;
+                gl.viewport(0,0,240,240);
+                const matrix=new Float32Array([1,0,0,0,0,1,0,0,0,0,-1,0,0,-.96,0,1]);
+                const pixels=new Uint8Array(240*240*4);
+                let changed=0;
+                for(const profile of [PROFILES.high,PROFILES.balanced,PROFILES.low]){
+                    renderer.setProfile(profile);
+                    if(scholars.cache.size) return false;
+                    for(let role=0;role<3;role++){
+                        const actor={pos:[0,0,0],yaw:Math.PI,speed:1.25,role};
+                        let previous;
+                        for(const phase of [0,1.3]){
+                            gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+                            scholars.begin(matrix,[0,1,3],[0,0,0],1);
+                            scholars.draw({...actor,phase},profile.detail,phase,false);
+                            scholars.end();
+                            gl.readPixels(0,0,240,240,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+                            if(gl.getError()!==gl.NO_ERROR||pixels.filter((v,i)=>i%4===0&&v>30).length<2500)return false;
+                            if(previous&&pixels.some((v,i)=>v!==previous[i]))changed++;
+                            previous=pixels.slice();
+                        }
+                    }
+                    if(scholars.cache.size!==3)return false;
+                }
+                renderer.destroy();
+                return changed===9&&scholars.cache.size===0&&gl.getError()===gl.NO_ERROR;
+            }"""), "All scholar meshes should render, animate, cache and release"
             assert page.locator("#level option").count() >= 7
             assert page.locator("#camera option").evaluate_all("(els) => els.map(el => el.value)") == ["first", "third"]
             page.locator("#camera").select_option("third")

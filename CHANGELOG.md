@@ -5,6 +5,7 @@
 - Add an isolated `library-mode/` experimental 3D game with seven library layouts, first-/third-person navigation, physical citation retrieval, roaming librarian hints, Dewey-inspired stack labels, dynamic lighting, falling decorative books, a verified compact public catalogue and separate engine/browser tests. No production Pages or scoring changes.
 - Harden experimental Library Mode for varied hardware: adaptive graphics presets, worker-built scenes, bounded navigation/rendering and graph caches, manifest-driven levels and public catalogue packs, lazy physical paper assignments for oversized collections, and expanded performance/compatibility tests.
 - Refine Library Mode with original articulated scholarly NPC/player models, procedural leather bindings and individual inspection covers, historic literary references separated from citation data, a chained-book display, distance-based model LOD and art regression tests.
+- Redesign Mira, Theo and Sofia in Library Mode with smooth 3D faces, pleated robes, curved accessories, blink and walk cycles, joint-based animation and a responsive hint gesture. Retain their colours and add browser checks across all three graphics presets.
 
 - Rework Fog Atlas as a theme-matched 3×3 citation compass: show local paper titles and legal-link count, fog unused cells and any unexplored neighborhood beyond the current paper, re-center after every hop, pin the legal return opposite travel, and support eight exits per page with arrow-key and touch navigation.
 

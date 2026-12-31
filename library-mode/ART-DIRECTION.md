@@ -6,12 +6,14 @@ Original stylized 3D models and procedural book art for the existing seven Libra
 
 | Person | Design |
 | --- | --- |
-| Mira, librarian | Oxblood short mantle over a split robe, braided hair, brass keys |
-| Theo, archivist | Indigo long scholar's coat, velvet cap with gilt trim, silver beard, archival folio |
-| Sofia, researcher | Moss-green travelling gown, soft cap, spectacles, cross-body strap and pocket journal |
+| Mira, librarian | Oxblood mantle, pleated gown, braided bun, side plait, brass keys and ruby pin |
+| Theo, archivist | Long indigo robe, curved soft cap with gilt trim, swept silver beard and moustache, bound folio |
+| Sofia, researcher | Moss-green travelling gown, feathered beret, round spectacles, cross-body strap and journal |
 | Visiting scholar (player) | Slate coat, split coat tails, contrasting collar, leather satchel and boots |
 
-All four archetypes are original designs. The fixed, cached parts are softly posed from the existing velocity and stride phase; the reduced-motion preference disables body bob. The third-person player is shown in-world; first-person players see the other three actors. None of the art changes interaction distance, paths, hint rules, or academic citation edges.
+The original character colours live in `art-data.mjs`. The library staff use full 3D models in both camera modes. Curved brows, shaped cheeks, smooth normals and warm edge lighting give them a storybook appearance from the front and in profile. The third-person player keeps the existing travelling coat and satchel.
+
+Each NPC has separate joints for the head, eyelids, torso, hem, arms, legs and boots, plus a floor anchor for the contact shadow. A continuous hem deforms around the advancing knee. Theo and Sofia cradle their books in the crook of the supporting arm. Each character blinks and breathes on a slightly different cycle. Asking for a hint makes them turn toward the reader and nod. Reduced motion suppresses these idle movements and the nod, turns the character immediately on the next simulation tick and retains their walking stride. Interaction distance, hint rules, collision bounds and citation edges stay the same.
 
 ## Books and libraries
 
@@ -39,5 +41,7 @@ The remaining decorative titles are invented for this game, such as *The Lantern
 
 - `art-data.mjs`: add an original decorative title, update the binding material or ornament family, or revise actor palette/role data. Keep the eight-by-six atlas layout synchronized with the texture constants if adding material families.
 - `art-textures.mjs`: deterministic Canvas 2D atlas and title-specific inspection cover. One 512×768 RGBA texture (~1.5 MiB uncompressed) per renderer for Balanced/High, one batched UV buffer per scene (120 bytes/spine). Low skips this texture and UV batch entirely. Canvas covers render only when focus changes.
-- `character-art.mjs`: cached local meshes + articulated limbs, three quality levels, distance-dependent NPC/loose-book LOD. The texture and buffers are rebuilt on context restoration, and released when switching to Low or destroying the renderer. The low profile retains individual book picking and the cover inspector.
+- `scholars.mjs` builds the three NPCs from shared rings, shaped ellipsoids and tapered curves. Each role has three detail levels. Tests bound each mesh to 1,650 / 3,800 / 5,000 indexed vertices and 2,600 / 6,000 / 8,500 triangles on Low / Balanced / High. Smooth normals and shared vertices reduce visible facets. The additional triangles and shading increase GPU work.
+- `scholar-motion.mjs` uploads each mesh once per role and detail level, then passes 15 joint matrices and a step value to WebGL each frame. Each visible NPC takes one indexed draw including its shadow. The graphics preset and camera distance set the detail level. Preset changes and renderer disposal release the cached buffers. Context restoration creates a fresh renderer.
+- `character-art.mjs` retains the separate third-person player and loose-book geometry. The low profile retains individual book picking and the cover inspector.
 - No new network assets, runtime packages, content manifest entries, level files or third-party asset licenses are required. No changes to the verified citation graph, production Lite game or deployment allowlist.
