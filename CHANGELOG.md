@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Record backup release revision, serialize native backups with releases, and add non-destructive checksum/schema/integrity restoration rehearsal.
+
 - Add lightweight periodic readiness/resource/backup monitoring and systemd journal alerts; document independent external uptime escalation.
 
 - Add explicit loopback-only Cloudflare Tunnel release profile, preserving the public HTTPS cookie origin and trusted proxy boundary; retain direct rollback.
