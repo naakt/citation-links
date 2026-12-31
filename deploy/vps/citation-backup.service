@@ -1,5 +1,6 @@
 [Unit]
 Description=Academic Citation private SQLite snapshot
+OnFailure=citation-alert@%n.service
 After=docker.service
 Requires=docker.service
 RequiresMountsFor=/srv/citation-data
