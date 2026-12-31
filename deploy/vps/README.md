@@ -155,3 +155,33 @@ LOAD_SECONDS=45 taskset -c 0 node online/test/load-local.mjs
 It prints per-stage requests, moves, completions, duels and p95 latency plus peak sampled Node RSS and CPU. The synthetic driver shares this CPU in the local test. The RSS check is an observed process limit, not a Linux cgroup memory restriction. It does not measure Caddy, Debian, Docker, real network or whole-host memory. On the first local 20-second-per-stage run, 5/10/20 clients completed 7/14/26 races respectively; p95 time to response headers was approximately 40/45/93 ms, sampled peak Node RSS 52 MiB. This is a preliminary synthetic baseline, not a production capacity claim. The subsequent local 30-second-per-stage run measured full JSON processing, with 62/132/242 requests, 35/78/133 legal moves, 9/23/36 completed races and p95 of 33.23/51.28/146.73 ms for 5/10/20 clients. Peak sampled Node RSS was 51.44 MiB (mean sampled CPU 1.10%, peak 7.94% of one logical CPU). Both local runs exited successfully. Docker and the Chromium executable were absent in the local executor. The initial GitHub Actions one-CPU container run passed all 45-second load stages: 93/193/363 requests, 18/34/59 completed races, p95 16.12/25.13/41.87 ms and cgroup peaks 21.3 MiB Caddy / 31.0 MiB Node, zero OOM events and zero restarts. Its browser check on plain loopback HTTP failed to initialize the anonymous identity; an initial IP-address TLS fixture then failed to establish TLS. Browser QA now uses localhost with SNI and an explicit test-only internal Caddy TLS issuer, before the longer load check. The client explicitly uses same-origin fetch and referrer policy without relaxing server Origin or cookie checks. Review the rerun before accepting the stack. On the rented VPS, reserve at least 150 MiB available host RAM, 5 GB free system disk, and no sustained swap; run 15–30 minutes of realistic activity in a separate disposable deployment. Start with a small invite-only beta and 20-player acceptance target. Record `free -h`, `vmstat 1`, `df -h`, `docker stats --no-stream`, SQLite/WAL size, responsiveness and restart counts. Do not raise hard admission ceilings until the real host passes the test.
 
 The API deliberately uses bounded, foreground-only queue lease requests and low-frequency standings polling rather than opening a persistent WebSocket/SSE connection to every browser. This keeps connection lifetime, endpoint count and resource accounting simple on the 1 GiB host. Revisit event-driven updates only if measured polling overhead justifies another transport. If a reverse proxy such as Cloudflare is added, verify trusted client-IP handling first: never accept arbitrary client-supplied forwarding headers or expose the internal Node port.
+
+
+## SQLite backup and recovery
+
+Backups contain temporary player identities (token hashes), ranks and race routes and must be treated as private. They are never published, checked into Git or served by Caddy. The native SQLite backup API copies committed pages including WAL contents while races remain available; the helper verifies SQLite quick_check and foreign keys before producing a snapshot. It uses a short-lived second Node process with a 64 MiB old-space cap under the existing container memory limit, not a new server. Run in a low-traffic window and monitor resource usage. The host wrapper refuses an unmounted disk or wrong container mount, streams the snapshot through the non-root container into a private root-controlled directory, writes a SHA-256 checksum, and retains roughly seven days of local snapshots after a successful backup.
+
+```sh
+export STATE_MOUNT=/srv/citation-data
+sh deploy/vps/backup-state.sh
+sh deploy/vps/health-report.sh
+```
+
+The mount and root backup directory must be administrator-controlled; the players subdirectory is owned by UID/GID 1000. Keep completed snapshots on the private attached disk, and transfer encrypted copies to an independent off-site location using your existing trusted backup service. A copy on a second SSD attached to the same VPS is not a disaster-recovery backup. Do not copy cookie/token values, logs or credentials into the repository. Review backups and deletion retention before inviting players. The local timer does not configure off-site storage.
+
+Optional daily systemd automation (adjust the reviewed checkout path, STATE_MOUNT, mount dependency and low-traffic schedule in the files if needed; use the actual paths on your VPS):
+
+```sh
+install -m 0644 deploy/vps/citation-backup.service /etc/systemd/system/
+install -m 0644 deploy/vps/citation-backup.timer /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now citation-backup.timer
+systemctl list-timers citation-backup.timer
+journalctl -u citation-backup.service --no-pager -n 50
+```
+
+To recover, arrange a maintenance window, record the current reviewed revision and stop the optional online container using the same Compose project/config files. Check the chosen backup checksum from its trusted directory (`sha256sum -c <snapshot>.sqlite.sha256`), its date, release/schema compatibility, and verify that the attached SSD is mounted. Move the entire current players directory (including WAL/SHM) to a private quarantine directory on the same filesystem; do **not** overwrite the existing live database or delete the only copy. Create an empty /state bind source with UID/GID 1000, install the verified snapshot as online.sqlite with mode 0600 and that ownership, then restart using the matching reviewed image and production config. A restored snapshot is a point-in-time state: later runs may be lost, stale waiting leases expire, and guests whose tokens were not present at snapshot time get a new title. Test on a disposable recovery stack before production restoration; confirm server health, a known anonymous cookie/score if available, solo/queue behavior and Lite. Retain the quarantine until verification and securely dispose of it according to the retention policy. No automated destructive restore is provided.
+
+### Lightweight monitoring
+
+Run health-report.sh locally on the VPS (or via operator monitoring/SSH). It checks available RAM (150 MiB threshold), free root SSD (5 GiB) and attached disk (2 GiB), mount status, SQLite/WAL size, container restarts/OOM flags, and current Docker memory/CPU stats. It is not a public metrics endpoint or a replacement for sustained load testing. Review timer failures and off-site recovery periodically; avoid adding an always-on monitoring stack to the 1 GiB host unless measurements show room.

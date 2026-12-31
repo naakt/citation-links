@@ -58,3 +58,9 @@ for service in game online; do
     # are mandatory even on a runner without these optional metrics.
     stack exec -T "$service" sh -c 'if [ -r /sys/fs/cgroup/memory.peak ]; then cat /sys/fs/cgroup/memory.peak; fi; if [ -r /sys/fs/cgroup/memory.events ]; then cat /sys/fs/cgroup/memory.events; fi'
 done
+# Exercise the real packaged native backup command with a live SQLite WAL.
+snapshot=$(stack exec -T online node --max-old-space-size=64 online/backup.mjs)
+printf '%s\n' "$snapshot" | grep -Eq '^/state/\.snapshot-[A-Za-z0-9]{6}/online\.sqlite$'
+stack exec -T online test -s "$snapshot"
+stack exec -T online rm -- "$snapshot"
+stack exec -T online rmdir -- "$(dirname "$snapshot")"

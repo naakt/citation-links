@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add native SQLite WAL-aware private snapshots, guarded daily timer and local health diagnostics; document encrypted off-site recovery without adding a public metrics or backup endpoint.
+
 - Add reproducible 5/10/20-client HTTP acceptance benchmarks, one-CPU container QA, memory and no-OOM checks, and online desktop/mobile browser smoke coverage.
 
 - Add a bounded anonymous two-player waiting room with automatic pairing, expiring leases, shared start, and no public matchmaking directory or user profiles. Cache verified rankings and bound global identity creation.

@@ -1,0 +1,11 @@
+[Unit]
+Description=Academic Citation private SQLite snapshot
+After=docker.service
+Requires=docker.service
+RequiresMountsFor=/srv/citation-data
+
+[Service]
+Type=oneshot
+UMask=0077
+Environment=STATE_MOUNT=/srv/citation-data
+ExecStart=/bin/sh /opt/citation-lite/deploy/vps/backup-state.sh
