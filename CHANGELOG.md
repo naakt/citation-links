@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Port Fog Atlas, Subway Transit, Retro TUI Dungeon and Knowledge Graph to online racing with the same Lite renderers, responsive theme, gallery and server-owned Fog lock.
+
 - Add online citation search, paginated authoritative hop history and a shared zoomable route graph with reciprocal travel and legal frontier markers.
 
 - Add server-validated custom solo challenge setup, equal-hop shuffle, duration, modifiers, hints, hop prediction and v6 score breakdown. Isolate custom scores from standard anonymous rankings with an additive SQLite migration.

@@ -52,7 +52,7 @@ export function initRaces(db) {
   if(!db.prepare('PRAGMA table_info(results)').all().some(c=>c.name==='ranked'))db.exec('ALTER TABLE results ADD COLUMN ranked INTEGER NOT NULL DEFAULT 1');
 }
 export function start(db,player,challenge,now,config=null) {
-  const race={...(config?newRace(model,challenge,config.duration,now,config.targetHint,config.linkHints,config.predictedHops,config.modifier):newRace(model,challenge,300,now,true,true)),ranked:!config};
+  const race={...(config?newRace(model,challenge,config.duration,now,config.targetHint,config.linkHints,config.predictedHops,config.modifier):newRace(model,challenge,300,now,true,true)),ranked:!config,presentation:config?.view??'list'};
   db.prepare('INSERT OR REPLACE INTO races VALUES (?,?,?,?,?)')
     .run(player,randomUUID(),version,0,JSON.stringify(race));
 }
@@ -120,7 +120,7 @@ export function view(row,now){
   return {id,sequence,route,status:race.status,remaining:Math.max(0,race.deadline-(race.endAt??now)),
     current:title(race.current),destination:title(target),hops:race.moves.length,
     minimum:race.modifier==='blind'&&race.status==='running'?null:race.challenge.minHops,choices,points:points(race),rescue:race.rescueUsed,
-    ranked:race.ranked!==false,modifier:race.modifier,prediction:race.predictedHops,hopBudget:race.hopBudget,
+    ranked:race.ranked!==false,presentation:race.presentation??'list',modifier:race.modifier,prediction:race.predictedHops,hopBudget:race.hopBudget,
     hint:manualHintRemovalCount(model,race),backtrack:backtrackTarget(model,race)!==null,cost:completedRaceCost(race),
     resolve:canResolve(race)?resolvePoints(race):null,solution:race.solution?.map(title)};
 }

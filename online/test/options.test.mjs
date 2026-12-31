@@ -29,3 +29,12 @@ test('old results schema upgrades without dropping existing scores',t=>{
   db.exec("INSERT INTO results VALUES ('id','g','v',6,'c',10,2,1000,1,'complete')");
   initRaces(db);initRaces(db);assert.equal(db.prepare('SELECT ranked FROM results').get().ranked,1);
 });
+test('Fog Atlas selection is server-persisted and not switchable via race action',t=>{
+  const db=fixture(t),c=catalog.options('standard').challenges.find(c=>c.direction==='both');
+  const settings={modifier:'standard',duration:300,maxHops:c.minHops,challenge:c.id,targetHint:false,linkHints:true,predictedHops:null,view:'fog'};
+  assert.throws(()=>raceRequest(db,'guest',{action:'start',settings:{...settings,view:'bad'}},1000));
+  const {race}=raceRequest(db,'guest',{action:'start',settings},1000);
+  assert.equal(race.presentation,'fog');assert.equal(race.route.target,null);
+  assert.equal(raceRequest(db,'guest',{action:'state'},2000).race.presentation,'fog');
+  assert.throws(()=>raceRequest(db,'guest',{action:'move',id:race.id,sequence:race.sequence,destination:race.choices[0].id,view:'list'},2000));
+});

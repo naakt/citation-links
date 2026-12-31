@@ -25,6 +25,8 @@
 <button class="online-primary" id="start">Quick Play · ranked</button>
 <details id="custom"><summary>Custom race · unranked</summary><form id="custom-form">
 <p>Active public research collection. Server-verified custom rules are separate from the standard leaderboard.</p>
+<label for="citation-view">Citation view</label><select id="citation-view"><option value="list">Classic list</option><option value="fog">Fog Atlas</option><option value="metro">Subway Transit</option><option value="dungeon">Retro TUI Dungeon</option><option value="graph">Knowledge Graph</option></select>
+<p id="view-description"></p>
 <label for="modifier">Challenge rules</label><select id="modifier"><option value="standard">Standard</option></select>
 <label for="cap">Maximum shuffle hops</label><select id="cap"></select>
 <label for="challenge">Challenge</label><select id="challenge"></select>
@@ -45,6 +47,7 @@
 <button id="create">Create private room</button>
 <form id="join"><label for="code">Room code</label><input id="code" required autocomplete="off" autocapitalize="none" spellcheck="false">
 <button>Join room</button></form></details></div>
+<details class="online-card" id="mode-gallery"><summary>Other game modes</summary><div id="mode-cards" class="game-mode-grid"></div><p>All modes use the same server-validated citation transitions. Fog Atlas is locked for its race.</p></details>
 <section class="online-card online-guide"><h2>Learn and explore</h2>
 <a href="/play/">How to play and guided practice (Lite)</a>
 <a href="/play/explore.html">Citation hubs</a><a href="/play/paper.html">Explore a paper</a><a href="/play/between.html">Paths between papers</a>
