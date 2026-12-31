@@ -51,3 +51,7 @@ Optionally configure `CITATION_CATALOG` through the production read-only catalog
 ## Active-edition exploration
 
 Open **Explore the active citation edition** from the online menu. Browse citation hubs, inspect a paper's incoming and outgoing citations, or select two papers and a citation direction to compute the shortest path and one-hop neighbors. The graph starts fitted; zoom and pages show more detail. This is a separate, untimed activity. Finish or leave your current race or waiting/private room first. The authenticated read-only POST endpoint is limited to the bounded active edition, not the full catalogue, with a 4 KiB input limit, 30 requests/minute per identity and 12/second globally. The public Lite explorer remains independent.
+
+## Player privacy and deletion
+
+Settings links to the online privacy page. It can delete the current cookie identity, its server scores and progress without user-supplied names or credentials; host-owned rooms close. Separate Lite browser data and older backup copies are not erased by this endpoint. Configure PUBLIC_PRIVACY_CONTACT_URL to a public HTTPS contact page (no query/credentials) and document the operator’s actual logging and backup retention before public launch.

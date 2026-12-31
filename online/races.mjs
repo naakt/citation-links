@@ -285,6 +285,18 @@ function hasCapacity(db,additional,now){
   return count+additional<=64;
 }
 function requireCapacity(db,additional,now){requireThat(hasCapacity(db,additional,now),503);}
+// Delete only the authenticated guest. Host-owned rooms close, but other players' scores remain.
+export function forgetPlayer(db,player){
+  atomic(db,()=>{
+    db.prepare('DELETE FROM rooms WHERE host=?').run(player);
+    db.prepare('DELETE FROM waiting WHERE player=?').run(player);
+    db.prepare('DELETE FROM members WHERE player=?').run(player);
+    db.prepare('DELETE FROM races WHERE player=?').run(player);
+    db.prepare('DELETE FROM results WHERE player=?').run(player);
+    db.prepare('DELETE FROM progress WHERE player=?').run(player);
+    db.prepare('DELETE FROM players WHERE name=?').run(player);
+  });
+}
 export function maintain(db,now=Date.now()){
   atomic(db,()=>{
     db.prepare('DELETE FROM rooms WHERE expires<=? OR rules<>?').run(now,rules);

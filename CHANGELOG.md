@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add online privacy notice, configurable operator contact URL and confirmed authenticated self-deletion for anonymous live data.
+
 - Route the VPS root to the full online menu only when ONLINE=1; preserve static Lite and verify both root profiles.
 
 - Record backup release revision, serialize native backups with releases, and add non-destructive checksum/schema/integrity restoration rehearsal.

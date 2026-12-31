@@ -3,6 +3,7 @@ import {DatabaseSync} from 'node:sqlite';
 
 const digest = value => createHash('sha256').update(value).digest('hex');
 const cookieName = '__Host-race-guest';
+export function clearGuestCookie(res){res.setHeader("Set-Cookie",cookieName+"=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0");}
 export const lifetime = 30 * 86400;
 const titles = ['Archivist','Astronomer','Botanist','Cartographer','Curator','Explorer','Librarian','Naturalist','Scholar','Tracker'];
 export function requireThat(ok, status = 400) {
