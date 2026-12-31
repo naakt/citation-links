@@ -23,3 +23,7 @@ Each subsequent feature PR is stacked against the preceding review branch so its
 ### Phase 2 — themed online menu
 
 The full game uses the same published Lite palette and responsive CSS, with Reading Room, After Hours and System plus layout preferences. Online race/queue controls remain distinct; tutorial and the three explorers link to the same-origin Lite site without transmitting play data. The anonymous title is never editable.
+
+### Phase 3 — verified custom races
+
+Quick Play and the waiting/private rooms keep the fixed five-minute Standard two-way rules. The server samples a feasible hop-length bucket uniformly, then a pair. Custom solo setup uses the active public arXiv collection; choose a modifier, feasible maximum shuffle hops, challenge, 3/5/10/15-minute clock, hint settings and optional total-hop prediction. The server independently validates the selected challenge and settings and applies the shared v6 cost formula (faster finishes earn a larger time reward, exact guesses get at most 25 points, each missed hop costs 25 up to 150). It rejects oversized guesses and client-submitted points. Custom results are visible only in the player's recent history; legacy verified standard results are preserved by the additive SQLite migration. Take a consistent backup before upgrading; an older binary expects the pre-migration schema, so restore the backup for rollback instead of running the old binary on migrated state.

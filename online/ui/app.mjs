@@ -1,3 +1,4 @@
+import {randomChallenge,maxPredictedHops} from '/play/core.mjs';
 import {THEME_KEY,LAYOUT_KEY,normalizeTheme,normalizeLayout,readPreference,savePreference} from './preferences.mjs';
 const $=id=>document.getElementById(id);
 let playerName;
@@ -79,6 +80,47 @@ async function play(input={action:'state'}){
   }
 }
 $('start').onclick=()=>play({action:'start'});
+let challengeOptions=[],optionsRequest=0;
+function replaceOptions(select,items,value){
+  select.replaceChildren(...items.map(([id,label])=>{const option=element('option',label);option.value=id;return option;}));
+  if(items.some(([id])=>String(id)===String(value)))select.value=value;
+}
+function selectedChallenge(){return challengeOptions.find(c=>c.id===$('challenge').value);}
+function refreshPrediction(){
+  const c=selectedChallenge(),p=$('prediction');
+  p.value='';p.disabled=!c||!$('link-hints').checked;
+  if(c){p.min=c.minHops;p.max=Math.min(maxPredictedHops(c.minHops),$('modifier').value==='limited'?c.minHops+2:Infinity);}
+  $('challenge-info').textContent=c?c.start+' → '+c.target+' · '+c.minHops+' hops · '+c.direction:'No valid challenge under these rules.';
+  $('custom-start').disabled=!c;
+}
+function fillChallenges(shuffle=false){
+  const eligible=challengeOptions.filter(c=>c.minHops<=Number($('cap').value));
+  const chosen=shuffle?randomChallenge(eligible,$('challenge').value,Number($('cap').value))?.id:$('challenge').value;
+  replaceOptions($('challenge'),eligible.map(c=>[c.id,c.minHops+' hops · '+c.start+' → '+c.target]),chosen);
+  refreshPrediction();
+}
+async function loadOptions(){
+  const request=++optionsRequest; $('custom-start').disabled=true;
+  const data=await api('options?modifier='+encodeURIComponent($('modifier').value));
+  if(request!==optionsRequest)return;
+  challengeOptions=data.challenges;
+  replaceOptions($('modifier'),data.modifiers.map(m=>[m.id,m.label]),data.modifier);
+  replaceOptions($('cap'),data.hopLengths.map(n=>[n,'Up to '+n+' hops']),data.hopLengths.at(-1));
+  fillChallenges(true);
+}
+$('custom').ontoggle=()=>{if($('custom').open&&!challengeOptions.length)loadOptions().catch(report);};
+$('modifier').onchange=()=>loadOptions().catch(report);
+$('cap').onchange=()=>fillChallenges(true);
+$('challenge').onchange=refreshPrediction;
+$('link-hints').onchange=refreshPrediction;
+$('shuffle').onclick=()=>fillChallenges(true);
+$('custom-form').onsubmit=event=>{
+  event.preventDefault();
+  if(!selectedChallenge()||!$('custom-form').reportValidity())return;
+  play({action:'start',settings:{modifier:$('modifier').value,duration:Number($('duration').value),
+    maxHops:Number($('cap').value),challenge:$('challenge').value,targetHint:$('target-hint').checked,
+    linkHints:$('link-hints').checked,predictedHops:$('prediction').disabled||$('prediction').value===''?null:Number($('prediction').value)}});
+};
 $('enqueue').onclick=()=>play({action:'enqueue'});
 $('dequeue').onclick=()=>play({action:'dequeue'});
 document.addEventListener('visibilitychange',()=>{
@@ -122,7 +164,7 @@ function render({race,recent,room,waiting}){
   if(key===lastRace && race?.status!=='starting')return;
   lastRace=key;
   clearInterval(clock);
-  $('recent').replaceChildren(...recent.map(r=>element('li',r.points+' points · '+r.hops+' hops · '+r.status+' · v'+r.formula)));
+  $('recent').replaceChildren(...recent.map(r=>element('li',r.points+' points · '+r.hops+' hops · '+r.status+' · v'+r.formula+(r.ranked?'':' · custom'))));
   const panel=$('race');
   panel.replaceChildren();
 
@@ -142,11 +184,12 @@ function render({race,recent,room,waiting}){
     return;
   }
   panel.append(element('h2','Destination'),element('p',race.destination),
-    element('p',race.hops+(race.hops===1?' hop':' hops')+' · shortest '+race.minimum));
+    element('p',race.hops+(race.hops===1?' hop':' hops')+(race.minimum===null?' · shortest hidden':' · shortest '+race.minimum)+(race.hopBudget===null?'':' · budget '+race.hopBudget)+(race.ranked?' · ranked':' · custom')));
   if(race.status!=='running'){
     if($('rankings').open)refreshLeaderboard().catch(report);
-    panel.append(element('h2',({complete:'Finished',quit:'Quit',timeout:'Time expired',resolved:'Auto-resolved'})[race.status]),
+    panel.append(element('h2',({complete:'Finished',quit:'Quit',timeout:'Time expired',resolved:'Auto-resolved',failed:'Hop budget exhausted'})[race.status]),
       element('p',race.points===null?'Unscored':race.points+' points'));
+    if(race.cost)panel.append(element('p','Time reward '+race.cost.timeReward+'/400 · prediction credit +'+race.cost.predictionCredit+' · prediction penalty −'+race.cost.predictionPenalty));
     if(race.solution){
       const route=element('ol','');
       route.append(...race.solution.map(title=>element('li',title)));
@@ -164,6 +207,9 @@ function render({race,recent,room,waiting}){
   clock=setInterval(tick,500);
   tick();
   panel.append(time,element('h2','Current paper'),element('p',race.current),element('h2','Choose a citation'));
+  if(race.prediction!==null)panel.append(element('p','Predicted '+race.prediction+' hops'));
+  if(race.hint>0)panel.append(action('Link hint (−50 points)',()=>play({id,sequence,action:'hint'})));
+  if(race.backtrack)panel.append(action('Return along your route',()=>play({id,sequence,action:'backtrack'})));
   if(race.rescue)panel.append(element('p','Rescue narrowed the choices (−150 points).'));
   for(const item of race.choices){
     const button=action((item.goal?'Destination · ':'')+item.title,()=>play({id,sequence,action:'move',destination:item.id}));

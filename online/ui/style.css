@@ -33,3 +33,6 @@ html[data-layout=mobile] .online-menu{grid-template-columns:1fr}
 html[data-layout=desktop] .online-shell{max-width:1120px}
 @media(max-width:720px){.online-menu{grid-template-columns:1fr}.online-shell{width:calc(100% - 24px)}.online-card,#race:not(:empty){padding:14px}.online-header{margin-bottom:1rem}}
 @media(prefers-reduced-motion:reduce){.online *{scroll-behavior:auto!important}}
+
+.online .online-check{display:flex;align-items:center;gap:8px;min-height:44px}
+.online .online-check input{width:24px;min-width:24px;height:24px;min-height:24px}

@@ -1,4 +1,4 @@
-import {raceRequest,initRaces,leaderboard,maintain} from './races.mjs';
+import {raceRequest,initRaces,leaderboard,maintain,catalog} from './races.mjs';
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
@@ -60,6 +60,10 @@ export function createApp({file,origin}) {
       const {player}=authenticate(req);
       if(player)requireThat(perPlayer(player,180),429);
       if(req.method==='GET' && path==='/me')return send({player:player??null});
+      if(req.method==='GET' && path.startsWith('/options?modifier=')){
+        requireThat(player,401);
+        return send(catalog.options(path.slice('/options?modifier='.length)));
+      }
       if(req.method==='GET' && path==='/leaderboard'){
         requireThat(player,401);
         const now=Date.now();

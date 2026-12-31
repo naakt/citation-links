@@ -1,8 +1,9 @@
 import {readFileSync} from 'node:fs';
-import {randomUUID,randomBytes,randomInt,createHash} from 'node:crypto';
+import {randomUUID,randomBytes,createHash} from 'node:crypto';
 import {COST_VERSION,graphModel,shortest,newRace,expire,move,legalRaceLinks,completedRaceCost,
-  racePoints,resolveRace,resolvePoints,canResolve} from '../public-dashboard/play/core.mjs';
+  racePoints,resolveRace,resolvePoints,canResolve,randomChallenge,manualHintRemovalCount,useLinkHint,backtrackTarget,backtrack} from '../public-dashboard/play/core.mjs';
 import {requireThat} from './identity.mjs';
+import {createCatalog,random} from './options.mjs';
 
 const play=new URL('../public-dashboard/play/',import.meta.url);
 const manifest=JSON.parse(readFileSync(new URL('manifest.json',play)));
@@ -13,7 +14,8 @@ export const model=graphModel(JSON.parse(bytes));
 const pool=[...model.challenges.values()].filter(c=>c.direction==='both' && c.minHops>=2 &&
   shortest(model,c.start,c.target,c.direction)===c.minHops);
 if(!pool.length)throw Error('No verified two-way challenges');
-export const choose=()=>pool[randomInt(pool.length)];
+export const choose=()=>randomChallenge(pool,null,Infinity,random);
+export const catalog=createCatalog(model);
 export const version=dataset.id;
 export function exact(input,...names) {
   requireThat(Object.keys(input).length===names.length && names.every(k=>Object.hasOwn(input,k)));
@@ -46,9 +48,11 @@ export function initRaces(db) {
     );
     CREATE INDEX IF NOT EXISTS waiting_order ON waiting(joined,player);
   `);
+  // Preserve old scores and old sessions; custom runs cannot enter the standard board.
+  if(!db.prepare('PRAGMA table_info(results)').all().some(c=>c.name==='ranked'))db.exec('ALTER TABLE results ADD COLUMN ranked INTEGER NOT NULL DEFAULT 1');
 }
-export function start(db,player,challenge,now) {
-  const race=newRace(model,challenge,300,now,true,true);
+export function start(db,player,challenge,now,config=null) {
+  const race={...(config?newRace(model,challenge,config.duration,now,config.targetHint,config.linkHints,config.predictedHops,config.modifier):newRace(model,challenge,300,now,true,true)),ranked:!config};
   db.prepare('INSERT OR REPLACE INTO races VALUES (?,?,?,?,?)')
     .run(player,randomUUID(),version,0,JSON.stringify(race));
 }
@@ -70,6 +74,12 @@ export function act(db,row,input,now) {
     requireThat(typeof input.destination==='string' && race.moves.length<1024);
     requireThat(legalRaceLinks(model,race).some(link=>link.paper.id===input.destination));
     next=move(model,race,input.destination,now);
+  }else if(input.action==='hint'){
+    requireThat(manualHintRemovalCount(model,race)>0);
+    next=useLinkHint(model,race,now);
+  }else if(input.action==='backtrack'){
+    requireThat(race.moves.length<1024 && backtrackTarget(model,race)!==null);
+    next=backtrack(model,race,now);
   }else if(input.action==='resolve' && canResolve(race)){
     next=resolveRace(model,race,now);
     requireThat(next.status==='resolved');
@@ -79,13 +89,13 @@ export function act(db,row,input,now) {
   }
   db.prepare('UPDATE races SET sequence=sequence+1,state=? WHERE id=?').run(JSON.stringify(next),id);
   if(['complete','resolved'].includes(next.status)){
-    db.prepare('INSERT INTO results VALUES (?,?,?,?,?,?,?,?,?,?)').run(id,player,version,COST_VERSION,
-      next.challenge.id,points(next),next.moves.length,now-next.startAt,now,next.status);
+    db.prepare('INSERT INTO results (id,player,version,formula,challenge,points,hops,elapsed,finished,status,ranked) VALUES (?,?,?,?,?,?,?,?,?,?,?)').run(id,player,version,COST_VERSION,
+      next.challenge.id,points(next),next.moves.length,now-next.startAt,now,next.status,Number(next.ranked!==false));
     // Keep at most the latest 20 results and the best eligible result.
     db.prepare(`DELETE FROM results WHERE player=? AND id NOT IN (
       SELECT id FROM results WHERE player=? ORDER BY finished DESC,id DESC LIMIT 20
     ) AND id NOT IN (
-      SELECT id FROM results WHERE player=? AND status='complete' AND version=? AND formula=?
+      SELECT id FROM results WHERE player=? AND status='complete' AND ranked=1 AND version=? AND formula=?
       ORDER BY points DESC,elapsed,finished,id LIMIT 1
     )`).run(player,player,player,version,COST_VERSION);
   }
@@ -102,11 +112,13 @@ export function view(row,now){
   const title=id=>model.papers.get(id).title;
   const target=race.challenge.target;
   const choices=race.status==='running'?legalRaceLinks(model,race).map(({paper})=>({
-    id:paper.id,title:paper.title,goal:paper.id===target
+    id:paper.id,title:paper.title,goal:race.targetHint&&paper.id===target
   })).sort((a,b)=>Number(b.goal)-Number(a.goal)):[];
   return {id,sequence,status:race.status,remaining:Math.max(0,race.deadline-(race.endAt??now)),
     current:title(race.current),destination:title(target),hops:race.moves.length,
-    minimum:race.challenge.minHops,choices,points:points(race),rescue:race.rescueUsed,
+    minimum:race.modifier==='blind'&&race.status==='running'?null:race.challenge.minHops,choices,points:points(race),rescue:race.rescueUsed,
+    ranked:race.ranked!==false,modifier:race.modifier,prediction:race.predictedHops,hopBudget:race.hopBudget,
+    hint:manualHintRemovalCount(model,race),backtrack:backtrackTarget(model,race)!==null,cost:completedRaceCost(race),
     resolve:canResolve(race)?resolvePoints(race):null,solution:race.solution?.map(title)};
 }
 const rules=version+'-'+COST_VERSION;
@@ -175,9 +187,13 @@ export function raceRequest(db,player,input,now=Date.now()){
         pairWaiting(db,now);
       }
     }else if(['start','create','join'].includes(action)){
-      exact(input,'action',...(action==='join'?['code']:[]));
+      exact(input,'action',...(action==='join'?['code']:action==='start'&&Object.hasOwn(input,'settings')?['settings']:[]));
       requireThat(!room && !isWaiting(db,player,now) && row?.race.status!=='running',409);
-      if(action==='start'){requireCapacity(db,1,now);start(db,player,choose(),now);}
+      if(action==='start'){
+        requireCapacity(db,1,now);
+        const config=Object.hasOwn(input,'settings')?catalog.configure(input.settings):null;
+        start(db,player,config?.challenge??choose(),now,config);
+      }
       else{
         const invite=action==='create'?randomBytes(8).toString('hex'):code;
         requireThat(typeof invite==='string' && /^[a-f0-9]{16}$/.test(invite));
@@ -208,7 +224,7 @@ export function raceRequest(db,player,input,now=Date.now()){
       requireThat(row && room?.phase!=='waiting',409);
       act(db,row,input,now);
     }
-    const recent=db.prepare('SELECT points,hops,elapsed,status,formula FROM results WHERE player=? ORDER BY finished DESC LIMIT 5').all(player);
+    const recent=db.prepare('SELECT points,hops,elapsed,status,formula,ranked FROM results WHERE player=? ORDER BY finished DESC LIMIT 5').all(player);
     const next=standings(db,player,now);
     const waiting=isWaiting(db,player,now);
     return {race:waiting||next?.phase==='waiting'?null:view(current(db,player,now),now),recent,room:next,waiting};
@@ -224,7 +240,7 @@ export function leaderboard(db){
     WITH best AS (
       SELECT player AS name,points,hops,elapsed,finished,
         ROW_NUMBER() OVER (PARTITION BY player ORDER BY points DESC, elapsed, finished, id) AS rank
-      FROM results WHERE version=? AND formula=? AND status='complete'
+      FROM results WHERE version=? AND formula=? AND status='complete' AND ranked=1
     )
     SELECT name,points,hops,elapsed FROM best WHERE rank=1
     ORDER BY points DESC,elapsed,finished,name LIMIT 20
