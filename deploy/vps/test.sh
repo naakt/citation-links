@@ -43,5 +43,11 @@ for service in game online; do
     stack exec -T "$service" sh -c 'if [ -r /sys/fs/cgroup/memory.peak ]; then cat /sys/fs/cgroup/memory.peak; fi; if [ -r /sys/fs/cgroup/memory.events ]; then cat /sys/fs/cgroup/memory.events; fi'
 done
 if [ "${RUN_ONLINE_BROWSER:-0}" = 1 ]; then
+    # Match production Secure/HttpOnly __Host-cookie semantics. The local
+    # IP certificate is issued by Caddy's internal test CA; only the browser
+    # test context ignores its untrusted test certificate.
+    export SITE_ADDRESS=https://127.0.0.1:8443 ONLINE_ORIGIN=https://127.0.0.1:18443
+    stack up -d --no-build --pull never --wait --wait-timeout 90
+    curl -kfsS --max-time 15 "$ONLINE_ORIGIN/online/me" | grep -q '"player":null'
     python3 ../../online/test/browser_smoke.py "$ONLINE_ORIGIN/online/"
 fi

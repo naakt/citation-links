@@ -3,18 +3,22 @@ import sys
 from playwright.sync_api import sync_playwright, expect
 
 def main(url):
-    assert url.startswith("http://127.0.0.1:") and url.endswith("/online/")
+    assert url.startswith("https://127.0.0.1:") and url.endswith("/online/")
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         errors = []
         try:
-            a = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True).new_page()
-            b = browser.new_context(viewport={"width": 1280, "height": 900}).new_page()
+            a = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, ignore_https_errors=True).new_page()
+            b = browser.new_context(viewport={"width": 1280, "height": 900}, ignore_https_errors=True).new_page()
             for page in (a, b):
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.on("dialog", lambda dialog: dialog.accept())
                 page.goto(url)
-                expect(page.locator("#welcome")).to_contain_text("Playing as")
+                try:
+                    expect(page.locator("#welcome")).to_contain_text("Playing as", timeout=15000)
+                except AssertionError:
+                    print("Online boot status:", page.locator("#message").inner_text(), "page errors:", errors)
+                    raise
                 expect(page.locator("input[type=password]")).to_have_count(0)
             title = a.locator("#welcome").inner_text()
             assert title != b.locator("#welcome").inner_text()
@@ -43,7 +47,7 @@ def main(url):
                 expect(page.locator("#enqueue")).to_be_visible()
             a.locator("#rankings summary").click()
             expect(a.locator("#leaderboard li").first).to_be_visible()
-            c = browser.new_context().new_page()
+            c = browser.new_context(ignore_https_errors=True).new_page()
             urls = []
             c.on("request", lambda r: urls.append(r.url))
             c.goto(url.replace("/online/", "/play/"))
