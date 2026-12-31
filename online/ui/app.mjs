@@ -46,6 +46,12 @@ async function refreshLeaderboard(){
   if(!rows.length)$('leaderboard').append(element('li','No completed races yet.'));
 }
 $('rankings').ontoggle=()=>{if($('rankings').open)refreshLeaderboard().catch(report);};
+async function refreshProgress(){
+  const {career,achievements}=await api('progress');
+  $('career').textContent=career.rank+' · '+career.xp+' XP · '+career.challenges+' distinct challenges'+(career.next?' · '+career.remaining+' XP to '+career.next:'');
+  $('badges').replaceChildren(...achievements.map(a=>element('li',a.title+' · '+a.value+'/'+a.goal+(a.unlocked?' · Unlocked':'')+' — '+a.description)));
+}
+$('progress').ontoggle=()=>{if($('progress').open)refreshProgress().catch(report);};
 
 let busy=false,clock,poll,queued,lastRace,invite,inQueue=false;
 function element(tag,text){
@@ -83,6 +89,7 @@ async function play(input={action:'state'}){
   }
 }
 $('start').onclick=()=>play({action:'start'});
+$('daily').onclick=()=>play({action:'daily'});
 const presentModes=['fog','metro','dungeon','graph','tree'];
 let viewMode='list',viewRaceId=null,returnDirection=null;
 function setupView(){
@@ -291,6 +298,7 @@ function render({race,recent,room,waiting}){
     element('p',race.hops+(race.hops===1?' hop':' hops')+(race.minimum===null?' · shortest hidden':' · shortest '+race.minimum)+(race.hopBudget===null?'':' · budget '+race.hopBudget)+(race.ranked?' · ranked':' · custom')));
   if(race.status!=='running'){
     if($('rankings').open)refreshLeaderboard().catch(report);
+    if($('progress').open)refreshProgress().catch(report);
     panel.append(element('h2',({complete:'Finished',quit:'Quit',timeout:'Time expired',resolved:'Auto-resolved',failed:'Hop budget exhausted'})[race.status]),
       element('p',race.points===null?'Unscored':race.points+' points'));
     if(race.cost)panel.append(element('p','Time reward '+race.cost.timeReward+'/400 · prediction credit +'+race.cost.predictionCredit+' · prediction penalty −'+race.cost.predictionPenalty));

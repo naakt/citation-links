@@ -100,6 +100,12 @@ def main(url):
             a.locator("[data-preview-commit=true]").click()
             expect(a.locator("#race")).to_contain_text("1 hop")
             a.get_by_role("button", name="Quit race").click()
+            a.locator("#progress summary").click()
+            expect(a.locator("#career")).to_contain_text("XP")
+            expect(a.locator("#badges li")).to_have_count(7)
+            a.locator("#daily").click()
+            expect(a.locator("#race")).to_contain_text("custom")
+            a.get_by_role("button", name="Quit race").click()
             c = browser.new_context(ignore_https_errors=True).new_page()
             urls = []
             c.on("request", lambda r: urls.append(r.url))

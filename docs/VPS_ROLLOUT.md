@@ -39,3 +39,7 @@ Reuse the same Lite citation views module and library theme stylesheet for Fog A
 ### Phase 6 — Branching Tree, explicitly unranked
 
 Choose Branching Tree in custom setup. The shared renderer requests a read-only preview from the authenticated server, which validates the exact race ID, sequence, active clock, legal candidate and custom Tree configuration. It returns at most six projected legal onward titles (and a total) without advancing the hop, clock, score or sequence. Blind/Hardcore, active hints/rescue, impending rescue, ranked solo and multiplayer cannot preview. Commit is a separate verified move. The existing per-player/IP/global limits apply; no new public graph API or storage.
+
+### Phase 7 — daily challenge and private progression
+
+The server selects the same UTC daily challenge as Lite, under fixed five-minute Standard custom rules. Daily scores stay separate from the standard ranked board. Research XP, career ranks and the same seven achievements are computed using shared Lite rules from verified completions, not submitted by the browser. A bounded current-dataset progress row belongs to each anonymous cookie identity; repeat challenge wins cannot farm XP, progress resets on dataset changes or identity expiry, and Tree-assisted races are excluded. The rank title is private career progress, not the public generated pseudonym. There is no public profile or user data submission.
