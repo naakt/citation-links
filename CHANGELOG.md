@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add a dedicated Other game modes gallery to the home menu with five themed selectable cards. Quick Play and new Custom races explicitly start in Classic list.
+- Preserve alternative navigation context when no choices match a filter, improve keyboard paging and dungeon arrow-key handling, center single graph nodes, connect subway journey stops, and avoid repeated route scans or full exit-bank copies. Suppress branch projections immediately before automatic rescue.
+- Compact the README into core and alternative mode overviews; retain detailed gameplay and deployment guidance in docs/GAMEPLAY.md. Expand desktop/mobile gallery and empty-filter regression coverage.
+
 - Add Knowledge Graph as a browser-local alternative citation view. Displays clickable labelled nodes around the current paper and a persistent recent travelled path. Revisited nodes are marked; repeated trips and backtracks remain in history. Pages make high-degree papers manageable without bypassing legal choices.
 
 - Add Retro TUI Dungeon as a browser-local alternative citation view. Uses a top-down terminal-style room and arrow-key exits, with the previous legal matching citation pinned as a marked entrance door on each page. Large citation neighborhoods are searchable and paginated; unavailable return links stay informational.

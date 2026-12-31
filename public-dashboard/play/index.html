@@ -24,6 +24,7 @@
           <nav class="menu-options" aria-label="Game menu">
             <button type="button" class="menu-choice menu-primary" id="quick-play" disabled><span><strong>Quick Play · 5 min</strong></span><span class="menu-arrow" aria-hidden="true">→</span></button>
             <button type="button" class="menu-choice" id="menu-play"><span><strong>Custom race</strong></span><span class="menu-arrow" aria-hidden="true">→</span></button>
+            <button type="button" class="menu-choice" id="menu-modes"><span><strong>Other game modes</strong></span><span class="menu-arrow" aria-hidden="true">→</span></button>
             <a class="menu-choice" id="menu-explore" href="./explore.html"><span><strong>Explore citation links</strong></span><span class="menu-arrow" aria-hidden="true">→</span></a>
             <button type="button" class="menu-choice" id="menu-help"><span><strong>How to play</strong></span><span class="menu-arrow" aria-hidden="true">→</span></button>
             <button type="button" class="menu-choice" id="menu-leaderboard"><span><strong>Scores and history</strong></span><span class="menu-arrow" aria-hidden="true">→</span></button>
@@ -37,6 +38,11 @@
         </div>
       </div>
       <noscript><p>Enable JavaScript to play Research Race.</p></noscript>
+    </section>
+    <section id="modes" class="menu-subscreen" aria-labelledby="modes-title" hidden>
+      <div class="screen-heading"><div><h1 id="modes-title" tabindex="-1">Other game modes</h1><p class="intro">Choose a way to navigate the same citation race. Then set up your challenge.</p></div><button type="button" class="ghost" id="modes-back">← Main menu</button></div>
+      <div id="game-mode-cards" class="game-mode-grid"></div>
+      <p class="mode-note">All modes use the same local scoring rules. Branch inspection provides additional information; guided practice and cursor ghosts use Classic list.</p>
     </section>
     <section id="help" class="menu-subscreen" aria-labelledby="help-title" hidden>
       <div class="screen-heading"><div><h1 id="help-title" tabindex="-1">How to play</h1><p class="intro">Find a path between two academic papers before the timer expires.</p></div><button type="button" class="ghost" id="help-back">← Main menu</button></div>

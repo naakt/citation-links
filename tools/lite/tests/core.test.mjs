@@ -1386,3 +1386,37 @@ test('dungeon pages pin a legal previous entrance across dense citation neighbor
 });
 
 test('Knowledge Graph exposes bounded legal pages without changing race state',()=>{const r=newRace(practice,c,300,0);const items=legalRaceLinks(practice,r);const before=JSON.stringify(r);const ctx=citationContext(practice,r,items,'graph',0);assert.ok(ctx.page.visible.every(x=>items.includes(x)));assert.ok(ctx.page.visible.length<=4);assert.equal(activeCitationView('graph'),'graph');assert.equal(JSON.stringify(r),before);});
+
+test('route memory is reused for the same immutable race and updated on a hop',()=>{
+  const r=newRace(practice,c,300,0),items=legalRaceLinks(practice,r);
+  const a=citationContext(practice,r,items,'fog'),b=citationContext(practice,r,[],'graph');
+  assert.equal(a.memory,b.memory);
+  assert.equal(b.page.visible.length,0);
+  const next=move(practice,r,items[0].paper.id,100);
+  const updated=citationContext(practice,next,legalRaceLinks(practice,next),'metro');
+  assert.notEqual(updated.memory,a.memory);
+  assert.equal(updated.memory.previous,r.current);
+  assert.equal(updated.memory.recent.at(-1).id,next.current);
+});
+test('route memory tracks repeated visits past the recent horizon',()=>{
+  const r={challenge:{start:'A'},moves:[{from:'A',to:'B'},{from:'B',to:'C'},{from:'C',to:'A',backtrack:true}]};
+  const m=citationMemory(r,2);
+  assert.equal(m.omitted,2);assert.equal(m.seen.size,3);
+  assert.deepEqual(m.recent,[{id:'C',hop:2,repeat:false,backtrack:false},{id:'A',hop:3,repeat:true,backtrack:true}]);
+});
+test('pinned pagination preserves order around the pinned index and single-item pages',()=>{
+  const items=Array.from({length:11},(_,i)=>({paper:{id:'P'+i}}));
+  for(const pin of ['P0','P4','P10','missing']){
+    const expected=items.filter(x=>x.paper.id!==pin);
+    const first=citationPage(items,0,4,pin),pool=[];
+    for(let i=0;i<first.pages;i++){const p=citationPage(items,i,4,pin);pool.push(...p.items);assert.ok(p.visible.length<=4);}
+    assert.deepEqual(pool,expected);
+  }
+  assert.equal(citationPage(items,0,1,'P0').visible.length,1);
+});
+test('branch inspection refuses projections that would activate automatic rescue',()=>{
+  const r=newRace(practice,c,300,0),id=legalRaceLinks(practice,r)[0].paper.id;
+  const near={...r,linkHints:true,moves:Array(r.challenge.minHops*3-1).fill({from:r.current,to:r.current,at:0})};
+  assert.equal(branchPreview(practice,near,id),null);
+  assert.equal(branchPreview(practice,{...r,status:'timeout'},id),null);
+});

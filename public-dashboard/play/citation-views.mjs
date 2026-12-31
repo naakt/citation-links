@@ -1,24 +1,32 @@
 /** Alternative, browser-local presentation of the existing legal citation choices.
  * This module never commits a move, changes a timer, writes storage or requests data. */
-import {pageSlice,legalRaceLinks,move,rescueActive} from './core.mjs';
+import {pageSlice,legalRaceLinks,move,rescueActive,rescueThreshold} from './core.mjs';
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const button=(text,action,disabled=false)=>{const n=el('button',text,'secondary');n.type='button';n.disabled=disabled;n.addEventListener('click',action);return n;};
 export function citationMemory(race,limit=12){
-  const route=[race.challenge.start,...race.moves.map(m=>m.to)],seen=new Set(),recent=[];
-  for(let i=0;i<route.length;i++){const id=route[i];if(i>=Math.max(0,route.length-limit))recent.push({id,hop:i,repeat:seen.has(id),backtrack:!!race.moves[i-1]?.backtrack});seen.add(id);}
-  return {seen,recent,previous:race.moves.at(-1)?.from??null,omitted:Math.max(0,route.length-limit)};
+  const length=race.moves.length+1,omitted=Math.max(0,length-limit),seen=new Set(),recent=[];
+  for(let i=0;i<length;i++){const id=i===0?race.challenge.start:race.moves[i-1].to;if(i>=omitted)recent.push({id,hop:i,repeat:seen.has(id),backtrack:!!race.moves[i-1]?.backtrack});seen.add(id);}
+  return {seen,recent,previous:race.moves.at(-1)?.from??null,omitted};
 }
+const memoryByRace=new WeakMap();
 export function citationPage(filtered,index,size,pin=null){
-  const pinned=pin===null?null:filtered.find(x=>x.paper.id===pin)??null;
-  const pool=pinned?filtered.filter(x=>x.paper.id!==pin):filtered;
-  const page=pageSlice(pool,index,Math.max(1,size-(pinned?1:0)));
-  return {...page,pinned,visible:[...page.items,...(pinned?[pinned]:[])]};
+  if(!Array.isArray(filtered)||!Number.isSafeInteger(size)||size<1)throw Error('Invalid result page');
+  const pinIndex=pin===null||size===1?-1:filtered.findIndex(x=>x.paper.id===pin);
+  if(pinIndex<0){const page=pageSlice(filtered,index,size);return {...page,pinned:null,visible:page.items};}
+  const pinned=filtered[pinIndex],total=filtered.length-1,capacity=size-1;
+  const pages=Math.max(1,Math.ceil(total/capacity)),pageIndex=Math.max(0,Math.min(pages-1,Number.isSafeInteger(index)?index:0));
+  const start=pageIndex*capacity,end=Math.min(total,start+capacity);
+  const items=[];
+  for(let i=start;i<end;i++)items.push(filtered[i+(i>=pinIndex?1:0)]);
+  return {items,start,end,index:pageIndex,pages,total,pinned,visible:[...items,pinned]};
 }
 export function activeCitationView(requested,{practice=false,visual=false}={}){
   return !practice&&!visual&&Object.hasOwn(CITATION_VIEWS,requested)?requested:'list';
 }
 export function citationContext(model,race,filtered,mode,index=0){
-  const memory=citationMemory(race),config=CITATION_VIEWS[mode];
+  let memory=memoryByRace.get(race);
+  if(!memory){memory=citationMemory(race);memoryByRace.set(race,memory);}
+  const config=CITATION_VIEWS[mode];
   const page=citationPage(filtered,index,config?.size??60,config?.pinPrevious?memory.previous:null);
   return {model,race,filtered,memory,page,current:model.papers.get(race.current)};
 }
@@ -67,7 +75,7 @@ function subway(root,ctx,ui){
 /** A speculative next-hop snapshot. Never mutates the running race or uses real time.
  * Do not disclose hint/rescue-filtered alternatives or weaken Blind/Hardcore rules. */
 export function branchPreview(model,race,id){
-  if(['blind','hardcore'].includes(race.modifier)||race.hiddenLinks.length||rescueActive(race))return null;
+  if(race.status!=='running'||['blind','hardcore'].includes(race.modifier)||race.hiddenLinks.length||rescueActive(race)||(race.linkHints&&race.moves.length+1>=rescueThreshold(race)))return null;
   if(!legalRaceLinks(model,race).some(x=>x.paper.id===id))return null;
   const projected=move(model,race,id,race.moves.at(-1)?.at??race.startAt);
   if(projected.status!=='running')return [];
@@ -91,6 +99,7 @@ function branchingTree(root,ctx,ui){
     return b;
   };
   root.append(current);
+  if(!ctx.page.visible.length)return;
   if(!picked){
     const choices=el('div',undefined,'citation-tree-options');
     for(const item of ctx.page.visible)choices.append(inspect(item));
@@ -133,8 +142,8 @@ function retroDungeon(root,ctx,ui){
   }
   grid.addEventListener('keydown',event=>{
     const dir={ArrowUp:'north',ArrowRight:'east',ArrowDown:'south',ArrowLeft:'west'}[event.key];
-    if(!dir||event.altKey||event.ctrlKey||event.metaKey||event.repeat)return;
-    const door=grid.querySelector('[data-door="'+dir+'"]');if(door){event.preventDefault();door.click();}
+    if(!dir||event.altKey||event.ctrlKey||event.metaKey)return;
+    const door=grid.querySelector('[data-door="'+dir+'"]');if(door){event.preventDefault();if(!event.repeat)door.click();}
   });
   const previous=ctx.memory.previous;
   if(previous&&!ctx.page.pinned)root.append(el('p','↶ Arrived from '+ctx.model.papers.get(previous).title+' · not a displayed legal exit','muted small'));
@@ -154,9 +163,9 @@ function knowledgeGraph(root,ctx,ui){
 }
 
 export const CITATION_VIEWS=Object.freeze({
-  graph:Object.freeze({label:'Knowledge Graph',size:4,render:knowledgeGraph}),
-  dungeon:Object.freeze({label:'Retro TUI Dungeon',size:4,pinPrevious:true,render:retroDungeon}),
-  tree:Object.freeze({label:'Branching Tree',size:6,render:branchingTree}),
-  metro:Object.freeze({label:'Subway Transit',size:6,render:subway}),
-  fog:Object.freeze({label:'Fog Atlas',size:6,render:fogAtlas}),
+  fog:Object.freeze({label:'Fog Atlas',description:'Reveal connected tiles and keep a map of discovered papers.',size:6,render:fogAtlas}),
+  metro:Object.freeze({label:'Subway Transit',description:'Ride citation lines and trace your journey through past stations.',size:6,render:subway}),
+  tree:Object.freeze({label:'Branching Tree',description:'Inspect possible onward links before committing your next hop.',size:6,render:branchingTree}),
+  dungeon:Object.freeze({label:'Retro TUI Dungeon',description:'Navigate terminal-style rooms and marked return doors.',size:4,pinPrevious:true,render:retroDungeon}),
+  graph:Object.freeze({label:'Knowledge Graph',description:'Explore linked paper nodes and spot previously visited connections.',size:4,render:knowledgeGraph}),
 });

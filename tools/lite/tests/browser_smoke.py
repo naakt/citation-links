@@ -45,7 +45,7 @@ def path_for(graph, challenge):
     raise AssertionError("Challenge impossible")
 
 def check_menu_layout(page):
-    for control,label in [("quick-play","Quick Play · 5 min"),("menu-play","Custom race"),
+    for control,label in [("quick-play","Quick Play · 5 min"),("menu-play","Custom race"),("menu-modes","Other game modes"),
                           ("menu-explore","Explore citation links"),
                           ("menu-leaderboard","Scores and history"),
                           ("menu-career","Progress and achievements")]:
@@ -508,6 +508,50 @@ def measure_first_race(browser, url):
             finally:
                 context.close()
 
+def check_mode_gallery(browser,url):
+    modes={"fog":"Fog Atlas","metro":"Subway Transit","tree":"Branching Tree",
+           "dungeon":"Retro TUI Dungeon","graph":"Knowledge Graph"}
+    for width,touch,theme in ((1280,False,"light"),(360,True,"dark")):
+        context=browser.new_context(viewport={"width":width,"height":920},is_mobile=touch,has_touch=touch,color_scheme=theme)
+        try:
+            page=context.new_page()
+            page.goto(url)
+            expect(page.locator("#quick-play")).to_be_enabled()
+            page.locator("#menu-modes").click()
+            expect(page.locator("#modes")).to_be_visible()
+            expect(page.locator("#game-mode-cards button")).to_have_count(5)
+            assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth+2")
+            assert page.url.endswith("#other-game-modes")
+            page.reload()
+            expect(page.locator("#modes-title")).to_be_visible()
+            for key,label in modes.items():
+                card=page.locator(f'#game-mode-cards [data-mode="{key}"]')
+                expect(card).to_contain_text(label)
+                card.click()
+                expect(page.locator("#setup")).to_be_visible()
+                expect(page.locator("#setup-next")).to_be_enabled()
+                page.locator("#setup-next").click()
+                expect(page.locator("#setup-citation-view")).to_have_value(key)
+                expect(page.locator("#race")).to_be_hidden()
+                page.goto(url+"#other-game-modes")
+                expect(page.locator("#modes")).to_be_visible()
+            # Selecting a mode followed by the normal home-menu path must not
+            # change the default Classic list experience.
+            page.locator('#game-mode-cards [data-mode="dungeon"]').click()
+            page.locator("#setup-menu").click()
+            page.locator("#menu-play").click()
+            expect(page.locator("#setup-next")).to_be_enabled()
+            page.locator("#setup-next").click()
+            expect(page.locator("#setup-citation-view")).to_have_value("list")
+            page.locator("#setup-citation-view").select_option("graph")
+            page.locator("#challenge-back").click()
+            page.locator("#setup-menu").click()
+            page.locator("#quick-play").click()
+            expect(page.locator("#links")).to_have_attribute("data-citation-view","list")
+            expect(page.locator("#hop-count")).to_have_text("0")
+        finally:
+            context.close()
+
 def check_alternative_views(browser,url,entry,graph,challenge):
     route=path_for(graph,challenge)
     titles={p["id"]:p["title"] for p in graph["papers"]}
@@ -523,6 +567,15 @@ def check_alternative_views(browser,url,entry,graph,challenge):
                 expect(page.locator("#citation-view-select")).to_have_value(mode)
                 expect(page.locator("#links")).to_have_attribute("data-citation-view",mode)
                 expect(page.locator("#hop-count")).to_have_text("0")
+                if page.locator("#filter").is_visible():
+                    page.locator("#filter").fill("no matching paper zz-qa-48291")
+                    expect(page.locator("#clear-filter")).to_be_visible()
+                    context_selector={"graph":".citation-graph-center","dungeon":".citation-dungeon-center",
+                                      "tree":".citation-tree-current","metro":".citation-subway-hub","fog":".citation-atlas-current"}
+                    expect(page.locator("#links "+context_selector[mode])).to_be_visible()
+                    expect(page.locator("#hop-count")).to_have_text("0")
+                    page.locator("#clear-filter").click()
+                    expect(page.locator("#clear-filter")).to_be_hidden()
                 for i,hop in enumerate(route):
                     card=page.locator(f'#links [data-paper-id="{hop}"]')
                     inspect=page.locator(f'#links [data-inspect-id="{hop}"]')
@@ -562,6 +615,7 @@ def main():
                 if os.environ.get("CHROMIUM_EXECUTABLE"):
                     options["executable_path"]=os.environ["CHROMIUM_EXECUTABLE"]
                 browser=pw.chromium.launch(**options)
+                check_mode_gallery(browser,url)
                 check_alternative_views(browser,url,entry,graph,challenge)
                 check_layout_modes(browser,url)
                 measure_first_race(browser,url)
