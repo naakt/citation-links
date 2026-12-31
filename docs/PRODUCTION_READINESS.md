@@ -33,3 +33,7 @@ Five-minute one-shot systemd timer checks public verification, local resource th
 ## P1 — off-site disaster recovery
 
 Backup wrapper serializes with releases, records running revision, and produces native WAL-consistent snapshots. Restore-check validates trusted checksum/current compatible schema into a new private stage, never touches live data. The test restores a committed guest/race; actual encrypted off-site storage, retention policy and recovery drill remain operator acceptance gates.
+
+## P1 — user-facing full edition
+
+Explicit ONLINE=1 production releases redirect / to /online/; static-only deployments still redirect to /play/. Both Lite practice and standalone Pages remain available. Release verification and mobile/desktop browser smoke check the expected entry point. Roll back using matching checkout and profile; older online images may still redirect to /play/.

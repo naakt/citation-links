@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Route the VPS root to the full online menu only when ONLINE=1; preserve static Lite and verify both root profiles.
+
 - Record backup release revision, serialize native backups with releases, and add non-destructive checksum/schema/integrity restoration rehearsal.
 
 - Add lightweight periodic readiness/resource/backup monitoring and systemd journal alerts; document independent external uptime escalation.

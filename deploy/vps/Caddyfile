@@ -23,7 +23,7 @@ http://127.0.0.1:9090 {
 	@modules path *.mjs
 	header @modules Content-Type text/javascript
 	import /etc/caddy/online/*.caddy
-	redir / /play/ 302
+	redir / {$HOME_PATH:/play/} 302
 	redir /walkthrough.html https://naakt.github.io/citation-links/walkthrough.html 302
 	file_server
 }

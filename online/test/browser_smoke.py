@@ -15,7 +15,8 @@ def main(url):
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.on("response", lambda r: failed_http.append((r.status, r.url.split("?")[0])) if r.status >= 400 else None)
                 page.on("dialog", lambda dialog: dialog.accept())
-                page.goto(url)
+                page.goto(url.removesuffix("/online/") + "/")
+                expect(page).to_have_url(url)
                 try:
                     expect(page.locator("#welcome")).to_contain_text("Playing as", timeout=15000)
                 except AssertionError:
