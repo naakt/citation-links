@@ -1,8 +1,8 @@
-import {raceRequest,initRaces,leaderboard,maintain,catalog,version,model} from './races.mjs';
+import {raceRequest,initRaces,leaderboard,maintain,catalog,version,model,forgetPlayer} from './races.mjs';
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
-import {identities, requireThat} from './identity.mjs';
+import {identities, requireThat, clearGuestCookie} from './identity.mjs';
 
 import {limiter} from './limits.mjs';
 import {progressView} from './progress.mjs';
@@ -11,7 +11,7 @@ import {createExplorer,canExplore} from './explore.mjs';
 const explore=createExplorer(model,version);
 const assets = new Map([
   ['/', ['index.html','text/html']], ['/app.mjs',['app.mjs','text/javascript']],
-  ['/style.css',['style.css','text/css']], ['/preferences.mjs',['preferences.mjs','text/javascript']], ['/projection.mjs',['projection.mjs','text/javascript']], ['/explore.html',['explore.html','text/html']], ['/explore.mjs',['explore.mjs','text/javascript']]
+  ['/style.css',['style.css','text/css']], ['/preferences.mjs',['preferences.mjs','text/javascript']], ['/projection.mjs',['projection.mjs','text/javascript']], ['/explore.html',['explore.html','text/html']], ['/explore.mjs',['explore.mjs','text/javascript']], ['/privacy.html',['privacy.html','text/html']], ['/privacy.mjs',['privacy.mjs','text/javascript']]
 ].map(([path,[name,type]])=>[path,[readFileSync(new URL('./ui/'+name,import.meta.url)),type]]));
 async function readInput(req,origin) {
   requireThat(req.headers.origin===origin,403);
@@ -30,7 +30,12 @@ async function readInput(req,origin) {
   return value;
 }
 
-export function createApp({file,origin}) {
+export function createApp({file,origin,privacyContact=process.env.PUBLIC_PRIVACY_CONTACT_URL||''}) {
+  if(privacyContact){
+    const u=new URL(privacyContact);
+    requireThat(u.protocol==='https:'&&!u.username&&!u.password&&!u.search&&!u.hash&&privacyContact.length<=300);
+    privacyContact=u.href;
+  }
   requireThat(new URL(origin).origin===origin);
   const {db,identify,authenticate}=identities(file);
   initRaces(db);
@@ -64,6 +69,7 @@ export function createApp({file,origin}) {
       const {player}=authenticate(req);
       if(player)requireThat(perPlayer(player,180),429);
       if(req.method==='GET' && path==='/me')return send({player:player??null});
+      if(req.method==='GET' && path==='/privacy-info')return send({contact:privacyContact||null});
       if(req.method==='GET' && path.startsWith('/options?modifier=')){
         requireThat(player,401);
         return send(catalog.options(path.slice('/options?modifier='.length)));
@@ -85,6 +91,11 @@ export function createApp({file,origin}) {
         return send(identify(req,res));
       }
       requireThat(player,401);
+      if(path==='/forget'){
+        requireThat(Object.keys(input).length===0);
+        forgetPlayer(db,player);boardCache={until:0,data:[]};clearGuestCookie(res);
+        return send({deleted:true});
+      }
       if(path==='/race')return send(raceRequest(db,player,input));
       if(path==='/explore'){
         requireThat(exploreGlobal('all',12)&&explorePlayer(player,30),429);

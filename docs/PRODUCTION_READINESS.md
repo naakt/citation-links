@@ -37,3 +37,7 @@ Backup wrapper serializes with releases, records running revision, and produces 
 ## P1 — user-facing full edition
 
 Explicit ONLINE=1 production releases redirect / to /online/; static-only deployments still redirect to /play/. Both Lite practice and standalone Pages remain available. Release verification and mobile/desktop browser smoke check the expected entry point. Roll back using matching checkout and profile; older online images may still redirect to /play/.
+
+## P1 — player privacy and anonymous deletion
+
+Online privacy page describes identity, expiry, rankings and backups. Cookie-authenticated exact-origin self-deletion removes only that guest from live state, resets leaderboard cache and clears cookie. No new account or user-entered identity/contact data. Set PUBLIC_PRIVACY_CONTACT_URL to a real HTTPS operator contact page; review actual log/backup retention and notice before launch. Existing backups require policy-controlled retention, not silent promises of instant erasure.
