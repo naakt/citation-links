@@ -1,0 +1,23 @@
+[Unit]
+Description=Academic Citation mount-ordered production service
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+RequiresMountsFor=/srv/citation-data
+BindsTo=srv-citation\x2ddata.mount
+PartOf=docker.service
+After=srv-citation\x2ddata.mount
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+UMask=0077
+EnvironmentFile=/etc/citation-game/production.env
+ExecStartPre=/usr/bin/mountpoint -q /srv/citation-data
+ExecStart=/bin/sh /opt/citation-lite/deploy/vps/release.sh start ${CITATION_DOMAIN}
+ExecStop=/bin/sh /opt/citation-lite/deploy/vps/release.sh stop ${CITATION_DOMAIN}
+TimeoutStartSec=180
+TimeoutStopSec=90
+
+[Install]
+WantedBy=multi-user.target

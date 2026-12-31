@@ -13,3 +13,7 @@ Operator handoff: choose exact main revision and DNS hostname; obtain that revis
 ## P0 — real catalogue evidence
 
 [Off-host transfer](CATALOG_TRANSFER.md) and the bounded release manifest incorporate #111. Actual authorized OpenAlex/OpenCitations exports are an operator input; synthetic QA is not production data.
+
+## P0 — mount-ordered boot and recovery
+
+The online production override uses a bounded on-failure restart, not Docker's unconditional host-reboot startup. Install `citation-game.service` only after a successful manual deployment and a verified persistent mount at /srv/citation-data. The unit checks the mount, requires it and stops with it; it reuses the approved local images. Public DNS/ACME verification is intentionally separate from boot. Test cold reboot, missing attached volume, and recovery before opening traffic. Custom mount locations require updating the mount unit dependency and environment consistently. The GitHub Pages Lite deployment is unaffected.
