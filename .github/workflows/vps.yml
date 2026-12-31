@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - deploy/vps/**
+      - online/**
       - public-dashboard/**
       - tools/lite/**
       - .github/workflows/vps.yml
@@ -36,6 +37,12 @@ jobs:
             parents=$(git cat-file -p HEAD | sed -n 's/^parent //p')
             test "$parents" = "$(printf '%s\n%s' "$BASE_SHA" "$HEAD_SHA")"
           fi
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: for file in online/*.mjs online/ui/*.mjs; do node --check "$file"; done
+      - run: node --test online/test/*.test.mjs
       - name: Build and verify the loopback-only container
         run: sh deploy/vps/test.sh
       - name: Verify the production Compose model and test release decisions offline

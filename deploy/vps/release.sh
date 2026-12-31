@@ -11,8 +11,19 @@ case "$domain" in *[!a-z0-9.-]*|'') fail "Use a lowercase DNS name only.";; esac
 export SITE_ADDRESS="$domain" HTTP_BIND=0.0.0.0:80 HTTPS_BIND=0.0.0.0:443
 RELEASE_TAG=$(git rev-parse --verify HEAD)
 export RELEASE_TAG
-stack() { docker compose --env-file /dev/null -p citation-lite -f deploy/vps/compose.yaml "$@"; }
-verify() { sh deploy/vps/check.sh "https://$domain"; }
+export ONLINE_ORIGIN="https://$domain"
+stack() {
+    if [ "${ONLINE:-0}" = 1 ]; then
+        set -- -f deploy/vps/online.yaml "$@"
+    fi
+    docker compose --env-file /dev/null -p citation-lite -f deploy/vps/compose.yaml "$@"
+}
+verify() {
+    sh deploy/vps/check.sh "$ONLINE_ORIGIN" || return 1
+    if [ "${ONLINE:-0}" = 1 ]; then
+        curl -fsS --max-time 15 "$ONLINE_ORIGIN/online/me" | grep -q '"player":null'
+    fi
+}
 case "$action" in
     plan) stack config; exit 0;;
     verify) verify; exit 0;;
@@ -34,6 +45,12 @@ if [ "$action" = rollback ]; then
     docker image inspect "$image" >/dev/null || fail "Previous image missing."
 elif ! docker image inspect "$image" >/dev/null 2>&1; then
     stack build --pull game
+fi
+if [ "${ONLINE:-0}" = 1 ]; then
+    if ! docker image inspect "citation-online:$RELEASE_TAG" >/dev/null 2>&1; then
+        [ "$action" != rollback ] || fail "Previous online image missing."
+        stack build --pull online
+    fi
 fi
 echo "Starting $image"
 stack up -d --no-build --pull never --wait --wait-timeout 90

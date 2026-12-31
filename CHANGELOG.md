@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add opt-in VPS-only server-scored solo and private 2–8 player races, automatic anonymous titles and a read-only server leaderboard. No account creation, passwords or submitted aliases.
+
 - Use Node 24 actions and skip superseded Pages releases without failing the revision check.
 
 - Center the Lite footer attribution beneath the home menu on desktop and mobile.

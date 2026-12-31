@@ -230,7 +230,7 @@ In the repository's Pages configuration, use **GitHub Actions** as the deploymen
 
 See [deployment, dataset provenance, exports, rollback, and browser testing](docs/LITE.md), [bibliography and shortest-route audit](docs/BIBLIOGRAPHY_AUDIT.md), [changelog](CHANGELOG.md), and [repository instructions](AGENTS.md).
 
-This repository contains the Lite static edition and its dataset tools only. The separate full VPS edition is not included. The validator rejects nonempty public statistics pending owner review of private export and release safeguards. The VPS dashboard stays in the source tree. Its page, script and statistics snapshot are excluded from GitHub Pages. Lite scores stay on the device.
+This repository ships the static Lite edition and an optional isolated VPS online service. The validator rejects nonempty public statistics pending owner review of private export and release safeguards. The VPS dashboard stays in the source tree. Its page, script and statistics snapshot are excluded from GitHub Pages. Lite scores stay on the device.
 
 ### Local data and privacy
 
@@ -247,3 +247,7 @@ Browser Back/Forward navigates idle screens; it asks before leaving an active ra
 The [Debian 13 deployment checklist](deploy/vps/README.md#debian-13-production-checklist) covers DNS, Docker, HTTPS verification and rollback. Use a dedicated hostname with TCP ports 80 and 443 available. The [first combined VPS revision](https://github.com/naakt/citation-links/commit/f4ca09673aa780394a1c61ed73f6771958bc0a1fd0a6ef242105daab3cd435d6) includes #76 and #77. Git pushes do not install anything on your server.
 
 Run `sh deploy/vps/test.sh` on a disposable Docker Engine host with Compose v2 or newer and curl. This builds the image, tests the game on loopback and removes its test containers and volumes. See [VPS image notes](deploy/vps/README.md). GitHub Pages continues to publish independently.
+
+[Optional VPS online play](online/README.md) automatically assigns a random player title on first visit to `/online/`, using a secure first-party cookie. No account, password or submitted name. Start a server-scored solo race or invite 2–8 players to the same challenge. A read-only leaderboard shows only server-verified results. Pages and the default local game remain browser-local.
+
+The optional server validates individual citation moves and stores its own v6 results. Browser-local scores stay separate.
