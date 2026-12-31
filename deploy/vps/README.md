@@ -13,13 +13,17 @@ docker compose -f deploy/vps/compose.yaml down
 
 The default binds are loopback only. Use HTTPS for a public hostname because the game uses Web Crypto. For a host-managed HTTPS proxy, use the loopback preview configuration as the upstream, preserve the original Host and forward the whole origin. The default application stores scores in each browser. It includes no accounts or multiplayer backend unless the optional anonymous online service is enabled. Keep certificates in the Compose volumes and out of Git. The VPS test workflow builds and checks the container without deploying it.
 
+## Direct public hosting first
+
+[Public hosting launch and independent verification](PUBLIC_HOSTING.md) is the initial production route. No Cloudflare account, proxy, tunnel or daemon is needed. Complete the applicable security, recovery and real-host acceptance gates before inviting players. Cloudflare is an optional later cutover.
+
 ## Debian 13 production checklist
 
 These commands target a **fresh, dedicated Debian 13 VPS** with systemd. The public configuration uses a dedicated DNS hostname and publishes IPv4 TCP ports 80 and 443. Do not use it beside an existing web server on those ports. Use the loopback proxy option above instead. Do not publish the Docker API or the internal health port. Check the provider firewall as published Docker ports can bypass host firewall rules.
 
 ### 1. Prepare DNS and network access
 
-Point a dedicated hostname's A record at the VPS public IPv4 address. Leave out AAAA unless IPv6 forwarding is configured. Allow inbound TCP 80 and 443 and keep SSH restricted to your administration network. Allow outbound DNS, HTTPS and access to your configured package mirrors. Caddy uses [automatic HTTPS](https://caddyserver.com/docs/automatic-https) and stores certificates in the Compose volumes.
+Point a dedicated hostname's A record at the VPS public IPv4 address. Leave out AAAA for the current IPv4-only direct launch; the public-first verification fails if the resolver returns IPv6 or an unexpected IPv4 address. Allow inbound TCP 80 and 443 and keep SSH restricted to your administration network. Allow outbound DNS, HTTPS and access to your configured package mirrors. Caddy uses [automatic HTTPS](https://caddyserver.com/docs/automatic-https) and stores certificates in the Compose volumes.
 
 Run the commands below in one root shell on the VPS. Replace `game.example.org` with your own lowercase hostname, without a scheme, port or path.
 

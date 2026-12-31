@@ -2,6 +2,8 @@
 
 **Design and owner rollout checklist, not an installed configuration.** Target the dedicated 1 vCPU / 1 GiB RAM / 25 GB SSD Droplet with an optional 20 GB attached SSD. Keep the GitHub Pages Lite deployment, browser-local play, and existing direct SSH access for humans and agents independent of Cloudflare. A domain under the owner's control is needed for a stable public game hostname; domain registration and VPS costs are separate from Cloudflare's free services. Free-plan limits can change; confirm them in the dashboard before applying any setting.
 
+**Rollout order:** first establish and independently verify the [direct public HTTPS release](PUBLIC_HOSTING.md). The optional Cloudflare profile is a separate later migration; its priorities below apply only within that phase. No Cloudflare service is required for public launch.
+
 ## Priorities
 
 | Priority | Free offering | Recommendation and trade-off |

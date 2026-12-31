@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add direct public HTTPS launch before optional Cloudflare, with explicit edition selection, DNS/IPv4 preflight, independent trusted-TLS and public route checks, offline tests and operator handoff.
+
 - Add opt-in 15-minute single-stage constrained soak workflow, validated load stages and browser privacy-deletion smoke, with explicit real-host launch gates.
 
 - Add guarded immutable catalogue rotation with streamed trusted digest, stopped-service check, same-filesystem atomic promotion and previous-inode retention.

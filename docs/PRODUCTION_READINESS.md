@@ -22,6 +22,10 @@ The online production override uses a bounded on-failure restart, not Docker's u
 
 [Guard procedures](../deploy/vps/HARDENING.md) integrate #85. No unattended firewall, SSH, key or account change. Run the timed trial with existing provider console and both independent human and agent SSH paths; confirm only after external HTTPS and SSH checks. The disposable CI network test never uses the host network.
 
+## P0 — direct public HTTPS launch first
+
+Use the [public hosting runbook](../deploy/vps/PUBLIC_HOSTING.md) with EDGE=direct and the explicitly selected edition. After controlled ingress and the SSH-preserving trial, verify the expected public IPv4, normal HTTP-to-HTTPS redirect, trusted TLS, correct game/edition, anonymous read-only session endpoint, privacy contact and exclusion of private routes from an independent network. Complete the real-host resource, recovery and security acceptance gates before sharing the URL. No Cloudflare service, token or account is required; the next phase is optional. Public DNS and actual VPS reachability must be verified by the operator.
+
 ## P1 — Cloudflare optional loopback profile
 
 [Cloudflare ingress and cache plan](../deploy/vps/CLOUDFLARE.md) incorporates #88. Explicit EDGE=tunnel keeps both origin ports loopback-only while API Origin remains HTTPS. Existing client-address limits conservatively aggregate tunnel peers: verify multi-player performance and cloudflared RSS before public cutover. No automatic DNS, credentials, SSH or provider firewall changes.
