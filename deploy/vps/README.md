@@ -193,3 +193,5 @@ Use the [offline preparation guide](../../docs/CATALOG_INGESTION.md). Do not pla
 ## Optional full scholarly catalogue
 
 Build the SQLite catalogue on a workstation using [catalogue storage and QA](../../docs/CATALOG_SQLITE.md). Install the checked standalone file in the administrator-owned attached SSD catalogue directory and enable `ONLINE=1 CATALOG=1` for plan/deploy/verify/rollback as appropriate. Do not mount it into Caddy, include it in player backups, or build it on the VPS.
+
+Use the [off-host preprocessing and SSH transfer runbook](../../docs/CATALOG_TRANSFER.md) to choose a laptop/temporary host, budget disk usage, transfer the final verified SQLite file and roll back safely. Never start ingesting on the VPS.

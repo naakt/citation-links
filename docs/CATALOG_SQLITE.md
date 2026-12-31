@@ -32,7 +32,7 @@ ONLINE=1 CATALOG=1 sh deploy/vps/release.sh verify game.example.org
 curl -fsS https://game.example.org/online/health
 ```
 
-Compare the returned `catalogVersion` to the builder's edition identifier. An explicitly configured missing or invalid catalogue fails startup; it does not silently revert to Lite. Omitting CATALOG uses the bundled starter edition. Do not run deployment until the catalogue and dependent PRs have been reviewed. The next documentation phase gives the secure transfer and rollback runbook.
+Compare the returned `catalogVersion` to the builder's edition identifier. An explicitly configured missing or invalid catalogue fails startup; it does not silently revert to Lite. Omitting CATALOG uses the bundled starter edition. Do not run deployment until the catalogue and dependent PRs have been reviewed. Follow the [off-host preprocessing and SSH transfer runbook](CATALOG_TRANSFER.md) for staging, activation and rollback.
 
 Keep at least 5 GB system disk free, 2 GiB attached disk free and 150 MiB available host RAM. Size the catalogue and transfer staging/rollback copies **in addition to** player data, WAL and backup retention. Do not exceed the 128 MiB Caddy / 448 MiB Node container limits or 128 MiB V8 old-space cap. Use no container swap. No production service added; no import in the running stack.
 

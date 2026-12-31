@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Document separate laptop/server preprocessing, checksum-verified resumable SSH transfer, attached-disk staging, maintenance activation and catalogue rollback.
+
 - Build an indexed, read-only VPS citation catalogue with a bounded digest-pinned playable edition; keep player state separate and exercise it under existing one-core limits.
 
 - Add bounded, offline OpenAlex/OpenCitations normalization for selected public academic metadata and citations.
