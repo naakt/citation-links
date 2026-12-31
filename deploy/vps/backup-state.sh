@@ -11,6 +11,13 @@ state="$mount/players"
 dest="$mount/backups"
 [ ! -L "$dest" ] || fail "Backup directory is a symlink."
 install -d -m 0700 "$dest"
+# Avoid racing a release or catalogue promotion. A backup can safely skip and retry later.
+lockdir=${RELEASE_LOCK_DIR:-/run/citation-release}
+[ ! -L "$lockdir" ] || fail "Release lock directory is a symlink."
+install -d -m 0700 "$lockdir"
+[ ! -L "$lockdir/release.lock" ] || fail "Release lock is a symlink."
+exec 8>"$lockdir/release.lock"
+flock -n 8 || fail "A release or catalogue operation is running."
 # Prevent overlapping timer/manual backups. Docker access is operator-only.
 exec 9>"$mount/.citation-backup.lock"
 flock -n 9 || fail "Another backup is running."
@@ -20,6 +27,8 @@ set -- $ids
 id=$1
 source=$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/state"}}{{.Source}}{{end}}{{end}}' "$id")
 [ "$source" = "$state" ] || fail "Running container is not using the mounted state directory."
+revision=$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$id")
+printf '%s\n' "$revision" | grep -Eq '^([a-f0-9]{40}|[a-f0-9]{64})$' || fail "Unknown running image revision."
 snapshot=$(docker exec --user 1000:1000 "$id" node --max-old-space-size=64 online/backup.mjs)
 printf '%s\n' "$snapshot" | grep -Eq '^/state/\.snapshot-[A-Za-z0-9]{6}/online\.sqlite$' || fail "Unexpected snapshot path."
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
@@ -34,9 +43,11 @@ target="$dest/citation-$stamp-${tmp##*-}.sqlite"
 [ ! -e "$target" ] || fail "Backup filename collision."
 mv -- "$tmp" "$target"
 trap - EXIT
+# Revision evidence precedes the checksum: the freshness monitor sees only complete sets.
+printf '%s\n' "$revision" > "$target.revision"
 (cd "$dest" && sha256sum "${target##*/}" > "${target##*/}.sha256")
 docker exec --user 1000:1000 "$id" rm -- "$snapshot"
 docker exec --user 1000:1000 "$id" rmdir -- "$(dirname "$snapshot")"
 # Keep seven days of local snapshots, only after a new successful backup.
-find "$dest" -maxdepth 1 -type f \( -name 'citation-*.sqlite' -o -name 'citation-*.sqlite.sha256' \) -mtime +7 -delete
+find "$dest" -maxdepth 1 -type f \( -name 'citation-*.sqlite' -o -name 'citation-*.sqlite.sha256' -o -name 'citation-*.sqlite.revision' \) -mtime +7 -delete
 echo "Private SQLite snapshot completed: $target"

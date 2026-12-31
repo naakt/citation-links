@@ -29,3 +29,7 @@ The online production override uses a bounded on-failure restart, not Docker's u
 ## P1 — monitoring and alerts
 
 Five-minute one-shot systemd timer checks public verification, local resource thresholds, expected running services and last completed backup within 36 hours. Local journal alerts need an operator-configured independent off-host uptime and notification path before public launch; no daemon or public metrics route.
+
+## P1 — off-site disaster recovery
+
+Backup wrapper serializes with releases, records running revision, and produces native WAL-consistent snapshots. Restore-check validates trusted checksum/current compatible schema into a new private stage, never touches live data. The test restores a committed guest/race; actual encrypted off-site storage, retention policy and recovery drill remain operator acceptance gates.
