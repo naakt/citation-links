@@ -16,6 +16,9 @@ export function identities(file) {
   db.exec(`
     PRAGMA foreign_keys=ON;
     PRAGMA journal_mode=WAL;
+    PRAGMA journal_size_limit=8388608;
+    PRAGMA wal_autocheckpoint=1000;
+    PRAGMA cache_size=-4096;
     CREATE TABLE IF NOT EXISTS players(
       name TEXT PRIMARY KEY, hash TEXT NOT NULL UNIQUE, expires INTEGER NOT NULL
     );
@@ -31,6 +34,7 @@ export function identities(file) {
   function identify(req,res,now=Date.now()) {
     let {player,token}=authenticate(req,now);
     if (!player) {
+      requireThat(db.prepare('SELECT count(*) AS n FROM players').get().n<5000,503);
       token=randomBytes(32).toString('base64url');
       // 48 bits of random suffix, with an explicit collision check.
       for(let attempts=0;attempts<4;attempts++){

@@ -11,7 +11,7 @@ sh deploy/vps/check.sh http://127.0.0.1:8080
 docker compose -f deploy/vps/compose.yaml down
 ```
 
-The default binds are loopback only. Use HTTPS for a public hostname because the game uses Web Crypto. For a host-managed HTTPS proxy, use the loopback preview configuration as the upstream, preserve the original Host and forward the whole origin. The application stores scores in each browser. It includes no accounts, multiplayer backend or VPS dashboard. Keep certificates in the Compose volumes and out of Git. The VPS test workflow builds and checks the container without deploying it.
+The default binds are loopback only. Use HTTPS for a public hostname because the game uses Web Crypto. For a host-managed HTTPS proxy, use the loopback preview configuration as the upstream, preserve the original Host and forward the whole origin. The default application stores scores in each browser. It includes no accounts or multiplayer backend unless the optional anonymous online service is enabled. Keep certificates in the Compose volumes and out of Git. The VPS test workflow builds and checks the container without deploying it.
 
 ## Debian 13 production checklist
 
@@ -108,3 +108,20 @@ sh deploy/vps/release.sh rollback "$DOMAIN" "$PREVIOUS_SHA"
 ```
 
 Rollback does not rebuild or pull a missing image. On first installation there is no previous release to restore.
+
+## Minimum supported VPS target (initial acceptance profile)
+
+Debian 13, 1 vCPU, 1 GiB RAM, 25 GB system SSD and a separate 20 GB attached SSD. Keep Docker, Caddy, images and logs on the system disk; do not ingest large academic datasets here. The default Caddy limit is 128 MiB and the optional Node/SQLite service limit is 448 MiB (128 MiB V8 old-space, not total RSS). Combined container limits leave approximately 448 MiB on a true 1 GiB host for Debian, Docker, file cache and overhead. Each service has a 64 PID limit, bounded rotating logs and no container swap allowance. CPU shares are relative priorities, not reserved cores. A provider-supported 1–2 GiB emergency host swap file is optional; sustained swap is a failed load test. Verify available memory and CPU with `free -h`, `docker stats --no-stream`, `vmstat 1` and `df -h`. Keep at least 5 GB of system disk free; keep only active and previous reviewed release images.
+
+### Prepare attached SSD before online deployment
+
+Use the provider's instructions to identify and mount the existing filesystem by UUID at `/srv/citation-data` (or set `STATE_MOUNT` consistently). Do not format a drive containing data. Configure a persistent mount in /etc/fstab; verify after a reboot, and order the deployment after the filesystem is mounted. On a fresh empty mount:
+
+```sh
+export ONLINE=1 STATE_MOUNT=/srv/citation-data
+mountpoint -q "$STATE_MOUNT" || exit 1
+install -d -m 0700 -o 1000 -g 1000 "$STATE_MOUNT/players"
+sh deploy/vps/release.sh plan "$DOMAIN"
+```
+
+Check the bind source is the mounted disk and target is /state. The production release script refuses deploy or rollback if the SSD is unmounted or the directory is absent. Compose will not silently create the bind directory. The image runs as UID/GID 1000. The optional online service's local test profile uses the disposable named volume; never assume existing named-volume data migrates automatically. Stop the service and make a backup before moving an existing **compatible** anonymous SQLite database and WAL/SHM together, then restore ownership. Do not mount player data in Caddy. See [online limits and privacy](../../online/README.md).

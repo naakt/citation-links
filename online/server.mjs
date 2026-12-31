@@ -1,8 +1,10 @@
-import {raceRequest,initRaces,leaderboard} from './races.mjs';
+import {raceRequest,initRaces,leaderboard,maintain} from './races.mjs';
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {identities, requireThat} from './identity.mjs';
+
+import {limiter} from './limits.mjs';
 
 const assets = new Map([
   ['/', ['index.html','text/html']], ['/app.mjs',['app.mjs','text/javascript']],
@@ -29,7 +31,14 @@ export function createApp({file,origin}) {
   requireThat(new URL(origin).origin===origin);
   const {db,identify,authenticate}=identities(file);
   initRaces(db);
-  const server=createServer({requestTimeout:15000},async (req,res)=>{
+  maintain(db);
+  const perIP=limiter(), perPlayer=limiter({maxKeys:6000}), creations=limiter();
+  const global=limiter({maxKeys:4,windowMs:1000});
+  const maintenance=setInterval(()=>{
+    try{maintain(db);}catch(error){console.error('Maintenance failed',error.code??'internal');}
+  },60000);
+  maintenance.unref();
+  const server=createServer({requestTimeout:15000,headersTimeout:10000,keepAliveTimeout:5000,maxHeaderSize:8192},async (req,res)=>{
     res.setHeader('Cache-Control','no-store');
     res.setHeader('Content-Security-Policy',"default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
     res.setHeader('X-Content-Type-Options','nosniff');
@@ -44,14 +53,18 @@ export function createApp({file,origin}) {
         res.setHeader('Content-Type',type+'; charset=utf-8');
         return res.end(data);
       }
-      const {player}=authenticate(req);
       if(req.method==='GET' && path==='/health')return send({ok:true});
+      const {player}=authenticate(req);
+      const ip=req.headers['x-race-client']||req.socket.remoteAddress;
+      requireThat(global('all',120)&&perIP(ip,2400),429);
+      if(player)requireThat(perPlayer(player,180),429);
       if(req.method==='GET' && path==='/me')return send({player:player??null});
       if(req.method==='GET' && path==='/leaderboard')return send(leaderboard(db));
       requireThat(req.method==='POST',405);
       const input=await readInput(req,origin);
       if(path==='/identity'){
         requireThat(Object.keys(input).length===0);
+        if(!player)requireThat(creations(ip,30),429);
         return send(identify(req,res));
       }
       requireThat(player,401);
@@ -63,7 +76,9 @@ export function createApp({file,origin}) {
       send({error:res.statusCode});
     }
   });
-  server.on('close',()=>db.close());
+  server.maxConnections=96;
+  server.maxRequestsPerSocket=300;
+  server.on('close',()=>{clearInterval(maintenance);db.close();});
   return server;
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){

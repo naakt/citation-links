@@ -38,6 +38,8 @@ export function initRaces(db) {
     CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY, host TEXT, phase TEXT, expires INTEGER, rules TEXT);
     CREATE TABLE IF NOT EXISTS members(player TEXT PRIMARY KEY REFERENCES players(name), code TEXT REFERENCES rooms(code) ON DELETE CASCADE);
     CREATE INDEX IF NOT EXISTS roster ON members(code);
+    CREATE INDEX IF NOT EXISTS results_age ON results(finished);
+    CREATE INDEX IF NOT EXISTS room_expiry ON rooms(expires);
   `);
 }
 export function start(db,player,challenge,now) {
@@ -74,6 +76,13 @@ export function act(db,row,input,now) {
   if(['complete','resolved'].includes(next.status)){
     db.prepare('INSERT INTO results VALUES (?,?,?,?,?,?,?,?,?,?)').run(id,player,version,COST_VERSION,
       next.challenge.id,points(next),next.moves.length,now-next.startAt,now,next.status);
+    // Keep at most the latest 20 results and the best eligible result.
+    db.prepare(`DELETE FROM results WHERE player=? AND id NOT IN (
+      SELECT id FROM results WHERE player=? ORDER BY finished DESC,id DESC LIMIT 20
+    ) AND id NOT IN (
+      SELECT id FROM results WHERE player=? AND status='complete' AND version=? AND formula=?
+      ORDER BY points DESC,elapsed,finished,id LIMIT 1
+    )`).run(player,player,player,version,COST_VERSION);
   }
 }
 export function points(race){
@@ -99,7 +108,7 @@ function members(db,code){
   return db.prepare('SELECT player FROM members WHERE code=? ORDER BY player').all(code);
 }
 function standings(db,player,now){
-  const room=db.prepare('SELECT rooms.* FROM rooms JOIN members USING(code) WHERE player=?').get(player);
+  const room=db.prepare('SELECT rooms.* FROM rooms JOIN members USING(code) WHERE player=? AND expires>? AND rules=?').get(player,now,rules);
   if(!room)return null;
   const {code,host,phase}=room;
   const players=members(db,code).map(({player:name})=>{
@@ -112,19 +121,20 @@ function standings(db,player,now){
   return {code,host,players,phase:finished?'finished':phase};
 }
 export function raceRequest(db,player,input,now=Date.now()){
-  return atomic(db,()=>{
-    db.prepare('DELETE FROM rooms WHERE expires<=? OR rules<>?').run(now,rules);
+  const work=()=>{
+    if(input.action!=='state')db.prepare('DELETE FROM rooms WHERE expires<=? OR rules<>?').run(now,rules);
     const row=current(db,player,now);
     const room=standings(db,player,now);
     const {action,code}=input;
     if(['start','create','join'].includes(action)){
       exact(input,'action',...(action==='join'?['code']:[]));
       requireThat(!room && row?.race.status!=='running',409);
-      if(action==='start')start(db,player,choose(),now);
+      if(action==='start'){requireCapacity(db,1,now);start(db,player,choose(),now);}
       else{
         const invite=action==='create'?randomBytes(8).toString('hex'):code;
         requireThat(typeof invite==='string' && /^[a-f0-9]{16}$/.test(invite));
         if(action==='create'){
+          requireThat(db.prepare('SELECT count(*) AS n FROM rooms').get().n<16,503);
           db.prepare("INSERT INTO rooms VALUES (?,?,'waiting',?,?)").run(invite,player,now+900000,rules);
         }
         requireThat(db.prepare("SELECT 1 FROM rooms WHERE code=? AND phase='waiting'").get(invite)
@@ -134,6 +144,7 @@ export function raceRequest(db,player,input,now=Date.now()){
     }else if(action==='launch'){
       exact(input,'action','code');
       requireThat(room && room.code===code && room.phase==='waiting' && room.host===player && room.players.length>=2,409);
+      requireCapacity(db,room.players.length,now);
       const challenge=choose();
       for(const {name} of room.players)start(db,name,challenge,now);
       db.prepare("UPDATE rooms SET phase='racing', expires=? WHERE code=?").run(now+900000,code);
@@ -152,7 +163,9 @@ export function raceRequest(db,player,input,now=Date.now()){
     const recent=db.prepare('SELECT points,hops,elapsed,status,formula FROM results WHERE player=? ORDER BY finished DESC LIMIT 5').all(player);
     const next=standings(db,player,now);
     return {race:next?.phase==='waiting'?null:view(current(db,player,now),now),recent,room:next};
-  });
+  };
+  // Synchronous single-process reads need no write lock or WAL transaction.
+  return input.action==='state'?work():atomic(db,work);
 }
 
 // The public board is scoped to the current dataset and scoring formula.
@@ -167,4 +180,23 @@ export function leaderboard(db){
     SELECT name,points,hops,elapsed FROM best WHERE rank=1
     ORDER BY points DESC,elapsed,finished,name LIMIT 20
   `).all(version,COST_VERSION);
+}
+
+function requireCapacity(db,additional,now){
+  const count=db.prepare(`SELECT count(*) AS n FROM races
+    WHERE version=? AND json_extract(state,'$.status')='running'
+      AND json_extract(state,'$.deadline')>?`).get(version,now).n;
+  requireThat(count+additional<=64,503);
+}
+export function maintain(db,now=Date.now()){
+  atomic(db,()=>{
+    db.prepare('DELETE FROM rooms WHERE expires<=? OR rules<>?').run(now,rules);
+    db.prepare('DELETE FROM results WHERE finished<?').run(now-30*86400000);
+    // Expired identities cannot be used; remove all their related data.
+    db.prepare('DELETE FROM rooms WHERE host IN (SELECT name FROM players WHERE expires<=?)').run(now);
+    db.prepare('DELETE FROM members WHERE player IN (SELECT name FROM players WHERE expires<=?)').run(now);
+    db.prepare('DELETE FROM races WHERE player IN (SELECT name FROM players WHERE expires<=?)').run(now);
+    db.prepare('DELETE FROM results WHERE player IN (SELECT name FROM players WHERE expires<=?)').run(now);
+    db.prepare('DELETE FROM players WHERE expires<=?').run(now);
+  });
 }

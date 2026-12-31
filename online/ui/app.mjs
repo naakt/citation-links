@@ -5,7 +5,7 @@ async function api(path,body) {
     method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
   }:{});
   if(!response.ok)throw Error(({401:'Your browser identity expired. Refresh to continue.',409:body?.action==='join'?'Check the code. The room may be full, started or expired.':path==='race'?'Race changed. Refresh to continue.':'Request conflicts with current state.',
-    429:'Please wait a minute before trying again.'})[response.status] || 'Request failed. Check your details and retry.');
+    429:'Please wait a minute before trying again.',503:'Server capacity reached. Try again shortly.'})[response.status] || 'Request failed. Check your details and retry.');
   return response.json();
 }
 function report(error){$('message').textContent=error.message;}
@@ -83,7 +83,7 @@ function render({race,recent,room}){
     const lines=room.players.map(p=>p.name+(p.name===playerName?' (you)':'')+
       (waiting?'':' · '+p.status+' · '+p.hops+(p.hops===1?' hop':' hops')+(p.points==null?'':' · '+p.points+' points')));
     if($('players').textContent!==lines.join(''))$('players').replaceChildren(...lines.map(line=>element('li',line)));
-    if(room.phase!=='finished')poll=setTimeout(()=>play(),1500);
+    if(room.phase!=='finished')poll=setTimeout(()=>play(),document.hidden?10000:3000);
   }
   // Keep focus and scroll position while polling other players.
   const key=JSON.stringify([race?.id,race?.sequence,race?.status]);

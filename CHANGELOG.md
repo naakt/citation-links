@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add the 1 GiB VPS profile: bounded container memory, API/room capacity, expired-identity/result cleanup, slower background polling, and attached-SSD production bind mount.
+
 - Add opt-in VPS-only server-scored solo and private 2–8 player races, automatic anonymous titles and a read-only server leaderboard. No account creation, passwords or submitted aliases.
 
 - Use Node 24 actions and skip superseded Pages releases without failing the revision check.

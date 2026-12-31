@@ -12,9 +12,10 @@ export SITE_ADDRESS="$domain" HTTP_BIND=0.0.0.0:80 HTTPS_BIND=0.0.0.0:443
 RELEASE_TAG=$(git rev-parse --verify HEAD)
 export RELEASE_TAG
 export ONLINE_ORIGIN="https://$domain"
+export STATE_MOUNT="${STATE_MOUNT:-/srv/citation-data}"
 stack() {
     if [ "${ONLINE:-0}" = 1 ]; then
-        set -- -f deploy/vps/online.yaml "$@"
+        set -- -f deploy/vps/online.yaml -f deploy/vps/storage.yaml "$@"
     fi
     docker compose --env-file /dev/null -p citation-lite -f deploy/vps/compose.yaml "$@"
 }
@@ -34,6 +35,10 @@ case "$action" in
     *) fail "Unknown command.";;
 esac
 [ -z "$(git status --porcelain --untracked-files=normal)" ] || fail "Use a clean checkout."
+if [ "${ONLINE:-0}" = 1 ]; then
+    mountpoint -q "$STATE_MOUNT" || fail "Mount the attached SSD at $STATE_MOUNT first."
+    [ -d "$STATE_MOUNT/players" ] || fail "Create the private players directory on the attached drive first."
+fi
 stack config -q
 docker info >/dev/null
 previous=$(stack ps -q game)

@@ -7,4 +7,4 @@ COPY public-dashboard/play/core.mjs public-dashboard/play/manifest.json ./public
 COPY public-dashboard/play/datasets/ ./public-dashboard/play/datasets/
 USER node
 HEALTHCHECK --interval=10s --timeout=5s --retries=5 CMD wget -q -O /dev/null http://127.0.0.1:3000/online/health || exit 1
-CMD ["node","online/server.mjs"]
+CMD ["node","--max-old-space-size=128","online/server.mjs"]
