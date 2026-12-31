@@ -1,0 +1,839 @@
+{
+  "schema": 1,
+  "levels": [
+    {
+      "name": "Firestone Stacks",
+      "ref": "Princeton University · Gothic collegiate archive",
+      "key": "princeton",
+      "size": [
+        25,
+        30
+      ],
+      "height": 9,
+      "shelf": 4.9,
+      "style": "gothic",
+      "floor": "#777c72",
+      "wood": "#44352e",
+      "edge": "#7c6550",
+      "walls": "#a5a18e",
+      "stone": "#bdb5a0",
+      "trim": "#bda67b",
+      "ceiling": "#686b60",
+      "rug": "#47524f",
+      "accent": "#a6eaff",
+      "sky": "#666a61",
+      "start": [
+        0,
+        12.4
+      ],
+      "yaw": 0,
+      "racks": [
+        {
+          "x": -7,
+          "z": 8,
+          "L": 7.2,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": 6,
+          "z": 7,
+          "L": 8,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": -3,
+          "z": 0,
+          "L": 6,
+          "axis": "x",
+          "single": false
+        },
+        {
+          "x": 6,
+          "z": -2,
+          "L": 7,
+          "axis": "x",
+          "single": false
+        },
+        {
+          "x": -8,
+          "z": -8,
+          "L": 7,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": 1,
+          "z": -8,
+          "L": 6,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": 9,
+          "z": -9,
+          "L": 5,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": -2,
+          "z": 7,
+          "L": 4.2,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": -4,
+          "z": -12,
+          "L": 5,
+          "axis": "x",
+          "single": false
+        }
+      ],
+      "tables": [],
+      "defaultView": "first",
+      "palette": [
+        "#6d4242",
+        "#445b57",
+        "#a98b58",
+        "#4f5c70",
+        "#706c4b",
+        "#8b6755",
+        "#463e49",
+        "#b5a27c"
+      ]
+    },
+    {
+      "name": "Butler Reading Room",
+      "ref": "Columbia University · neoclassical, perimeter collection",
+      "key": "columbia",
+      "size": [
+        28,
+        34
+      ],
+      "height": 10.2,
+      "shelf": 5.45,
+      "style": "classical",
+      "floor": "#a29479",
+      "wood": "#62412e",
+      "edge": "#a47f4f",
+      "walls": "#c9b99b",
+      "stone": "#d0c4a8",
+      "trim": "#e2c99a",
+      "ceiling": "#ada38b",
+      "rug": "#656b56",
+      "accent": "#86e9d4",
+      "sky": "#807d69",
+      "start": [
+        0,
+        13
+      ],
+      "yaw": 0,
+      "racks": [
+        {
+          "x": -11.8,
+          "z": -10,
+          "L": 6.6,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": 11.8,
+          "z": -10,
+          "L": 6.6,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": -11.8,
+          "z": -2,
+          "L": 6.6,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": 11.8,
+          "z": -2,
+          "L": 6.6,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": -11.8,
+          "z": 6,
+          "L": 6.6,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": 11.8,
+          "z": 6,
+          "L": 6.6,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": -7,
+          "z": -13,
+          "L": 6,
+          "axis": "x",
+          "single": false
+        },
+        {
+          "x": 7,
+          "z": -13,
+          "L": 6,
+          "axis": "x",
+          "single": false
+        },
+        {
+          "x": -7,
+          "z": 12.5,
+          "L": 6,
+          "axis": "x",
+          "single": false
+        },
+        {
+          "x": 7,
+          "z": 12.5,
+          "L": 6,
+          "axis": "x",
+          "single": false
+        }
+      ],
+      "tables": [
+        {
+          "x": -5,
+          "z": -6,
+          "L": 8,
+          "axis": "z"
+        },
+        {
+          "x": 5,
+          "z": -6,
+          "L": 8,
+          "axis": "z"
+        },
+        {
+          "x": -5,
+          "z": 6,
+          "L": 8,
+          "axis": "z"
+        },
+        {
+          "x": 5,
+          "z": 6,
+          "L": 8,
+          "axis": "z"
+        }
+      ],
+      "defaultView": "first",
+      "palette": [
+        "#77473c",
+        "#374f67",
+        "#687c67",
+        "#a58448",
+        "#a88f80",
+        "#7e6256",
+        "#4b4c53",
+        "#b6ab8e"
+      ]
+    },
+    {
+      "name": "Fisher Arts Library",
+      "ref": "University of Pennsylvania · warm brick, crossing wings",
+      "key": "penn",
+      "size": [
+        28,
+        28
+      ],
+      "height": 10,
+      "shelf": 5.1,
+      "style": "brick",
+      "floor": "#ac835f",
+      "wood": "#5f3827",
+      "edge": "#a36d42",
+      "walls": "#a55e45",
+      "stone": "#d5b08a",
+      "trim": "#d8a85e",
+      "ceiling": "#7b4634",
+      "rug": "#714237",
+      "accent": "#8ef6e0",
+      "sky": "#69483a",
+      "start": [
+        0,
+        11.8
+      ],
+      "yaw": 0,
+      "racks": [
+        {
+          "x": -8,
+          "z": 8,
+          "L": 5.5,
+          "axis": "x",
+          "single": false
+        },
+        {
+          "x": 8,
+          "z": 8,
+          "L": 5.5,
+          "axis": "x",
+          "single": false
+        },
+        {
+          "x": -10,
+          "z": 1,
+          "L": 5.5,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": 10,
+          "z": 1,
+          "L": 5.5,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": -8,
+          "z": -8,
+          "L": 5.5,
+          "axis": "x",
+          "single": false
+        },
+        {
+          "x": 8,
+          "z": -8,
+          "L": 5.5,
+          "axis": "x",
+          "single": false
+        },
+        {
+          "x": -4,
+          "z": -10,
+          "L": 5,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": 4,
+          "z": -10,
+          "L": 5,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": -5,
+          "z": 2,
+          "L": 3.8,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": 5,
+          "z": 2,
+          "L": 3.8,
+          "axis": "z",
+          "single": false
+        }
+      ],
+      "tables": [
+        {
+          "x": 0,
+          "z": -5,
+          "L": 3.2,
+          "axis": "x"
+        }
+      ],
+      "defaultView": "first",
+      "palette": [
+        "#854239",
+        "#4c6860",
+        "#b68a50",
+        "#4b516b",
+        "#886d52",
+        "#7b5747",
+        "#b8a07b",
+        "#5b524a"
+      ]
+    },
+    {
+      "name": "Sainte-Geneviève Hall",
+      "ref": "Paris · paired iron naves and reading desks",
+      "key": "paris",
+      "size": [
+        29,
+        35
+      ],
+      "height": 10.5,
+      "shelf": 4.9,
+      "style": "double",
+      "floor": "#a99e83",
+      "wood": "#574631",
+      "edge": "#92734b",
+      "walls": "#b7ad94",
+      "stone": "#d6cbb0",
+      "trim": "#bfaa79",
+      "ceiling": "#898f84",
+      "rug": "#4e625b",
+      "accent": "#b1f3eb",
+      "sky": "#73837c",
+      "start": [
+        -5,
+        13
+      ],
+      "yaw": 0,
+      "racks": [
+        {
+          "x": -12,
+          "z": -11,
+          "L": 6.1,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": 12,
+          "z": -11,
+          "L": 6.1,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": -12,
+          "z": -3,
+          "L": 6.1,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": 12,
+          "z": -3,
+          "L": 6.1,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": -12,
+          "z": 5,
+          "L": 6.1,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": 12,
+          "z": 5,
+          "L": 6.1,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": -12,
+          "z": 13,
+          "L": 6.1,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": 12,
+          "z": 13,
+          "L": 6.1,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": -6,
+          "z": -14,
+          "L": 5.5,
+          "axis": "x",
+          "single": false
+        },
+        {
+          "x": 6,
+          "z": -14,
+          "L": 5.5,
+          "axis": "x",
+          "single": false
+        },
+        {
+          "x": 0,
+          "z": 0,
+          "L": 4,
+          "axis": "z",
+          "single": false
+        }
+      ],
+      "tables": [
+        {
+          "x": -5.5,
+          "z": -6,
+          "L": 6.5,
+          "axis": "z"
+        },
+        {
+          "x": 5.5,
+          "z": -6,
+          "L": 6.5,
+          "axis": "z"
+        },
+        {
+          "x": -5.5,
+          "z": 5,
+          "L": 6.5,
+          "axis": "z"
+        },
+        {
+          "x": 5.5,
+          "z": 5,
+          "L": 6.5,
+          "axis": "z"
+        }
+      ],
+      "defaultView": "first",
+      "palette": [
+        "#483c38",
+        "#668375",
+        "#aa965b",
+        "#3f596b",
+        "#996e56",
+        "#745769",
+        "#c1ab84",
+        "#5b6356"
+      ]
+    },
+    {
+      "name": "Strahov Scholars’ Hall",
+      "ref": "Prague · Baroque gallery and ornate cabinets",
+      "key": "prague",
+      "size": [
+        19,
+        36
+      ],
+      "height": 10.7,
+      "shelf": 6.05,
+      "style": "baroque",
+      "floor": "#a8855f",
+      "wood": "#57392b",
+      "edge": "#966b47",
+      "walls": "#cbb999",
+      "stone": "#d7c6a9",
+      "trim": "#d6bd84",
+      "ceiling": "#b09b78",
+      "rug": "#8a4c42",
+      "accent": "#a3f6d2",
+      "sky": "#8c7d68",
+      "start": [
+        0,
+        14
+      ],
+      "yaw": 0,
+      "racks": [
+        {
+          "x": -7.3,
+          "z": -12,
+          "L": 6.6,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": 7.3,
+          "z": -12,
+          "L": 6.6,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": -7.3,
+          "z": -4,
+          "L": 6.6,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": 7.3,
+          "z": -4,
+          "L": 6.6,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": -7.3,
+          "z": 4,
+          "L": 6.6,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": 7.3,
+          "z": 4,
+          "L": 6.6,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": -7.3,
+          "z": 12,
+          "L": 6.6,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": 7.3,
+          "z": 12,
+          "L": 6.6,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": 0,
+          "z": -15.4,
+          "L": 6.2,
+          "axis": "x",
+          "single": true
+        },
+        {
+          "x": 0,
+          "z": -2,
+          "L": 3.2,
+          "axis": "x",
+          "single": false
+        }
+      ],
+      "tables": [
+        {
+          "x": 0,
+          "z": 7,
+          "L": 3.5,
+          "axis": "z"
+        }
+      ],
+      "defaultView": "first",
+      "palette": [
+        "#774235",
+        "#40534c",
+        "#ad8d58",
+        "#697b79",
+        "#9d7462",
+        "#8f8752",
+        "#5a5060",
+        "#afa084"
+      ]
+    },
+    {
+      "name": "A. D. White Library",
+      "ref": "Cornell University · cast-iron galleries",
+      "key": "cornell",
+      "size": [
+        25,
+        31
+      ],
+      "height": 9.6,
+      "shelf": 4.65,
+      "style": "iron",
+      "floor": "#93714e",
+      "wood": "#493329",
+      "edge": "#8b6947",
+      "walls": "#9c8a6c",
+      "stone": "#b5a58b",
+      "trim": "#b48e50",
+      "ceiling": "#68574b",
+      "rug": "#524438",
+      "accent": "#89e9fb",
+      "sky": "#534e48",
+      "start": [
+        0,
+        10.5
+      ],
+      "yaw": 0,
+      "racks": [
+        {
+          "x": -8,
+          "z": -9,
+          "L": 4.4,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": 8,
+          "z": -9,
+          "L": 4.4,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": -5,
+          "z": -1,
+          "L": 5.3,
+          "axis": "x",
+          "single": false
+        },
+        {
+          "x": 5,
+          "z": -1,
+          "L": 5.3,
+          "axis": "x",
+          "single": false
+        },
+        {
+          "x": -5,
+          "z": 7,
+          "L": 5.3,
+          "axis": "x",
+          "single": false
+        },
+        {
+          "x": 5,
+          "z": 7,
+          "L": 5.3,
+          "axis": "x",
+          "single": false
+        },
+        {
+          "x": -9,
+          "z": 6,
+          "L": 6,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": 9,
+          "z": 6,
+          "L": 6,
+          "axis": "z",
+          "single": false
+        },
+        {
+          "x": -5,
+          "z": -10,
+          "L": 5.2,
+          "axis": "x",
+          "single": false
+        },
+        {
+          "x": 5,
+          "z": -10,
+          "L": 5.2,
+          "axis": "x",
+          "single": false
+        }
+      ],
+      "tables": [],
+      "defaultView": "third",
+      "palette": [
+        "#753f30",
+        "#53634d",
+        "#b18a57",
+        "#435564",
+        "#8a7660",
+        "#6c483e",
+        "#a79263",
+        "#3c4248"
+      ]
+    },
+    {
+      "name": "The Long Room",
+      "ref": "Trinity College Dublin · oak alcoves and barrel vault",
+      "key": "trinity",
+      "size": [
+        21,
+        36
+      ],
+      "height": 11,
+      "shelf": 5.7,
+      "style": "vault",
+      "floor": "#866340",
+      "wood": "#42271d",
+      "edge": "#8e6235",
+      "walls": "#805635",
+      "stone": "#a57a4c",
+      "trim": "#c7a06b",
+      "ceiling": "#4f3322",
+      "rug": "#70513c",
+      "accent": "#79efcc",
+      "sky": "#392c24",
+      "start": [
+        0,
+        14.4
+      ],
+      "yaw": 0,
+      "racks": [
+        {
+          "x": -6.3,
+          "z": -12,
+          "L": 5.8,
+          "axis": "x",
+          "single": false
+        },
+        {
+          "x": 6.3,
+          "z": -12,
+          "L": 5.8,
+          "axis": "x",
+          "single": false
+        },
+        {
+          "x": -6.3,
+          "z": -5,
+          "L": 5.8,
+          "axis": "x",
+          "single": false
+        },
+        {
+          "x": 6.3,
+          "z": -5,
+          "L": 5.8,
+          "axis": "x",
+          "single": false
+        },
+        {
+          "x": -6.3,
+          "z": 2,
+          "L": 5.8,
+          "axis": "x",
+          "single": false
+        },
+        {
+          "x": 6.3,
+          "z": 2,
+          "L": 5.8,
+          "axis": "x",
+          "single": false
+        },
+        {
+          "x": -6.3,
+          "z": 9,
+          "L": 5.8,
+          "axis": "x",
+          "single": false
+        },
+        {
+          "x": 6.3,
+          "z": 9,
+          "L": 5.8,
+          "axis": "x",
+          "single": false
+        },
+        {
+          "x": 0,
+          "z": -15,
+          "L": 5.6,
+          "axis": "x",
+          "single": true
+        }
+      ],
+      "tables": [],
+      "defaultView": "first",
+      "palette": [
+        "#664132",
+        "#8f713d",
+        "#3d564d",
+        "#485265",
+        "#854e3d",
+        "#ab976d",
+        "#60644a",
+        "#392c2b"
+      ]
+    }
+  ]
+}

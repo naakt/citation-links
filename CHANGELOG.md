@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Harden experimental Library Mode for varied hardware: adaptive graphics presets, worker-built scenes, bounded navigation/rendering and graph caches, manifest-driven levels and public catalogue packs, lazy physical paper assignments for oversized collections, and expanded performance/compatibility tests.
+
 - Add an isolated `library-mode/` experimental 3D game with seven library layouts, first-/third-person navigation, physical citation retrieval, roaming librarian hints, Dewey-inspired stack labels, dynamic lighting, falling decorative books, a verified compact public catalogue and separate engine/browser tests. No production Pages or scoring changes.
 
 - Add a dedicated Other game modes gallery to the home menu with five themed selectable cards. Quick Play and new Custom races explicitly start in Classic list.

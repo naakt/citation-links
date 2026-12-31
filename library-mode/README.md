@@ -41,7 +41,7 @@ The environments are stylized original procedural interpretations, not exact arc
 
 Pinned source SHA-256: `2d6e219db979a52684123227f74703543c6ccd605e0bb8ac1f0cb480b52890ca`.
 
-Compact SHA-256: `ff62801dbefe0f0d751f76fdb7476fd7509eb9508c0f4409f9bfd611c257bc3b`. The 38,538-byte UTF-8 catalogue is 60% smaller than the original 97,233-byte snapshot. Loading is time- and size-bounded, digest verified, and the graph is validated and indexed once per tab. There is no browser tracking, external fetch or persisted score; all session progress is in memory.
+Compact SHA-256: `ff62801dbefe0f0d751f76fdb7476fd7509eb9508c0f4409f9bfd611c257bc3b`. The 38,538-byte UTF-8 catalogue is 60% smaller than the original 97,233-byte snapshot. Loading is time- and size-bounded, digest verified, and the selected graph is indexed once per collection. CI verifies all shortest paths; the browser verifies the selected challenge independently before gameplay. There is no browser tracking, external fetch or persisted score; all session progress is in memory.
 
 Reproduce or check the exact projection with the checked-in source (do not substitute arbitrary private datasets):
 
@@ -50,7 +50,39 @@ python3 library-mode/build_catalog.py
 python3 library-mode/build_catalog.py --write
 ```
 
-To update the audited dataset, review the new public snapshot and both checksums, adjust the source and catalogue pins in `build_catalog.py` / `app.mjs`, and rerun validation. Do not bypass hash or shareability checks.
+## Extending levels and collections
+
+The browser reads `content-manifest.json` (schema 1), then the hash-pinned `levels.json` descriptor and only the selected catalogue. All paths are same-origin local JSON files. The manifest is trusted repository content; its size, entry schema, file lengths, hashes and paths are validated before use. Unselected catalogues do not download.
+
+**Add a library:** copy a descriptor in `levels.json`, assign a unique short lowercase `key`, set the name, inspiration, dimensions, shelf height, palette, architectural style, spawn, rack/table coordinates and default view. Existing supported styles are iron, vault, gothic, classical, brick, double and baroque. Update the level entry's exact UTF-8 byte length and SHA-256 in `content-manifest.json` (e.g. `wc -c library-mode/levels.json` and `sha256sum library-mode/levels.json`). No changes to the engine, renderer, or menu are required; CI checks each room's navigable shelf capacity. Descriptor limits: 32 levels; room size 12–48 m per axis; up to 24 racks, 12 tables, bounded total shelf length and 24 MiB static mesh.
+
+**Add a public academic catalogue:** obtain and separately audit a Lite-format public source including papers, directed edges, and challenge endpoints/rules/shortest paths. Use the reviewed source hash; the importer does not fetch files or grant publication rights.
+
+```sh
+python3 library-mode/build_catalog.py --source /path/to/reviewed-public.json \
+  --source-id new-public-collection --source-sha256 <reviewed-source-sha256> \
+  --name "New public collection"
+node library-mode/verify-content.mjs
+```
+
+The importer projects the same allowlisted columns, checks all challenges using the JS engine before writing, creates `content/<source-id>.json`, and registers its byte length and hash in the manifest. Review the resulting diff and add bibliography evidence before committing. Multiple registered collections enable the Collection selector automatically. Preserve the starter snapshot and never include private bibliographies, excerpts or credentials. Bounds per pack: 8 MiB UTF-8, 10,000 papers, 100,000 directed edges, 5,000 challenges; 16 packs total. Split larger reviewed corpora into separate bounded packs. A full catalogue is not a full literature database.
+
+When a collection fits a level's reachable shelves, every paper is placed as before. Larger collections allocate the selected paper and target immediately, preload up to 24 available legal citations after retrieval, and assign further connected papers on selection. Once shelf slots are exhausted, the least-recently-used unpinned placement is recycled (current, target and active selection protected); previously visited IDs, hops, and recent trail history are independent of physical placement. Revisiting an evicted paper gives it a new accessible book. Existing starters retain all placements. Reachable capacities of the original rooms are 316–812, depending on architecture. Recent physical routes, graph distance cache (12 rows), and return history (2,048 papers) are bounded.
+
+## Graphics and hardware compatibility
+
+| Preset | Geometry detail | Render target cap | Pixel budget | Max DPR |
+| --- | --- | ---: | ---: | ---: |
+| Low | Individual coloured spines without decorative bands, simpler NPC meshes | 30 FPS | 450,000 | 1.0 |
+| Balanced | One spine band, full NPC detail | 60 FPS | 1,000,000 | 1.3 |
+| High | Full original spine ornament, full NPC detail | 60 FPS | 2,200,000 | 1.75 |
+
+Auto selects Low for coarse-pointer devices or reported memory/CPU counts of 4 or fewer, otherwise Balanced. These hints stay local and are optional. Change quality at any time without losing a journey. Resolution adapts within each budget and the GPU's reported viewport/renderbuffer limit. The graphics context disables MSAA and uses default GPU power preference. Context loss pauses play and attempts to regenerate GPU data on restoration rather than reloading the session. A WebGL-disabled browser displays a clear error; there is no 2D gameplay fallback.
+
+A cancellable module worker generates geometry and collision/navigation data, then transfers typed buffers and only the pickable/collision scene objects. Only one level remains resident; reusing the same level reuses navigation and geometry; changing graphics transfers only a replacement mesh. Browsers without module-worker support fall back to synchronous generation after yielding. GPU uploads occur on the main thread. The engine retains 120 Hz fixed-step simulation, while rendering is capped separately and hidden tabs stop rendering. Cached marker mesh, reduced distant-NPC drawing, rack-level picking, analytic segment/obstacle intersection and reused navigation buffers reduce per-frame work.
+
+Run `node library-mode/benchmark.mjs` for descriptive CPU timings and exact vertex-buffer sizes. On the development host the original High detail occupied 3.67–4.88 MiB per room; Low now uses 1.09–1.54 MiB (62–71% fewer vertices) and Balanced uses 1.57–2.15 MiB. This is static GPU vertex data only, not total browser RAM or measured FPS. No hardware-device FPS guarantee is made.
+
 
 ## Five development and QA passes
 
@@ -62,14 +94,16 @@ To update the audited dataset, review the new public snapshot and both checksums
 | 4 — Difficulty and ambience | Repeated randomized clear placements, NPC routes and hints, book physics | 121 unique real papers among 2,814–4,028 spines; stack classifications, three NPCs, two concurrent falling decorative books maximum, dynamic lantern and ambient illumination, toggles. |
 | 5 — Visual and interaction | Seven GPU-rendered scenes, signs, tracking, UI layout and responsive controls | Visually inspected actual renderer geometry with a native software GLES2 shader/mesh render of all seven levels; adjusted sign orientation and camera path; created browser smoke coverage of keyboard movement, retrieval, selection, camera, toggles, all levels, touch layout and reduced-motion behavior. |
 
-Local engine test: **15 passed** including every level's full shortest-path journey, 21 varied seeded/directed journeys, all 500 catalogue challenges, collision, picking and effect limits. Native GLES2 rendering compiled/drew each scene without GL errors. Local descriptive Node benchmark (not GPU frame rates): 14–70 ms level geometry, 132–356 ms static mesh creation, 5–16 ms placement, 3.67–4.88 MiB static vertex buffers per level. Timings vary with hardware; no frame-rate or phone performance claims are made. Adaptive render resolution reduces pixel load on slower devices, and hidden tabs stop rendering. Actual Chromium browser QA is supplied separately and must pass on a machine with Chromium; the development environment had no Chromium executable.
+Initial five-pass engine test: **15 passed** including every level's full shortest-path journey, 21 varied seeded/directed journeys, all 500 catalogue challenges, collision, picking and effect limits. Native GLES2 rendering compiled/drew each scene without GL errors. Local descriptive Node benchmark (not GPU frame rates): 14–70 ms level geometry, 132–356 ms static mesh creation, 5–16 ms placement, 3.67–4.88 MiB static vertex buffers per level. Timings vary with hardware; no frame-rate or phone performance claims are made. Adaptive render resolution reduces pixel load on slower devices, and hidden tabs stop rendering. Actual Chromium browser QA is supplied separately and must pass on a machine with Chromium; the development environment had no Chromium executable.
 
 ## Validate
 
 ```sh
 python3 library-mode/build_catalog.py
 for module in library-mode/*.mjs; do node --check "$module"; done
-node --test library-mode/tests/engine.test.mjs
+node library-mode/verify-content.mjs
+node --test library-mode/tests/*.test.mjs
+node library-mode/benchmark.mjs
 python3 -m venv .library-test-env
 .library-test-env/bin/python -m pip install -r tools/lite/tests/requirements-browser.txt
 .library-test-env/bin/python -m playwright install chromium
@@ -77,3 +111,5 @@ python3 -m venv .library-test-env
 ```
 
 The dedicated browser test uses a fresh loopback server and Chromium software WebGL. It neither depends on nor deploys the Lite site. No external assets or recordings are checked in.
+
+The performance/extensibility review adds tests for level/manifest validation and integrity, low/medium/high mesh geometry, pixel-budget adaptation, worker transfer, exact obstacle intersection, a 1,500-paper physical journey exceeding shelf capacity, and a 10,000-paper graph. Chromium smoke covers both views, quality changes with retained hops, high-DPR touch layout, and lazy selection of a synthetic additional pack and data-only room.

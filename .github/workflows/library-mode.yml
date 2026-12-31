@@ -44,7 +44,9 @@ jobs:
         run: |
           python3 library-mode/build_catalog.py
           for module in library-mode/*.mjs; do node --check "$module"; done
-          node --test library-mode/tests/engine.test.mjs
+          node library-mode/verify-content.mjs
+          node --test library-mode/tests/*.test.mjs
+          node library-mode/benchmark.mjs
       - name: Install pinned browser test dependencies
         run: |
           python3 -m venv .library-test-env

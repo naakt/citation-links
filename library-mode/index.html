@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; worker-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <title>Research Race · Library Mode</title>
   <link rel="stylesheet" href="style.css">
@@ -12,7 +12,7 @@
 <body>
   <header class="top">
     <div><p class="brand">RESEARCH RACE</p><h1>Library Mode</h1></div>
-    <div class="level-picker"><label for="level">Library</label><select id="level" disabled></select><button id="new-game" disabled>New challenge</button></div>
+    <div class="level-picker"><label for="level">Library</label><select id="level" disabled></select><button id="new-game" disabled>New challenge</button><span id="catalogue-picker" hidden><label for="catalogue">Collection</label> <select id="catalogue" disabled></select></span></div>
   </header>
   <main>
     <section class="game-shell" aria-label="Library game">
@@ -28,6 +28,7 @@
       </div>
       <div class="toolbar" aria-label="Game controls">
         <label for="camera" class="visually-hidden">Perspective</label><select id="camera"><option value="first">First person</option><option value="third">Third person</option></select>
+        <label for="graphics" class="visually-hidden">Graphics quality</label><select id="graphics" disabled><option value="auto">Graphics · Auto</option><option value="low">Graphics · Low</option><option value="balanced">Graphics · Balanced</option><option value="high">Graphics · High</option></select>
         <button id="route-toggle" aria-pressed="true">Route</button><button id="lantern-toggle" aria-pressed="true">Lantern</button><button id="effects-toggle" aria-pressed="true">Falling books</button>
         <button id="walk" class="primary" disabled>Walk route</button><button id="interact" disabled>Interact (E)</button>
         <div class="move-controls" aria-label="Hold to move"><button data-move="a" aria-label="Strafe left">A</button><button data-move="w" aria-label="Move forward">W</button><button data-move="s" aria-label="Move backward">S</button><button data-move="d" aria-label="Strafe right">D</button></div>

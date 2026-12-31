@@ -1,5 +1,7 @@
 """Isolated localhost WebGL browser regression; no real user session."""
 from functools import partial
+import hashlib
+import json
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
@@ -45,7 +47,7 @@ def run():
             page.add_init_script("Math.random = () => 0.271828;")
             page.goto(url)
             ready(page)
-            expect(page.locator("#level option")).to_have_count(7)
+            assert page.locator("#level option").count() >= 7
             assert page.locator("#camera option").evaluate_all("(els) => els.map(el => el.value)") == ["first", "third"]
             page.locator("#camera").select_option("third")
             expect(page.locator("#crosshair")).to_be_hidden()
@@ -69,28 +71,83 @@ def run():
             page.locator("#effects-toggle").click()
             expect(page.locator("#effects-toggle")).to_have_attribute("aria-pressed", "false")
             retrieve(page, 0)
+            # Changing graphics must not reset the current paper, hop count or trail.
+            current = page.locator("#current-paper").inner_text()
+            page.locator("#graphics").select_option("low")
+            ready(page)
+            page.wait_for_function("document.querySelector('#scene').width * document.querySelector('#scene').height <= 450000")
+            expect(page.locator("#current-paper")).to_have_text(current)
+            expect(page.locator("#trail li")).to_have_count(1)
+            page.locator("#graphics").select_option("high")
+            ready(page)
+            expect(page.locator("#current-paper")).to_have_text(current)
+            expect(page.locator("#hop-count")).to_have_text("0")
             expect(page.locator("#choices .choice").first).to_be_visible()
             page.locator("#choices .choice").first.click()
             retrieve(page, 1)
             assert not errors, errors
-            # Verify all seven can be selected and rendered; no download or navigation.
+            page.locator("#graphics").select_option("balanced")
+            ready(page)
+            expect(page.locator("#hop-count")).to_have_text("1")
+            # Verify all declared levels can be selected and rendered; no download or navigation.
             labels = page.locator("#level option").all_text_contents()
-            for index in range(7):
+            for index in range(len(labels)):
                 page.locator("#level").select_option(str(index))
                 ready(page)
                 expect(page.locator("#level-name")).to_contain_text(labels[index].split(" · ")[0])
             assert not errors, errors
             # Touch-friendly responsive layout and reduced-motion default.
             mobile = browser.new_page(viewport={"width": 360, "height": 780},
-                                      is_mobile=True, has_touch=True, reduced_motion="reduce")
+                                      is_mobile=True, has_touch=True, reduced_motion="reduce", device_scale_factor=3)
             mobile.on("pageerror", lambda err: errors.append(str(err)))
             mobile.goto(url)
             ready(mobile)
             expect(mobile.locator("#effects-toggle")).to_have_attribute("aria-pressed", "false")
+            mobile.wait_for_function("document.querySelector('#scene').width * document.querySelector('#scene').height <= 450000")
+            mobile.locator("#graphics").select_option("low")
+            ready(mobile)
             assert mobile.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
             mobile.locator("#camera").select_option("third")
             expect(mobile.locator("#crosshair")).to_be_hidden()
             expect(mobile.locator('[data-move="w"]')).to_be_visible()
+            assert not errors, errors
+            # A second, large pack and a new level are discovered from data only.
+            # Synthetic records exist solely in the intercepted test response.
+            fixture = browser.new_page(viewport={"width": 1000, "height": 700})
+            fixture.on("pageerror", lambda err: errors.append(str(err)))
+            manifest = json.loads((ROOT / "content-manifest.json").read_text())
+            levels = json.loads((ROOT / manifest["levels"]["file"]).read_text())
+            annex = dict(levels["levels"][0], key="test-annex", name="Test Research Annex")
+            levels["levels"].append(annex)
+            lev_bytes = json.dumps(levels, ensure_ascii=False).encode()
+            manifest["levels"].update(bytes=len(lev_bytes), sha256=hashlib.sha256(lev_bytes).hexdigest())
+            n = 1500
+            graph = {"schema": 1, "source": "Fictional browser QA test", "papers": [[f"test:{i}", f"Test mathematical paper {i}", 2026, "Fictional QA"] for i in range(n)], "edges": [[i,i+1] for i in range(n-1)], "challenges": [["test-chain",0,n-1,"references",n-1]]}
+            packed = json.dumps(graph).encode()
+            manifest["catalogues"].append({"id":"qa-pack","name":"Fictional QA collection","file":"qa-pack.json","bytes":len(packed),"sha256":hashlib.sha256(packed).hexdigest()})
+            requests = []
+            fixture.route("**/content-manifest.json", lambda route: route.fulfill(body=json.dumps(manifest), content_type="application/json"))
+            fixture.route("**/"+manifest["levels"]["file"], lambda route: route.fulfill(body=lev_bytes, content_type="application/json"))
+            def test_pack(route):
+                requests.append("qa-pack")
+                route.fulfill(body=packed, content_type="application/json")
+            fixture.route("**/qa-pack.json", test_pack)
+            fixture.goto(url)
+            ready(fixture)
+            expect(fixture.locator("#level option")).to_have_count(len(levels["levels"]))
+            expect(fixture.locator("#catalogue option")).to_have_count(len(manifest["catalogues"]))
+            assert not requests, "Non-selected catalogue should not download"
+            fixture.locator("#catalogue").select_option("qa-pack")
+            ready(fixture)
+            expect(fixture.locator("#catalog-info")).to_contain_text("Large collection")
+            expect(fixture.locator("#next-title")).to_have_text("Test mathematical paper 0")
+            assert requests == ["qa-pack"], requests
+            fixture.locator("#level").select_option(str(len(levels["levels"])-1))
+            ready(fixture)
+            expect(fixture.locator("#level-name")).to_contain_text("Test Research Annex")
+            retrieve(fixture, 0)
+            fixture.locator("#choices .choice").first.click()
+            retrieve(fixture, 1)
             assert not errors, errors
             browser.close()
         print("Library Mode desktop and touch browser smoke test passed")
