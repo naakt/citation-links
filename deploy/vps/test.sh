@@ -33,6 +33,22 @@ for service in game online; do
     case "$service" in game) mem=134217728 ;; online) mem=469762048 ;; esac
     test "$(docker inspect --format '{{.HostConfig.Memory}} {{.HostConfig.MemorySwap}} {{.HostConfig.CpusetCpus}}' "$id")" = "$mem $mem $QA_CPU"
 done
+# Test the real secure cookie on a local TLS hostname (with SNI and an
+# explicit internal issuer); this runs first to surface browser failures
+# before the longer load test. No production config is changed.
+if [ "${RUN_ONLINE_BROWSER:-0}" = 1 ]; then
+    export SITE_ADDRESS=https://localhost:8443 ONLINE_ORIGIN=https://localhost:18443
+    stack() { docker compose -p "$project" -f compose.yaml -f online.yaml -f qa-resources.yaml -f qa-https.yaml "$@"; }
+    stack up -d --no-build --pull never --wait --wait-timeout 90
+    if ! curl -4 -kfsS --retry 5 --retry-all-errors --retry-delay 1 --max-time 10 "$ONLINE_ORIGIN/online/me" | grep -q '"player":null'; then
+        stack logs --tail 40 game >&2
+        exit 1
+    fi
+    python3 ../../online/test/browser_smoke.py "$ONLINE_ORIGIN/online/"
+    export SITE_ADDRESS=http://:8080 ONLINE_ORIGIN=http://127.0.0.1:18080
+    stack() { docker compose -p "$project" -f compose.yaml -f online.yaml -f qa-resources.yaml "$@"; }
+    stack up -d --no-build --pull never --wait --wait-timeout 90
+fi
 LOAD_SECONDS=${LOAD_SECONDS:-45} node ../../online/test/load-client.mjs "$ONLINE_ORIGIN/online/" "$ONLINE_ORIGIN"
 for service in game online; do
     id=$(stack ps -q "$service")
@@ -42,12 +58,3 @@ for service in game online; do
     # are mandatory even on a runner without these optional metrics.
     stack exec -T "$service" sh -c 'if [ -r /sys/fs/cgroup/memory.peak ]; then cat /sys/fs/cgroup/memory.peak; fi; if [ -r /sys/fs/cgroup/memory.events ]; then cat /sys/fs/cgroup/memory.events; fi'
 done
-if [ "${RUN_ONLINE_BROWSER:-0}" = 1 ]; then
-    # Match production Secure/HttpOnly __Host-cookie semantics. The local
-    # IP certificate is issued by Caddy's internal test CA; only the browser
-    # test context ignores its untrusted test certificate.
-    export SITE_ADDRESS=https://127.0.0.1:8443 ONLINE_ORIGIN=https://127.0.0.1:18443
-    stack up -d --no-build --pull never --wait --wait-timeout 90
-    curl -kfsS --max-time 15 "$ONLINE_ORIGIN/online/me" | grep -q '"player":null'
-    python3 ../../online/test/browser_smoke.py "$ONLINE_ORIGIN/online/"
-fi

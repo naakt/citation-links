@@ -1,0 +1,5 @@
+# Test only, never included by release.sh.
+services:
+  game:
+    volumes:
+      - ./qa-tls.caddy:/etc/caddy/online/qa-tls.caddy:ro

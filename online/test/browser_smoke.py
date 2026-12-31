@@ -3,21 +3,23 @@ import sys
 from playwright.sync_api import sync_playwright, expect
 
 def main(url):
-    assert url.startswith("https://127.0.0.1:") and url.endswith("/online/")
+    assert url.startswith("https://localhost:") and url.endswith("/online/")
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         errors = []
+        failed_http = []
         try:
             a = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, ignore_https_errors=True).new_page()
             b = browser.new_context(viewport={"width": 1280, "height": 900}, ignore_https_errors=True).new_page()
             for page in (a, b):
                 page.on("pageerror", lambda error: errors.append(str(error)))
+                page.on("response", lambda r: failed_http.append((r.status, r.url.split("?")[0])) if r.status >= 400 else None)
                 page.on("dialog", lambda dialog: dialog.accept())
                 page.goto(url)
                 try:
                     expect(page.locator("#welcome")).to_contain_text("Playing as", timeout=15000)
                 except AssertionError:
-                    print("Online boot status:", page.locator("#message").inner_text(), "page errors:", errors)
+                    print("Online boot status:", page.locator("#message").inner_text(), "page errors:", errors, "HTTP failures:", failed_http)
                     raise
                 expect(page.locator("input[type=password]")).to_have_count(0)
             title = a.locator("#welcome").inner_text()

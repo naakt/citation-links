@@ -13,6 +13,7 @@ test('anonymous cookie identity, origin, no chosen name, and isolation',async t=
   const me=cookie=>fetch(base+'me',{headers:{cookie}}).then(r=>r.json());
   assert.equal((await me('')).player,null);
   assert.equal((await post('identity',{},'','https://other.invalid')).status,403);
+  assert.equal((await post('identity',{},'','null')).status,403);
   assert.equal((await post('identity',{name:'chosen'})).status,400);
   assert.equal((await post('race',{action:'start'})).status,401);
   assert.equal((await post('account',{action:'register'})).status,401);
