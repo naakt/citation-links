@@ -196,4 +196,6 @@ Use the [offline preparation guide](../../docs/CATALOG_INGESTION.md). Do not pla
 
 ## Optional full scholarly catalogue
 
-Build the SQLite catalogue on a workstation using [catalogue storage and QA](../../docs/CATALOG_SQLITE.md). Install the checked standalone file in the administrator-owned attached SSD catalogue directory and enable `ONLINE=1 CATALOG=1` for plan/deploy/verify/rollback as appropriate. Do not mount it into Caddy, include it in player backups, or build it on the VPS.
+Build the SQLite catalogue on a workstation using [catalogue storage and QA](../../docs/CATALOG_SQLITE.md). Install the checked standalone file in the administrator-owned attached SSD catalogue directory and enable `ONLINE=1 CATALOG=1 CATALOG_VERSION=<approved-edition>` for plan/deploy/verify/rollback as appropriate. Do not mount it into Caddy, include it in player backups, or build it on the VPS.
+
+See the [production readiness review and release gate](../../docs/PRODUCTION_READINESS.md). Use one release at a time; the release lock and host headroom checks fail closed. Set the exact approved CATALOG_VERSION before checking a catalogue-enabled release.

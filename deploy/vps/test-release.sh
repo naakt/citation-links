@@ -12,7 +12,7 @@ printf '%s\n' "$plan" | grep -q 'target: 8080'
 online_plan=$(ONLINE=1 STATE_MOUNT=/srv/citation-test sh deploy/vps/release.sh plan game.example.org)
 printf '%s\n' "$online_plan" | grep -q '/srv/citation-test/players'
 printf '%s\n' "$online_plan" | grep -q 'target: /state'
-catalog_plan=$(ONLINE=1 CATALOG=1 STATE_MOUNT=/srv/citation-test sh deploy/vps/release.sh plan game.example.org)
+catalog_plan=$(ONLINE=1 CATALOG=1 CATALOG_VERSION=computer-0123456789abcdef01234567 STATE_MOUNT=/srv/citation-test sh deploy/vps/release.sh plan game.example.org)
 printf '%s\n' "$catalog_plan" | grep -q '/srv/citation-test/catalog'
 printf '%s\n' "$catalog_plan" | grep -q 'target: /catalog'
 printf '%s\n' "$catalog_plan" | grep -q 'read_only: true'
@@ -30,7 +30,7 @@ fi
 # Exercise release decisions offline. Never start the production project in CI.
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-export TRACE="$work/trace"
+export TRACE="$work/trace" RELEASE_LOCK_DIR="$work/locks"
 export TEST_REVISION=$(git rev-parse HEAD)
 cat > "$work/docker" <<'MOCK'
 #!/bin/sh
@@ -50,8 +50,18 @@ case "$*" in
     *play/) echo 'id="menu-play"';;
 esac
 MOCK
-chmod +x "$work/docker" "$work/curl"
+cat > "$work/df" <<'MOCK'
+#!/bin/sh
+printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\nmock 20000000 0 %s 0%% /\n' "${MOCK_FREE:-10000000}"
+MOCK
+chmod +x "$work/docker" "$work/curl" "$work/df"
 export PATH="$work:$PATH"
+mkdir -p "$RELEASE_LOCK_DIR"
+(
+    flock -n 8
+    if sh deploy/vps/release.sh deploy game.example.org; then exit 1; fi
+) 8>"$RELEASE_LOCK_DIR/release.lock"
+if MOCK_FREE=1 sh deploy/vps/release.sh deploy game.example.org; then exit 1; fi
 if MISSING=1 sh deploy/vps/release.sh deploy game.example.org; then exit 1; fi
 if grep -q ' up ' "$TRACE"; then exit 1; fi
 : > "$TRACE"

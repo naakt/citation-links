@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add production release gate, serial deployment lock, host headroom checks and exact approved catalogue version verification.
+
 - Add a rate-limited, authenticated active-edition online explorer for hubs, individual-paper citations and shortest routes with paginated one-hop neighborhoods, fit and zoom; keep the private full catalogue out of the web API.
 
 - Integrate the pending offline catalogue and indexed, read-only bounded race editions with the current Lite-parity online features; preserve version-scoped scoring and private progress.

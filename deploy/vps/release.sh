@@ -13,7 +13,29 @@ RELEASE_TAG=$(git rev-parse --verify HEAD)
 export RELEASE_TAG
 export ONLINE_ORIGIN="https://$domain"
 export STATE_MOUNT="${STATE_MOUNT:-/srv/citation-data}"
+for flag in "${ONLINE:-0}" "${CATALOG:-0}"; do
+    case "$flag" in 0|1) ;; *) fail "ONLINE and CATALOG must be 0 or 1.";; esac
+done
 [ "${CATALOG:-0}" != 1 ] || [ "${ONLINE:-0}" = 1 ] || fail "CATALOG=1 requires ONLINE=1."
+if [ "${CATALOG:-0}" = 1 ]; then
+    printf '%s\n' "${CATALOG_VERSION:-}" | grep -Eq '^computer-[a-f0-9]{24}$' ||
+        fail "Set CATALOG_VERSION to the exact approved edition ID (including rollback)."
+fi
+lock_release() {
+    lockdir=${RELEASE_LOCK_DIR:-/run/citation-release}
+    [ ! -L "$lockdir" ] || fail "Release lock directory must not be a symlink."
+    install -d -m 0700 "$lockdir"
+    [ ! -L "$lockdir/release.lock" ] || fail "Release lock must not be a symlink."
+    exec 9>"$lockdir/release.lock"
+    flock -n 9 || fail "Another release or catalogue operation is running."
+}
+preflight() {
+    [ "$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo)" -ge 153600 ] || fail "Less than 150 MiB available RAM."
+    [ "$(df -Pk / | awk 'END{print $4}')" -ge 5242880 ] || fail "Less than 5 GiB system disk free."
+    if [ "${ONLINE:-0}" = 1 ]; then
+        [ "$(df -Pk "$STATE_MOUNT" | awk 'END{print $4}')" -ge 2097152 ] || fail "Less than 2 GiB attached disk free."
+    fi
+}
 stack() {
     if [ "${CATALOG:-0}" = 1 ]; then
         set -- -f deploy/vps/catalog.yaml "$@"
@@ -29,7 +51,7 @@ verify() {
         curl -fsS --max-time 15 "$ONLINE_ORIGIN/online/me" | grep -q '"player":null' || return 1
         if [ "${CATALOG:-0}" = 1 ]; then
             curl -fsS --max-time 15 "$ONLINE_ORIGIN/online/health" |
-                grep -Eq '"catalogVersion":"computer-[a-f0-9]{24}"' || return 1
+                grep -Fq '"catalogVersion":"'"$CATALOG_VERSION"'"' || return 1
         fi
     fi
 }
@@ -42,6 +64,7 @@ case "$action" in
         RELEASE_TAG=$3;;
     *) fail "Unknown command.";;
 esac
+lock_release
 [ -z "$(git status --porcelain --untracked-files=normal)" ] || fail "Use a clean checkout."
 if [ "${ONLINE:-0}" = 1 ]; then
     mountpoint -q "$STATE_MOUNT" || fail "Mount the attached SSD at $STATE_MOUNT first."
@@ -55,6 +78,7 @@ if [ "${ONLINE:-0}" = 1 ]; then
             fail "Install a verified standalone read-only catalogue before deployment."
     fi
 fi
+preflight
 stack config -q
 docker info >/dev/null
 previous=$(stack ps -q game)
