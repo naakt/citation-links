@@ -30,3 +30,5 @@ python3 -m unittest discover -s tools/catalog/tests -p 'test_*.py'
 ```
 
 Fixtures are synthetic and generated in temporary storage; no real bulk files belong in Git.
+
+Use the [off-host transfer plan and release manifest](CATALOG_TRANSFER.md) before installing any real catalogue.

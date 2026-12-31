@@ -26,13 +26,13 @@ The server opens the catalogue read-only, verifies schema and the bounded editio
 Use the approved image from the existing offline image pipeline. Keep the root-owned catalogue directory on the mounted attached SSD, separate from `players/` and backups. Install the trusted, reviewed standalone file at `/srv/citation-data/catalog/citations.sqlite`; the image runs as UID/GID 1000 and needs only read permission. Never include a journal, WAL or SHM sidecar. Retain the previous verified file off-host or within the attached disk budget. The catalogue overlay is read-only and mounts into online only. Do not mount in Caddy or expose the SQLite file publicly. The separate player DB continues to use WAL and existing backup/retention safeguards.
 
 ```sh
-ONLINE=1 CATALOG=1 sh deploy/vps/release.sh plan game.example.org
-ONLINE=1 CATALOG=1 sh deploy/vps/release.sh deploy game.example.org
-ONLINE=1 CATALOG=1 sh deploy/vps/release.sh verify game.example.org
+ONLINE=1 CATALOG=1 CATALOG_VERSION="$APPROVED_EDITION" sh deploy/vps/release.sh plan game.example.org
+ONLINE=1 CATALOG=1 CATALOG_VERSION="$APPROVED_EDITION" sh deploy/vps/release.sh deploy game.example.org
+ONLINE=1 CATALOG=1 CATALOG_VERSION="$APPROVED_EDITION" sh deploy/vps/release.sh verify game.example.org
 curl -fsS https://game.example.org/online/health
 ```
 
-Compare the returned `catalogVersion` to the builder's edition identifier. An explicitly configured missing or invalid catalogue fails startup; it does not silently revert to Lite. Omitting CATALOG uses the bundled starter edition. Do not run deployment until the catalogue and dependent PRs have been reviewed. The next documentation phase gives the secure transfer and rollback runbook.
+Compare the returned `catalogVersion` to the builder's edition identifier. An explicitly configured missing or invalid catalogue fails startup; it does not silently revert to Lite. Omitting CATALOG uses the bundled starter edition. Do not run deployment until the catalogue and dependent PRs have been reviewed. See [the secure transfer and rollback runbook](CATALOG_TRANSFER.md) for the approved release manifest. Set APPROVED_EDITION from the reviewed manifest before executing the examples.
 
 Keep at least 5 GB system disk free, 2 GiB attached disk free and 150 MiB available host RAM. Size the catalogue and transfer staging/rollback copies **in addition to** player data, WAL and backup retention. Do not exceed the 128 MiB Caddy / 448 MiB Node container limits or 128 MiB V8 old-space cap. Use no container swap. No production service added; no import in the running stack.
 
