@@ -54,7 +54,7 @@ def identifier(value):
 def clean(value, cap):
     if not isinstance(value, str):
         return ""
-    return " ".join("".join(c if not unicodedata.category(c).startswith("C") else " " for c in value).split())[:cap]
+    return " ".join("".join(c if not unicodedata.category(c).startswith("C") else " " for c in value).split())[:cap].rstrip()
 
 
 def count(value):

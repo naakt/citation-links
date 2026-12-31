@@ -32,6 +32,12 @@ class IngestTest(unittest.TestCase):
             "--oc-meta", str(self.meta), "--oc-index", str(self.edges), "--oc-release", "2026-07",
             "--output", str(self.output), *extra])
 
+    def test_text_truncation_at_word_boundary(self):
+        title = "A" * 399 + " follow-up"
+        cleaned = ingest.clean(title, 400)
+        self.assertEqual(cleaned, "A" * 399)
+        self.assertEqual(ingest.clean(cleaned, 400), cleaned)
+
     def test_normalization_and_provenance(self):
         stats = ingest.normalize(self.args())
         events = [json.loads(line) for line in self.output.read_text().splitlines()]

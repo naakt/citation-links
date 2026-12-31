@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fix catalogue imports when a long paper title or author list reaches the length limit at a space.
+
 - Add direct public HTTPS launch before optional Cloudflare, with explicit edition selection, DNS/IPv4 preflight, independent trusted-TLS and public route checks, offline tests and operator handoff.
 
 - Add opt-in 15-minute single-stage constrained soak workflow, validated load stages and browser privacy-deletion smoke, with explicit real-host launch gates.
