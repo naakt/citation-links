@@ -1,4 +1,6 @@
-import {randomChallenge,maxPredictedHops} from '/play/core.mjs';
+import {randomChallenge,maxPredictedHops,filterLinks,pageSlice} from '/play/core.mjs';
+import {routeGraph,renderRouteGraph,createGraphViewport} from '/play/route-graph.mjs';
+import {projection} from './projection.mjs';
 import {THEME_KEY,LAYOUT_KEY,normalizeTheme,normalizeLayout,readPreference,savePreference} from './preferences.mjs';
 const $=id=>document.getElementById(id);
 let playerName;
@@ -132,6 +134,54 @@ $('join').onsubmit=event=>{
   play({action:'join',code:$('code').value.trim().toLowerCase()});
 };
 for(const name of ['launch','leave'])$(name).onclick=()=>play({action:name,code:invite});
+let routeState=null,routePage=0,routeId=null;
+const viewport=createGraphViewport($('route-graph'),{toolbar:$('graph-tools'),zoomIn:$('zoom-in'),zoomOut:$('zoom-out'),fitButton:$('zoom-fit'),readout:$('zoom-level')});
+function drawTimeline(){
+  if(!routeState)return;
+  const {trail,papers,returns}=routeState.route,paperMap=new Map(papers.map(p=>[p.id,p.title]));
+  const page=pageSlice(trail,routePage,20);routePage=page.index;
+  $('route-list').start=page.start+1;
+  $('route-list').replaceChildren(...page.items.map((id,i)=>element('li',paperMap.get(id)+(returns.includes(page.start+i)?' · Return':''))));
+  $('route-page').textContent='Page '+(page.index+1)+' of '+page.pages;
+  $('route-prev').disabled=page.index===0;$('route-next').disabled=page.index===page.pages-1;
+}
+function drawGraph(){
+  if(!routeState||!$('route-toggle').open)return;
+  const data=projection(routeState);
+  renderRouteGraph($('route-graph'),routeGraph(data.model,data.race,data.choices),'online-network');
+  viewport.refresh();
+}
+$('route-toggle').ontoggle=()=>{if($('route-toggle').open){drawGraph();viewport.reset();}};
+$('route-prev').onclick=()=>{routePage--;drawTimeline();};
+$('route-next').onclick=()=>{routePage++;drawTimeline();};
+function updateRoute(race){
+  routeState=race?.route?race:null;$('route-review').hidden=!routeState;
+  if(!routeState)return;
+  if(routeId!==race.id){routeId=race.id;routePage=0;$('route-toggle').open=false;$('timeline').open=false;}
+  drawTimeline();drawGraph();
+}
+function renderChoices(panel,race,submit){
+  const {choices}=projection(race);
+  const search=element('input','');search.type='search';search.placeholder='Search title, author or year';search.setAttribute('aria-label','Filter reachable papers');
+  const controls=element('div',''),field=element('div','');field.className='online-choices';
+  const paging=element('div','');paging.className='online-paging';
+  let index=0;
+  function draw(){
+    const filtered=filterLinks(choices,search.value),page=pageSlice(filtered,index,40);index=page.index;
+    const cards=page.items.map(({paper})=>{
+      const b=action('',()=>submit(paper.id));b.className='choice link-button'+(paper.goal?' is-target':'');
+      b.append(element('strong',(paper.goal?'Destination · ':'')+paper.title),element('small',[paper.authors,paper.year].filter(Boolean).join(' · ')),element('small',paper.relation));
+      return b;
+    });
+    controls.textContent=filtered.length+' of '+choices.length+' legal links';
+    field.replaceChildren(...cards);
+    if(!cards.length)field.append(element('p','No matching legal links.'));
+    const prev=action('Previous',()=>{index--;draw();}),next=action('Next',()=>{index++;draw();});
+    prev.disabled=index===0;next.disabled=index===page.pages-1;
+    paging.replaceChildren(prev,element('span','Page '+(index+1)+' of '+page.pages),next);paging.hidden=page.pages<2;
+  }
+  search.oninput=()=>{index=0;draw();};panel.append(search,controls,paging,field);draw();
+}
 function render({race,recent,room,waiting}){
   inQueue=waiting;
   $('queue-status').hidden=$('dequeue').hidden=!waiting;
@@ -167,6 +217,7 @@ function render({race,recent,room,waiting}){
   $('recent').replaceChildren(...recent.map(r=>element('li',r.points+' points · '+r.hops+' hops · '+r.status+' · v'+r.formula+(r.ranked?'':' · custom'))));
   const panel=$('race');
   panel.replaceChildren();
+  updateRoute(race);
 
   if(!race)return;
   const {id,sequence}=race;
@@ -211,11 +262,7 @@ function render({race,recent,room,waiting}){
   if(race.hint>0)panel.append(action('Link hint (−50 points)',()=>play({id,sequence,action:'hint'})));
   if(race.backtrack)panel.append(action('Return along your route',()=>play({id,sequence,action:'backtrack'})));
   if(race.rescue)panel.append(element('p','Rescue narrowed the choices (−150 points).'));
-  for(const item of race.choices){
-    const button=action((item.goal?'Destination · ':'')+item.title,()=>play({id,sequence,action:'move',destination:item.id}));
-    button.className='choice';
-    panel.append(button);
-  }
+  renderChoices(panel,race,destination=>play({id,sequence,action:'move',destination}));
   if(race.resolve!==null)panel.append(action('Auto-resolve ('+race.resolve+' points)',()=>{
     if(confirm('End this race and see the solution?'))play({id,sequence,action:'resolve'});
   }));
