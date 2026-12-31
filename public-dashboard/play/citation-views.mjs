@@ -9,6 +9,29 @@ export function citationMemory(race,limit=12){
   return {seen,recent,previous:race.moves.at(-1)?.from??null,omitted};
 }
 const memoryByRace=new WeakMap();
+function raceMemory(race){
+  let memory=memoryByRace.get(race);
+  if(!memory){memory=citationMemory(race);memoryByRace.set(race,memory);}
+  return memory;
+}
+/** Fog is a presentation rule, not a hidden server-side dataset. Keep unknown
+ * titles out of rendered choices/graphs, even if a player searches or pages. */
+export function fogRevealed(race,id){
+  return raceMemory(race).seen.has(id)||(race.targetHint===true&&id===race.challenge.target);
+}
+function fogHash(from,id){
+  let hash=2166136261;
+  for(const c of from+'|'+id)hash=Math.imul(hash^c.charCodeAt(0),16777619);
+  return hash>>>0;
+}
+const fogOrderByRace=new WeakMap();
+export function fogOrder(items,race){
+  const cached=fogOrderByRace.get(race);if(cached?.items===items)return cached.ordered;
+  // Stable by current paper and opaque paper ID, not alphabetical title.
+  const key=item=>({item,rank:race.targetHint&&item.paper.id===race.challenge.target?0:fogRevealed(race,item.paper.id)?1:2,hash:fogHash(race.current,item.paper.id)});
+  const ordered=items.map(key).sort((a,b)=>a.rank-b.rank||a.hash-b.hash||(a.item.paper.id>b.item.paper.id?1:a.item.paper.id<b.item.paper.id?-1:0)).map(x=>x.item);
+  fogOrderByRace.set(race,{items,ordered});return ordered;
+}
 export function citationPage(filtered,index,size,pin=null){
   if(!Array.isArray(filtered)||!Number.isSafeInteger(size)||size<1)throw Error('Invalid result page');
   const pinIndex=pin===null||size===1?-1:filtered.findIndex(x=>x.paper.id===pin);
@@ -24,37 +47,61 @@ export function activeCitationView(requested,{practice=false,visual=false}={}){
   return !practice&&!visual&&Object.hasOwn(CITATION_VIEWS,requested)?requested:'list';
 }
 export function citationContext(model,race,filtered,mode,index=0){
-  let memory=memoryByRace.get(race);
-  if(!memory){memory=citationMemory(race);memoryByRace.set(race,memory);}
-  const config=CITATION_VIEWS[mode];
-  const page=citationPage(filtered,index,config?.size??60,config?.pinPrevious?memory.previous:null);
+  const memory=raceMemory(race),config=CITATION_VIEWS[mode];
+  const ordered=mode==='fog'?fogOrder(filtered,race):filtered;
+  const page=citationPage(ordered,index,config?.size??60,config?.pinPrevious?memory.previous:null);
   return {model,race,filtered,memory,page,current:model.papers.get(race.current)};
 }
 function marker(ctx,id){return id===ctx.memory.previous?'↶ Previous paper':ctx.memory.seen.has(id)?'✓ Visited':'Unvisited';}
-function card(ctx,ui,item){const b=ui.card(item);b.append(el('small',marker(ctx,item.paper.id),'citation-visit'));if(ctx.memory.seen.has(item.paper.id))b.classList.add('citation-visited');return b;}
+function card(ctx,ui,item){const b=ui.card(item),seen=ctx.memory.seen.has(item.paper.id);b.append(el('small',marker(ctx,item.paper.id),'citation-visit'+(seen?'':' citation-unvisited')));if(seen)b.classList.add('citation-visited');return b;}
 function paging(ctx,ui){
   const p=ctx.page,bar=el('div',undefined,'citation-pages');
-  if(p.pages>1){bar.append(button('← Previous',()=>ui.page(p.index-1),p.index===0),el('span','Page '+(p.index+1)+' of '+p.pages,'muted small'),button('Next →',()=>ui.page(p.index+1),p.index===p.pages-1));}
+  if(p.pages>1){
+    const previous=button('← Previous',()=>ui.page(p.index-1,'previous'),p.index===0),next=button('Next →',()=>ui.page(p.index+1,'next'),p.index===p.pages-1);
+    previous.dataset.citationPage='previous';next.dataset.citationPage='next';
+    const status=el('span','Page '+(p.index+1)+' of '+p.pages,'muted small');status.setAttribute('aria-live','polite');
+    bar.append(previous,status,next);
+    if(p.pages>5){
+      const form=el('form',undefined,'citation-page-jump'),input=el('input'),go=el('button','Go','secondary');
+      input.type='number';input.min='1';input.max=String(p.pages);input.step='1';input.required=true;
+      input.value=String(p.index+1);input.inputMode='numeric';input.dataset.citationPage='jump';
+      input.setAttribute('aria-label','Go to page (1–'+p.pages+')');go.type='submit';
+      form.append(input,go);form.addEventListener('submit',event=>{
+        event.preventDefault();const page=Number(input.value);
+        if(Number.isSafeInteger(page)&&page>=1&&page<=p.pages)ui.page(page-1,'jump');
+      });bar.append(form);
+    }
+  }
   return bar;
 }
 function routeMemory(ctx,cls='citation-route'){
-  const wrap=el('div',undefined,cls),header=el('p',ctx.memory.seen.size+' discovered · '+ctx.race.moves.length+' hops'+(ctx.memory.omitted?' · Showing recent stops':''),'muted small'),route=el('ol',undefined,'citation-stops');
-  route.start=ctx.memory.omitted;
-  for(const stop of ctx.memory.recent){const li=el('li','#'+stop.hop+' '+ctx.model.papers.get(stop.id).title+(stop.repeat?' · Repeat':'')+(stop.backtrack?' · Return':''));if(stop.hop===ctx.race.moves.length)li.classList.add('citation-current-stop');route.append(li);}
-  wrap.append(header,route);return wrap;
+  const wrap=el('div',undefined,cls),header=el('p',ctx.memory.seen.size+' discovered · '+ctx.race.moves.length+' hops'+(ctx.memory.omitted?' · Recent route':''),'muted small');
+  const stops=items=>{
+    const route=el('ol',undefined,'citation-stops');route.start=items[0]?.hop??0;
+    for(const stop of items){const li=el('li','#'+stop.hop+' '+ctx.model.papers.get(stop.id).title+(stop.repeat?' · Repeat':'')+(stop.backtrack?' · Return':''));if(stop.hop===ctx.race.moves.length)li.classList.add('citation-current-stop');route.append(li);}
+    return route;
+  };
+  const earlier=ctx.memory.recent.slice(0,-3);
+  wrap.append(header);
+  if(earlier.length){const history=el('details',undefined,'citation-earlier');history.append(el('summary','Earlier stops ('+earlier.length+')'),stops(earlier));wrap.append(history);}
+  wrap.append(stops(ctx.memory.recent.slice(-3)));return wrap;
 }
 function fogAtlas(root,ctx,ui){
-  const top=el('p','Discovered '+ctx.memory.seen.size+' · Only connected tiles are playable.','muted small');
   const grid=el('div',undefined,'citation-atlas');
-  const active=new Set(ctx.page.visible.map(x=>x.paper.id));
-  const mapTile=(title,label,cls)=>{const tile=el('div',undefined,'citation-atlas-tile '+cls);tile.append(el('strong',title),el('small',label));return tile;};
-  grid.append(mapTile(ctx.current.title,'◎ You are here','citation-atlas-current'));
-  for(const entry of ctx.page.visible)grid.append(card(ctx,ui,entry));
-  const prior=[...new Set(ctx.memory.recent.map(x=>x.id))].reverse().filter(id=>id!==ctx.race.current&&!active.has(id)).slice(0,4);
-  for(const id of prior)grid.append(mapTile(ctx.model.papers.get(id).title,'✓ Discovered · not a displayed choice','citation-atlas-memory'));
-  // Unknown tiles convey unexplored territory, not hidden paper identities or adjacency.
-  if(prior.length+ctx.page.visible.length<8)grid.append(mapTile('?', 'Unexplored','citation-atlas-fog'));
-  root.append(top,grid,paging(ctx,ui),routeMemory(ctx));
+  const current=el('div',undefined,'citation-atlas-tile citation-atlas-current');
+  current.append(el('small','◎ You are here · Revealed'),el('strong',ctx.current.title));grid.append(current);
+  for(const [i,entry] of ctx.page.visible.entries()){
+    if(fogRevealed(ctx.race,entry.paper.id)){
+      const known=card(ctx,ui,entry);known.classList.add('citation-atlas-known');grid.append(known);
+    }else{
+      // Do not call the ordinary title/metadata card renderer for an unknown tile.
+      const tile=el('button',undefined,'link-button citation-atlas-fog');
+      tile.type='button';tile.dataset.paperId=entry.paper.id;tile.dataset.atlasFrontier='true';
+      tile.append(el('span','?','citation-fog-symbol'),el('strong','Unknown tile '+(ctx.page.start+i+1)),el('small',entry.relation==='Reference'?'Reference':entry.relation==='Citing paper'?'Citing paper':'Mutual citation','relation'),el('small','Explore · 1 hop','citation-unvisited'));
+      grid.append(tile);
+    }
+  }
+  root.append(el('p','Explore a fog tile to reveal its paper and new exits. Only the current paper’s citations are reachable.','muted small'),paging(ctx,ui),grid,routeMemory(ctx));
 }
 function subway(root,ctx,ui){
   const journey=routeMemory(ctx,'citation-subway-history');
@@ -69,13 +116,16 @@ function subway(root,ctx,ui){
     const line=el('div',undefined,'citation-subway-line '+cls),head=el('h3',label,'citation-line-name');
     line.append(head);for(const item of choices)line.append(card(ctx,ui,item));routes.append(line);
   }
-  root.append(journey,el('div',ctx.current.title,'citation-subway-hub'),routes,paging(ctx,ui));
+  root.append(journey,el('div',ctx.current.title,'citation-subway-hub'),paging(ctx,ui),routes);
 }
 
 /** A speculative next-hop snapshot. Never mutates the running race or uses real time.
  * Do not disclose hint/rescue-filtered alternatives or weaken Blind/Hardcore rules. */
+export function canInspectBranches(race){
+  return race.status==='running'&&!['blind','hardcore'].includes(race.modifier)&&!race.hiddenLinks.length&&!rescueActive(race)&&!(race.linkHints&&race.moves.length+1>=rescueThreshold(race));
+}
 export function branchPreview(model,race,id){
-  if(race.status!=='running'||['blind','hardcore'].includes(race.modifier)||race.hiddenLinks.length||rescueActive(race)||(race.linkHints&&race.moves.length+1>=rescueThreshold(race)))return null;
+  if(!canInspectBranches(race))return null;
   if(!legalRaceLinks(model,race).some(x=>x.paper.id===id))return null;
   const projected=move(model,race,id,race.moves.at(-1)?.at??race.startAt);
   if(projected.status!=='running')return [];
@@ -83,13 +133,13 @@ export function branchPreview(model,race,id){
   return legalRaceLinks(model,projected);
 }
 function branchingTree(root,ctx,ui){
-  if(['blind','hardcore'].includes(ctx.race.modifier)||ctx.race.hiddenLinks.length||rescueActive(ctx.race)){
-    root.append(el('p','Branch inspection is unavailable under the current race rules or assistance.','muted small'));
+  const current=el('div',ctx.current.title,'citation-tree-current');root.append(current,paging(ctx,ui));
+  if(!canInspectBranches(ctx.race)){
+    root.append(el('p','Branch inspection unavailable under these rules or assistance. Choose a paper to travel directly.','muted small'));
     for(const entry of ctx.page.visible)root.append(card(ctx,ui,entry));
-    root.append(paging(ctx,ui));return;
+    return;
   }
   const picked=ctx.page.visible.find(x=>x.paper.id===ui.inspect);
-  const current=el('div',ctx.current.title,'citation-tree-current');
   const inspect=(item,dim=false)=>{
     const target=ctx.race.targetHint&&item.paper.id===ctx.race.challenge.target;
     const b=button('',()=>ui.select(item.paper.id));
@@ -98,31 +148,30 @@ function branchingTree(root,ctx,ui){
     b.append(el('strong',item.paper.title),el('small',marker(ctx,item.paper.id)+(target?' · TARGET':'')+' · Inspect branches'));
     return b;
   };
-  root.append(current);
   if(!ctx.page.visible.length)return;
   if(!picked){
     const choices=el('div',undefined,'citation-tree-options');
     for(const item of ctx.page.visible)choices.append(inspect(item));
-    root.append(el('p','Inspect a choice before committing a hop.','muted small'),choices,paging(ctx,ui));return;
+    root.append(el('p','Inspect a choice before committing a hop.','muted small'),choices);return;
   }
   const other=ctx.page.visible.filter(x=>x!==picked),split=Math.ceil(other.length/2),focus=el('div',undefined,'citation-tree-focus');
-  const siblings=items=>{const col=el('div',undefined,'citation-tree-siblings');for(const item of items)col.append(inspect(item,true));return col;};
+  const siblings=(items,side)=>{const col=el('div',undefined,'citation-tree-siblings '+side);for(const item of items)col.append(inspect(item,true));return col;};
   const middle=el('div',undefined,'citation-tree-middle');
   const commit=card(ctx,ui,picked);commit.dataset.previewCommit='true';commit.append(el('small','Travel to this paper →','relation'));
   middle.append(el('span','↓ Inspecting · no hop yet','muted small'),commit,button('Close preview',ui.clear));
-  focus.append(siblings(other.slice(0,split)),middle,siblings(other.slice(split)));
+  focus.append(middle);
   root.append(focus);
   const branches=branchPreview(ctx.model,ctx.race,picked.paper.id);
-  if(branches===null)root.append(el('p','Further preview unavailable under current assistance.','muted small'));
+  if(branches===null)focus.append(el('p','Further preview unavailable under current assistance.','muted small citation-tree-next'));
   else{
     const preview=el('div',undefined,'citation-tree-next');
     preview.append(el('h3','Potential next choices · '+branches.length,'small'));
     for(const item of branches.slice(0,6)){const tile=el('div',undefined,'citation-tree-preview');tile.append(el('strong',item.paper.title),el('small',marker(ctx,item.paper.id)));preview.append(tile);}
     if(branches.length>6)preview.append(el('p','Showing six of '+branches.length+' potential choices.','muted small'));
     if(!branches.length)preview.append(el('p','No onward choice in this preview.','muted small'));
-    root.append(preview);
+    focus.append(preview);
   }
-  root.append(paging(ctx,ui));
+  focus.append(siblings(other.slice(0,split),'left'),siblings(other.slice(split),'right'));
 }
 
 function retroDungeon(root,ctx,ui){
@@ -147,7 +196,7 @@ function retroDungeon(root,ctx,ui){
   });
   const previous=ctx.memory.previous;
   if(previous&&!ctx.page.pinned)root.append(el('p','↶ Arrived from '+ctx.model.papers.get(previous).title+' · not a displayed legal exit','muted small'));
-  root.append(grid,el('p','Focus a door and use arrow keys to travel. Filter or page the exit bank; ↶ marks the entrance when it is a legal, matching citation.','muted small'),paging(ctx,ui));
+  root.append(paging(ctx,ui),grid,el('p','Tap a door or focus it and use an arrow key. Page or filter exits; ↶ marks the previous paper.','muted small'));
 }
 
 function knowledgeGraph(root,ctx,ui){
@@ -159,11 +208,11 @@ function knowledgeGraph(root,ctx,ui){
   const center=el('div',undefined,'citation-graph-center');center.append(el('small','CURRENT PAPER'),el('strong',ctx.current.title));
   if(top.childElementCount)field.append(top);
   field.append(center);if(bottom.childElementCount)field.append(bottom);
-  root.append(history,field,el('p','Branches lead to legal citation choices. Dashed cards and the return marker identify visited papers. The complete chronology remains in Hop history and results.','muted small'),paging(ctx,ui));
+  root.append(history,paging(ctx,ui),field,el('p','Dashed nodes are visited; ↶ marks the previous paper. Full history is in Hop history and results.','muted small'));
 }
 
 export const CITATION_VIEWS=Object.freeze({
-  fog:Object.freeze({label:'Fog Atlas',description:'Reveal connected tiles and keep a map of discovered papers.',size:6,render:fogAtlas}),
+  fog:Object.freeze({label:'Fog Atlas',description:'Venture into unknown citation tiles; reveal each paper only after you travel.',size:6,pinPrevious:true,render:fogAtlas}),
   metro:Object.freeze({label:'Subway Transit',description:'Ride citation lines and trace your journey through past stations.',size:6,render:subway}),
   tree:Object.freeze({label:'Branching Tree',description:'Inspect possible onward links before committing your next hop.',size:6,render:branchingTree}),
   dungeon:Object.freeze({label:'Retro TUI Dungeon',description:'Navigate terminal-style rooms and marked return doors.',size:4,pinPrevious:true,render:retroDungeon}),

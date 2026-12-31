@@ -1420,3 +1420,37 @@ test('branch inspection refuses projections that would activate automatic rescue
   assert.equal(branchPreview(practice,near,id),null);
   assert.equal(branchPreview(practice,{...r,status:'timeout'},id),null);
 });
+
+import {fogRevealed,fogOrder,canInspectBranches} from '../../../public-dashboard/play/citation-views.mjs';
+test('fog reveals only travelled paper identities and the optional final-paper hint',()=>{
+  let race=newRace(practice,c,300,0,false);
+  const items=legalRaceLinks(practice,race);
+  const first=items.find(x=>x.paper.id!==c.target);
+  assert.ok(first);assert.equal(fogRevealed(race,c.start),true);
+  assert.equal(fogRevealed(race,first.paper.id),false);
+  assert.equal(fogRevealed(race,c.target),false);
+  assert.equal(fogRevealed({...race,targetHint:true},c.target),true);
+  assert.equal(fogRevealed({...race,targetHint:true},first.paper.id),false);
+  race=move(practice,race,first.paper.id,100);
+  assert.ok(fogRevealed(race,first.paper.id));
+  assert.ok(fogRevealed(race,c.start));
+  for(const item of legalRaceLinks(practice,race))if(item.paper.id!==c.start&&item.paper.id!==first.paper.id)assert.equal(fogRevealed(race,item.paper.id),false);
+});
+test('fog ordering is deterministic, independent of title order and lossless across dense pages',()=>{
+  const race=newRace(practice,c,300,0,false),items=Array.from({length:10000},(_,i)=>({paper:{id:'P'+i,title:'Title '+i},relation:'Reference'}));
+  const order=fogOrder(items,race);
+  assert.equal(fogOrder(items,race),order);
+  assert.deepEqual(order.map(x=>x.paper.id),fogOrder([...items].reverse(),race).map(x=>x.paper.id));
+  assert.notDeepEqual(order.map(x=>x.paper.id),items.map(x=>x.paper.id));
+  const seen=new Set(),first=citationContext(practice,race,items,'fog');
+  for(let i=0;i<first.page.pages;i++)for(const item of citationContext(practice,race,items,'fog',i).page.visible)seen.add(item.paper.id);
+  assert.equal(seen.size,items.length);
+  assert.equal(items[0].paper.id,'P0');
+});
+test('inspection restrictions can render direct choices without a misleading preview step',()=>{
+  const race=newRace(practice,c,300,0,false),id=legalRaceLinks(practice,race)[0].paper.id;
+  assert.equal(canInspectBranches(race),true);
+  assert.equal(canInspectBranches({...race,modifier:'blind'}),false);
+  assert.equal(canInspectBranches({...race,hiddenLinks:[id]}),false);
+  assert.equal(canInspectBranches({...race,status:'timeout'}),false);
+});
