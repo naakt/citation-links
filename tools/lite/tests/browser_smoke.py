@@ -51,6 +51,12 @@ def check_menu_layout(page):
                           ("menu-career","Progress and achievements")]:
         expect(page.locator("#"+control)).to_have_accessible_name(label)
     page_width=page.evaluate("document.documentElement.clientWidth")
+    footer=page.locator("footer.footer")
+    expect(footer).to_have_css("text-align","center")
+    footer_text=footer.locator("span").bounding_box()
+    menu=page.locator(".menu-options").bounding_box()
+    assert abs(footer_text["x"]+footer_text["width"]/2-menu["x"]-menu["width"]/2)<2
+    assert footer_text["y"]>=menu["y"]+menu["height"]
     stage=page.locator(".splash-stage").bounding_box()
     image=page.locator(".archive-illustration").bounding_box()
     assert image and image["width"]>0
