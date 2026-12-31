@@ -6,8 +6,16 @@ fail() { echo "$*" >&2; exit 1; }
 [ "$#" -ge 2 ] || fail "Usage: sh release.sh plan|start|stop|deploy|verify|rollback game.example.org [previous-commit]"
 action=$1
 domain=$2
-case "$domain" in *[!a-z0-9.-]*|'') fail "Use a lowercase DNS name only.";; esac
-[ "${#domain}" -le 253 ] && printf '%s\n' "$domain" | grep -Eq '^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$' || fail "Invalid DNS name."
+ip_origin=0
+case "$domain" in
+    *[!0-9.]*)
+        case "$domain" in *[!a-z0-9.-]*) fail "Invalid DNS name.";; esac
+        [ "${#domain}" -le 253 ] && printf '%s\n' "$domain" | grep -Eq '^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$' || fail "Invalid DNS name.";;
+    *)
+        [ "${EDGE:-direct}" = direct ] || fail "IPv4 literals require direct hosting."
+        python3 -B deploy/vps/public_hosting.py dns "$domain" "$domain" >&2
+        ip_origin=1;;
+esac
 case "${EDGE:-direct}" in
     direct) export SITE_ADDRESS="$domain" HTTP_BIND=0.0.0.0:80 HTTPS_BIND=0.0.0.0:443;;
     tunnel) export SITE_ADDRESS=http://:8080 HTTP_BIND=127.0.0.1:8080 HTTPS_BIND=127.0.0.1:8443;;
@@ -42,6 +50,7 @@ preflight() {
     fi
 }
 stack() {
+    if [ "$ip_origin" = 1 ]; then set -- -f deploy/vps/ip-origin.yaml "$@"; fi
     if [ "${CATALOG:-0}" = 1 ]; then
         set -- -f deploy/vps/catalog.yaml "$@"
     fi

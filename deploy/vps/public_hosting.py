@@ -16,17 +16,20 @@ def require(condition, message):
 
 
 def validate_target(domain, address):
-    require(len(domain) <= 253 and re.fullmatch(
-        r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}", domain),
-        "Use a public lowercase DNS hostname without scheme, port or path")
     ip = ipaddress.ip_address(address)
     require(ip.version == 4 and ip.is_global and not ip.is_multicast and not ip.is_reserved,
             "Use the VPS's assigned public unicast IPv4 address")
+    if domain != str(ip):
+        require(len(domain) <= 253 and re.fullmatch(
+            r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}", domain),
+            "Use a public lowercase DNS hostname or the exact assigned public IPv4")
     return str(ip)
 
 
 def dns_check(domain, address):
     ip = validate_target(domain, address)
+    if domain == ip:
+        return ip
     records = {row[4][0] for row in socket.getaddrinfo(
         domain, None, family=socket.AF_UNSPEC, type=socket.SOCK_STREAM)}
     require(records == {ip},
@@ -129,7 +132,7 @@ def verify(domain, address, online, catalog_version=None):
                 "Set a real public HTTPS operator contact before opening online play")
     else:
         require(get("/online/health").status == 404, "Online service is exposed in Lite-only mode")
-    print("Direct-origin public DNS, HTTP-to-HTTPS, trusted TLS, selected edition and private-path checks passed.")
+    print("Direct-origin address, HTTP-to-HTTPS, trusted TLS, selected edition and private-path checks passed.")
 
 
 def main():
@@ -143,7 +146,7 @@ def main():
     try:
         if args.action == "dns":
             dns_check(args.domain, args.ipv4)
-            print("Resolver returned only the expected public IPv4.")
+            print("Origin matches the assigned public IPv4.")
         else:
             verify(args.domain, args.ipv4, args.online, args.catalog_version)
     except (ValueError, OSError, subprocess.SubprocessError, KeyError, TypeError) as error:

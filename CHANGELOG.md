@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Support direct HTTPS on the assigned public IPv4, including clients that omit SNI and verification of the standard public redirect.
+
 - Fix catalogue imports when a long paper title or author list reaches the length limit at a space.
 
 - Add direct public HTTPS launch before optional Cloudflare, with explicit edition selection, DNS/IPv4 preflight, independent trusted-TLS and public route checks, offline tests and operator handoff.

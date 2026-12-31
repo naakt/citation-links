@@ -1,0 +1,4 @@
+# The container listens on 8080/8443; clients use the standard public ports.
+http://{$SITE_ADDRESS}:8080 {
+	redir https://{$SITE_ADDRESS}{uri} 308
+}
