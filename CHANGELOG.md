@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add reproducible 5/10/20-client HTTP acceptance benchmarks, one-CPU container QA, memory and no-OOM checks, and online desktop/mobile browser smoke coverage.
+
 - Add a bounded anonymous two-player waiting room with automatic pairing, expiring leases, shared start, and no public matchmaking directory or user profiles. Cache verified rankings and bound global identity creation.
 
 - Build revision-labelled VPS images in trusted main CI and transfer checksum-verified bundles; production deploy refuses on-host builds.

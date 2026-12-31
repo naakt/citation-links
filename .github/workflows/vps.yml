@@ -45,8 +45,15 @@ jobs:
           package-manager-cache: false
       - run: for file in online/*.mjs online/ui/*.mjs; do node --check "$file"; done
       - run: node --test online/test/*.test.mjs
-      - name: Build and verify the loopback-only container
-        run: sh deploy/vps/test.sh
+      - name: Install browser QA dependency
+        run: |
+          python3 -m venv "$RUNNER_TEMP/vps-browser"
+          "$RUNNER_TEMP/vps-browser/bin/pip" install -r tools/lite/tests/requirements-browser.txt
+          "$RUNNER_TEMP/vps-browser/bin/python" -m playwright install --with-deps chromium
+      - name: Build, verify and load-test one-CPU container stack
+        run: |
+          export PATH="$RUNNER_TEMP/vps-browser/bin:$PATH"
+          RUN_ONLINE_BROWSER=1 sh deploy/vps/test.sh
       - name: Verify the production Compose model and test release decisions offline
         run: |
           sh deploy/vps/test-release.sh

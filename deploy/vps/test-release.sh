@@ -9,6 +9,9 @@ plan=$(sh deploy/vps/release.sh plan game.example.org)
 printf '%s\n' "$plan" | grep -q 'SITE_ADDRESS: game.example.org'
 printf '%s\n' "$plan" | grep -q 'target: 8443'
 printf '%s\n' "$plan" | grep -q 'target: 8080'
+online_plan=$(ONLINE=1 STATE_MOUNT=/srv/citation-test sh deploy/vps/release.sh plan game.example.org)
+printf '%s\n' "$online_plan" | grep -q '/srv/citation-test/players'
+printf '%s\n' "$online_plan" | grep -q 'target: /state' 
 for bad in localhost 'https://game.example.org' 'a..org' 'host:123' 'foo.example/path' '-site.example.org'; do
     if sh deploy/vps/release.sh plan "$bad" >/dev/null 2>&1; then
         echo "Invalid hostname accepted" >&2
@@ -60,4 +63,8 @@ if grep -q ' build ' "$TRACE"; then exit 1; fi
 : > "$TRACE"
 if MISSING=1 sh deploy/vps/release.sh rollback game.example.org "$old"; then exit 1; fi
 if grep -q ' up ' "$TRACE"; then exit 1; fi
-echo 'Release command checks passed'
+# Fails before Docker if the production attached disk is not mounted.
+: > "$TRACE"
+if ONLINE=1 STATE_MOUNT="$work/unmounted" sh deploy/vps/release.sh deploy game.example.org; then exit 1; fi
+test ! -s "$TRACE"
+echo 'Release command checks passed' 

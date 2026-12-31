@@ -134,3 +134,24 @@ sh deploy/vps/release.sh plan "$DOMAIN"
 ```
 
 Check the bind source is the mounted disk and target is /state. The production release script refuses deploy or rollback if the SSD is unmounted or the directory is absent. Compose will not silently create the bind directory. The image runs as UID/GID 1000. The optional online service's local test profile uses the disposable named volume; never assume existing named-volume data migrates automatically. Stop the service and make a backup before moving an existing **compatible** anonymous SQLite database and WAL/SHM together, then restore ownership. Do not mount player data in Caddy. See [online limits and privacy](../../online/README.md).
+
+
+## Resource-constrained acceptance tests
+
+Do not load-test a live public server or reuse player cookies/data. Run from a disposable checkout with Docker Engine, Compose v2, Node 24 and curl:
+
+```sh
+LOAD_SECONDS=45 sh deploy/vps/test.sh
+```
+
+The test brings up loopback-only Caddy and Node/SQLite, pins both containers to one shared allowed logical CPU using the test-only qa-resources.yaml override, asserts 128 MiB and 448 MiB hard memory/swap limits, drives 5, 10 and 20 synthetic concurrent clients through real HTTP (a mixture of solo and automatically paired races), verifies completed moves and rank ordering, and requires p95 response latency no greater than 500 ms, no container restart or OOM kill. The driver runs outside the two containers. The test also prints runtime memory, CPU and, when available, cgroup peak memory/oom counters. GitHub CI installs Chromium and adds mobile/desktop online queue, reload, race ownership, leaderboard and Lite isolation smoke tests. Those tests are separate from the Pages browser regression suite. The host runner itself is not a 1 GiB VPS.
+
+Without Docker, an isolated Node-only check uses a real file-backed SQLite database, live local HTTP and a single logical CPU with a 128 MiB V8 old-generation heap cap. On Linux, replace 0 with a CPU allowed by `taskset -pc $$`:
+
+```sh
+LOAD_SECONDS=45 taskset -c 0 node online/test/load-local.mjs
+```
+
+It prints per-stage requests, moves, completions, duels and p95 latency plus peak sampled Node RSS and CPU. The synthetic driver shares this CPU in the local test. The RSS check is an observed process limit, not a Linux cgroup memory restriction. It does not measure Caddy, Debian, Docker, real network or whole-host memory. On the first local 20-second-per-stage run, 5/10/20 clients completed 7/14/26 races respectively; p95 time to response headers was approximately 40/45/93 ms, sampled peak Node RSS 52 MiB. This is a preliminary synthetic baseline, not a production capacity claim. The subsequent local 30-second-per-stage run measured full JSON processing, with 62/132/242 requests, 35/78/133 legal moves, 9/23/36 completed races and p95 of 33.23/51.28/146.73 ms for 5/10/20 clients. Peak sampled Node RSS was 51.44 MiB (mean sampled CPU 1.10%, peak 7.94% of one logical CPU). Both local runs exited successfully. Docker and the Chromium executable were absent in the local executor, so full container and browser checks are CI acceptance gates, not locally passed checks. On the rented VPS, reserve at least 150 MiB available host RAM, 5 GB free system disk, and no sustained swap; run 15–30 minutes of realistic activity in a separate disposable deployment. Start with a small invite-only beta and 20-player acceptance target. Record `free -h`, `vmstat 1`, `df -h`, `docker stats --no-stream`, SQLite/WAL size, responsiveness and restart counts. Do not raise hard admission ceilings until the real host passes the test.
+
+The API deliberately uses bounded, foreground-only queue lease requests and low-frequency standings polling rather than opening a persistent WebSocket/SSE connection to every browser. This keeps connection lifetime, endpoint count and resource accounting simple on the 1 GiB host. Revisit event-driven updates only if measured polling overhead justifies another transport. If a reverse proxy such as Cloudflare is added, verify trusted client-IP handling first: never accept arbitrary client-supplied forwarding headers or expose the internal Node port.
