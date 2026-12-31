@@ -35,6 +35,8 @@ Choose **Citation view** in Custom race review or during play. Classic list rema
 
 - **Retro TUI Dungeon** — Uses a top-down terminal-style room and arrow-key exits, with the previous legal matching citation pinned as a marked entrance door on each page. Large citation neighborhoods are searchable and paginated; unavailable return links stay informational.
 
+- **Knowledge Graph** — Displays clickable labelled nodes around the current paper and a persistent recent travelled path. Revisited nodes are marked; repeated trips and backtracks remain in history. Pages make high-degree papers manageable without bypassing legal choices.
+
 ### Learn with the guided tutorial
 
 1. Select **New here? Try guided practice**. You can also start the tutorial from **How to play** or race setup. A Santa-hat marker highlights each control.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add Knowledge Graph as a browser-local alternative citation view. Displays clickable labelled nodes around the current paper and a persistent recent travelled path. Revisited nodes are marked; repeated trips and backtracks remain in history. Pages make high-degree papers manageable without bypassing legal choices.
+
 - Add Retro TUI Dungeon as a browser-local alternative citation view. Uses a top-down terminal-style room and arrow-key exits, with the previous legal matching citation pinned as a marked entrance door on each page. Large citation neighborhoods are searchable and paginated; unavailable return links stay informational.
 
 - Add Branching Tree as a browser-local alternative citation view. Inspect a one-hop candidate without committing, with a centered travel button and muted alternatives. Previews disclose at most six legal prospective next links; they are disabled in Blind Navigation, Hardcore and when link assistance would affect the preview. The timer continues and scores are not reclassified; the preview provides extra information compared with Classic list.

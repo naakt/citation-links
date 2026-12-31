@@ -175,6 +175,8 @@ The optional Custom race and in-race citation view selectors use the existing fi
 
 - **Retro TUI Dungeon**: Uses a top-down terminal-style room and arrow-key exits, with the previous legal matching citation pinned as a marked entrance door on each page. Large citation neighborhoods are searchable and paginated; unavailable return links stay informational. It reads existing version-pinned data, uses the shared citation view renderer and is covered by the same Pages validation.
 
+- **Knowledge Graph**: Displays clickable labelled nodes around the current paper and a persistent recent travelled path. Revisited nodes are marked; repeated trips and backtracks remain in history. Pages make high-degree papers manageable without bypassing legal choices. It reads existing version-pinned data, uses the shared citation view renderer and is covered by the same Pages validation.
+
 ## 2. Dataset updates
 
 Use the full application's documented OpenAlex/arXiv/Semantic Scholar/OpenCitations ingestion and licensing gates. Do not scrape Google Scholar, run mass arXiv requests in Actions, or make gameplay depend on a live provider. Export from a consistent **private** SQLite backup on your VPS or workstation (consult the separate VPS edition’s deployment documentation). Keep the backup outside the public Git checkout. The exporter is offline, dependency-free Python 3, read-only and selects only paper fields, citations and optional reviewed excerpts.

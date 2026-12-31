@@ -1384,3 +1384,5 @@ test('dungeon pages pin a legal previous entrance across dense citation neighbor
   assert.equal(union.size,items.length);
   assert.equal(citationPage(items.slice(0,5),0,4,previous).pinned,null);
 });
+
+test('Knowledge Graph exposes bounded legal pages without changing race state',()=>{const r=newRace(practice,c,300,0);const items=legalRaceLinks(practice,r);const before=JSON.stringify(r);const ctx=citationContext(practice,r,items,'graph',0);assert.ok(ctx.page.visible.every(x=>items.includes(x)));assert.ok(ctx.page.visible.length<=4);assert.equal(activeCitationView('graph'),'graph');assert.equal(JSON.stringify(r),before);});
