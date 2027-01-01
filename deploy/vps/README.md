@@ -102,6 +102,8 @@ If no container exists, inspect the artifact load and release-plan output first.
 
 ### Updating and rolling back
 
+Online release verification checks the complete anonymous identity response. With an attached catalogue it also requires a healthy response naming the approved edition. Both API reads have a 15-second timeout and a one-MiB download limit.
+
 Run only one deployment at a time. In the same checkout, save the running image tag before upgrading. Keep that local image until the new release passes verification.
 
 ```sh

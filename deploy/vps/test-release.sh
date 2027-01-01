@@ -60,6 +60,15 @@ MOCK
 cat > "$work/curl" <<'MOCK'
 #!/bin/sh
 case "$*" in
+    *online/me)
+        identity='{"player":null}'
+        printf '%s\n%s' "${IDENTITY_JSON:-$identity}" "${API_STATUS:-200}"
+        [ "${SHORT_API_PATH:-}" != /online/me ] || exit 18
+        ;;
+    *online/health)
+        printf '{"ok":%s,"catalogVersion":"%s"}\n%s' "${HEALTH_OK:-true}" "${HEALTH_VERSION:-$CATALOG_VERSION}" "${API_STATUS:-200}"
+        [ "${SHORT_API_PATH:-}" != /online/health ] || exit 18
+        ;;
     *redirect_url*) printf https://game.example.org/play/;;
     *http_code*) printf 404;;
     *manifest.json*) echo '"datasets"';;
@@ -106,4 +115,18 @@ if grep -q ' up ' "$TRACE"; then exit 1; fi
 : > "$TRACE"
 if ONLINE=1 STATE_MOUNT="$work/unmounted" sh deploy/vps/release.sh deploy game.example.org; then exit 1; fi
 test ! -s "$TRACE"
-echo 'Release command checks passed' 
+version=computer-0123456789abcdef01234567
+ONLINE=1 CATALOG=1 CATALOG_VERSION=$version sh deploy/vps/release.sh verify game.example.org
+for path in /online/me /online/health; do
+    if ONLINE=1 CATALOG=1 CATALOG_VERSION=$version SHORT_API_PATH=$path sh deploy/vps/release.sh verify game.example.org; then
+        echo "Verification accepted an incomplete $path response" >&2
+        exit 1
+    fi
+done
+if ONLINE=1 IDENTITY_JSON='{"player":null' sh deploy/vps/release.sh verify game.example.org; then exit 1; fi
+if ONLINE=1 IDENTITY_JSON='{}' sh deploy/vps/release.sh verify game.example.org; then exit 1; fi
+if ONLINE=1 API_STATUS=302 sh deploy/vps/release.sh verify game.example.org; then exit 1; fi
+if ONLINE=1 CATALOG=1 CATALOG_VERSION=$version HEALTH_OK=false sh deploy/vps/release.sh verify game.example.org; then exit 1; fi
+if ONLINE=1 CATALOG=1 CATALOG_VERSION=$version HEALTH_VERSION=wrong sh deploy/vps/release.sh verify game.example.org; then exit 1; fi
+ONLINE=1 CATALOG=0 SHORT_API_PATH=/online/health sh deploy/vps/release.sh verify game.example.org
+echo 'Release command checks passed'

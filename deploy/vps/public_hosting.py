@@ -79,6 +79,16 @@ def json_object(response):
     return value
 
 
+def check_catalog_health(info, expected_version):
+    require(info.get("ok") is True and isinstance(info.get("catalogVersion"), str)
+            and bool(info["catalogVersion"]), "Invalid online catalogue health")
+    require(info.get("catalogVersion") == expected_version, "Wrong approved catalogue edition")
+
+
+def check_anonymous_player(info):
+    require("player" in info and info["player"] is None, "Unauthenticated identity check failed")
+
+
 def bundled_version():
     manifest = Path(__file__).resolve().parents[2] / "shared/play/manifest.json"
     data = json.loads(manifest.read_text(encoding="utf-8"))
@@ -118,14 +128,11 @@ def verify(domain, address, online, catalog_version=None):
                 "Online game unavailable")
         health = get("/online/health")
         require(health.status == 200, "Online health unavailable")
-        info = json_object(health)
-        require(info.get("ok") is True and isinstance(info.get("catalogVersion"), str)
-                and bool(info["catalogVersion"]), "Invalid online catalogue health")
         expected_version = catalog_version if catalog_version is not None else bundled_version()
-        require(info["catalogVersion"] == expected_version, "Wrong approved catalogue edition")
+        check_catalog_health(json_object(health), expected_version)
         me = get("/online/me")
-        require(me.status == 200 and json_object(me).get("player", False) is None,
-                "Unauthenticated identity check failed")
+        require(me.status == 200, "Unauthenticated identity check unavailable")
+        check_anonymous_player(json_object(me))
         privacy = get("/online/privacy-info")
         require(privacy.status == 200 and valid_contact(json_object(privacy).get("contact")),
                 "Set a real public HTTPS operator contact before opening online play")

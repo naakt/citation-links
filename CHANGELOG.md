@@ -98,6 +98,8 @@
 
 - Add lightweight periodic readiness/resource/backup monitoring and systemd journal alerts; document independent external uptime escalation.
 
+- Reject incomplete Online identity and catalogue-health responses during VPS release verification.
+
 - Add explicit loopback-only Cloudflare Tunnel release profile, preserving the public HTTPS cookie origin and trusted proxy boundary; retain direct rollback.
 
 - Integrate the opt-in SSH-preserving Debian guard, timed firewall rollback, review instructions and isolated network-namespace QA.
