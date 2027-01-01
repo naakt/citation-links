@@ -390,6 +390,11 @@ function hasCapacity(db,additional,now){
   return count+additional<=64;
 }
 function requireCapacity(db,additional,now){requireThat(hasCapacity(db,additional,now),503);}
+function releaseEmptyDuels(db){
+  db.prepare(`DELETE FROM rooms WHERE host IS NULL AND NOT EXISTS (
+    SELECT 1 FROM members WHERE members.code=rooms.code
+  )`).run();
+}
 // Delete only the authenticated guest. Host-owned rooms close, but other players' scores remain.
 export function forgetPlayer(db,player){
   atomic(db,()=>{
@@ -400,6 +405,7 @@ export function forgetPlayer(db,player){
     db.prepare('DELETE FROM results WHERE player=?').run(player);
     db.prepare('DELETE FROM progress WHERE player=?').run(player);
     db.prepare('DELETE FROM players WHERE name=?').run(player);
+    releaseEmptyDuels(db);
   });
 }
 export function maintain(db,now=Date.now()){
@@ -413,5 +419,6 @@ export function maintain(db,now=Date.now()){
     db.prepare('DELETE FROM races WHERE player IN (SELECT name FROM players WHERE expires<=?)').run(now);
     db.prepare('DELETE FROM results WHERE player IN (SELECT name FROM players WHERE expires<=?)').run(now);
     db.prepare('DELETE FROM players WHERE expires<=?').run(now);
+    releaseEmptyDuels(db);
   });
 }
