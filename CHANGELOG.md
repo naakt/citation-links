@@ -2,7 +2,11 @@
 
 ## Unreleased
 
+- Read each room roster once per poll and send fresh standings without repeating unchanged citation choices.
+
 - Defer the Lite dataset on the VPS main menu and reuse the authenticated race state after one-tap Online start.
+
+- Show the anonymous 1v1 queue size when opening Multiplayer and during existing queue updates.
 
 - Show a full-room message and a link back to multiplayer options when a private room reaches six players.
 
@@ -13,6 +17,8 @@
 - Load Online score history when the player opens it, without fetching a live citation route.
 
 - Limit private VPS rooms to six players including the host and show occupancy in the lobby.
+
+- Release an anonymous duel room when both guest identities have been deleted or expired.
 
 - Restore both papers and the confirmed Online route when returning from Lite, including on the first visit to Between papers.
 
