@@ -1,3 +1,4 @@
+import {bindExplorerZoom} from './explore-zoom.mjs';
 import {readThemePreference,THEME_KEY} from './core.mjs';
 import {fetchExplorationManifest,fetchExplorationGraph,paperSearchIndex,paperSearchPage,citationRouteNeighborhood,citationRouteSegment,citationRoutePage,citationRouteLayout} from './explore-core.mjs';
 const $=id=>document.getElementById(id);
@@ -17,9 +18,8 @@ theme();
 window.addEventListener('storage',e=>{if(e.key===null||e.key===THEME_KEY)theme();});
 
 const endpoints={start:{id:null,page:0},end:{id:null,page:0}};
-let entries=[],model=null,index=[],controller=null,generation=0,result=null,segment=null,segmentIndex=0,neighborPage=0,zoom=0;
+let entries=[],model=null,index=[],controller=null,generation=0,result=null,segment=null,segmentIndex=0,neighborPage=0;
 let nodeElements=new Map(),listElements=new Map(),edges=[],inspected=null,pinned=null;
-const zoomLabels=['Fit','150%','200%','300%'];
 const meta=p=>[p.authors||'Authors unavailable',p.year||'Year unavailable'].join(' · ');
 const control=(key,part)=>$('between-'+key+'-'+part);
 function status(message,retry=false){$('between-status').textContent=message;$('between-retry').hidden=!retry;}
@@ -70,15 +70,7 @@ async function init(){
     select.value=(entries.find(e=>e.active&&e.corpus!=='demo')||entries.find(e=>e.active)).id;select.disabled=false;await loadGraph();
   }catch(err){status(err.message||'Catalogue unavailable.',true);}
 }
-function setZoom(next){
-  const graph=$('between-network'),viewport=graph.parentElement;
-  const x=(viewport.scrollLeft+viewport.clientWidth/2)/Math.max(1,viewport.scrollWidth),y=(viewport.scrollTop+viewport.clientHeight/2)/Math.max(1,viewport.scrollHeight);
-  zoom=Math.max(0,Math.min(zoomLabels.length-1,next));graph.dataset.zoom=String(zoom);
-  $('between-zoom-level').textContent=zoomLabels[zoom];$('between-zoom-out').disabled=zoom===0;
-  $('between-zoom-in').disabled=zoom===zoomLabels.length-1;$('between-zoom-fit').disabled=zoom===0;
-  viewport.scrollLeft=zoom?Math.max(0,x*viewport.scrollWidth-viewport.clientWidth/2):0;
-  viewport.scrollTop=zoom?Math.max(0,y*viewport.scrollHeight-viewport.clientHeight/2):0;
-}
+const resetZoom=bindExplorerZoom($('between-network'),'between');
 function nodeLabel(node){return node.route?'Step '+node.step+(node.start?' · Start':'')+(node.end?' · Destination':''):'A'+node.number+' · One-hop alternative';}
 function nodeRelationship(node){
   if(node.route)return nodeLabel(node)+' on the selected shortest route.';
@@ -142,7 +134,7 @@ function drawGraph(page){
     button.addEventListener('focus',()=>inspect(n));button.addEventListener('click',()=>inspect(n,true));
     listElements.set(n.id,button);li.append(button);(n.route?routeList:adjacentList).append(li);
   }
-  $('between-adjacent-empty').hidden=!!page.total;setZoom(0);
+  $('between-adjacent-empty').hidden=!!page.total;resetZoom();
 }
 function renderPage(){
   const p=citationRoutePage(segment,neighborPage);neighborPage=p.index;
@@ -182,8 +174,5 @@ $('between-segment-prev').addEventListener('click',()=>{segmentIndex--;renderSeg
 $('between-segment-next').addEventListener('click',()=>{segmentIndex++;renderSegment();});
 $('between-neighbor-prev').addEventListener('click',()=>{neighborPage--;renderPage();});
 $('between-neighbor-next').addEventListener('click',()=>{neighborPage++;renderPage();});
-$('between-zoom-in').addEventListener('click',()=>setZoom(zoom+1));
-$('between-zoom-out').addEventListener('click',()=>setZoom(zoom-1));
-$('between-zoom-fit').addEventListener('click',()=>setZoom(0));
 $('between-retry').addEventListener('click',()=>entries.length?loadGraph():init());
 init();

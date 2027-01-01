@@ -1,3 +1,5 @@
+import {bindAppearance} from './preferences.mjs';
+bindAppearance();
 const $=id=>document.getElementById(id);
 let active=false,busy=false;
 const sync=()=>{$('delete-data').disabled=!active||busy||!$('confirm-delete').checked;};
