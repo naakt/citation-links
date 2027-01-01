@@ -113,6 +113,12 @@ def check_path_edits_after_back(page, url):
     page.reload()
     expect(page.locator("#explore-result")).to_be_visible()
     assert actions == ["search", "path"], actions
+    actions.clear()
+    page.route("**/online/explore", lambda route: route.fulfill(status=429, body="{}"), times=1)
+    page.reload()
+    expect(page.locator("#explore-status")).to_contain_text("Wait before requesting another page")
+    expect(page.locator("#explore-result")).to_be_hidden()
+    assert actions == ["search"], actions
     page.locator("#direction").select_option("references")
     actions.clear()
     page.reload()
@@ -158,6 +164,9 @@ def main(url):
         errors = []
         failed_http = []
         try:
+            # Run this navigation sequence apart from the other explorer scenarios.
+            with browser.new_context(ignore_https_errors=True) as path_context:
+                check_path_edits_after_back(path_context.new_page(), url)
             a = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, ignore_https_errors=True).new_page()
             b = browser.new_context(viewport={"width": 1280, "height": 900}, ignore_https_errors=True).new_page()
             for page in (a, b):
@@ -522,8 +531,6 @@ def main(url):
             check_navigation_contrast(b, url)
             with browser.new_context(ignore_https_errors=True) as retry_context:
                 check_search_page_retry(retry_context.new_page(), url)
-            with browser.new_context(ignore_https_errors=True) as path_context:
-                check_path_edits_after_back(path_context.new_page(), url)
             check_paper_history(a, url)
             assert not errors, errors
             print("Online mobile/desktop queue, isolation, resume, scores and Lite smoke passed")

@@ -99,6 +99,7 @@ async function search(query=lastQuery,page=searchPage){
   if(!data.total)$('search-results').append(el('p','No matching papers.'));
   $('search-page').textContent=(searchPage+1)+' / '+data.count+' · '+data.total+' papers';
   updateSearchPaging();
+  return true;
 }
 const ns='http://www.w3.org/2000/svg';
 function svg(tag,attrs={},text){const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=text;return n;}
@@ -231,7 +232,10 @@ async function mode(load=true){
     resultPage=saved.resultPage;segment=saved.segment;
     $('minimum').value=saved.minimum;$('direction').value=saved.direction;
     startPaper=saved.startPaper;endPaper=saved.endPaper;updateSelection();
-    if(m!=='hubs')await search();
+    if(m!=='hubs'){
+      const loaded=await search();
+      if(m==='path'&&!loaded)return;
+    }
     if(generation!==revision)return;
     if(saved.action==='paper'&&pin)selected={id:pin.get('id')};
     if(saved.action)await show(saved.action);
