@@ -2,9 +2,13 @@
 
 ## Unreleased
 
+- Defer the Lite dataset on the VPS main menu and reuse the authenticated race state after one-tap Online start.
+
 - Show a full-room message and a link back to multiplayer options when a private room reaches six players.
 
 - Keep an Online room invitation available to retry when another tab has an active game.
+
+- Use the small Online activity summary to show and confirm Resume on the shared main menu.
 
 - Load Online score history when the player opens it, without fetching a live citation route.
 

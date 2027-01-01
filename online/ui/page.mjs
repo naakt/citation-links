@@ -33,7 +33,23 @@ export async function api(path,body) {
 }
 export function report(error){($('message')??$('explore-status')).textContent=error.message;}
 
+// Only the tab that just started a race can skip the second identity handshake.
+export let arrivalState=null;
 async function identify() {
+  let quickArrival=false;
+  if(location.pathname==='/online/solo.html'){
+    try{
+      quickArrival=sessionStorage.getItem('online-quick-start')==='1';
+      sessionStorage.removeItem('online-quick-start');
+    }catch{}
+  }
+  if(quickArrival){
+    try{
+      arrivalState=await api('race',{action:'state'});
+      $('welcome').textContent='Scores & settings · '+arrivalState.player;
+      return arrivalState.player;
+    }catch(error){if(error.status!==401)throw error;}
+  }
   await api('identity',{});
   const {player}=await api('me');
   if(!player)throw Error('Enable first-party cookies to play online.');

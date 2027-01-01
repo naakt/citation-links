@@ -131,7 +131,11 @@ export function createApp({file,origin,privacyContact=process.env.PUBLIC_PRIVACY
         forgetPlayer(db,player);boardCache={until:0,data:[]};clearGuestCookie(res);
         return send({deleted:true});
       }
-      if(path==='/race')return send(raceRequest(db,player,input));
+      if(path==='/race'){
+        const state=raceRequest(db,player,input);
+        if(input.action==='state')state.player=player;
+        return send(state);
+      }
       if(path==='/explore'){
         requireThat(exploreGlobal('all',12)&&explorePlayer(player,30),429);
         requireThat(canExplore(db,player,Date.now(),version),409);return send(explore(input));

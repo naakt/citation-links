@@ -1,6 +1,6 @@
 import {shareFragment,parseFragment,MODIFIERS,noLinkHelp,randomChallenge,maxPredictedHops,filterLinks,pageSlice} from '/play/core.mjs';
 import {citationDirection,citationCard,CITATION_VIEWS,citationContext,fogOppositeDirection} from '/play/citation-views.mjs';
-import {$,api,identity,report} from './page.mjs';
+import {$,api,identity,report,arrivalState} from './page.mjs';
 import {ghostHopCount} from '/play/pace.mjs';
 import {projection} from './projection.mjs';
 let playerName;
@@ -526,7 +526,8 @@ window.addEventListener('pageshow', event=>{if(event.persisted && playerName)pla
 async function boot(){
   playerName=await identity;
   $('home').hidden=false;
-  await play();
+  if(arrivalState)render(arrivalState);
+  else await play();
   if(mode==='custom')setupCustom();
 }
 boot().catch(report);
