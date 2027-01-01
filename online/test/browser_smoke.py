@@ -33,6 +33,7 @@ def main(url):
                     expect(choices.nth(index)).to_have_accessible_name(name)
                 welcome = page.locator("#welcome").bounding_box()
                 assert welcome["x"] + welcome["width"] > page.viewport_size["width"] / 2 and welcome["y"] < 100
+                assert welcome["x"] + welcome["width"] <= page.viewport_size["width"]
                 page.locator("#guide-start").click()
                 for step in range(8):
                     expect(page.locator("#guide-count")).to_have_text(f"Step {step+1} of 8")
@@ -120,6 +121,15 @@ def main(url):
             for mode,selector in (("metro",".citation-subway"),("dungeon",".citation-dungeon"),("graph",".citation-knowledge-graph"),("list",".online-choices")):
                 a.locator("#race-view").select_option(mode)
                 expect(a.locator(selector)).to_be_visible()
+                if mode=="dungeon":
+                    doors=a.locator(".citation-dungeon [data-door]")
+                    assert 0<doors.count()<=6
+                    a.get_by_role("checkbox", name="Scale to more doors").check()
+                    assert 0<doors.count()<=24
+                    a.get_by_role("checkbox", name="Scale to more doors").uncheck()
+                    doors.first.focus()
+                    a.keyboard.press("ArrowRight")
+                    expect(a.locator("#route-list li")).to_have_count(1)
                 assert a.evaluate("document.documentElement.scrollWidth <= innerWidth")
             a.get_by_role("button", name="Quit race").click()
             a.locator("#citation-view").select_option("fog")
