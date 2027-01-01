@@ -1,6 +1,6 @@
 # Where Online sends a player to Lite
 
-Reviewed earlier main at `dd14079` and current main at `1791894` (which includes rollout #142) with the main-menu shortcut, explorer navigation and private rematch changes applied together. The scan covered the tracked repository, including Online's page templates, dashboard, JavaScript navigation, server routes, shared browser modules, VPS configuration and publication path. The destination column describes what opens when a player follows the link.
+Reviewed earlier main at `dd14079` and current main at `1791894` (which includes rollout #142) with the main-menu shortcut, explorer navigation and private rematch changes applied together. The combined checkout contained 198 tracked text files, including 57 under `online/`. The scan covered Online's page templates, dashboard, JavaScript navigation, server routes, shared browser modules, VPS configuration and publication path. The destination column describes what opens when a player follows the link.
 
 ## Player-facing links
 
@@ -16,7 +16,7 @@ Reviewed earlier main at `dd14079` and current main at `1791894` (which includes
 | Public dashboard · Explore paper connections | `./play/paper.html` | Lite's single-paper explorer. | Yes |
 | Public dashboard · Explore between papers | `./play/between.html` | Lite's between-papers explorer. | Yes |
 
-The repeated wordmark accounts for three source links. Current main contains twelve such link declarations across these surfaces. Four arrived in rollout #142. The dashboard's exploration link labels and the guide's four-hop link do not visibly say “Lite.” The bibliography link says “browser” but also changes edition. The dashboard source moves to `online/dashboard/` during the source reorganization. The default game image publishes the staged `play/` tree and serves the main menu at its root redirect. It does not expose a dashboard at `/online/dashboard/`.
+Five links in the Online game and four on the public dashboard open Lite features. The guide and account links name Lite explicitly. The default VPS game image serves the main menu at its root redirect. The dashboard is published separately.
 
 ## Routing and other references
 
