@@ -267,3 +267,16 @@ test('unchanged room polls reuse the viewer state while peers, deadlines and rem
   send(1,'rematch',{code,id:race.id});
   assert.notEqual(poll().race.id,race.id);
 });
+
+test('switching from the queue is atomic and keeps a committed match or a retried solo',t=>{
+  const {send}=fixture(t);
+  send(1,'enqueue');
+  const solo=send(1,'queue-to-solo');
+  assert.equal(solo.waiting,false);
+  assert.equal(solo.race.mode,'solo');
+  assert.equal(send(1,'queue-to-solo').race.id,solo.race.id);
+  send(2,'enqueue');
+  const duel=send(3,'enqueue');
+  assert.equal(send(2,'queue-to-solo').room.code,duel.room.code);
+  assert.throws(()=>send(4,'queue-to-solo'),{status:409});
+});

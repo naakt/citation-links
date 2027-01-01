@@ -265,7 +265,16 @@ export function raceRequest(db,player,input,now=Date.now()){
     const row=current(db,player,now);
     const room=standings(db,player,now);
     const {action,code}=input;
-    if(['enqueue','dequeue','queue-pulse'].includes(action)){
+    if(action==='queue-to-solo'){
+      exact(input,'action');
+      // A pairing that already committed wins. A retried switch resumes its solo race.
+      if(!room && row?.race.status!=='running'){
+        requireThat(isWaiting(db,player,now),409);
+        requireCapacity(db,1,now);
+        db.prepare('DELETE FROM waiting WHERE player=?').run(player);
+        start(db,player,choose(),now);
+      }
+    }else if(['enqueue','dequeue','queue-pulse'].includes(action)){
       exact(input,'action');
       if(action==='enqueue'){
         // Retrying enqueue after a lost reply must not start another race.
