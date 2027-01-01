@@ -10,12 +10,30 @@ from browser_explorer import (
 )
 from playwright.sync_api import sync_playwright, expect
 
-def check_paper_neighbor_return(page, url):
+def check_paper_neighbor_return(page, url, searched=False):
     # A paper reached directly has no search results when a neighbor is opened.
     page.goto(url+"explore.html#hubs")
     page.locator("#explore-list button").first.click()
     expect(page.locator("#result-detail")).to_contain_text("outgoing")
     expect(page.locator("#search-results button")).to_have_count(0)
+    if searched:
+        page.locator("#query").fill("nonexistent-citation-review-0000")
+        page.locator("#search-form button").click()
+        expect(page.locator("#search-results")).to_have_text("No matching papers.")
+        page.get_by_role("link", name="Citation hubs").click()
+        expect(page.locator("#explore-list button").first).to_be_visible()
+        reads = []
+        def record_search(request):
+            if request.method == "POST" and request.url == url+"explore":
+                reads.append(request.post_data_json["action"])
+        page.on("request", record_search)
+        page.go_back()
+        expect(page.locator("#search-results")).to_have_text("No matching papers.")
+        expect(page.locator("#search-page")).to_contain_text("0 papers")
+        expect(page.locator("#query")).to_have_value("nonexistent-citation-review-0000")
+        assert reads == ["search"], reads
+        page.remove_listener("request", record_search)
+        return
     page.locator("#query").fill("unfinished draft")
     neighbor = page.locator("#explore-list button").first
     paper_id = neighbor.get_attribute("data-paper-id")
@@ -83,6 +101,7 @@ def main(url):
             with browser.new_context(ignore_https_errors=True) as neighbor_context:
                 neighbor_context.route("**/online/explore", pace_explorer_request)
                 check_paper_neighbor_return(neighbor_context.new_page(), url)
+                check_paper_neighbor_return(neighbor_context.new_page(), url, searched=True)
             check_book_loader(browser, url)
             # Run this navigation sequence apart from the other explorer scenarios.
             with browser.new_context(ignore_https_errors=True) as path_context:
