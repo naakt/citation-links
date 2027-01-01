@@ -41,7 +41,7 @@ On narrow panels, dungeon exits use a roomy two-column layout; branch inspection
 
 ### 3D Library Mode
 
-Choose **Local Play → Other game modes → 3D Library Mode**. This untimed hunt uses the public arXiv collection and has no leaderboard. Pick a library and use **WASD** or the on-screen arrows to move. Drag to look around. Switch between first and third person at any time.
+Choose **Local Play → Other game modes → 3D Library Mode**. This untimed hunt uses the public arXiv collection and has no leaderboard. Pick a library and use **WASD** or the on-screen arrows to move. Drag to look around. Switch between first and third person at any time. **Dust** toggles the drifting specks lit by lanterns, ceiling lamps and the scholars’ stones. Reduced motion keeps the dust still.
 
 1. Follow the cyan trail or choose **Walk route**. At the shelf, press **E** to inspect the starting book and **E** again to retrieve it. The start costs zero hops.
 2. Select a connected paper. The rules show whether you can follow only references or also citing papers. Nearby scholars give clues when you click their names. Mira knows the row, Theo the call number and Sofia the year.

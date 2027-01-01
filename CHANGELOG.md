@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- Add an untimed 3D Library Mode to Lite with seven rooms, first- and third-person navigation, a glowing trail and shelf retrieval using the public arXiv graph. Keyboard navigation follows the displayed order of all six mode cards. Three animated scholars in weathered robes offer stack clues. Connected-paper labels and dead-end returns follow standard race rules.
+- Tab through the six Lite mode cards in their displayed order.
+
+- Add an untimed 3D Library Mode to Lite with seven rooms, first- and third-person navigation, a glowing trail and shelf retrieval using the public arXiv graph. Three animated scholars in weathered robes offer stack clues. Fine dust catches lantern, pendant and jewel light. Connected-paper labels and dead-end returns follow standard race rules.
 
 - Preserve a pending switch to solo when a waiting-room tab becomes visible during a queue refresh.
 

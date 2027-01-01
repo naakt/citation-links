@@ -101,6 +101,35 @@ def run():
                 renderer.destroy();
                 return changed===9&&scholars.cache.size===0&&gl.getError()===gl.NO_ERROR;
             }"""), "All scholar meshes should render, animate, cache and release"
+            # Read back only the airborne layer on a black framebuffer. This
+            # distinguishes genuine light interaction from a working toggle.
+            assert page.evaluate("""async () => {
+                const {Renderer}=await import('./renderer.mjs');
+                const canvas=document.createElement('canvas');
+                canvas.width=256;canvas.height=256;
+                const renderer=new Renderer(canvas),gl=renderer.gl;
+                gl.viewport(0,0,256,256);
+                gl.enable(gl.BLEND);
+                gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+                const view=new Float32Array([.15,0,0,0, 0,.3,0,0, 0,0,.12,0, 0,-.92,0,1]);
+                const game={level:{size:[26,26],height:9},npcs:[0,1,2].map(role=>({role,pos:[role,0,0]}))};
+                function read(age,lantern,reduceMotion){
+                    gl.clearColor(0,0,0,1);
+                    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+                    game.age=age;game.reduceMotion=reduceMotion;
+                    renderer.dust.draw(game,'high',view,[0,1.66,0],lantern,720);
+                    const pixels=new Uint8Array(256*256*4);
+                    gl.readPixels(0,0,256,256,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+                    if(gl.getError()!==gl.NO_ERROR||!gl.getParameter(gl.DEPTH_WRITEMASK))throw Error('Dust state');
+                    return pixels.filter((_,i)=>i%4===0);
+                }
+                const dim=read(0,false,false),lit=read(0,true,false),drift=read(4,true,false);
+                const still=read(0,true,true),later=read(4,true,true);
+                const sum=a=>a.reduce((n,x)=>n+x,0);
+                renderer.destroy();
+                return sum(dim)>0&&sum(lit)>sum(dim)*1.3&&lit.some((x,i)=>x!==drift[i])
+                    &&still.every((x,i)=>x===later[i]);
+            }"""), "Dust should respond to lantern light and respect reduced motion"
             assert page.locator("#level option").count() >= 7
             assert page.locator("#camera option").evaluate_all("(els) => els.map(el => el.value)") == ["first", "third"]
             page.locator("#camera").select_option("third")
@@ -122,6 +151,10 @@ def run():
             page.locator("#route-toggle").click()
             page.locator("#lantern-toggle").click()
             expect(page.locator("#lantern-toggle")).to_have_attribute("aria-pressed", "false")
+            page.locator("#dust-toggle").click()
+            expect(page.locator("#dust-toggle")).to_have_attribute("aria-pressed", "false")
+            page.locator("#dust-toggle").click()
+            expect(page.locator("#dust-toggle")).to_have_attribute("aria-pressed", "true")
             page.locator("#effects-toggle").click()
             expect(page.locator("#effects-toggle")).to_have_attribute("aria-pressed", "false")
             retrieve(page, 0)

@@ -4,6 +4,12 @@ export const V=(a,b)=>a.map((v,i)=>v-b[i]),A=(a,b)=>a.map((v,i)=>v+b[i]),M=(a,n)
 export function shade(c,k){if(!c||!/^#[0-9a-f]{6}$/i.test(c))return c;return '#'+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(c.slice(i,i+2),16)*k))).toString(16).padStart(2,'0')).join('')}
 export function rng(seed){return()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}};
 export const pickTitles=['Archival Methods','The Ecology of Science','Patterns of Discovery','Knowledge and Society','Methods in Comparative Research','Theories of Innovation','Studies in Information','A History of Learning','Analytical Perspectives','Scientific Exchange','Bibliographic Methods','Systems of Inquiry','Critical Approaches','The Logic of Research','Intellectual Networks','Research Practice'];
+export function pendantRows(level){
+  const half=level.size[1]/2,first=-half+3.6,spacing=6.2;
+  const lastIndex=Math.ceil((half-2-first)/spacing)-1;
+  return {first,spacing,lastIndex,side:level.style==='double'?6:0,y:level.height-2.26};
+}
+
 export function makeLayout(t){const [W,D]=t.size,hh=t.shelf,rnd=rng(t.key.length*19383),floors=[],walls=[],ceil=[],objects=[],spines=[],obstacles=[],booksByRack=[];
  const f=(list,vs,color,opts={})=>{const p={vs,color,...opts};list.push(p);return p};
  const box=(list,x,y,z,w,h,d,c,opts={})=>{let l=x-w/2,r=x+w/2,b=z-d/2,a=z+d/2,U=y+h,P=[[l,y,b],[r,y,b],[r,U,b],[l,U,b],[l,y,a],[r,y,a],[r,U,a],[l,U,a]];for(let [idx,k,n] of [[[0,3,2,1],.75,[0,0,-1]],[[4,5,6,7],1,[0,0,1]],[[0,4,7,3],.71,[-1,0,0]],[[1,2,6,5],.88,[1,0,0]],[[3,7,6,2],1.22,[0,1,0]]])f(list,idx.map(i=>P[i]),shade(c,k),{normal:n,...opts})};
@@ -45,6 +51,9 @@ export function makeLayout(t){const [W,D]=t.size,hh=t.shelf,rnd=rng(t.key.length
  for(let side of [-1,1])for(let z=-D/2+2;z<D/2-1;z+=5.2){let x=side*(W/2-.43);column(x,z,wallH-1.0,t.stone);if(t.style==='iron'||t.style==='baroque'){const span=Math.min(5.18,D/2-z+2.4),xx=side*(W/2-1.0),y=5.28;box(objects,xx,y,z,1.65,.18,span,t.edge);for(let a=-span/2;a<=span/2;a+=.37)box(objects,xx-side*.79,y+.18,z+a,.055,.83,.055,'#494c40');box(objects,xx-side*.79,y+1.02,z,.083,.07,span,'#62543f');box(objects,xx-side*.79,y+.52,z,.05,.05,span,'#62543f')}}
  if(t.style==='double')for(let z=-D/2+2;z<D/2-1;z+=5.1){column(0,z,wallH-2.75,'#66716b');for(let s of [-1,1])beam(ceil,[0,wallH-2.8,z],[s*1.9,wallH-1.2,z],.17,'#63746a')}
  // Pendant lamps. Their lit shades deliberately give warm depth cues at different distances.
- for(let z=-D/2+3.6;z<D/2-2;z+=6.2){let xs=t.style==='double'?[-6,6]:[0];for(let x of xs){box(ceil,x,wallH-2.05,z,.055,2.05,.055,shade(t.trim,.65));box(ceil,x,wallH-2.13,z,.59,.13,.59,t.trim);box(ceil,x,wallH-2.40,z,.39,.28,.39,'#f3d9a2',{light:true});box(ceil,x,wallH-2.47,z,.59,.09,.59,t.trim)}}
+ const lamps=pendantRows(t);
+ for(let i=0;i<=lamps.lastIndex;i++){
+   const z=lamps.first+i*lamps.spacing;
+   for(const x of lamps.side?[-lamps.side,lamps.side]:[0]){box(ceil,x,wallH-2.05,z,.055,2.05,.055,shade(t.trim,.65));box(ceil,x,wallH-2.13,z,.59,.13,.59,t.trim);box(ceil,x,lamps.y-.14,z,.39,.28,.39,'#f3d9a2',{light:true});box(ceil,x,wallH-2.47,z,.59,.09,.59,t.trim)}}
  return{floors,walls,ceil,objects,spines,booksByRack,obstacles,box,f};}
 
