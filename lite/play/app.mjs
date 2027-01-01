@@ -218,8 +218,13 @@ function guardRaceHistory(){
 }
 
 let menuVisit=0;
+let beginLocalLoad;
 function display(next){
   menuVisit++;
+  if(next!=='menu' && beginLocalLoad){
+    beginLocalLoad();
+    beginLocalLoad=null;
+  }
   closeCopy(false);
   if(view==='race'&&next!=='race'){
     window.removeEventListener('beforeunload',beforeRaceUnload);clearCheckpoint();
@@ -1585,6 +1590,12 @@ async function init(){
     const record=pinned&&entries.find(e=>e.id===pinned.version);
     if(pinned&&!record){notice('Shared snapshot no longer available. A current dataset is selected instead; choose a fresh challenge.',true);pinned=null;}
     if(pinned){$('modifier-select').value=pinned.modifier||'standard';$('duration-select').value=String(pinned.duration);$('hint-select').value=pinned.targetHint?'on':'off';}
+    if((onlineMenu==='play'||onlineMenu==='returning') && view==='menu' && !saved && !pinned){
+      // A fresh VPS menu can enter Online without downloading a Lite graph.
+      loading=false;
+      lockSetup();
+      await new Promise(resolve=>{beginLocalLoad=resolve;});
+    }
     const loaded=await loadVersion(record?.id||defaultEntry.id,pinned?.challenge);
     if(pinned&&loaded&&selected?.id===pinned.challenge&&view==='setup'){setSetupStep('challenge',{focus:false,updateHash:false});if(!saved)writeIdleHistory(location.href,'setup','challenge');}
     if(baseEntry)await prepareBibliography();else bibMessage('No academic base collection is available.',true);
