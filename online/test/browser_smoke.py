@@ -44,6 +44,15 @@ def main(url):
                 page.locator("#guide-back").click()
                 page.keyboard.press("Escape")
                 expect(page.locator("#guide-start")).to_be_focused()
+            for width, height in ((320, 568), (667, 375)):
+                b.set_viewport_size({"width":width, "height":height})
+                b.locator("#guide-start").click()
+                for step in range(8):
+                    ring = b.locator("#guide-spotlight").bounding_box()
+                    card = b.locator("#guide").bounding_box()
+                    assert card["y"] >= ring["y"] + ring["height"] or card["y"] + card["height"] <= ring["y"], (width, step, ring, card)
+                    b.locator("#guide-next").click()
+            b.set_viewport_size({"width":1280, "height":900})
             b.goto(url.replace("/online/", "/play/#how-to-play"))
             b.get_by_role("link", name="Start online walkthrough").click()
             expect(b.locator("#guide-count")).to_have_text("Step 1 of 8")

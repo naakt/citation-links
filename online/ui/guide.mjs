@@ -3,7 +3,7 @@ const steps=[
   ['welcome','Your player name','This browser gets a random name. Open it to see your online scores, progress and settings.'],
   ['solo','Play on your own','Open Solo Race for a five-minute ranked race or the daily challenge. Reach the destination paper by following citations.'],
   ['guide-link','Try a citation hop','Your paper cites Urban tree cover, the destination. Choose Follow citation below to take a practice hop.'],
-  ['guide-example','Destination reached','One hop took you from Measuring city forests to Urban tree cover. In a live race you can review your hops and route graph.'],
+  ['guide-link','Destination reached','One hop took you from Measuring city forests to Urban tree cover. In a live race you can review your hops and route graph.'],
   ['multi','Race with other players','Open Multiplayer Room to find an anonymous opponent, create a private room or join a friend with a room code.'],
   ['private','Use a private room','Create a room and share its code, or enter a code from a friend. The host can start the group race once another player joins.'],
   ['custom','Design a custom race','Choose a challenge, time limit and hints. Custom races are unranked.'],
@@ -13,8 +13,15 @@ const dialog=byId('guide'),spotlight=byId('guide-spotlight');
 let index=0,frame=0,priorFocus;
 function place(){
   if(!dialog.open)return;
-  const target=byId(steps[index][0]).getBoundingClientRect();
-  const gap=12,height=dialog.offsetHeight,width=dialog.offsetWidth;
+  const anchor=byId(steps[index][0]);
+  let target=anchor.getBoundingClientRect();
+  const gap=12;
+  dialog.style.maxHeight=Math.max(80,innerHeight-target.height-gap*4)+'px';
+  const height=dialog.offsetHeight,width=dialog.offsetWidth;
+  if(target.bottom+height+gap*2>innerHeight && target.top<height+gap*2){
+    window.scrollBy({top:target.top-gap,behavior:'instant'});
+    target=anchor.getBoundingClientRect();
+  }
   const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,hi));
   spotlight.style.top=(target.top-3)+'px';
   spotlight.style.left=(target.left-3)+'px';
@@ -24,13 +31,13 @@ function place(){
   dialog.style.top=clamp(below+height<=innerHeight-gap || above<gap?below:above,gap,innerHeight-height-gap)+'px';
   dialog.style.left=clamp(target.left+(target.width-width)/2,gap,innerWidth-width-gap)+'px';
 }
-function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(place);}
+function schedule(){if(!dialog.open)return;cancelAnimationFrame(frame);frame=requestAnimationFrame(place);}
 function showStep(){
   const [id,title,copy]=steps[index];
-  const sample=id==='guide-link' || id==='guide-example';
+  const sample=id==='guide-link';
   byId('guide-example').hidden=!sample;
   byId('multi').open=id==='private';
-  byId('sample-current').textContent=id==='guide-example'?'Urban tree cover':'Measuring city forests';
+  byId('sample-current').textContent=index===3?'Urban tree cover':'Measuring city forests';
   byId('guide-link').textContent=index===3?'1 hop · Destination reached':'Follow citation → Urban tree cover';
   byId('guide-count').textContent='Step '+(index+1)+' of '+steps.length;
   byId('guide-heading').textContent=title;
@@ -46,6 +53,7 @@ export function openGuide(){
   index=0;
   byId('account').open=false;
   for(const name of ['solo','multi','custom'])byId(name).open=false;
+  document.body.classList.add('walking');
   spotlight.hidden=false;
   dialog.showModal();
   showStep();
@@ -56,6 +64,7 @@ byId('guide-next').onclick=()=>{if(index===steps.length-1)dialog.close();else{in
 byId('guide-exit').onclick=()=>dialog.close();
 dialog.addEventListener('close',()=>{
   spotlight.hidden=true;
+  document.body.classList.remove('walking');
   byId('guide-example').hidden=true;
   byId('multi').open=false;
   if(location.hash==='#how-to-play')history.replaceState(null,'',location.pathname+location.search);

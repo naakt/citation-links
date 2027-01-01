@@ -82,3 +82,10 @@ html[data-layout=desktop] .online-shell{max-width:1120px}
 .guide-top,.guide-actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .guide-top{color:var(--muted);font-size:.875rem}
 .online .guide-actions .online-primary{width:auto;min-width:6rem}
+
+.online.walking{padding-bottom:100vh}
+.online #view-picker label{color:var(--shell-text)}
+.online-shell:has(#home) > h1{margin-bottom:1rem}
+.online #welcome{width:max-content}
+.online button.guide-link{background:transparent;border:0;color:var(--shell-accent)}
+@media(max-height:500px) and (min-width:500px){#guide{width:min(35rem,calc(100vw - 24px));padding:10px 14px}}
