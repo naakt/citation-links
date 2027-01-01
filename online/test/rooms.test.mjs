@@ -252,12 +252,22 @@ test('six concurrent HTTP quits finish a private room and six concurrent leaves 
   assert.ok(finished.room.players.every(p=>p.status==='quit'));
   await Promise.all(guests.map((cookie,i)=>race(cookie,'ready',{code,id:states[i].race.id,ready:true})));
   assert.equal(stored.prepare('SELECT count(*) AS n FROM rematch_ready').get().n,6);
+  const response=await post('identity',{});
+  assert.equal(response.status,200);
+  const other=response.headers.get('set-cookie').split(';')[0];
+  const second=await race(other,'create');
+  const unrelated=stored.prepare('SELECT player FROM members WHERE code=?').all(second.room.code);
+  assert.equal(unrelated.length,1);
   const left=await Promise.all(guests.map(cookie=>race(cookie,'leave',{code})));
   assert.ok(left.every(s=>s.room===null));
   // An empty finished room rejects joins but would still count against the 16-room limit.
-  for(const table of ['rooms','members','rematch_ready','results']){
-    assert.equal(stored.prepare('SELECT count(*) AS n FROM '+table).get().n,0,table);
+  for(const table of ['rooms','members']){
+    assert.equal(stored.prepare('SELECT count(*) AS n FROM '+table+' WHERE code=?').get(code).n,0,table);
   }
+  assert.equal(stored.prepare('SELECT count(*) AS n FROM rematch_ready').get().n,0);
+  assert.equal(stored.prepare('SELECT count(*) AS n FROM results').get().n,0);
+  assert.deepEqual(stored.prepare('SELECT player FROM members WHERE code=?').all(second.room.code),unrelated);
+  assert.equal((await race(other,'state')).room.code,second.room.code);
   assert.ok(left.every((state,i)=>state.race?.status==='quit' && state.race.id===states[i].race.id));
   const expiredInvite=await post('race',{action:'join',code},guests[0]);
   assert.equal(expiredInvite.status,409);
