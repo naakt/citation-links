@@ -45,7 +45,7 @@ Open **Local Play**, then **Other game modes**, and select a card. All five mode
 
 Change **Citation view** in race review or during play, except Fog Atlas is chosen and locked before the race. Its gallery entry defaults the final-paper hint off; title search and cursor ghosts are unavailable. Quick Play and new Custom races start in Classic list. The view selection is tab-local; guided practice and cursor ghosts use Classic list. Fog Atlas hides information and Branching Tree provides extra inspection; both use the same local scoring rules (scores are not evidence of equivalent assistance).
 
-On the VPS, **Online Play → Explore citations** opens these race views or the active edition’s untimed explorer. In the explorer, select a node or paper title to follow its connections.
+On the VPS, open **Scores & settings → Explore papers and citations** for the active edition’s untimed explorer. In the explorer, select a node or paper title to follow its connections.
 
 With automatic saving enabled, reloading the same tab resumes a local race with its original deadline. The temporary checkpoint contains paper IDs and move timings and stays in the tab’s session storage. Guided tutorials, active cursor recordings and runs beyond the 1,024-hop replay limit use the browser’s leave warning instead.
 
@@ -87,8 +87,8 @@ Open [localhost:8085/play/](http://localhost:8085/play/). Use localhost or HTTPS
 
 - [Full gameplay guide](docs/GAMEPLAY.md) — tutorial, scoring, rules, modifiers, ghosts, data and privacy.
 - [Lite architecture, dataset provenance, deployment and rollback](docs/LITE.md) · [Bibliography audit](docs/BIBLIOGRAPHY_AUDIT.md) · [Exploration](docs/EXPLORATION.md).
-- [Performance QA](docs/PERFORMANCE_QA.md) · [Mobile requirements](docs/MOBILE_REQUIREMENTS.md) · [Security checklist](docs/SECURITY_OWNER_CHECKLIST.md).
-- [Changelog](CHANGELOG.md) · [Contributor instructions](AGENTS.md) · [Debian 13 VPS deployment](deploy/vps/README.md).
+- [Online refactor priorities](docs/REFACTOR_PRIORITIES.md) · [Performance QA](docs/PERFORMANCE_QA.md) · [Mobile requirements](docs/MOBILE_REQUIREMENTS.md) · [Security checklist](docs/SECURITY_OWNER_CHECKLIST.md).
+- [Changelog](CHANGELOG.md) · [Contributor instructions](AGENTS.md) · [Repository style guide](docs/STYLE_GUIDE.md) · [Debian 13 VPS deployment](deploy/vps/README.md).
 
 GitHub Pages deploys from `main` via [GitHub Actions](https://github.com/naakt/citation-links/actions). Confirm validation and deployment succeed on the intended commit. Settings offers local data export/deletion; private bibliographies and race records remain in the browser. Never publish private datasets, credentials or VPS data.
 
