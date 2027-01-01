@@ -1,8 +1,11 @@
 import {shareFragment,parseFragment,MODIFIERS,noLinkHelp,randomChallenge,maxPredictedHops,filterLinks,pageSlice} from '/play/core.mjs';
 import {citationDirection,citationCard,CITATION_VIEWS,citationContext,fogOppositeDirection} from '/play/citation-views.mjs';
-import {$,api,identity,report} from './page.mjs';
+import {$,api,report} from './api.mjs';
+import {startPage} from './page.mjs';
 import {ghostHopCount} from '/play/pace.mjs';
 import {projection} from './projection.mjs';
+
+const session=startPage();
 let playerName;
 const mode=location.pathname.split('/').pop().replace('.html','');
 const pageTitle=$('screen-title').textContent;
@@ -15,7 +18,7 @@ function paceFor(race){
   }
   return paceRequest;
 }
-let busy=false,clock,poll,queued,lastRace,invite,inQueue=false;
+let activeRequest=null,clock,poll,queued,lastRace,invite,inQueue=false;
 function element(tag,text){
   const el=document.createElement(tag);
   el.textContent=text;
@@ -26,6 +29,10 @@ function action(label,fn){
   button.className='secondary';
   button.onclick=fn;
   return button;
+}
+function reportWithRefresh(error){
+  report(error);
+  $('message').append(' ',action('Refresh',()=>location.reload()));
 }
 async function explainJoinConflict(joinUrl){
   if(location.href!==joinUrl)return;
@@ -43,21 +50,38 @@ async function explainJoinConflict(joinUrl){
   }
   $('message').textContent='This room may have started or closed. Try again or ask the host for a new link.';
 }
-async function play(input={action:'state'}){
-  if(busy){
-    if(input.action!=='state')queued=input;
+function changesRace(input){
+  return input?.sequence!==undefined&&input.action!=='room-poll';
+}
+async function play(input=mode==='multiplayer'?{action:'state',includeQueueCount:true}:{action:'state'}){
+  const raceAction=changesRace(input);
+  if(raceAction){
+    const race=currentState?.race;
+    if(race?.id!==input.id||race.sequence!==input.sequence||race.status!=='running')return;
+    if(changesRace(activeRequest)||changesRace(queued))return;
+    const status=$('race-action-status');
+    if(status)status.textContent=input.action==='move'||input.action==='backtrack'?'Confirming hop…':'Updating race…';
+  }
+  if(activeRequest){
+    // Polls can run again after the pending request; preserve the player's queued action.
+    if(!['state','room-poll','queue-pulse'].includes(input.action)&&!changesRace(queued))queued=input;
     return;
   }
   const requestUrl=location.href;
   clearTimeout(poll);
-  busy=true;
+  activeRequest=input;
   try{
-    const state=await api('race',input);
-    if(input.action!=='state'||!lastRace)$('message').textContent='';
-    render(state);
+    const foreground=!['queue-pulse','room-poll'].includes(input.action)&&(input.action!=='state'||!currentState);
+    const state=await api('race',input,foreground);
+    if(!['state','room-poll'].includes(input.action)||!lastRace)$('message').textContent='';
+    if(input.action==='queue-to-solo' && !state.room && state.race?.status==='running'){
+      location.assign(state.race.mode==='custom'?'./custom.html':'./solo.html');
+      return;
+    }
+    render(state.sameRace?{...currentState,room:state.room}:state);
   }catch(error){
     if(error.code==='room_full'){
-      if(location.href===requestUrl){
+      if(location.href===requestUrl&&input.code===(invitationCode()??$('code').value.trim().toLowerCase())){
         const back=element('a','Back to multiplayer options');
         back.href='./multiplayer.html';
         back.onclick=event=>{
@@ -74,15 +98,20 @@ async function play(input={action:'state'}){
         $('message').replaceChildren(notice,' ',back);
         back.focus();
       }
+    }else if(raceAction&&error.status===409){
+      queued={action:'state'};
     }else if(input.action==='join'&&error.status===409){
       await explainJoinConflict(requestUrl);
     }else{
-      report(error);
-      $('message').append(' ',action('Refresh',()=>location.reload()));
+      reportWithRefresh(error);
     }
     if(inQueue && !document.hidden)poll=setTimeout(()=>play({action:'queue-pulse'}),5000);
-   }finally{
-    busy=false;
+  }finally{
+    if(raceAction){
+      const status=$('race-action-status');
+      if(status)status.textContent='';
+    }
+    activeRequest=null;
     if(queued){
       const next=queued;
       queued=null;
@@ -222,14 +251,21 @@ function setupCustom(){
   openSharedChallenge();
 }
 let currentState;
+function invitationCode(){
+  return /^#join=([a-f0-9]{16})$/i.exec(location.hash)?.[1].toLowerCase();
+}
+function clearFullRoomNotice(){
+  if($('room-full-notice'))$('message').replaceChildren();
+}
 function dismissInvite(){
+  clearFullRoomNotice();
   history.replaceState(null,'',location.pathname+location.search);
   $('invitation').hidden=true;
   if($('join'))$('join').hidden=false;
 }
 function presentInvitation(){
   if(!currentState)return;
-  const code=/^#join=([a-f0-9]{16})$/i.exec(location.hash)?.[1].toLowerCase();
+  const code=invitationCode();
   const {room,race,waiting}=currentState;
   $('invitation').hidden=!code;
   if($('join'))$('join').hidden=!!code;
@@ -240,7 +276,10 @@ function presentInvitation(){
   $('invite-detail').textContent=occupied?'Finish or leave your current activity to join this room.':'Join your friend in room '+code+'. The host starts the race.';
   $('accept-invite').onclick=()=>play({action:'join',code});
 }
-window.addEventListener('hashchange',presentInvitation);
+window.addEventListener('hashchange',()=>{
+  clearFullRoomNotice();
+  presentInvitation();
+});
 $('dismiss-invite').onclick=dismissInvite;
 $('invite-link').onclick=event=>event.target.select();
 $('share-room').onclick=async()=>{
@@ -261,11 +300,13 @@ $('share-room').onclick=async()=>{
 };
 if(mode==='multiplayer'){
   $('enqueue').onclick=()=>play({action:'enqueue'});
+  $('queue-solo').onclick=()=>play({action:'queue-to-solo'});
   $('dequeue').onclick=()=>play({action:'dequeue'});
   document.addEventListener('visibilitychange',()=>{
     if(inQueue && !document.hidden)play({action:'queue-pulse'});
   });
   $('create').onclick=()=>play({action:'create'});
+  $('code').addEventListener('input',clearFullRoomNotice);
   $('join').onsubmit=event=>{
     event.preventDefault();
     play({action:'join',code:$('code').value.trim().toLowerCase()});
@@ -368,7 +409,14 @@ function render(state){
   }
   inQueue=waiting;
   if(mode==='multiplayer'){
-    $('queue-status').hidden=$('dequeue').hidden=!waiting;
+    const count=$('queue-count');
+    count.hidden=!Number.isInteger(state.queueCount);
+    if(!count.hidden){
+      const label=state.queueCount===1?'player':'players';
+      const text=state.queueCount+' '+label+' waiting at last check'+(waiting?' (including you).':'.');
+      if(count.textContent!==text)count.textContent=text;
+    }
+    $('queue-status').hidden=$('dequeue').hidden=$('queue-solo').hidden=!waiting;
     $('queue-status').textContent=waiting?'Waiting for another anonymous player. Keep this tab open.':'';
     $('enqueue').hidden=$('private').hidden=!!waiting;
     if(waiting && !document.hidden)poll=setTimeout(()=>play({action:'queue-pulse'}),3000);
@@ -407,7 +455,10 @@ function render(state){
     const lines=room.players.map(p=>p.name+(p.name===playerName?' (you)':'')+
       (finishedPrivate && room.ready.includes(p.name)?' · Ready':'')+(waiting?'':' · '+p.status+' · '+p.hops+(p.hops===1?' hop':' hops')+(p.points==null?'':' · '+p.points+' points')));
     if($('players').textContent!==lines.join(''))$('players').replaceChildren(...lines.map(line=>element('li',line)));
-    if(room.phase!=='finished'||finishedPrivate)poll=setTimeout(()=>play(),document.hidden?10000:3000);
+    if(room.phase!=='finished'||finishedPrivate){
+      const request=race?{action:'room-poll',id:race.id,sequence:race.sequence,status:race.status}:undefined;
+      poll=setTimeout(()=>play(request),document.hidden?10000:3000);
+    }
   }
   // Keep focus and scroll position while polling other players.
   const key=JSON.stringify([race?.id,race?.sequence,race?.status]);
@@ -509,7 +560,11 @@ function render(state){
   if(race.unreachable)content.append(element('p',race.backtrack?'Dead end. Return along your route to try a different citation.':'The destination is unreachable under these rules.'));
   const next=element('h3',race.choices.length===1?'Follow the only link':'Choose a citation');
   next.id='next-citation';next.tabIndex=-1;
-  content.append(next);
+  const actionStatus=element('span','');
+  actionStatus.id='race-action-status';
+  actionStatus.setAttribute('role','status');
+  content.append(next,actionStatus);
+  if(race.hops===0 && race.presentation==='list')content.append(element('p','Choose a linked paper below to move one hop toward the destination.'));
   if(race.prediction!==null)content.append(element('p','Predicted '+race.prediction+' hops'));
   if(race.backtrack)content.append(action('Return along your route',()=>play({id,sequence,action:'backtrack'})));
   if(race.rescue)content.append(element('p','Rescue narrowed the choices (−150 points).'));
@@ -524,9 +579,11 @@ function render(state){
 window.addEventListener('pageshow', event=>{if(event.persisted && playerName)play();});
 
 async function boot(){
-  playerName=await identity;
+  const {player,state}=await session;
+  playerName=player;
   $('home').hidden=false;
-  await play();
+  if(state)render(state);
+  else await play();
   if(mode==='custom')setupCustom();
 }
-boot().catch(report);
+boot().catch(reportWithRefresh);

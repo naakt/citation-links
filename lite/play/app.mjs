@@ -218,8 +218,14 @@ function guardRaceHistory(){
 }
 
 let menuVisit=0;
-function display(next){
+let beginLocalLoad;
+function display(next,{snapshotLoad}={}){
   menuVisit++;
+  if(next!=='menu' && beginLocalLoad){
+    const begin=beginLocalLoad;
+    beginLocalLoad=null;
+    begin(snapshotLoad);
+  }
   closeCopy(false);
   if(view==='race'&&next!=='race'){
     window.removeEventListener('beforeunload',beforeRaceUnload);clearCheckpoint();
@@ -255,8 +261,10 @@ function navigateIdle(next,{historyMode='push'}={}){
   // Keep the static application at one Pages URL; named fragments restore idle screens
   // on reload, while existing pinned dataset/challenge fragments remain supported.
   const url=new URL(location.href);url.hash=idleHashes[next];writeIdleHistory(url,next,'catalogue',historyMode);
+  const initializingLocal=Boolean(beginLocalLoad);
   display(next);if(next==='setup')setSetupStep('catalogue',{updateHash:false});else $(next+'-title').focus({preventScroll:true});lockSetup();
-  if(next==='settings'){renderPrivacy();prepareBibliography();}else if(bibDirty)prepareBibliography();
+  if(next==='settings')renderPrivacy();
+  if(!initializingLocal && (next==='settings'||bibDirty))prepareBibliography();
   if(next==='career')renderCareer();
 }
 async function goMenu(){
@@ -397,6 +405,7 @@ document.addEventListener('keydown',event=>{
   event.preventDefault();targets[next]?.focus();
 });
 function lockSetup(){
+  $('page-loading').hidden=!loading;
   $('quick-play').disabled=loading||practice||!baseEntry||view!=='setup';
   const blocked=loading||!model||!selected;
   $('preview-papers').hidden=blocked;
@@ -1537,10 +1546,11 @@ async function restoreHistory(target,state){
   try{pinned=parseFragment(hash);}catch(error){navigateIdle('setup',{historyMode:'replace'});notice(error.message+' — choose a fresh challenge.',true);return;}
   const record=entries.find(e=>e.id===pinned.version);
   if(!record){navigateIdle('setup',{historyMode:'replace'});notice('Shared snapshot no longer available. Choose a fresh challenge.',true);return;}
-  display('setup');setSetupStep('catalogue',{focus:false,updateHash:false});
   $('modifier-select').value=pinned.modifier||'standard';$('duration-select').value=String(pinned.duration);$('hint-select').value=pinned.targetHint?'on':'off';
   $('prediction-guess').value='';
-  const loaded=await loadVersion(record.id,pinned.challenge);
+  const snapshotLoad=loadVersion(record.id,pinned.challenge);
+  display('setup',{snapshotLoad});setSetupStep('catalogue',{focus:false,updateHash:false});
+  const loaded=await snapshotLoad;
   if(loaded&&selected?.id===pinned.challenge){setSetupStep('challenge',{updateHash:false});writeIdleHistory(target,'setup','challenge');}
   else {setSetupStep('catalogue');notice('The selected challenge is unavailable. Choose a fresh challenge.',true);}
   lockSetup();
@@ -1585,7 +1595,16 @@ async function init(){
     const record=pinned&&entries.find(e=>e.id===pinned.version);
     if(pinned&&!record){notice('Shared snapshot no longer available. A current dataset is selected instead; choose a fresh challenge.',true);pinned=null;}
     if(pinned){$('modifier-select').value=pinned.modifier||'standard';$('duration-select').value=String(pinned.duration);$('hint-select').value=pinned.targetHint?'on':'off';}
-    const loaded=await loadVersion(record?.id||defaultEntry.id,pinned?.challenge);
+    const loadInitial=()=>loadVersion(record?.id||defaultEntry.id,pinned?.challenge);
+    let loaded;
+    if((onlineMenu==='play'||onlineMenu==='returning') && view==='menu' && !saved && !pinned){
+      // A pinned history entry starts its own snapshot load as the menu opens.
+      loading=false;
+      lockSetup();
+      loaded=await new Promise(resolve=>{
+        beginLocalLoad=snapshotLoad=>resolve(snapshotLoad??loadInitial());
+      });
+    }else loaded=await loadInitial();
     if(pinned&&loaded&&selected?.id===pinned.challenge&&view==='setup'){setSetupStep('challenge',{focus:false,updateHash:false});if(!saved)writeIdleHistory(location.href,'setup','challenge');}
     if(baseEntry)await prepareBibliography();else bibMessage('No academic base collection is available.',true);
     if(saved&&loaded){

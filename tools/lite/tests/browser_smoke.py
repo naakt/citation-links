@@ -97,6 +97,31 @@ def lending_log(page):
         page.locator("#setup-log").click()
     expect(page.locator("#leaderboard")).to_be_visible()
 
+def check_book_loader(browser, url):
+    page = browser.new_page()
+    pending = []
+    def hold(route):
+        pending.append(route)
+        page.evaluate("window.bookRequestPending = true")
+    page.route("**/play/manifest.json", hold)
+    page.goto(url+"between.html", wait_until="domcontentloaded")
+    status = page.locator("#between-status")
+    expect(status).to_have_text("Loading catalogue…")
+    expect(status).to_have_class("book-loading")
+    assert "book-turn" in status.evaluate("el => getComputedStyle(el,'::after').animationName")
+    page.emulate_media(reduced_motion="reduce")
+    assert "book-turn" not in status.evaluate("el => getComputedStyle(el,'::after').animationName")
+    page.wait_for_function("window.bookRequestPending")
+    pending.pop().fulfill(status=503, body="Unavailable")
+    expect(page.locator("#between-retry")).to_be_visible()
+    expect(status).not_to_have_class("book-loading")
+    page.unroute("**/play/manifest.json")
+    page.locator("#between-retry").click()
+    expect(page.locator("#between-dataset")).to_be_enabled()
+    expect(status).not_to_have_class("book-loading")
+    page.close()
+
+
 def explore_hubs(browser, url, entry, graph, manifest):
     context=browser.new_context(viewport={"width":1280,"height":920})
     page=context.new_page()
@@ -749,6 +774,7 @@ def main():
                 check_fog_discovery(browser,url,entry,graph)
                 check_layout_modes(browser,url)
                 measure_first_race(browser,url)
+                check_book_loader(browser,url)
                 explore_hubs(browser,url,entry,graph,manifest)
                 explore_papers(browser,url,entry,graph,manifest)
                 explore_between(browser,url,entry,graph,manifest)

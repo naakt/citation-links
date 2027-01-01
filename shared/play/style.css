@@ -686,3 +686,63 @@ html[data-layout="desktop"] .race-grid .sidebar>.target{display:block}
 
 .citation-tree-actions{grid-area:actions;display:flex;flex-wrap:wrap;gap:8px}
 .citation-tree-actions button{min-height:44px;white-space:normal}
+
+/* The open covers stay still while a single leaf turns around the spine. */
+.book-loading {
+  position: relative;
+  padding-inline-start: 2.9rem;
+}
+.book-loading::before,
+.book-loading::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  height: 1.15rem;
+  margin-top: -.575rem;
+  pointer-events: none;
+  animation: book-appear 0s .25s both;
+}
+.book-loading::before {
+  left: .15rem;
+  width: 2.2rem;
+  border: 1px solid var(--book1);
+  border-bottom: 3px solid var(--book2);
+  border-radius: .2rem .2rem .14rem .14rem;
+  background: linear-gradient(90deg, #f3e7cc 46%, #ab916a 50%, #ead8b4 54%, #fff4dc 99%);
+}
+.book-loading::after {
+  left: 1.25rem;
+  width: 1.05rem;
+  height: .94rem;
+  border: 1px solid #ad9470;
+  border-radius: 0 .16rem .1rem 0;
+  background: repeating-linear-gradient(to bottom, #f8ecd4 0 3px, #d6bd94 3px 4px);
+  transform-origin: left center;
+}
+@keyframes book-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .book-loading::after {
+    animation: book-appear 0s .25s both, book-turn 1.1s ease-in-out .25s infinite;
+  }
+  @keyframes book-turn {
+    0%, 12% { transform: perspective(4rem) rotateY(0deg); }
+    85%, 100% { transform: perspective(4rem) rotateY(-180deg); }
+  }
+}
+.book-loading-badge {
+  position: fixed;
+  inset-inline-end: 1rem;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 4;
+  padding: .5rem .85rem;
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+  color: var(--text);
+  background: var(--panel);
+  font-size: .9rem;
+  pointer-events: none;
+  animation: book-appear 0s .25s both;
+}

@@ -1,6 +1,9 @@
 import {hubLayout,paperConnectionLayout,citationRouteLayout} from '/play/explore-core.mjs';
 import {bindExplorerZoom} from '/play/explore-zoom.mjs';
-import {$,identity} from './page.mjs';
+import {$} from './api.mjs';
+import {startPage} from './page.mjs';
+
+const session=startPage();
 const resetZoom=bindExplorerZoom($('explore-graph'),'explore');
 const headings={hubs:'Research catalogue',paper:'Find a paper',path:'Choose start and destination'};
 const liteExplorers={hubs:'/play/explore.html',paper:'/play/paper.html',path:'/play/between.html'};
@@ -10,16 +13,22 @@ function currentMode(){
 }
 const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
 const button=(text,fn)=>{const b=el('button',text);b.type='button';b.className='secondary';b.onclick=fn;return b;};
-const status=text=>$('explore-status').textContent=text;
+function status(text,loading=false){
+  const line=$('explore-status');
+  line.classList.toggle('book-loading',loading);
+  line.textContent=text;
+}
 let controller,busy=false,searchPage=0,resultPage=0,segment=0,startPaper=null,endPaper=null,selected=null,lastQuery='',resultAction=null,revision=0;
 function invalidateResult(){revision++;resultAction=null;resultPage=segment=0;$('explore-result').hidden=true;}
 async function request(input, missingPaperMessage){
   if(busy)return null;
-  const task=new AbortController();controller=task;busy=true;status('Loading…');
+  const task=new AbortController();controller=task;busy=true;status('Loading…',true);
   try{
     const response=await fetch('./explore',{signal:task.signal,method:'POST',credentials:'same-origin',mode:'same-origin',referrerPolicy:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)});
     if(!response.ok)throw Error(({400:missingPaperMessage,401:'Refresh the page to renew your anonymous session.',409:'Finish or leave your active race or waiting room before exploring.',429:'Explorer is busy. Wait before requesting another page.'})[response.status]??'Could not explore this selection.');
-    status('');return await response.json();
+    const data=await response.json();
+    if(controller===task)status('');
+    return data;
   }catch(error){if(!task.signal.aborted)status(error.message);return null;}
   finally{if(controller===task){busy=false;controller=null;}}
 }
@@ -295,7 +304,7 @@ $('segment-prev').onclick=()=>{if(busy)return;segment=Math.max(0,segment-1);resu
 async function openExplorer(){
   $('lite-explorer').href=liteExplorers[currentMode()];
   try{
-    await identity;
+    await session;
     $('explorer').hidden=false;
     mode();
   }catch(error){status(error.message);}

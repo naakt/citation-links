@@ -103,6 +103,12 @@ At 320 px, keep the current station and running clock in view. Give the return a
 
 The shared Subway renderer already groups legal choices by relationship, pages them six at a time and shows recent travelled stops. Lite can supply its challenge minimum. Online already sends the permitted minimum, the visited trail and legal choices. Its client projection would need to carry the visible minimum into the shared view while preserving a hidden value. Because the historical trail contains paper IDs and returns, it may lack the relationship of an old edge. On reconnect, a neutral historical segment is preferable to inferring a relationship from geometry. The proposed schematic can be generated in the browser from those inputs. It needs no new graph traversal, polling, per-room map storage or precomputed solution sent to a player. Limit drawing to the visible choices and recent stops, and update geometry on layout changes or accepted hops rather than timer ticks. [Shared renderer](../shared/play/citation-views.mjs) · [Online projection](../online/ui/projection.mjs) · [Online race view](../online/races.mjs)
 
+## Return controls and map acceptance
+
+Verify the return controls independently of drawing curves. Reconnect after **Start → A → B → A**, with the last hop recorded as a Backtrack. If B is an ordinary legal citation, its card submits a move to B. The separate Backtrack action retraces the remaining excursion to Start. Exercise each choice on its own copy of this state. Confirm one accepted hop, the intended paper ID and the correct return index.
+
+For the Blind Navigation map, compare two challenges whose visible route is **Canal → Lock → Quay → Bridge → Market → Docks**. Give them hidden minima of four and six. At hop four both screens show Market as current, four accepted hops and Market’s legal departures. At hop five both show Docks as current, five accepted hops and Docks’s legal departures. With the visible route, choices and public layout seed held equal, geometry, marker count, status text and screen-reader announcements match on both screens. Neither trip draws a planned terminus interval or signals that a threshold was crossed.
+
 ## Acceptance examples for a future implementation
 
 1. Play the four-hop example both ways. An on-time arrival ends at four. A fifth non-winning hop shows one missed-stop announcement. Selecting a transfer consumes exactly one hop. A fifth-hop arrival ends normally.

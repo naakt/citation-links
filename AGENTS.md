@@ -6,7 +6,7 @@ Editions: GitHub Pages Lite and the VPS-hosted Online game.
 
 - Treat GitHub as the authoritative source code repository.
 - Retrieve the latest repository state before implementing changes.
-- Read and follow this AGENTS.md.
+- Follow the [repository style guide](docs/STYLE_GUIDE.md) when writing code, player-facing text, tests and documentation. Use its review checklist alongside the validation commands below.
 - Automatically commit and push completed, tested changes to a dedicated branch and open a pull request.
 - Enable auto-merge for routine, low-risk changes when required checks pass and permissions allow.
 - Maintain the README, deployment instructions, CHANGELOG, tests, and dataset documentation.
