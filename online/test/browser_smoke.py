@@ -17,7 +17,11 @@ def check_duplicate_return_titles(page,url):
     previous=choice.get_attribute("data-paper-id")
     with page.expect_response(lambda r:r.url==url+"race" and r.request.post_data_json.get("action")=="move") as moved:
         choice.click()
-    start=moved.value.json()["race"]["route"]["trail"][0]
+    race=moved.value.json()["race"]
+    start=race["route"]["trail"][0]
+    search=page.get_by_role("searchbox")
+    if search.is_visible():
+        search.fill(next(p["title"] for p in race["choices"] if p["id"]==start))
     page.locator(f'[data-paper-id="{start}"]').click()
     expect(page.locator(".metric-strip")).to_contain_text("2 hops")
     def identical_titles(route):
@@ -25,7 +29,13 @@ def check_duplicate_return_titles(page,url):
             return route.continue_()
         response=route.fetch()
         state=response.json()
-        for paper in state["race"]["choices"]:
+        choices=state["race"]["choices"]
+        if len(choices)==1:
+            # Give a sparse catalogue a display-only namesake. The actual
+            # returned ID must still be accepted by the unmodified race API.
+            choices.insert(0,{**choices[0],"id":"fixture-namesake"})
+        assert len({paper["id"] for paper in choices}) >= 2
+        for paper in choices:
             paper["title"]="Same paper title"
         route.fulfill(response=response,json=state)
     page.route(url+"race",identical_titles)
