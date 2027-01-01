@@ -62,7 +62,9 @@ Optionally configure `CITATION_CATALOG` through the production read-only catalog
 
 ## Active-edition exploration
 
-Select **Explore papers and citations** on the player account page to open the active edition. The Research Race Online banner returns to the main menu at `/play/`. You can also reach the catalogue from **Explore Citations/DataSet** on the six-choice main menu. Browse citation hubs, inspect a paper's incoming and outgoing citations, or select two papers and a citation direction to compute the shortest path and one-hop neighbors. The graph starts fitted; zoom and pages show more detail. This is a separate, untimed activity. If you already have a race or room open, the explorer links back to it so you can finish or leave. The authenticated read-only POST endpoint is limited to the bounded active edition, not the full catalogue, with a 4 KiB input limit, 30 requests/minute per identity and 12/second globally. The public Lite explorer remains independent.
+Select **Explore papers and citations** on the player account page to open the active edition. The Research Race Online banner returns to the main menu at `/play/`. You can also reach the catalogue from **Explore Citations/DataSet** on the six-choice main menu. Browse citation hubs, inspect a paper's incoming and outgoing citations, or select two papers and a citation direction to compute the shortest path and one-hop neighbors. The graph starts fitted; zoom and pages show more detail. This is a separate, untimed activity. Finish or leave your current race or waiting/private room first. The authenticated read-only POST endpoint is limited to the bounded active edition, not the full catalogue, with a 4 KiB input limit, 30 requests/minute per identity and 12/second globally. The public Lite explorer remains independent.
+
+When exploration is paused, **Resume your race** reopens your Solo or Custom race. **Return to multiplayer** reopens your queue or room.
 
 ## Player privacy and deletion
 

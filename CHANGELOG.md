@@ -20,6 +20,8 @@
 
 - Keep an Online room invitation available to retry when another tab has an active game.
 
+- Return directly to an active Online race or multiplayer room from the explorer’s conflict message.
+
 - Use the small Online activity summary to show and confirm Resume on the shared main menu.
 
 - Load Online score history when the player opens it, without fetching a live citation route.
@@ -37,8 +39,6 @@
 - In Between papers, keep the latest search and endpoints after returning from a paper. Reload waits for Find path after an endpoint or direction changes.
 
 - Return to the main menu from the Research Race Online banner on every Online page. The account page links to the active paper explorer and labels the Lite practice and bibliography links.
-
-- Return directly to an active Online race or multiplayer room from the explorer’s conflict message.
 
 - Carry the current explorer mode across when switching from Online to Lite.
 
