@@ -106,3 +106,4 @@ html[data-layout="mobile"] :is(#next-citation, .current-panel h2) { scroll-margi
   .online-race .metric-strip > div { padding: .4rem .6rem; }
   .online-race .metric-strip strong { font-size: 1.1rem; margin-top: 0; }
 }
+.online #explore-status.book-loading { padding-inline-start: 3rem; }

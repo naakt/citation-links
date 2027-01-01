@@ -4,6 +4,37 @@ import sys
 import time
 from playwright.sync_api import sync_playwright, expect
 
+def check_duplicate_move(page, url):
+    # Hold the move request in transit. Both clicks
+    # reach the real UI before it can render the next station.
+    held = []
+    requests = []
+    def hold_move(route):
+        if route.request.post_data_json.get("action") == "move":
+            requests.append(route.request.post_data_json)
+            if len(requests) == 1:
+                held.append(route)
+                return
+        route.continue_()
+    page.route(url+"race", hold_move)
+    try:
+        choice = page.locator(".choice:not(.is-target)").first
+        choice.evaluate("b=>{b.click(); b.click();}")
+        expect(page.locator("#race-action-status")).to_have_text("Confirming hop…")
+        page.wait_for_function("document.querySelector('#race-action-status')?.textContent.length > 0")
+        assert held
+        held[0].fulfill(response=held[0].fetch())
+        expect(page.locator(".metric-strip")).to_contain_text("1 hop")
+        # A subsequent legitimate action must work. Its response is also a
+        # synchronization point after the first request queue drains.
+        page.get_by_role("button", name="Quit race").click()
+        expect(page.locator("#setup")).to_be_visible()
+        assert len(requests) == 1
+        expect(page.locator("#message")).not_to_contain_text("Refresh")
+    finally:
+        page.unroute(url+"race", hold_move)
+
+
 def check_unavailable_invitation(page, url):
     invite = url+"multiplayer.html#join=0000000000000000"
     page.goto(invite)
@@ -44,6 +75,19 @@ def check_full_room_feedback(pw, page, url, invite):
             expect(page).to_have_url(options)
             expect(page.locator("#enqueue")).to_be_focused()
             expect(page.locator("#message")).to_be_empty()
+        page.goto(invite)
+        page.locator("#accept-invite").click()
+        expect(page.locator("#room-full-notice")).to_be_visible()
+        other_code = "1111111111111111" if code != "1111111111111111" else "2222222222222222"
+        page.goto(options+"#join="+other_code)
+        expect(page.locator("#invite-detail")).to_contain_text(other_code)
+        expect(page.locator("#message")).to_be_empty()
+        page.locator("#dismiss-invite").click()
+        page.locator("#code").fill(code)
+        page.locator("#join button").click()
+        expect(page.locator("#room-full-notice")).to_be_visible()
+        page.locator("#code").fill(other_code)
+        expect(page.locator("#message")).to_be_empty()
     finally:
         for client in guests:
             client.post(url+"race",data={"action":"leave","code":code})
@@ -306,6 +350,23 @@ def check_paper_history(page, url):
     page.goto(re.sub(r"id=[^&]+", "id=retired-paper", retired))
     expect(page.locator("#explore-status")).to_contain_text("Search the current edition")
 
+def check_book_loader(browser, url):
+    page = browser.new_page(ignore_https_errors=True)
+    pending = []
+    def hold(route):
+        pending.append(route)
+        page.evaluate("window.bookRequestPending = true")
+    page.route("**/online/dossier", hold)
+    page.goto(url+"dossier.html", wait_until="domcontentloaded")
+    badge = page.locator("#page-loading")
+    expect(badge).to_be_visible()
+    page.wait_for_function("document.querySelector('#welcome').textContent.includes('Scores')")
+    page.wait_for_function("window.bookRequestPending")
+    pending.pop().continue_()
+    expect(badge).to_be_hidden()
+    page.close()
+
+
 def main(url):
     assert url.startswith("https://localhost:") and url.endswith("/online/")
     with sync_playwright() as pw:
@@ -315,6 +376,7 @@ def main(url):
         try:
             with browser.new_context(ignore_https_errors=True) as solo_context:
                 check_solo_citation_layout(solo_context.new_page(), url)
+            check_book_loader(browser, url)
             # Run this navigation sequence apart from the other explorer scenarios.
             with browser.new_context(ignore_https_errors=True) as path_context:
                 path_context.route("**/online/explore", pace_explorer_request)
@@ -415,8 +477,19 @@ def main(url):
             for page in (a, b):
                 page.goto(url)
                 page.get_by_role("link",name="Multiplayer Room",exact=True).click()
+            expect(a.locator("#queue-count")).to_have_text("0 players waiting at last check.")
             a.locator("#enqueue").click()
+            expect(a.locator("#queue-count")).to_have_text("1 player waiting at last check (including you).")
+            b.reload()
+            expect(b.locator("#queue-count")).to_have_text("1 player waiting at last check.")
             expect(a.locator("#queue-status")).to_be_visible()
+            a.get_by_role("button", name="Leave and play solo").click()
+            expect(a).to_have_url(url+"solo.html")
+            expect(a.locator("#race")).to_contain_text("move one hop toward the destination")
+            a.get_by_role("button", name="Quit race").click()
+            expect(a.get_by_role("button", name="Start a five-minute race", exact=True)).to_be_visible()
+            a.goto(url+"multiplayer.html")
+            a.locator("#enqueue").click()
             a.locator("#dequeue").click()
             expect(a.locator("#queue-status")).to_be_hidden()
             a.locator("#enqueue").click()
@@ -444,8 +517,7 @@ def main(url):
             a.locator("#start").click()
             expect(a).to_have_url(url+"solo.html")
             expect(a.get_by_role("timer")).to_be_visible()
-            a.get_by_role("button", name="Quit race").click()
-            expect(a.locator("#setup")).to_be_visible()
+            check_duplicate_move(a, url)
             a.goto(url)
             a.get_by_role("link",name="Multiplayer Room",exact=True).click()
             a.locator("#create").click()
@@ -703,12 +775,21 @@ def main(url):
             # The online-enabled main menu can start or resume without visiting a mode page.
             start_guest = browser.new_context(ignore_https_errors=True)
             landing = start_guest.new_page()
+            first_requests = []
+            landing.on("request", lambda r: first_requests.append(r.url) if r.resource_type in ("xhr", "fetch") else None)
             landing.goto(url.replace("/online/", "/play/"))
             landing.get_by_role("button", name="Play a 5-minute race").click()
             expect(landing.get_by_role("timer")).to_be_visible()
+            assert not any("/play/datasets/" in u for u in first_requests), first_requests
+            assert [u[len(url):] for u in first_requests if u.startswith(url)] == ["identity", "race", "race"], first_requests
             race_id = landing.evaluate("""async()=> (await (await fetch('./race',{
                 method:'POST',headers:{'Content-Type':'application/json'},referrerPolicy:'same-origin',
                 body:JSON.stringify({action:'state'})})).json()).race.id""")
+            menu_reads = []
+            def record_menu_read(request):
+                if request.url in (url+"race", url+"activity") and "/play/" in request.frame.url:
+                    menu_reads.append((request.method, request.url))
+            landing.on("request", record_menu_read)
             landing.get_by_role("link", name="Research Race Online — return to main menu").click()
             expect(landing).to_have_url(url.replace("/online/", "/play/"))
             landing.get_by_role("button", name="Resume race").click()
@@ -716,6 +797,8 @@ def main(url):
             assert landing.evaluate("""async()=> (await (await fetch('./race',{
                 method:'POST',headers:{'Content-Type':'application/json'},referrerPolicy:'same-origin',
                 body:JSON.stringify({action:'state'})})).json()).race.id""") == race_id
+            assert len(menu_reads) >= 2, menu_reads  # Returning to the menu and confirming Resume.
+            assert all(read == ("GET", url+"activity") for read in menu_reads), menu_reads
             start_guest.close()
             c = browser.new_context(ignore_https_errors=True).new_page()
             urls = []
@@ -723,6 +806,9 @@ def main(url):
             c.goto(url.replace("/online/", "/play/"))
             expect(c.locator("#menu-play")).to_be_visible()
             assert not any("/online/" in request for request in urls)
+            c.locator("#menu-play").click()
+            expect(c.locator("#quick-play")).to_be_enabled()
+            assert any("/play/datasets/" in u for u in urls)
             check_shared_challenge_recovery(b.context.new_page(), url, shared, shared_id)
 
             check_navigation_contrast(b, url)

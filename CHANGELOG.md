@@ -6,13 +6,29 @@
 
 - Show the hop cost of a return in Subway Transit, retain the journey while filtering departures, and name the Online dead-end return destination.
 
-- Show a full-room message and a link back to multiplayer options when a private room reaches six players.
+- Explain the first citation choice and let waiting players switch directly to a five-minute solo race.
+
+- Read each room roster once per poll and send fresh standings without repeating unchanged citation choices.
+
+- Defer the Lite dataset on the VPS main menu and reuse the authenticated race state after one-tap Online start.
+
+- Show the anonymous 1v1 queue size when opening Multiplayer and during existing queue updates.
+
+- Show a full-room message and a link back to multiplayer options when a private room reaches six players. Clear the warning when the player opens another invitation or edits the room code.
+
+- Confirm one Online hop at a time when players tap twice or a room refresh is underway.
 
 - Keep an Online room invitation available to retry when another tab has an active game.
 
+- Use the small Online activity summary to show and confirm Resume on the shared main menu.
+
 - Load Online score history when the player opens it, without fetching a live citation route.
 
+- Show a small page-turning book during foreground loads in Lite and Online. Reduced-motion mode shows a still book.
+
 - Limit private VPS rooms to six players including the host and show occupancy in the lobby.
+
+- Release an anonymous duel room when both guest identities have been deleted or expired.
 
 - Restore both papers and the confirmed Online route when returning from Lite, including on the first visit to Between papers.
 

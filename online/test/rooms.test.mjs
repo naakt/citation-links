@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {identities} from '../identity.mjs';
-import {initRaces,current,raceRequest,model} from '../races.mjs';
+import {initRaces,current,maintain,raceRequest,model} from '../races.mjs';
+import {createApp} from '../server.mjs';
 import {shortest} from '../../shared/play/core.mjs';
 
 function fixture(t){
@@ -161,4 +162,121 @@ test('private rematches require current-round consent and keep only ready player
   assert.deepEqual(send(2).room.ready,[]);
   send(1,'leave',{code});
   assert.equal(send(2).room.host,'user2');
+});
+
+test('queue count includes live waiters and excludes paired, cancelled and expired leases',t=>{
+  const {send,advance}=fixture(t);
+  const lobby=()=>send(3,'state',{includeQueueCount:true});
+  assert.equal(lobby().queueCount,0);
+  assert.equal(Object.hasOwn(send(3),'queueCount'),false);
+  assert.equal(send(1,'enqueue').queueCount,1);
+  assert.equal(lobby().queueCount,1);
+  assert.equal(send(1,'dequeue').queueCount,0);
+  send(1,'enqueue');
+  advance(20000);
+  assert.equal(lobby().queueCount,0);
+  send(1,'enqueue');
+  const matched=send(2,'enqueue');
+  assert.equal(matched.room.kind,'queue');
+  assert.equal(Object.hasOwn(matched,'queueCount'),false);
+  assert.equal(lobby().queueCount,0);
+});
+
+test('abandoned private round expires from launch and maintenance releases room seats',t=>{
+  const {db,send,advance}=fixture(t);
+  const {code}=send(1,'create').room;
+  for(let n=2;n<=6;n++)send(n,'join',{code});
+  advance(60000);
+  send(1,'launch',{code});
+  const started=61000;
+  advance(300000);
+  assert.equal(send(1).room.phase,'finished');
+  advance(599999);
+  assert.equal(send(1).room.players.length,6);
+  advance(1);
+  assert.equal(send(1).room,null);
+  maintain(db,started+900000);
+  for(const table of ['rooms','members','rematch_ready']){
+    assert.equal(db.prepare('SELECT count(*) AS n FROM '+table).get().n,0);
+  }
+  assert.equal(db.prepare('SELECT count(*) AS n FROM players').get().n,9);
+});
+
+test('six concurrent HTTP quits finish a private room and six concurrent leaves release it',async t=>{
+  const origin='https://game.example.org';
+  const app=createApp({file:':memory:',origin});
+  await new Promise(resolve=>app.listen(0,'127.0.0.1',resolve));
+  t.after(()=>new Promise(resolve=>app.close(resolve)));
+  const base='http://127.0.0.1:'+app.address().port+'/online/';
+  const post=(path,input,cookie='')=>fetch(base+path,{
+    method:'POST',headers:{origin,cookie,'content-type':'application/json'},body:JSON.stringify(input)
+  });
+  const guests=await Promise.all(Array.from({length:6},async()=>{
+    const res=await post('identity',{});
+    assert.equal(res.status,200);
+    await res.json();
+    return res.headers.get('set-cookie').split(';')[0];
+  }));
+  async function race(cookie,action,fields={}){
+    const res=await post('race',{action,...fields},cookie);
+    assert.equal(res.status,200,action);
+    return res.json();
+  }
+  const {room:{code}}=await race(guests[0],'create');
+  await Promise.all(guests.slice(1).map(cookie=>race(cookie,'join',{code})));
+  await race(guests[0],'launch',{code});
+  const states=await Promise.all(guests.map(cookie=>race(cookie,'state')));
+  await Promise.all(guests.map((cookie,i)=>{
+    const {id,sequence}=states[i].race;
+    return race(cookie,'quit',{id,sequence});
+  }));
+  const finished=await race(guests[0],'state');
+  assert.equal(finished.room.phase,'finished');
+  assert.equal(finished.room.players.length,6);
+  assert.ok(finished.room.players.every(p=>p.status==='quit'));
+  const left=await Promise.all(guests.map(cookie=>race(cookie,'leave',{code})));
+  assert.ok(left.every(s=>s.room===null));
+  const expiredInvite=await post('race',{action:'join',code},guests[0]);
+  assert.equal(expiredInvite.status,409);
+  const fresh=(await race(guests[0],'create')).room.code;
+  await Promise.all(guests.slice(1).map(cookie=>race(cookie,'join',{code:fresh})));
+  // In a waiting lobby the host closes the whole room. Later arrivals see 409.
+  const closes=await Promise.all(guests.map(cookie=>post('race',{action:'leave',code:fresh},cookie)));
+  assert.equal(closes[0].status,200);
+  assert.ok(closes.every(res=>res.status===200||res.status===409));
+  const idle=await Promise.all(guests.map(cookie=>race(cookie,'state')));
+  assert.ok(idle.every(state=>state.room===null));
+});
+
+test('unchanged room polls reuse the viewer state while peers, deadlines and rematches advance',t=>{
+  const {send,advance}=fixture(t);
+  const {code}=send(1,'create').room;
+  send(2,'join',{code});
+  const {race}=send(1,'launch',{code});
+  const since={id:race.id,sequence:race.sequence,status:race.status};
+  const poll=()=>send(1,'room-poll',since);
+  assert.deepEqual(Object.keys(poll()).sort(),['room','sameRace']);
+  const peer=send(2).race;
+  send(2,'move',{id:peer.id,sequence:peer.sequence,destination:peer.choices[0].id});
+  assert.equal(poll().room.players.find(p=>p.name==='user2').hops,1);
+  advance(301000);
+  const ended=poll();
+  assert.equal(ended.race.status,'timeout');
+  assert.equal(ended.room.phase,'finished');
+  for(const n of [1,2])send(n,'ready',{code,id:send(n).race.id,ready:true});
+  send(1,'rematch',{code,id:race.id});
+  assert.notEqual(poll().race.id,race.id);
+});
+
+test('switching from the queue is atomic and keeps a committed match or a retried solo',t=>{
+  const {send}=fixture(t);
+  send(1,'enqueue');
+  const solo=send(1,'queue-to-solo');
+  assert.equal(solo.waiting,false);
+  assert.equal(solo.race.mode,'solo');
+  assert.equal(send(1,'queue-to-solo').race.id,solo.race.id);
+  send(2,'enqueue');
+  const duel=send(3,'enqueue');
+  assert.equal(send(2,'queue-to-solo').room.code,duel.room.code);
+  assert.throws(()=>send(4,'queue-to-solo'),{status:409});
 });
