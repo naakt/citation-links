@@ -331,8 +331,8 @@ export function personalRecords(db,player){
 }
 export function personalPace(db,player,now=Date.now()){
   const row=current(db,player,now);
-  if(!row||row.race.status!=='running'||row.race.ranked!==false||row.race.modifier==='blind')return null;
-  const r=row.race;
+  const r=row?.race;
+  if(r?.mode!=='custom'||r.paceEnabled!==true||r.status!=='running'||r.ranked!==false||r.modifier==='blind')return null;
   const scope=ghostScope(version,r.challenge.id,r.duration,r.targetHint,r.modifier);
   const best=db.prepare(`SELECT split_times FROM results WHERE player=? AND version=? AND
     formula=? AND status='complete' AND pace_scope=? ORDER BY elapsed,hops,id LIMIT 1`)
