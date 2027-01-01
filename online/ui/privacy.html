@@ -1,19 +1,20 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Privacy · Research Race</title><link rel="stylesheet" href="/play/style.css"><link rel="stylesheet" href="./style.css"><script type="module" src="./privacy.mjs"></script></head>
-<body class="online"><main class="online-shell">
-<header class="online-header"><a href="./">Back to online menu</a></header>
-<h1>Privacy</h1>
-<section class="online-card">
+<body class="online">
+<header class="topbar"><div class="shell topinner"><a class="wordmark" href="/play/" aria-label="Research Race main menu">RESEARCH<span>RACE</span> <small>ONLINE</small></a><nav aria-label="Main"><a class="ghost" href="./">Online menu</a></nav></div></header>
+<main class="shell online-shell menu-subscreen">
+<div class="screen-heading"><h1>Privacy</h1></div>
+<section class="panel online-card">
 <h2>Your anonymous identity</h2>
 <p>Online play uses a random generated title and first-party secure cookie. The server stores its digest, scores, recent route, queue/room membership and current-edition progress, not an account, password or user-entered name.</p>
 <p>The title and best score may appear on the server leaderboard. Rooms see titles, hop counts and scores. The server uses network addresses in short-lived rate-limit memory. Identity expires after 30 days of inactivity; results are retained up to 30 days. Local appearance and Lite data are separate browser data.</p>
 <p>Private backups may retain older data until the configured backup retention expires. The operator must publish its actual logging, backup and contact policy.</p>
 <p id="privacy-contact">Operator contact is not configured.</p>
 </section>
-<section class="online-card"><h2>Delete your online data</h2>
+<section class="panel online-card"><h2>Delete your online data</h2>
 <p>This removes the current anonymous identity, active race, scores, memberships and progression from the live database. If you host a room, it closes; other players' scores are not deleted. It does not erase existing backups or separate Lite browser data.</p>
 <label class="online-check"><input id="confirm-delete" type="checkbox"> I understand that my online progress and title will be lost.</label>
-<button id="delete-data" disabled>Delete my online data</button>
+<button class="secondary" id="delete-data" disabled>Delete my online data</button>
 <p id="privacy-status" role="status"></p></section>
 </main></body></html>

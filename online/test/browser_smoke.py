@@ -1,4 +1,5 @@
 """Disposable loopback online UI smoke. Browser profiles cannot share cookies."""
+import re
 import sys
 from playwright.sync_api import sync_playwright, expect
 
@@ -26,7 +27,10 @@ def main(url):
                     print("Online boot status:", page.locator("#message").inner_text(), "page errors:", errors, "HTTP failures:", failed_http)
                     raise
                 expect(page.locator("input[type=password]")).to_have_count(0)
-                assert page.locator("#menu > details > summary").all_text_contents() == ["Solo Race", "Multiplayer Room", "Custom Race"]
+                choices = page.locator("#menu > details > summary")
+                expect(choices).to_have_count(3)
+                for index, name in enumerate(("Solo Race", "Multiplayer Room", "Custom Race")):
+                    expect(choices.nth(index)).to_have_accessible_name(name)
                 welcome = page.locator("#welcome").bounding_box()
                 assert welcome["x"] + welcome["width"] > page.viewport_size["width"] / 2 and welcome["y"] < 100
                 page.locator("#guide-start").click()
@@ -112,7 +116,7 @@ def main(url):
             a.locator("#target-hint").uncheck()
             a.locator("#custom-start").click()
             expect(a.locator("#race")).to_contain_text("custom")
-            expect(a.locator("#race")).to_contain_text("seconds left")
+            expect(a.get_by_role("timer")).to_have_text(re.compile(r"^\d+:\d{2}$"))
             for mode,selector in (("metro",".citation-subway"),("dungeon",".citation-dungeon"),("graph",".citation-knowledge-graph"),("list",".online-choices")):
                 a.locator("#race-view").select_option(mode)
                 expect(a.locator(selector)).to_be_visible()
@@ -157,24 +161,32 @@ def main(url):
             a.locator("#explore-view").select_option("hubs")
             expect(a.locator("#explorer")).to_be_visible()
             a.locator("#hubs-go").click()
-            expect(a.locator("#explore-graph svg")).to_be_visible()
+            expect(a.locator("#explore-graph .hub-node").first).to_be_visible()
             expect(a.locator("#explore-list li").first).to_be_visible()
-            a.locator("#explore-zoom").click()
-            expect(a.locator("#explore-graph")).to_have_class("explore-graph zoomed")
-            a.locator("#explore-zoom").click()
+            expect(a.locator("html")).to_have_attribute("data-layout", "mobile")
+            expect(a.locator("html")).to_have_attribute("data-theme", "dark")
+            a.locator("#explore-zoom-in").click()
+            expect(a.locator("#explore-zoom-level")).to_have_text("150%")
+            a.locator("#explore-zoom-fit").click()
             assert a.evaluate("document.documentElement.scrollWidth <= innerWidth")
-            a.locator("#explore-mode").select_option("paper")
+            node = a.locator("#explore-graph .hub-node").first
+            node.focus()
+            node.press("Enter")
+            title = a.locator("#node-title").inner_text()
+            a.locator("#node-open").click()
+            expect(a.locator("#result-title")).to_have_text(title)
+            expect(a.get_by_role("link", name="Paper connections")).to_have_attribute("aria-current", "page")
             a.locator("#search-form button").click()
             a.get_by_role("button", name="Inspect paper").first.click()
             expect(a.locator("#result-detail")).to_contain_text("outgoing")
-            expect(a.locator("#explore-graph svg")).to_be_visible()
-            a.locator("#explore-mode").select_option("path")
+            expect(a.locator("#explore-graph .hub-node").first).to_be_visible()
+            a.get_by_role("link", name="Between papers").click()
             a.locator("#search-form button").click()
             a.get_by_role("button", name="Use as start").first.click()
             a.get_by_role("button", name="Use as destination").nth(1).click()
             a.locator("#path-go").click()
             expect(a.locator("#result-title")).to_contain_text("shortest path")
-            expect(a.locator("#explore-graph svg")).to_be_visible()
+            expect(a.locator("#explore-graph .hub-node").first).to_be_visible()
             # A separate throwaway identity: verify visible privacy workflow and cookie deletion.
             d = browser.new_context(ignore_https_errors=True).new_page()
             d.goto(url)
