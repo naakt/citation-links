@@ -557,6 +557,7 @@ function render(state){
   actionStatus.id='race-action-status';
   actionStatus.setAttribute('role','status');
   content.append(next,actionStatus);
+  if(race.hops===0 && race.presentation==='list')content.append(element('p','Choose a linked paper below to move one hop toward the destination.'));
   if(race.prediction!==null)content.append(element('p','Predicted '+race.prediction+' hops'));
   if(race.backtrack)content.append(action('Return along your route',()=>play({id,sequence,action:'backtrack'})));
   if(race.rescue)content.append(element('p','Rescue narrowed the choices (−150 points).'));
