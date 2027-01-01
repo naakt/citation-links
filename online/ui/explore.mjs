@@ -53,12 +53,23 @@ function updateSelection(){
   $('end-paper').textContent='Destination: '+(endPaper?.title??'not selected');
   $('path-go').disabled=!startPaper||!endPaper;
 }
-async function search(){
+let searchPageCount=0;
+function updateSearchPaging(loading=false){
+  $('search-prev').disabled=loading||searchPageCount===0||searchPage===0;
+  $('search-next').disabled=loading||searchPage+1>=searchPageCount;
+}
+async function search(query=lastQuery,page=searchPage){
   const mode=currentMode(),revisionAtStart=revision;
-  $('search-prev').disabled=true;
-  $('search-next').disabled=true;
-  const data=await request({action:'search',query:lastQuery,page:searchPage});if(!data||revisionAtStart!==revision||mode!==currentMode())return;
-  activeVersion=data.version;searchPage=data.index;
+  updateSearchPaging(true);
+  const data=await request({action:'search',query,page});
+  if(!data||revisionAtStart!==revision||mode!==currentMode()){
+    if(!busy)updateSearchPaging();
+    return;
+  }
+  activeVersion=data.version;
+  lastQuery=query;
+  searchPage=data.index;
+  searchPageCount=data.count;
   if(mode==='paper'&&!paperPin()){
     history.replaceState({...history.state,paperSearch:{query:lastQuery,page:searchPage}},'');
   }
@@ -74,7 +85,7 @@ async function search(){
   }));
   if(!data.total)$('search-results').append(el('p','No matching papers.'));
   $('search-page').textContent=(searchPage+1)+' / '+data.count+' · '+data.total+' papers';
-  $('search-prev').disabled=searchPage===0;$('search-next').disabled=searchPage===data.count-1;
+  updateSearchPaging();
 }
 const ns='http://www.w3.org/2000/svg';
 function svg(tag,attrs={},text){const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=text;return n;}
@@ -196,7 +207,7 @@ async function mode(load=true){
   }
   $('hubs-form').hidden=m!=='hubs';$('search-box').hidden=m==='hubs';$('path-box').hidden=m!=='path';
   $('direction-box').hidden=m==='paper';$('explore-result').hidden=true;$('search-results').replaceChildren();$('search-page').textContent='';$('search-prev').disabled=$('search-next').disabled=true;
-  searchPage=resultPage=segment=0;lastQuery='';$('query').value='';resultAction=null;
+  searchPageCount=searchPage=resultPage=segment=0;lastQuery='';$('query').value='';resultAction=null;
   if(!load)return;
   const pin=paperPin();
   const saved=history.state?.exploration;
@@ -240,9 +251,10 @@ $('search-form').onsubmit=e=>{
     history.pushState(null,'','#paper');
     invalidateResult();
   }else revision++;
-  lastQuery=$('query').value;searchPage=0;search();
+  search($('query').value,0);
 };
-$('search-prev').onclick=()=>{if(busy)return;searchPage=Math.max(0,searchPage-1);search();};$('search-next').onclick=()=>{if(busy)return;searchPage++;search();};
+$('search-prev').onclick=()=>{if(!busy)search(lastQuery,searchPage-1);};
+$('search-next').onclick=()=>{if(!busy)search(lastQuery,searchPage+1);};
 $('hubs-go').onclick=()=>{if(busy)return;resultPage=0;show('hubs');};$('path-go').onclick=()=>{if(busy)return;resultPage=segment=0;show('path');};
 $('result-prev').onclick=()=>{if(busy)return;resultPage=Math.max(0,resultPage-1);show(resultAction);};$('result-next').onclick=()=>{if(busy)return;resultPage++;show(resultAction);};
 $('segment-prev').onclick=()=>{if(busy)return;segment=Math.max(0,segment-1);resultPage=0;show('path');};$('segment-next').onclick=()=>{if(busy)return;segment++;resultPage=0;show('path');};
