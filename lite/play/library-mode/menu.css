@@ -1,5 +1,5 @@
 /* Keep the entry lightweight. The 3D runtime loads only after navigation. */
-.library-entry { text-decoration: none; order: 1; }
+.library-entry { text-decoration: none; }
 .library-entry .stacks {
   display: flex;
   justify-content: center;

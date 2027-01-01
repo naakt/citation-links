@@ -552,6 +552,18 @@ def check_mode_gallery(browser,url):
             assert page.url.endswith("#other-game-modes")
             page.reload()
             expect(page.locator("#modes-title")).to_be_visible()
+            # Tab through the displayed cards in reading order on both layouts.
+            cards=page.locator("#game-mode-cards > *")
+            expect(cards).to_have_count(len(modes)+1)
+            visible_order=cards.evaluate_all("""cards => cards
+                .sort((a,b) => a.offsetTop-b.offsetTop || a.offsetLeft-b.offsetLeft)
+                .map(card => card.dataset.mode || card.id)""")
+            assert visible_order==[*modes,"open-library"],visible_order
+            page.locator("#modes-back").focus()
+            for key in visible_order:
+                page.keyboard.press("Tab")
+                focused=page.locator(":focus").evaluate("card => card.dataset.mode || card.id")
+                assert focused==key,(width,key,focused)
             for key,label in modes.items():
                 card=page.locator(f'#game-mode-cards [data-mode="{key}"]')
                 expect(card).to_contain_text(label)
