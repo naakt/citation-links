@@ -271,6 +271,23 @@ def check_paper_history(page, url):
     page.goto(re.sub(r"id=[^&]+", "id=retired-paper", retired))
     expect(page.locator("#explore-status")).to_contain_text("Search the current edition")
 
+def check_book_loader(browser, url):
+    page = browser.new_page(ignore_https_errors=True)
+    pending = []
+    def hold(route):
+        pending.append(route)
+        page.evaluate("window.bookRequestPending = true")
+    page.route("**/online/dossier", hold)
+    page.goto(url+"dossier.html", wait_until="domcontentloaded")
+    badge = page.locator("#page-loading")
+    expect(badge).to_be_visible()
+    page.wait_for_function("document.querySelector('#welcome').textContent.includes('Scores')")
+    page.wait_for_function("window.bookRequestPending")
+    pending.pop().continue_()
+    expect(badge).to_be_hidden()
+    page.close()
+
+
 def main(url):
     assert url.startswith("https://localhost:") and url.endswith("/online/")
     with sync_playwright() as pw:
@@ -278,6 +295,7 @@ def main(url):
         errors = []
         failed_http = []
         try:
+            check_book_loader(browser, url)
             # Run this navigation sequence apart from the other explorer scenarios.
             with browser.new_context(ignore_https_errors=True) as path_context:
                 path_context.route("**/online/explore", pace_explorer_request)

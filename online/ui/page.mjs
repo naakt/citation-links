@@ -1,7 +1,14 @@
 import {bindAppearance} from './preferences.mjs';
 export const $=id=>document.getElementById(id);
 bindAppearance($('theme'),$('layout'));
-export async function api(path,body) {
+let foregroundRequests=0;
+export async function api(path,body,foreground=true){
+  const indicator=foreground&&$('page-loading');
+  if(indicator){foregroundRequests++;indicator.hidden=false;}
+  try{return await request(path,body);}
+  finally{if(indicator&&--foregroundRequests===0)indicator.hidden=true;}
+}
+async function request(path,body) {
   const response=await fetch('./'+path,{
     // Same-origin only. Explicit same-origin referrer policy preserves the
     // browser's Origin on POST despite the site's no-referrer default.
@@ -54,7 +61,7 @@ if(resumeActivity){
     const token=++revision;
     try{
       await identity;
-      const state=await api('activity');
+      const state=await api('activity',undefined,false);
       if(token!==revision)return;
       clearInterval(clock);
       const href=activityLink(state.mode);

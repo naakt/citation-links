@@ -8,6 +8,8 @@
 
 - Load Online score history when the player opens it, without fetching a live citation route.
 
+- Show a small page-turning book during foreground loads in Lite and Online. Reduced-motion mode shows a still book.
+
 - Limit private VPS rooms to six players including the host and show occupancy in the lobby.
 
 - Restore both papers and the confirmed Online route when returning from Lite, including on the first visit to Between papers.

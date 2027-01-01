@@ -52,7 +52,8 @@ async function play(input={action:'state'}){
   clearTimeout(poll);
   busy=true;
   try{
-    const state=await api('race',input);
+    const foreground=input.action!=='queue-pulse'&&(input.action!=='state'||!currentState);
+    const state=await api('race',input,foreground);
     if(input.action!=='state'||!lastRace)$('message').textContent='';
     render(state);
   }catch(error){

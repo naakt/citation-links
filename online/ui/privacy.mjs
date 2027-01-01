@@ -16,6 +16,7 @@ async function get(path){
     }
     active=Boolean(me.player);$('privacy-status').textContent=active?'Your current anonymous identity is available.':'No active online identity in this browser.';sync();
   }catch{$('privacy-status').textContent='Unable to check identity. Try again later.';}
+  finally{$('privacy-status').classList.remove('book-loading');}
 })();
 $('delete-data').addEventListener('click',async()=>{
   if(!active||busy||!$('confirm-delete').checked)return;

@@ -20,7 +20,12 @@ let entries=[],model=null,degrees=[],ranked=[],page=0,controller=null,generation
 let pinned=null,current=null,rendered=null,groups=new Map(),listButtons=new Map(),lines=[];
 const direction=()=>$('explore-direction').value;
 const lock=locked=>{for(const id of ['explore-direction','explore-minimum'])$(id).disabled=locked;};
-function status(message,retry=false){$('explore-status').textContent=message;$('explore-retry').hidden=!retry;}
+function status(message,{loading=false,retry=false}={}){
+  const line=$('explore-status');
+  line.classList.toggle('book-loading',loading);
+  line.textContent=message;
+  $('explore-retry').hidden=!retry;
+}
 function clearDetails(){
   pinned=null;current=null;$('explore-paper').hidden=true;$('explore-prompt').hidden=false;
 }
@@ -118,18 +123,18 @@ async function loadGraph(){
   controller?.abort();controller=new AbortController();const gen=++generation;
   const e=entries.find(x=>x.id===$('explore-dataset').value);
   if(!e)return;
-  model=null;degrees=[];ranked=[];lock(true);$('explore-results').hidden=true;status('Loading and verifying snapshot…');
+  model=null;degrees=[];ranked=[];lock(true);$('explore-results').hidden=true;status('Loading and verifying snapshot…',{loading:true});
   try{
     const next=await fetchExplorationGraph(e,controller.signal);
     if(gen!==generation)return;
     model=next;degrees=hubDegrees(model);lock(false);filter();
   }catch(err){
     if(gen!==generation)return;
-    status(err.message||'Snapshot unavailable.',true);
+    status(err.message||'Snapshot unavailable.',{retry:true});
   }
 }
 async function init(){
-  $('explore-dataset').disabled=true;lock(true);status('Loading catalogue…');
+  $('explore-dataset').disabled=true;lock(true);status('Loading catalogue…',{loading:true});
   try{
     entries=await fetchExplorationManifest();
     const select=$('explore-dataset');select.replaceChildren();
@@ -138,7 +143,7 @@ async function init(){
     }
     select.value=(entries.find(e=>e.active&&e.corpus!=='demo')||entries.find(e=>e.active)).id;
     select.disabled=false;await loadGraph();
-  }catch(err){status(err.message||'Catalogue unavailable.',true);}
+  }catch(err){status(err.message||'Catalogue unavailable.',{retry:true});}
 }
 $('explore-dataset').addEventListener('change',loadGraph);
 $('explore-direction').addEventListener('change',filter);
