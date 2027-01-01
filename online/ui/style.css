@@ -70,3 +70,7 @@ html[data-layout="mobile"] #next-citation { scroll-margin-block-start:26svh; }
   color: inherit;
 }
 .online .guide-steps li:focus a { color: var(--notice-ink); }
+
+.online .choices-shortcut { color:var(--shell-accent); }
+.online .choices-shortcut:focus-visible { outline:3px solid var(--shell-focus); outline-offset:2px; }
+.online #resume-activity[hidden] { display:none; }

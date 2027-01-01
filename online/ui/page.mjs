@@ -30,13 +30,47 @@ async function identify() {
   await api('identity',{});
   const {player}=await api('me');
   if(!player)throw Error('Enable first-party cookies to play online.');
-  $('welcome').textContent='Playing as '+player;
+  $('welcome').textContent='Scores & settings · '+player;
   return player;
 }
 if(location.pathname==='/online/' && location.hash==='#how-to-play')location.replace('./how-to-play.html');
 export const identity=identify();
 identity.catch(report);
 
+function activityLink(mode){
+  return ['solo','custom','multiplayer'].includes(mode)?'./'+mode+'.html':null;
+}
+const resumeActivity=$('resume-activity');
+if(resumeActivity){
+  let revision=0,clock;
+  async function refresh(){
+    const token=++revision;
+    try{
+      await identity;
+      const state=await api('activity');
+      if(token!==revision)return;
+      clearInterval(clock);
+      const href=activityLink(state.mode);
+      resumeActivity.hidden=!href;
+      if(href){
+        resumeActivity.href=href;
+        if(state.mode==='multiplayer')resumeActivity.textContent='Return to your room';
+        else{
+          const end=performance.now()+state.remaining;
+          function tick(){
+            const seconds=Math.max(0,Math.ceil((end-performance.now())/1000));
+            resumeActivity.textContent='Resume race · '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+            if(!seconds){clearInterval(clock);resumeActivity.hidden=true;}
+          }
+          clock=setInterval(tick,1000);tick();
+        }
+      }
+    }catch{if(token===revision)resumeActivity.hidden=true;}
+  }
+  refresh();
+  window.addEventListener('pageshow',event=>{if(event.persisted)refresh();});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
+}
 const quickStart=$('quick-start');
 if(quickStart){
   const feedback=$('quick-status');
@@ -52,10 +86,10 @@ if(quickStart){
       feedback.textContent=error.message;
       if(error.status!==409)return;
       try{
-        const {room,waiting,race}=await api('race',{action:'state'});
-        if(!room&&!waiting&&race?.status!=='running')return;
+        const href=activityLink((await api('activity')).mode);
+        if(!href)return;
         const resume=document.createElement('a');
-        resume.href=room||waiting?'./multiplayer.html':race.mode==='custom'?'./custom.html':'./solo.html';
+        resume.href=href;
         resume.textContent='Return to your current game';
         feedback.replaceChildren('You already have a game or room open. ',resume);
       }catch(problem){feedback.textContent=problem.message;}

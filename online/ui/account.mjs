@@ -28,8 +28,10 @@ async function loadAccount(){
   $('collection').textContent=catalogVersion.startsWith('computer-')?'Active scholarly catalogue edition':'Bundled arXiv research collection';
   $('collection').title=catalogVersion;
   const {recent}=await api('race',{action:'state'});
-  $('recent').replaceChildren(...recent.map(r=>element('li',r.points+' points · '+r.hops+' hops · '+r.status+(r.ranked?'':' · custom'))));
+  $('recent').replaceChildren(...recent.map(r=>element('li',r.points+' points · '+r.hops+' hops · '+r.status+(r.ranked?'':' · unranked'))));
 }
+function openRecentScores(){if(location.hash==='#recent-scores')$('recent-scores').open=true;}
+openRecentScores();window.addEventListener('hashchange',openRecentScores);
 loadAccount().catch(report);
 
 $('records').ontoggle=async()=>{

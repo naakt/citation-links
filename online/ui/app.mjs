@@ -6,7 +6,7 @@ import {projection} from './projection.mjs';
 let playerName;
 const mode=location.pathname.split('/').pop().replace('.html','');
 const pageTitle=$('screen-title').textContent;
-let wasRacing=false,paceRequest,paceRace;
+let wasRacing=false,displayedRace=null,paceRequest,paceRace;
 function paceFor(race){
   if(mode!=='custom'||race.ranked||race.modifier==='blind'||!race.paceEnabled)return null;
   if(paceRace!==race.id){
@@ -40,7 +40,11 @@ async function play(input={action:'state'}){
     render(state);
   }catch(error){
     report(error);
-    $('message').append(' ',action('Refresh',()=>location.reload()));
+    if(input.action==='join'&&error.status===409&&!currentState?.room&&!currentState?.waiting&&!['starting','running'].includes(currentState?.race?.status)){
+      dismissInvite();
+      $('message').textContent='This room is unavailable. Ask your friend for a new link, create a private room, or join the anonymous waiting room.';
+      $('create').focus();
+    }else $('message').append(' ',action('Refresh',()=>location.reload()));
     if(inQueue && !document.hidden)poll=setTimeout(()=>play({action:'queue-pulse'}),5000);
    }finally{
     busy=false;
@@ -56,7 +60,7 @@ if(mode==='solo'){
   $('daily').onclick=()=>play({action:'daily'});
 }
 let viewSettings={};
-let viewMode='list',viewRaceId=null,returnDirection=null;
+let viewMode='list',viewRaceId=null,returnDirection=null,toolsOpen;
 function setupView(){
   const view=$('citation-view').value;
   $('view-description').textContent=CITATION_VIEWS[view]?.description??'Search and select a legal citation from the classic list.';
@@ -105,13 +109,14 @@ function refreshPrediction(){
   const c=selectedChallenge(),p=$('prediction');
   p.value='';p.disabled=!c||!$('link-hints').checked;
   if(c){p.min=c.minHops;p.max=Math.min(maxPredictedHops(c.minHops),$('modifier').value==='limited'?c.minHops+2:Infinity);}
-  $('challenge-info').textContent=c?c.start+' → '+c.target+' · '+c.minHops+' hops · '+c.direction:(selectionNotice||'No valid challenge under these rules.');
+  $('challenge-info').textContent=c?c.start+' → '+c.target+' · '+c.minHops+' hops · '+c.direction:(selectionNotice||'No matching challenges. Clear the title search or raise the hop limit.');
   $('share-challenge').disabled=$('custom-start').disabled=!c;
 }
 function fillChallenges(shuffle=false){
-  const eligible=challengeOptions.filter(c=>c.minHops<=Number($('cap').value));
-  const chosen=shuffle?randomChallenge(eligible,$('challenge').value,Number($('cap').value))?.id:$('challenge').value;
-  replaceOptions($('challenge'),challengeOptions.map(c=>[c.id,c.minHops+' hops · '+c.start+' → '+c.target]),chosen);
+  const query=$('challenge-search').value.trim().toLowerCase();
+  const eligible=challengeOptions.filter(c=>c.minHops<=Number($('cap').value)&&(!query||(c.start+' '+c.target).toLowerCase().includes(query)));
+  const chosen=shuffle&&eligible.length?randomChallenge(eligible,$('challenge').value,Number($('cap').value))?.id:$('challenge').value;
+  replaceOptions($('challenge'),eligible.map(c=>[c.id,c.minHops+' hops · '+c.start+' → '+c.target]),chosen);
   if(selectionNotice){
     const placeholder=new Option('Choose a challenge','',true,true);
     placeholder.disabled=true;
@@ -153,7 +158,12 @@ function setupCustom(){
   $('citation-view').onchange=setupView;
   setupView();
   $('modifier').onchange=()=>loadOptions().catch(report);
-  $('cap').onchange=()=>{$('challenge-url').hidden=$('copy-label').hidden=true;};
+  function filterChallenges(){
+    selectionNotice='';$('challenge-url').hidden=$('copy-label').hidden=true;fillChallenges();
+  }
+  $('cap').onchange=filterChallenges;
+  $('challenge-search').oninput=filterChallenges;
+  $('challenge-search').onkeydown=event=>{if(event.key==='Enter')event.preventDefault();};
   $('challenge').onchange=()=>{selectionNotice='';refreshPrediction();};
   $('link-hints').onchange=refreshPrediction;
   $('shuffle').onclick=()=>{selectionNotice='';$('challenge-url').hidden=$('copy-label').hidden=true;fillChallenges(true);};
@@ -165,7 +175,7 @@ function setupCustom(){
       paceEnabled:$('pace-enabled').checked,linkHints:$('link-hints').checked,predictedHops:$('prediction').disabled||$('prediction').value===''?null:Number($('prediction').value)}});
   };
   function openSharedChallenge(){
-    selectionNotice='';
+    selectionNotice='';$('challenge-search').value='';
     let pin;
     if(location.hash){
       try{pin=sharedSettings();}
@@ -180,12 +190,14 @@ let currentState;
 function dismissInvite(){
   history.replaceState(null,'',location.pathname+location.search);
   $('invitation').hidden=true;
+  if($('join'))$('join').hidden=false;
 }
 function presentInvitation(){
   if(!currentState)return;
   const code=/^#join=([a-f0-9]{16})$/i.exec(location.hash)?.[1].toLowerCase();
   const {room,race,waiting}=currentState;
   $('invitation').hidden=!code;
+  if($('join'))$('join').hidden=!!code;
   if(!code)return;
   if(room?.code===code){dismissInvite();return;}
   const occupied=room||waiting||['running','starting'].includes(race?.status);
@@ -229,7 +241,10 @@ $('rematch').onclick=()=>play({action:'rematch',id:currentState.race.id,code:inv
 for(const name of ['launch','leave'])$(name).onclick=()=>play({action:name,code:invite});
 function renderChoices(panel,serverRace,submit){
   const data=projection(serverRace),{choices,race,model}=data;
-  if(viewRaceId!==serverRace.id){viewRaceId=serverRace.id;viewSettings={};viewMode=serverRace.presentation;returnDirection=null;}
+  if(viewRaceId!==serverRace.id){
+    const layout=document.documentElement.dataset.layout;
+    toolsOpen=layout==='desktop'||(!layout&&!matchMedia('(max-width:760px)').matches);
+    viewRaceId=serverRace.id;viewSettings={};viewMode=serverRace.presentation;returnDirection=null;}
   const locked=serverRace.presentation==='fog';
   if(locked)viewMode='fog';
   const label=element('label','Citation view');label.htmlFor='race-view';
@@ -240,7 +255,11 @@ function renderChoices(panel,serverRace,submit){
   const viewControl=element('div','');
   viewControl.className='citation-view-control';
   viewControl.append(label,select);
-  panel.append(viewControl);
+  const tools=element('details','');tools.id='citation-tools';tools.open=toolsOpen;
+  tools.append(element('summary','Search, views and hints'),viewControl);
+  if(serverRace.hint>0)tools.append(action('Link hint (−50 points)',()=>play({id:serverRace.id,sequence:serverRace.sequence,action:'hint'})));
+  tools.ontoggle=()=>{if(tools.isConnected)toolsOpen=tools.open;};
+  panel.append(tools);
   const search=element('input','');search.type='search';search.placeholder='Search title, author or year';search.setAttribute('aria-label','Filter reachable papers');
   const controls=element('p',''),field=element('div','');field.className='links online-choices';
   const paging=element('div','');paging.className='online-paging';
@@ -294,7 +313,7 @@ function renderChoices(panel,serverRace,submit){
     returnDirection=fogOppositeDirection(tile.dataset.atlasDirection);submit(tile.dataset.paperId);
   };
   select.onchange=()=>{viewMode=select.value;index=0;clear();};
-  search.oninput=()=>{index=0;clear();};panel.append(search,controls,paging,field);draw();
+  search.oninput=()=>{index=0;clear();};tools.append(search);panel.append(controls,field,paging);draw();
 }
 function render(state){
   currentState=state;
@@ -361,7 +380,7 @@ function render(state){
   if(!active){
     if(wasRacing && race){
       const outcome=({complete:'Finished',quit:'Race ended',timeout:'Time expired',resolved:'Race ended',failed:'Hop budget exhausted'})[race.status];
-      $('message').textContent=outcome+(race.points===null?'': ' · '+race.points+' points');
+      $('message').textContent=(race.mode==='solo'&&!race.ranked?'Daily · unranked · ':'')+outcome+(race.points===null?'': ' · '+race.points+' points');
       const review=element('a','Review my route');
       review.href='./dossier.html';
       $('message').append(' · ',review);
@@ -384,11 +403,19 @@ function render(state){
     tick();
     return;
   }
+  const firstRunningFrame=displayedRace!==id;
+  displayedRace=id;
   const objective=element('p','Destination · '+race.destination);
   objective.className='race-destination';
   const skip=element('a','See choices ↓');
   skip.href='#next-citation';skip.className='choices-shortcut';
-  skip.onclick=event=>{event.preventDefault();$('next-citation').focus();};
+  skip.onclick=event=>{
+    event.preventDefault();
+    const first=panel.querySelector('.online-choices :is(.choice,[data-atlas-direction][data-paper-id],[data-inspect-id]):enabled');
+    const target=first??$('next-citation');
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'center'});
+  };
   const metrics=element('div','');
   metrics.className='metric-strip';
   function metric(label,value){
@@ -402,7 +429,8 @@ function render(state){
   metric('Hops taken',race.hops+(race.hops===1?' hop':' hops'));
   metric('Shortest route',race.minimum===null?'Hidden':String(race.minimum));
   if(race.hopBudget!==null)metric('Hop budget',String(race.hopBudget));
-  objective.append(element('small',race.ranked?' · ranked':' · custom'));
+  const kind=race.ranked?'ranked':race.mode==='solo'?'Daily · unranked':'custom';
+  objective.append(element('small',' · '+kind));
   panel.append(objective,skip,metrics);
   const content=element('section','');
   content.className='panel current-panel';
@@ -442,11 +470,13 @@ function render(state){
   next.id='next-citation';next.tabIndex=-1;
   content.append(next);
   if(race.prediction!==null)content.append(element('p','Predicted '+race.prediction+' hops'));
-  if(race.hint>0)content.append(action('Link hint (−50 points)',()=>play({id,sequence,action:'hint'})));
   if(race.backtrack)content.append(action('Return along your route',()=>play({id,sequence,action:'backtrack'})));
   if(race.rescue)content.append(element('p','Rescue narrowed the choices (−150 points).'));
   renderChoices(content,race,destination=>play({id,sequence,action:'move',destination}));
-  if(wasChoosing)currentTitle.focus();
+  if(firstRunningFrame){
+    currentTitle.focus({preventScroll:true});
+    panel.scrollIntoView({block:'start'});
+  }else if(wasChoosing)currentTitle.focus();
   content.append(action('Quit race',()=>{if(confirm('Quit without scoring?'))play({id,sequence,action:'quit'});}));
 }
 

@@ -16,6 +16,8 @@
 
 - Keep saved timing ghosts with Lite and ship the shared pace helpers to both games.
 
+- Restore the starting paper to view on mobile, jump directly to a citation, filter custom challenges, and resume timed races from the Online lobby.
+
 - Open Solo Race, Multiplayer Room or Custom Races on dedicated pages. Share private room invitations from Multiplayer Room using native share, clipboard or manual copy.
 
 - Keep the current paper results and paging controls available after a failed Online search request.

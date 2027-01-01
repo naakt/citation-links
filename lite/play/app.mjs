@@ -1532,6 +1532,10 @@ async function init(){
       history.replaceState(history.state,'',entryUrl);
       await practiceStart();
     }
+    if(loaded&&initialScreen==='setup'&&entryUrl.searchParams.get('open')==='ghost'&&selected){
+      setSetupStep('challenge',{focus:false});
+      $('ghost-setup').open=true;$('ghost-setup').querySelector('summary').focus();
+    }
     const panel={bibliography:'bibliography-details',privacy:'privacy-details'}[entryUrl.searchParams.get('open')];
     if(initialScreen==='settings' && typeof panel==='string'){
       $(panel).open=true;

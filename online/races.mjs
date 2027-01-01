@@ -174,7 +174,7 @@ export function latestDossier(db,player,now=Date.now()){
   const summary=report(model,race,now);
   const papers=summary.papers.map(p=>({id:p.id,title:p.title,authors:p.authors,year:p.year,
     url:safeLink(p),counts:paperCitationCounts(model,p.id)}));
-  return {...summary,papers,version,challenge:race.challenge.id,minimum:race.challenge.minHops,
+  return {...summary,papers,version,daily:race.mode==='solo'&&race.ranked===false,challenge:race.challenge.id,minimum:race.challenge.minHops,
     destination:model.papers.get(race.challenge.target).title,target:race.challenge.target,
     modifier:race.modifier,duration:race.duration,targetHint:race.targetHint,points:points(race),
     cost:completedRaceCost(race),prediction:race.predictedHops,solution:race.solution?.map(id=>model.papers.get(id).title)};
@@ -204,6 +204,14 @@ function standings(db,player,now){
 const queueLease=20000;
 function isWaiting(db,player,now){
   return !!db.prepare('SELECT 1 FROM waiting WHERE player=? AND expires>?').get(player,now);
+}
+// Lobby visits need only a destination and timer, not projections of every legal citation.
+export function currentActivity(db,player,now=Date.now()){
+  const room=db.prepare('SELECT 1 FROM members JOIN rooms USING(code) WHERE player=? AND expires>? AND rules=?').get(player,now,rules);
+  if(room||isWaiting(db,player,now))return {mode:'multiplayer'};
+  const race=current(db,player,now)?.race;
+  if(race?.status!=='running')return {mode:null};
+  return {mode:race.mode??(race.ranked===false?'custom':'solo'),remaining:Math.max(0,race.deadline-now)};
 }
 function pairWaiting(db,now){
   const pair=db.prepare('SELECT player FROM waiting WHERE expires>? ORDER BY joined,player LIMIT 2').all(now);
