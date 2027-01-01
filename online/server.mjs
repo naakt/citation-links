@@ -10,14 +10,14 @@ import {createExplorer,canExplore} from './explore.mjs';
 
 const explore=createExplorer(model,version);
 const assets = new Map([
-  ['/page.mjs',['page.mjs','text/javascript']], ['/account.mjs',['account.mjs','text/javascript']], ['/app.mjs',['app.mjs','text/javascript']], ['/guide.mjs',['guide.mjs','text/javascript']],
+  ['/lobby.mjs',['lobby.mjs','text/javascript']], ['/page.mjs',['page.mjs','text/javascript']], ['/account.mjs',['account.mjs','text/javascript']], ['/app.mjs',['app.mjs','text/javascript']], ['/guide.mjs',['guide.mjs','text/javascript']],
   ['/style.css',['style.css','text/css']], ['/preferences.mjs',['preferences.mjs','text/javascript']], ['/projection.mjs',['projection.mjs','text/javascript']], ['/explore.html',['explore.html','text/html']], ['/explore.mjs',['explore.mjs','text/javascript']], ['/privacy.html',['privacy.html','text/html']], ['/privacy.mjs',['privacy.mjs','text/javascript']]
 ].map(([path,[name,type]])=>[path,[readFileSync(new URL('./ui/'+name,import.meta.url)),type]]));
 // Assemble fixed HTML pages once at startup. No templates or database reads per visit.
 const readPage=name=>readFileSync(new URL('./ui/'+name+'.html',import.meta.url),'utf8');
 const layout=readPage('page'),racePage=readPage('race');
 for(const [name,title,script] of [
-  ['index','Online Play','page'],
+  ['index','Online Play','lobby'],
   ['solo','Solo Race','app'],
   ['multiplayer','Multiplayer Room','app'],
   ['custom','Custom Races','app'],

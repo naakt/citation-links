@@ -1,5 +1,12 @@
 <section id="home" hidden>
-<div id="room" class="panel online-card" hidden><h2 id="phase"></h2><p id="invite"></p><ol id="players"></ol>
+<section id="invitation" class="panel online-card" hidden><h2>Private room invitation</h2>
+<p id="invite-detail"></p><button class="primary" id="accept-invite">Join room</button>
+<button class="secondary" id="dismiss-invite">Dismiss invitation</button></section>
+<div id="room" class="panel online-card" hidden><h2 id="phase"></h2><p id="invite"></p>
+<div id="room-sharing" hidden>
+<button class="primary" id="share-room">Share invite link</button>
+<label for="invite-link">Room invitation link</label><input id="invite-link" type="url" readonly>
+<p id="share-status" role="status"></p></div><ol id="players"></ol>
 <button class="secondary" id="launch">Start group race</button> <button class="secondary" id="leave">Leave room</button></div>
 <div class="online-race" id="race" aria-label="Race"></div>
 <section id="setup" class="panel online-card">{{setup}}</section>

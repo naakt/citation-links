@@ -17,6 +17,8 @@ The main menu opens at `/play/`. Choose **Local Play** for a browser race or **O
 
 Reach the target in as few hops as possible. Completed races earn a score based on path efficiency, time, hints and optional predictions. Review the route in a research dossier, compare local scores and achievements, or use your own bibliography. See the [complete gameplay guide](docs/GAMEPLAY.md) for all rules, modifiers and features.
 
+In **Online Play**, select **Quick Play** to start a ranked race immediately, or **Play with friends** to create a private room. Share the invitation link so guests can join without typing a code.
+
 ## Other game modes
 
 Open **Local Play**, then **Other game modes**, and select a card. All five modes share the existing citation graph, race rules, themes and results. Choose a challenge before starting.

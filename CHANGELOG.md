@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Start a ranked race or create a private room directly from the online lobby. Share a room link by native share, clipboard or manual copy.
+
 - Page through six Dungeon doors with Left and Right, or enable scaling to show up to 24 citations per page.
 
 - Show hop history during races and add a separate confirmation button beneath the Branching Tree preview.
