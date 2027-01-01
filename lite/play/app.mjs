@@ -219,12 +219,12 @@ function guardRaceHistory(){
 
 let menuVisit=0;
 let beginLocalLoad;
-function display(next,{loadDefault=true}={}){
+function display(next,{snapshotLoad}={}){
   menuVisit++;
   if(next!=='menu' && beginLocalLoad){
     const begin=beginLocalLoad;
     beginLocalLoad=null;
-    begin(loadDefault);
+    begin(snapshotLoad);
   }
   closeCopy(false);
   if(view==='race'&&next!=='race'){
@@ -1546,10 +1546,11 @@ async function restoreHistory(target,state){
   try{pinned=parseFragment(hash);}catch(error){navigateIdle('setup',{historyMode:'replace'});notice(error.message+' — choose a fresh challenge.',true);return;}
   const record=entries.find(e=>e.id===pinned.version);
   if(!record){navigateIdle('setup',{historyMode:'replace'});notice('Shared snapshot no longer available. Choose a fresh challenge.',true);return;}
-  display('setup',{loadDefault:false});setSetupStep('catalogue',{focus:false,updateHash:false});
   $('modifier-select').value=pinned.modifier||'standard';$('duration-select').value=String(pinned.duration);$('hint-select').value=pinned.targetHint?'on':'off';
   $('prediction-guess').value='';
-  const loaded=await loadVersion(record.id,pinned.challenge);
+  const snapshotLoad=loadVersion(record.id,pinned.challenge);
+  display('setup',{snapshotLoad});setSetupStep('catalogue',{focus:false,updateHash:false});
+  const loaded=await snapshotLoad;
   if(loaded&&selected?.id===pinned.challenge){setSetupStep('challenge',{updateHash:false});writeIdleHistory(target,'setup','challenge');}
   else {setSetupStep('catalogue');notice('The selected challenge is unavailable. Choose a fresh challenge.',true);}
   lockSetup();
@@ -1601,7 +1602,7 @@ async function init(){
       loading=false;
       lockSetup();
       loaded=await new Promise(resolve=>{
-        beginLocalLoad=loadDefault=>resolve(loadDefault?loadInitial():false);
+        beginLocalLoad=snapshotLoad=>resolve(snapshotLoad??loadInitial());
       });
     }else loaded=await loadInitial();
     if(pinned&&loaded&&selected?.id===pinned.challenge&&view==='setup'){setSetupStep('challenge',{focus:false,updateHash:false});if(!saved)writeIdleHistory(location.href,'setup','challenge');}
