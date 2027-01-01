@@ -10,6 +10,32 @@ from browser_explorer import (
 )
 from playwright.sync_api import sync_playwright, expect
 
+def check_paper_neighbor_return(page, url):
+    # A paper reached directly has no search results when a neighbor is opened.
+    page.goto(url+"explore.html#hubs")
+    page.locator("#explore-list button").first.click()
+    expect(page.locator("#result-detail")).to_contain_text("outgoing")
+    expect(page.locator("#search-results button")).to_have_count(0)
+    page.locator("#query").fill("unfinished draft")
+    neighbor = page.locator("#explore-list button").first
+    paper_id = neighbor.get_attribute("data-paper-id")
+    neighbor_title = neighbor.inner_text()
+    neighbor.click()
+    expect(page.locator("#result-title")).to_have_text(neighbor_title)
+    reads = []
+    def record_read(request):
+        if request.method == "POST" and request.url == url+"explore":
+            reads.append(request.post_data_json["action"])
+    page.on("request", record_read)
+    page.go_back()
+    expect(page.locator(f'#explore-list [data-paper-id="{paper_id}"]')).to_be_focused()
+    page.remove_listener("request", record_read)
+    expect(page.locator("#query")).to_have_value("unfinished draft")
+    expect(page.locator("#search-results button")).to_have_count(0)
+    expect(page.locator("#search-page")).to_be_empty()
+    assert reads == ["paper"], reads
+
+
 def check_navigation_contrast(page, url):
     page.goto(url+"how-to-play.html")
     for theme in ("light", "dark"):
@@ -54,6 +80,9 @@ def main(url):
         errors = []
         failed_http = []
         try:
+            with browser.new_context(ignore_https_errors=True) as neighbor_context:
+                neighbor_context.route("**/online/explore", pace_explorer_request)
+                check_paper_neighbor_return(neighbor_context.new_page(), url)
             check_book_loader(browser, url)
             # Run this navigation sequence apart from the other explorer scenarios.
             with browser.new_context(ignore_https_errors=True) as path_context:

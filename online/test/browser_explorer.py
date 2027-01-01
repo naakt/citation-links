@@ -146,33 +146,3 @@ def check_paper_history(page, url):
     expect(page.locator("#explore-status")).to_contain_text("edition has changed")
     page.goto(re.sub(r"id=[^&]+", "id=retired-paper", retired))
     expect(page.locator("#explore-status")).to_contain_text("Search the current edition")
-
-    with page.context.browser.new_context(ignore_https_errors=True) as context:
-        context.route("**/online/explore", pace_explorer_request)
-        check_paper_neighbor_return(context.new_page(), url)
-
-
-def check_paper_neighbor_return(page, url):
-    # A paper reached directly has no search results when a neighbor is opened.
-    page.goto(url+"explore.html#hubs")
-    page.locator("#explore-list button").first.click()
-    expect(page.locator("#result-detail")).to_contain_text("outgoing")
-    expect(page.locator("#search-results button")).to_have_count(0)
-    page.locator("#query").fill("unfinished draft")
-    neighbor = page.locator("#explore-list button").first
-    paper_id = neighbor.get_attribute("data-paper-id")
-    neighbor_title = neighbor.inner_text()
-    neighbor.click()
-    expect(page.locator("#result-title")).to_have_text(neighbor_title)
-    reads = []
-    def record_read(request):
-        if request.method == "POST" and request.url == url+"explore":
-            reads.append(request.post_data_json["action"])
-    page.on("request", record_read)
-    page.go_back()
-    expect(page.locator(f'#explore-list [data-paper-id="{paper_id}"]')).to_be_focused()
-    page.remove_listener("request", record_read)
-    expect(page.locator("#query")).to_have_value("unfinished draft")
-    expect(page.locator("#search-results button")).to_have_count(0)
-    expect(page.locator("#search-page")).to_be_empty()
-    assert reads == ["paper"], reads
