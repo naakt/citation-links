@@ -107,6 +107,41 @@ def check_shared_challenge_recovery(page, url, shared, challenge):
     expect(page.locator("#custom-start")).to_be_enabled()
     expect(page.get_by_role("timer")).to_have_count(0)
 
+def check_solo_citation_layout(page, url):
+    page.goto(url+"solo.html")
+    with page.expect_response(lambda r:r.url==url+"race" and r.request.post_data_json.get("action")=="start") as started:
+        page.locator("#start").click()
+    race=started.value.json()["race"]
+    expect(page.locator(".race-destination h2")).to_have_text(race["destination"])
+    expect(page.locator(".current-panel h2")).to_have_text(race["current"])
+    expect(page.locator(".citation-panel #next-citation")).to_be_visible()
+    controls=page.get_by_role("group",name="Citation controls")
+    expect(controls.locator("#race-view")).to_be_visible()
+    expect(page.locator(".citation-panel #citation-tools")).to_have_count(0)
+    if race["hint"]:
+        expect(controls.get_by_role("button",name="Link hint",exact=False)).to_be_visible()
+    field=page.locator('.online-choices[data-citation-view="list"]')
+    for width,columns in [(1440,2),(320,1),(760,1),(1024,2)]:
+        page.set_viewport_size({"width":width,"height":850})
+        tracks=field.evaluate("el=>getComputedStyle(el).gridTemplateColumns.split(' ')")
+        assert len(tracks)==columns,(width,tracks)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        if width==1440:
+            assert field.bounding_box()["width"]>900
+        if field.locator(".choice").count()>=2:
+            first,second=[field.locator(".choice").nth(i).bounding_box() for i in range(2)]
+            assert (abs(first["y"]-second["y"])<1)==(columns==2)
+    controls.locator("#race-view").select_option("metro")
+    expect(page.locator(".citation-subway")).to_be_visible()
+    controls.locator("#race-view").select_option("list")
+    choice=field.locator(".choice:not(.is-target)").first
+    title=choice.locator("strong").inner_text()
+    choice.focus()
+    page.keyboard.press("Enter")
+    expect(page.locator(".current-panel h2")).to_have_text(title)
+    expect(page.locator(".race-destination h2")).to_have_text(race["destination"])
+
+
 def check_navigation_contrast(page, url):
     page.goto(url+"how-to-play.html")
     for theme in ("light", "dark"):
@@ -278,6 +313,8 @@ def main(url):
         errors = []
         failed_http = []
         try:
+            with browser.new_context(ignore_https_errors=True) as solo_context:
+                check_solo_citation_layout(solo_context.new_page(), url)
             # Run this navigation sequence apart from the other explorer scenarios.
             with browser.new_context(ignore_https_errors=True) as path_context:
                 path_context.route("**/online/explore", pace_explorer_request)
@@ -439,7 +476,7 @@ def main(url):
             a.locator("#launch").click()
             for page in (a, b):
                 expect(page.locator(".choice").first).to_be_visible(timeout=15000)
-            expect(a.locator(".race-destination")).to_have_text(b.locator(".race-destination").inner_text())
+            expect(a.locator(".race-destination h2")).to_have_text(b.locator(".race-destination h2").inner_text())
             for page in (a, b):
                 page.get_by_role("button", name="Quit race").click()
             for page in (a,b):
@@ -500,7 +537,7 @@ def main(url):
             assert box["y"] >= 0 and box["y"] + box["height"] <= a.viewport_size["height"]
             a.reload()
             expect(a.locator("#race")).to_contain_text("record a pace")
-            a.locator("#citation-tools > summary").click()
+            expect(a.locator("#race-view")).to_be_visible()
             for mode,selector in (("metro",".citation-subway"),("dungeon",".citation-dungeon"),("graph",".citation-knowledge-graph"),("list",".online-choices")):
                 a.locator("#race-view").select_option(mode)
                 expect(a.locator(selector)).to_be_visible()

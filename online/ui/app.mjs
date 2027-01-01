@@ -95,7 +95,7 @@ if(mode==='solo'){
   $('daily').onclick=()=>play({action:'daily'});
 }
 let viewSettings={};
-let viewMode='list',viewRaceId=null,returnDirection=null,toolsOpen;
+let viewMode='list',viewRaceId=null,returnDirection=null;
 function setupView(){
   const view=$('citation-view').value;
   $('view-description').textContent=CITATION_VIEWS[view]?.description??'Search and select a legal citation from the classic list.';
@@ -277,8 +277,6 @@ for(const name of ['launch','leave'])$(name).onclick=()=>play({action:name,code:
 function renderChoices(panel,serverRace,submit){
   const data=projection(serverRace),{choices,race,model}=data;
   if(viewRaceId!==serverRace.id){
-    const layout=document.documentElement.dataset.layout;
-    toolsOpen=layout==='desktop'||(!layout&&!matchMedia('(max-width:760px)').matches);
     viewRaceId=serverRace.id;viewSettings={};viewMode=serverRace.presentation;returnDirection=null;}
   const locked=serverRace.presentation==='fog';
   if(locked)viewMode='fog';
@@ -290,11 +288,13 @@ function renderChoices(panel,serverRace,submit){
   const viewControl=element('div','');
   viewControl.className='citation-view-control';
   viewControl.append(label,select);
-  const tools=element('details','');tools.id='citation-tools';tools.open=toolsOpen;
-  tools.append(element('summary','Search, views and hints'),viewControl);
+  const tools=element('div','');
+  tools.id='citation-tools';
+  tools.setAttribute('role','group');
+  tools.setAttribute('aria-label','Citation controls');
+  tools.append(viewControl);
   if(serverRace.hint>0)tools.append(action('Link hint (−50 points)',()=>play({id:serverRace.id,sequence:serverRace.sequence,action:'hint'})));
-  tools.ontoggle=()=>{if(tools.isConnected)toolsOpen=tools.open;};
-  panel.append(tools);
+  panel.before(tools);
   const search=element('input','');search.type='search';search.placeholder='Search title, author or year';search.setAttribute('aria-label','Filter reachable papers');
   const controls=element('p',''),field=element('div','');field.className='links online-choices';
   const paging=element('div','');paging.className='online-paging';
@@ -322,7 +322,9 @@ function renderChoices(panel,serverRace,submit){
   function draw(){
     search.hidden=locked||choices.length===1&&!search.value;
     const filtered=locked?choices:filterLinks(choices,search.value);
-    controls.textContent=filtered.length+' of '+choices.length+' legal links';
+    const count=choices.length;
+    const summary=search.value?filtered.length+' of '+count+' citations':count+(count===1?' citation':' citations');
+    controls.textContent=summary+' · One hop per citation';
     field.dataset.citationView=viewMode;
     if(viewMode!=='metro')field.replaceChildren();
     paging.hidden=true;
@@ -355,7 +357,12 @@ function renderChoices(panel,serverRace,submit){
     returnDirection=fogOppositeDirection(tile.dataset.atlasDirection);submit(tile.dataset.paperId);
   };
   select.onchange=()=>{viewMode=select.value;index=0;clear();};
-  search.oninput=()=>{index=0;clear();};tools.append(search);panel.append(controls,field,paging);draw();
+  search.oninput=()=>{index=0;clear();};
+  const filters=element('div','');
+  filters.className='citation-filters';
+  filters.append(controls,search);
+  panel.append(filters,field,paging);
+  draw();
 }
 function render(state){
   currentState=state;
@@ -453,8 +460,21 @@ function render(state){
   }
   const firstRunningFrame=displayedRace!==id;
   displayedRace=id;
-  const objective=element('p','Destination · '+race.destination);
-  objective.className='race-destination';
+  const objective=element('section','');
+  objective.className='panel race-destination';
+  const goalLabel=element('p','Your goal · Reach this paper');
+  goalLabel.className='route-label';
+  objective.append(goalLabel,element('h2',race.destination));
+  const currentPaper=element('section','');
+  currentPaper.className='panel current-panel';
+  const currentLabel=element('p','You are here · Current paper');
+  currentLabel.className='route-label';
+  currentLabel.id='current-paper-label';
+  const currentTitle=element('h2',race.current);
+  currentTitle.tabIndex=-1;
+  currentTitle.setAttribute('aria-describedby',currentLabel.id);
+  currentPaper.append(currentLabel,currentTitle);
+  if(race.currentMeta)currentPaper.append(element('p',race.currentMeta));
   const skip=element('a','See choices ↓');
   skip.href='#next-citation';skip.className='choices-shortcut';
   skip.onclick=event=>{
@@ -478,10 +498,11 @@ function render(state){
   metric('Shortest route',race.minimum===null?'Hidden':String(race.minimum));
   if(race.hopBudget!==null)metric('Hop budget',String(race.hopBudget));
   const kind=race.ranked?'ranked':race.mode==='solo'?'Daily · unranked':'custom';
-  objective.append(element('small',' · '+kind));
-  panel.append(objective,skip,metrics);
+  objective.append(element('small',kind));
+  panel.append(objective,currentPaper,skip,metrics);
   const content=element('section','');
-  content.className='panel current-panel';
+  content.className='panel citation-panel';
+  content.setAttribute('aria-labelledby','next-citation');
   panel.append(content);
   const request=paceFor(race);
   let comparison;
@@ -507,14 +528,8 @@ function render(state){
   };
   clock=setInterval(tick,500);
   tick();
-  const currentLabel=element('p','Current paper');
-  currentLabel.className='route-label';
-  const currentTitle=element('h2',race.current);
-  currentTitle.tabIndex=-1;
-  content.append(currentLabel,currentTitle);
-  if(race.currentMeta)content.append(element('p',race.currentMeta));
   if(race.unreachable)content.append(element('p',race.backtrack?'Dead end. Return along your route to try a different citation.':'The destination is unreachable under these rules.'));
-  const next=element('h3',race.choices.length===1?'Follow the only link':'Choose a citation');
+  const next=element('h2',race.choices.length===1?'Follow the only citation':'Choose your next citation');
   next.id='next-citation';next.tabIndex=-1;
   content.append(next);
   if(race.prediction!==null)content.append(element('p','Predicted '+race.prediction+' hops'));
@@ -529,7 +544,7 @@ function render(state){
     currentTitle.focus({preventScroll:true});
     panel.scrollIntoView({block:'start'});
   }else if(wasChoosing)currentTitle.focus();
-  content.append(action('Quit race',()=>{if(confirm('Quit without scoring?'))play({id,sequence,action:'quit'});}));
+  panel.append(action('Quit race',()=>{if(confirm('Quit without scoring?'))play({id,sequence,action:'quit'});}));
 }
 
 window.addEventListener('pageshow', event=>{if(event.persisted && playerName)play();});

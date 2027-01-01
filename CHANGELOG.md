@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Show the destination and current paper together in Online races. The citation view and hint sit above a wider list with two desktop columns and one mobile column.
+
 - Show the hop cost of a return in Subway Transit, retain the journey while filtering departures, and name the Online dead-end return destination.
 
 - Show a full-room message and a link back to multiplayer options when a private room reaches six players.
