@@ -27,9 +27,19 @@ async function loadAccount(){
   const {catalogVersion}=await api('health');
   $('collection').textContent=catalogVersion.startsWith('computer-')?'Active scholarly catalogue edition':'Bundled arXiv research collection';
   $('collection').title=catalogVersion;
-  const {recent}=await api('race',{action:'state'});
-  $('recent').replaceChildren(...recent.map(r=>element('li',r.points+' points · '+r.hops+' hops · '+r.status+(r.ranked?'':' · unranked'))));
 }
+let recentRequested=false;
+async function showRecentScores(){
+  if(!$('recent-scores').open||recentRequested)return;
+  recentRequested=true;
+  try{
+    await identity;
+    const recent=await api('recent-scores');
+    $('recent').replaceChildren(...recent.map(r=>element('li',r.points+' points · '+r.hops+' hops · '+r.status+(r.ranked?'':' · unranked'))));
+    if(!recent.length)$('recent').append(element('li','No recent scores yet.'));
+  }catch(error){recentRequested=false;report(error);}
+}
+$('recent-scores').ontoggle=showRecentScores;
 function openRecentScores(){if(location.hash==='#recent-scores')$('recent-scores').open=true;}
 openRecentScores();window.addEventListener('hashchange',openRecentScores);
 loadAccount().catch(report);
