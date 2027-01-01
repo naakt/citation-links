@@ -1,3 +1,4 @@
+import {formatTime} from '/play/core.mjs';
 import {$,api,identity,report} from './page.mjs';
 function element(tag,text){
   const el=document.createElement(tag);
@@ -26,3 +27,13 @@ async function loadAccount(){
   $('recent').replaceChildren(...recent.map(r=>element('li',r.points+' points · '+r.hops+' hops · '+r.status+(r.ranked?'':' · custom'))));
 }
 loadAccount().catch(report);
+
+$('records').ontoggle=async()=>{
+  if(!$('records').open)return;
+  try{
+    await identity;
+    const rows=await api('personal-records');
+    $('record-list').replaceChildren(...rows.map(r=>element('li',r.start+' → '+r.target+' · '+r.finishes+' finishes · best '+r.best+' points · fastest '+formatTime(r.fastest,true)+' · slowest '+formatTime(r.slowest,true))));
+    if(!rows.length)$('record-list').append(element('li','Complete a ranked race to set a record.'));
+  }catch(error){report(error);}
+};

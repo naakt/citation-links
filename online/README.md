@@ -46,6 +46,8 @@ The initial profile is bounded to 5,000 active anonymous identities, 64 active r
 
 Use the online menu to select a feasible challenge from the active curated arXiv collection. Custom settings are validated server-side; the authoritative clock and legal transitions determine results. Custom scores do not enter the standard leaderboard. Quick Play and anonymous/private multiplayer retain uniform rules. Backup the database before upgrading; rollback to a pre-custom-races binary requires restoring the matching pre-upgrade backup.
 
+Under **My challenge records**, ranked finishes in the current retention window show best score and fastest and slowest time. In Custom Races, enable the optional pace comparison to see the hop count of your fastest retained finish under the same edition, challenge, timer, modifier and final-paper hint. Pace stores up to 256 split times with a completed result. Older results still count toward records. Blind Navigation hides the live comparison.
+
 ## Full scholarly catalogue
 
 Optionally configure `CITATION_CATALOG` through the production read-only catalogue overlay. The server verifies the immutable edition digest, loads only the bounded edition, and uses the existing version-scoped authoritative race engine. Without the option, the bundled Lite starter remains the test/default graph. See [catalogue storage](../docs/CATALOG_SQLITE.md).

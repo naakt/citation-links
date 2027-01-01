@@ -116,11 +116,13 @@ def main(url):
             a.locator("#citation-view").select_option("metro")
             expect(a.locator("#citation-view")).to_have_value("metro")
             expect(a.locator("#custom-start")).to_be_enabled()
+            a.locator("#pace-enabled").check()
             a.locator("#duration").select_option("180")
             a.locator("#target-hint").uncheck()
             a.locator("#custom-start").click()
             expect(a.locator("#race")).to_contain_text("custom")
             expect(a.get_by_role("timer")).to_have_text(re.compile(r"^\d+:\d{2}$"))
+            expect(a.locator("#race")).to_contain_text("record a pace")
             for mode,selector in (("metro",".citation-subway"),("dungeon",".citation-dungeon"),("graph",".citation-knowledge-graph"),("list",".online-choices")):
                 a.locator("#race-view").select_option(mode)
                 expect(a.locator(selector)).to_be_visible()

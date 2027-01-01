@@ -1,11 +1,20 @@
 import {randomChallenge,maxPredictedHops,filterLinks,pageSlice} from '/play/core.mjs';
 import {citationCard,CITATION_VIEWS,citationContext,fogOppositeDirection} from '/play/citation-views.mjs';
 import {$,api,identity,report} from './page.mjs';
+import {ghostHopCount} from '/play/ghost.mjs';
 import {projection} from './projection.mjs';
 let playerName;
 const mode=location.pathname.split('/').pop().replace('.html','');
 const pageTitle=$('screen-title').textContent;
-let wasRacing=false;
+let wasRacing=false,paceRequest,paceRace;
+function paceFor(race){
+  if(mode!=='custom'||race.ranked||race.modifier==='blind'||!$('pace-enabled').checked)return null;
+  if(paceRace!==race.id){
+    paceRace=race.id;
+    paceRequest=api('pace').then(({pace})=>pace?.id===race.id?pace:null);
+  }
+  return paceRequest;
+}
 let busy=false,clock,poll,queued,lastRace,invite,inQueue=false;
 function element(tag,text){
   const el=document.createElement(tag);
@@ -259,10 +268,26 @@ function render({race,room,waiting}){
   const content=element('section','');
   content.className='panel current-panel';
   panel.append(content);
+  const request=paceFor(race);
+  let comparison;
+  const paceText=element('p','');
+  if(request){
+    content.append(paceText);
+    request.then(pace=>{
+      if(!paceText.isConnected)return;
+      comparison=pace;
+      if(!pace?.times.length)paceText.textContent='Finish this challenge with these settings to record a pace.';
+    }).catch(()=>{paceText.textContent='Pace unavailable.';paceRace=null;});
+  }
   const end=performance.now()+race.remaining;
   const tick=()=>{
     const seconds=Math.max(0,Math.ceil((end-performance.now())/1000));
     time.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+    if(comparison?.times.length){
+      const elapsed=race.duration*1000-Math.max(0,end-performance.now());
+      const hops=ghostHopCount(comparison,elapsed);
+      paceText.textContent='Your best pace: '+hops+' hops · now: '+race.hops+' hops';
+    }
     if(!seconds){clearInterval(clock);play();}
   };
   clock=setInterval(tick,500);

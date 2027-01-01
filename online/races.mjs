@@ -6,6 +6,7 @@ import {requireThat} from './identity.mjs';
 import {branchPreview,canInspectBranches} from '../public-dashboard/play/citation-views.mjs';
 import {createCatalog,random} from './options.mjs';
 import {loadCatalog} from './catalog.mjs';
+import {ghostScope} from '../public-dashboard/play/ghost.mjs';
 import {initProgress,updateProgress} from './progress.mjs';
 
 function bundledGraph(){
@@ -59,6 +60,12 @@ export function initRaces(db) {
   `);
   // Preserve old scores and old sessions; custom runs cannot enter the standard board.
   if(!db.prepare('PRAGMA table_info(results)').all().some(c=>c.name==='ranked'))db.exec('ALTER TABLE results ADD COLUMN ranked INTEGER NOT NULL DEFAULT 1');
+  if(!db.prepare('PRAGMA table_info(results)').all().some(c=>c.name==='pace_scope')){
+    atomic(db,()=>{
+      db.exec('ALTER TABLE results ADD COLUMN pace_scope TEXT');
+      db.exec('ALTER TABLE results ADD COLUMN split_times TEXT');
+    });
+  }
   initProgress(db);
 }
 export function start(db,player,challenge,now,config=null) {
@@ -102,6 +109,11 @@ export function act(db,row,input,now) {
     updateProgress(db,player,version,next,model);
     db.prepare('INSERT INTO results (id,player,version,formula,challenge,points,hops,elapsed,finished,status,ranked) VALUES (?,?,?,?,?,?,?,?,?,?,?)').run(id,player,version,COST_VERSION,
       next.challenge.id,points(next),next.moves.length,now-next.startAt,now,next.status,Number(next.ranked!==false));
+    if(next.status==='complete' && next.moves.length<=256){
+      const scope=ghostScope(version,next.challenge.id,next.duration,next.targetHint,next.modifier);
+      db.prepare('UPDATE results SET pace_scope=?,split_times=? WHERE id=?')
+        .run(scope,JSON.stringify(next.moves.map(m=>m.totalMs)),id);
+    }
     // Keep at most the latest 20 results and the best eligible result.
     db.prepare(`DELETE FROM results WHERE player=? AND id NOT IN (
       SELECT id FROM results WHERE player=? ORDER BY finished DESC,id DESC LIMIT 20
@@ -128,7 +140,7 @@ export function view(row,now){
   const trail=[race.challenge.start,...race.moves.map(m=>m.to)];
   const route={trail,papers:[...new Set(trail)].map(id=>({id,title:title(id)})),
     returns:race.moves.flatMap((m,i)=>m.backtrack?[i+1]:[]),target:race.status!=='running'||race.targetHint?target:null};
-  return {id,sequence,route,status:race.status,remaining:Math.max(0,race.deadline-(race.endAt??now)),
+  return {id,sequence,route,status:race.status,duration:race.duration,remaining:Math.max(0,race.deadline-(race.endAt??now)),
     current:title(race.current),destination:title(target),currentId:race.current,targetId:route.target,catalogVersion:version,hops:race.moves.length,
     minimum:race.modifier==='blind'&&race.status==='running'?null:race.challenge.minHops,choices,points:points(race),rescue:race.rescueUsed,
     ranked:race.ranked!==false,presentation:race.presentation??'list',modifier:race.modifier,
@@ -276,6 +288,27 @@ export function leaderboard(db){
     SELECT name,points,hops,elapsed FROM best WHERE rank=1
     ORDER BY points DESC,elapsed,finished,name LIMIT 20
   `).all(version,COST_VERSION);
+}
+
+// Keep comparisons within the existing result retention window and current edition.
+export function personalRecords(db,player){
+  return db.prepare(`SELECT challenge,COUNT(*) AS finishes,MAX(points) AS best,
+    MIN(elapsed) AS fastest,MAX(elapsed) AS slowest FROM results
+    WHERE player=? AND version=? AND formula=? AND status='complete' AND ranked=1
+    GROUP BY challenge ORDER BY MAX(finished) DESC,challenge`).all(player,version,COST_VERSION).map(row=>{
+      const c=model.challenges.get(row.challenge);
+      return {...row,start:model.papers.get(c.start).title,target:model.papers.get(c.target).title};
+    });
+}
+export function personalPace(db,player,now=Date.now()){
+  const row=current(db,player,now);
+  if(!row||row.race.status!=='running'||row.race.ranked!==false||row.race.modifier==='blind')return null;
+  const r=row.race;
+  const scope=ghostScope(version,r.challenge.id,r.duration,r.targetHint,r.modifier);
+  const best=db.prepare(`SELECT split_times FROM results WHERE player=? AND version=? AND
+    formula=? AND status='complete' AND pace_scope=? ORDER BY elapsed,hops,id LIMIT 1`)
+    .get(player,version,COST_VERSION,scope);
+  return {id:row.id,times:best?JSON.parse(best.split_times):[]};
 }
 
 function hasCapacity(db,additional,now){

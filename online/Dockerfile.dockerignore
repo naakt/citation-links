@@ -8,3 +8,5 @@
 !public-dashboard/play/progression.mjs
 !public-dashboard/play/achievements.mjs
 !public-dashboard/play/explore-core.mjs
+
+!public-dashboard/play/ghost.mjs

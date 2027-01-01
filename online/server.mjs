@@ -1,4 +1,4 @@
-import {raceRequest,initRaces,leaderboard,maintain,catalog,version,model,forgetPlayer} from './races.mjs';
+import {personalRecords,personalPace,raceRequest,initRaces,leaderboard,maintain,catalog,version,model,forgetPlayer} from './races.mjs';
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
@@ -91,6 +91,12 @@ export function createApp({file,origin,privacyContact=process.env.PUBLIC_PRIVACY
       if(req.method==='GET' && path.startsWith('/options?modifier=')){
         requireThat(player,401);
         return send(catalog.options(path.slice('/options?modifier='.length)));
+      }
+      if(req.method==='GET' && path==='/personal-records'){
+        requireThat(player,401);return send(personalRecords(db,player));
+      }
+      if(req.method==='GET' && path==='/pace'){
+        requireThat(player,401);return send({pace:personalPace(db,player)});
       }
       if(req.method==='GET' && path==='/progress'){
         requireThat(player,401);return send(progressView(db,player,version));
