@@ -505,6 +505,40 @@ def check_layout_modes(browser, url):
     finally:
         context.close()
 
+def check_first_choice(browser, url, entry, graph):
+    """Use a stable single-link opening that leads to a long choice list."""
+    puzzle=next(c for c in graph["challenges"] if c["id"]=="c-c23b2abfa2e00777dc60")
+    pin=url+f"#dataset={entry['id']}&challenge={puzzle['id']}&seconds=300"
+    for width,height,touch in [(320,640,True),(1280,920,False)]:
+        with browser.new_context(viewport={"width":width,"height":height},has_touch=touch,
+                                 is_mobile=touch,reduced_motion="reduce") as context:
+            page=context.new_page()
+            page.goto(pin)
+            play=page.locator("#start-button")
+            play.tap() if touch else play.press("Enter")
+            cards=page.locator("#links [data-paper-id]")
+            expect(cards).to_have_count(1)
+            expect(page.locator("#filter")).to_be_hidden()
+            expect(page.locator("#race-goal")).to_contain_text("two-way")
+            if touch:
+                first=cards.first.bounding_box()
+                assert first["y"]>=0 and first["y"]+first["height"]<=height,first
+                cards.first.tap()
+            else:
+                expect(cards.first).to_be_focused()
+                cards.first.press("Enter")
+            expect(page.locator("#filter")).to_be_visible()
+            expect(page.locator("#links .relation").filter(has_text="Previous paper")).to_have_count(1)
+            if touch:
+                cards.last.tap()
+                expect(page.locator("#hop-count")).to_have_text("2")
+                title=page.locator("#current-title").bounding_box()
+                header=page.locator("#race-sticky").bounding_box()
+                assert title["y"]>=header["y"]+header["height"]-1 and title["y"]<height,title
+            else:
+                expect(page.locator("#filter")).to_be_focused()
+
+
 def measure_first_race(browser, url):
     """Report automation latency separately from the manual learning task."""
     for width,height,touch in [(1280,920,False),(320,640,True),(390,844,True),(667,375,True)]:
@@ -834,6 +868,7 @@ def main():
                 check_fog_discovery(browser,url,entry,graph)
                 check_layout_modes(browser,url)
                 measure_first_race(browser,url)
+                check_first_choice(browser,url,entry,graph)
                 check_direct_guided_practice(browser,url,manifest,entry)
                 check_book_loader(browser,url)
                 explore_hubs(browser,url,entry,graph,manifest)
@@ -1505,6 +1540,8 @@ def main():
                 aid.locator("#clear-filter").click()
                 expect(choices).to_have_count(full)
                 expect(aid.locator("#hop-count")).to_have_text("0")
+                expect(aid.locator("#race-tools")).not_to_have_attribute("open","")
+                aid.locator("#race-tools summary").tap()
                 aid.locator("#link-hint-button").click()
                 removed=full*30//100
                 expect(choices).to_have_count(full-removed)
@@ -2442,6 +2479,8 @@ def main():
                         expect(links).to_have_attribute("data-render-revision",str(revision+1))
                         expect(links).to_have_attribute("aria-busy","false")
                         expect(perf.locator("#links .link-button")).to_have_count(120)
+                        if not perf.locator("#citation-view-select").is_visible():
+                            perf.locator("#race-tools summary").click()
                         perf.locator("#citation-view-select").select_option("dungeon")
                         expect(perf.locator("#links [data-door]")).to_have_count(6)
                         door=perf.locator("#links [data-door]").first

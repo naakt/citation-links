@@ -24,6 +24,8 @@
 
 - Show the anonymous 1v1 queue size when opening Multiplayer and during existing queue updates.
 
+- Bring the first Lite citation into view, identify revisited papers and return to the new title after a long touch scroll. Group optional mobile controls under Views and hints.
+
 - Compact the Online race header on phones and reveal author details on demand.
 
 - Show the destination and current paper together in Online races. The citation view and hint sit above a wider list with two desktop columns and one mobile column.

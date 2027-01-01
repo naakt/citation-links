@@ -78,7 +78,7 @@ On phones, tap Destination to read the full title and tap again to collapse it. 
 
 ### Optional hop prediction
 
-On mobile, **Follow the only link** skips the filter when there is just one legal option. Selecting the paper still counts as a hop. Clear filter restores the current paper’s choices without taking a hop. Link hints apply to the entire list, so clear the search before using a hint. Each use adds 50 to Race Cost.
+In Classic list, **Follow the only link** skips the filter for one legal choice on phones and desktops. The **Previous paper** and **Visited** labels help you recognize your route. On phones, expand **Views and hints** for optional controls. Selecting the paper still counts as a hop. Clear filter restores the current paper’s choices without taking a hop. Link hints apply to the entire list, so clear the search before using a hint. Each use adds 50 to Race Cost.
 
 On the review screen, expand **Hop prediction**. Before pressing Play, predict the **total citation hops in the current race**, not retries. Leave the field blank for an unpredicted race. Allowed guesses run from the verified shortest route S to 2 × S; a four-hop challenge accepts 4–8, never 99. Actual navigation is not capped. Each selection, including repeats, counts as a hop.
 
