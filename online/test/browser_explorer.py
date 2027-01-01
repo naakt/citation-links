@@ -91,9 +91,11 @@ def check_path_edits_after_back(page, url):
     page.locator("#explore-zoom-in").click()
     node.focus()
     viewport = page.locator("#explore-graph").locator("..")
-    viewport.evaluate("el => el.scrollTo(82, 91)")
+    # A short viewport guarantees real travel in both axes; it persists when
+    # the result is repainted in this document during paper navigation.
+    viewport.evaluate("el => {el.style.height='100px';el.style.maxHeight='100px';el.style.overflow='auto';el.scrollTo(82,91)}")
     offsets = viewport.evaluate("el => [el.scrollLeft, el.scrollTop]")
-    assert offsets[0] > 0
+    assert min(offsets) > 0, offsets
     node.press("Enter")
     expect(page).to_have_url(re.compile(r"#paper\?"))
     expect(page.locator("#result-title")).to_be_focused()
