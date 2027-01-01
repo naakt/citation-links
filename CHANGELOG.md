@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Open Solo Race, Multiplayer Room or Custom Races on dedicated pages. Share private room invitations from Multiplayer Room using native share, clipboard or manual copy.
+
 - Page through six Dungeon doors with Left and Right, or enable scaling to show up to 24 citations per page.
 
 - Show hop history during races and add a separate confirmation button beneath the Branching Tree preview.

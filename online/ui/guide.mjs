@@ -24,6 +24,10 @@ back.onclick = () => showStep(index - 1);
 next.onclick = () => index === steps.length - 1 ? closeGuide() : showStep(index + 1);
 document.querySelector('#guide-exit').onclick = closeGuide;
 document.addEventListener('keydown', event => { if (event.key === 'Escape' && !actions.hidden) closeGuide(); });
-document.querySelector('#practice-hop').onclick = () => {
+const practice = document.querySelector('#practice-hop');
+practice.onclick = () => {
   document.querySelector('#practice-result').textContent = 'Urban Tree Cover · Destination reached in one hop.';
 };
+
+start.hidden = false;
+practice.hidden = false;

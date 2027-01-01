@@ -98,6 +98,42 @@ function setupCustom(){
   };
   loadOptions().catch(report);
 }
+let currentState;
+function dismissInvite(){
+  history.replaceState(null,'',location.pathname+location.search);
+  $('invitation').hidden=true;
+}
+function presentInvitation(){
+  if(!currentState)return;
+  const code=/^#join=([a-f0-9]{16})$/i.exec(location.hash)?.[1].toLowerCase();
+  const {room,race,waiting}=currentState;
+  $('invitation').hidden=!code;
+  if(!code)return;
+  if(room?.code===code){dismissInvite();return;}
+  const occupied=room||waiting||['running','starting'].includes(race?.status);
+  $('accept-invite').disabled=Boolean(occupied);
+  $('invite-detail').textContent=occupied?'Finish or leave your current activity to join this room.':'Join your friend in room '+code+'. The host starts the race.';
+  $('accept-invite').onclick=()=>play({action:'join',code});
+}
+window.addEventListener('hashchange',presentInvitation);
+$('dismiss-invite').onclick=dismissInvite;
+$('invite-link').onclick=event=>event.target.select();
+$('share-room').onclick=async()=>{
+  const url=$('invite-link').value;
+  if(!url)return;
+  if(navigator.share){
+    try{await navigator.share({title:'Join my Research Race room',url});return;}
+    catch(error){if(error.name==='AbortError')return;}
+  }
+  try{
+    await navigator.clipboard.writeText(url);
+    $('share-status').textContent='Invite link copied.';
+  }catch{
+    $('invite-link').focus();
+    $('invite-link').select();
+    $('share-status').textContent='Copy the selected link to invite your friends.';
+  }
+};
 if(mode==='multiplayer'){
   $('enqueue').onclick=()=>play({action:'enqueue'});
   $('dequeue').onclick=()=>play({action:'dequeue'});
@@ -176,7 +212,18 @@ function renderChoices(panel,serverRace,submit){
   select.onchange=()=>{viewMode=select.value;index=0;clear();};
   search.oninput=()=>{index=0;clear();};panel.append(search,controls,paging,field);draw();
 }
-function render({race,room,waiting}){
+function render(state){
+  currentState=state;
+  presentInvitation();
+  const {race,room,waiting}=state;
+  const shareable=room?.kind==='private' && room.phase==='waiting';
+  const link=shareable?new URL('./multiplayer.html#join='+room.code,location.href).href:'';
+  if($('invite-link').value!==link){
+    $('invite-link').value=link;
+    $('share-status').textContent='';
+  }
+  $('room-sharing').hidden=!shareable;
+
   if((room || waiting) && mode!=='multiplayer'){
     location.replace('./multiplayer.html');
     return;
