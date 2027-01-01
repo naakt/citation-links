@@ -24,7 +24,7 @@ esac
 RELEASE_TAG=$(git rev-parse --verify HEAD)
 export RELEASE_TAG
 export ONLINE_ORIGIN="https://$domain"
-if [ "${ONLINE:-0}" = 1 ]; then export HOME_PATH=/online/; else export HOME_PATH=/play/; fi
+export HOME_PATH=/play/
 export STATE_MOUNT="${STATE_MOUNT:-/srv/citation-data}"
 for flag in "${ONLINE:-0}" "${CATALOG:-0}"; do
     case "$flag" in 0|1) ;; *) fail "ONLINE and CATALOG must be 0 or 1.";; esac

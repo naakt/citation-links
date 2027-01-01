@@ -264,11 +264,11 @@ async function goMenu(){
   navigateIdle('menu');
 }
 $('quick-play').addEventListener('click',async()=>{
-  if(view!=='menu'||loading||practice||!baseEntry)return;
-  // A return to the menu during a download must not launch a delayed race.
+  if(view!=='setup'||setupStep!=='catalogue'||loading||practice||!baseEntry)return;
+  // Leaving local setup during a download must not launch a delayed race.
   const ticket=menuVisit;
   if(entry!==baseEntry||!model){
-    if(!await loadVersion(baseEntry.id)||view!=='menu'||ticket!==menuVisit)return;
+    if(!await loadVersion(baseEntry.id)||view!=='setup'||setupStep!=='catalogue'||ticket!==menuVisit)return;
   }
   setCitationPreference('list');
   $('modifier-select').value='standard';
@@ -394,7 +394,7 @@ document.addEventListener('keydown',event=>{
   event.preventDefault();targets[next]?.focus();
 });
 function lockSetup(){
-  $('quick-play').disabled=loading||practice||!baseEntry||view!=='menu';
+  $('quick-play').disabled=loading||practice||!baseEntry||view!=='setup';
   const blocked=loading||!model||!selected;
   $('preview-papers').hidden=blocked;
   $('setup-citation-view-control').hidden=practice;
@@ -409,7 +409,6 @@ function lockSetup(){
   $('local-share-note').hidden=entry?.corpus!=='local';
   $('tutorial-button').disabled=practice||view==='race';
   $('practice-button').disabled=loading||!model||practice;
-  $('first-practice').disabled=loading||!model||practice||!entries.some(e=>e.active&&e.corpus==='demo');
   $('challenge-back').disabled=practice||loading;
   $('setup-log').disabled=practice||loading;
   $('menu-leaderboard').disabled=loading;
@@ -1391,7 +1390,7 @@ async function returnHome(restore=true,updateHash=true){
     if(selected&&saved.predictionDraft!==''&&validHopPrediction(Number(saved.predictionDraft),selected.minHops))$('prediction-guess').value=saved.predictionDraft;
     renderPredictionState();
     if(saved.returnView==='menu'){
-      if(updateHash){navigateIdle('menu');$('first-practice').focus();}
+      if(updateHash){navigateIdle('menu');$('menu-help').focus();}
       return;
     }
     if(saved.returnView==='help'){if(updateHash)navigateIdle('help');return;}
@@ -1412,7 +1411,6 @@ $('duration-select').addEventListener('change',()=>{updateBest();renderGhostSetu
 $('hint-select').addEventListener('change',()=>{closeCopy(false);renderGhostSetup();renderPredictionSetup();if(view==='setup'&&setupStep==='challenge')setSetupStep('challenge',{focus:false});});
 $('start-button').addEventListener('click',startRace);
 $('share-button').addEventListener('click',()=>copyText(urlFor(),'Challenge link copied. Friends will open the same dataset version, path, time limit, modifier and final-paper hint setting.'));
-$('first-practice').addEventListener('click',practiceStart);
 $('practice-button').addEventListener('click',practiceStart);$('guided-start').addEventListener('click',practiceStart);
 $('tutorial-button').addEventListener('click',async()=>{if(view==='race'||practice)return;if(view==='results')await returnHome();navigateIdle('help');});
 $('filter').addEventListener('input',()=>{

@@ -20,16 +20,13 @@
         <div class="splash-content">
           <h1 id="menu-title" tabindex="-1">Research<br>Race<span>.</span></h1>
           <p class="splash-lead">Follow citations from one paper to another.</p>
-          <button type="button" class="ghost" id="first-practice" disabled>New here? Try guided practice</button>
           <nav class="menu-options" aria-label="Game menu">
-            <button type="button" class="menu-choice menu-primary" id="quick-play" disabled><span><strong>Quick Play · 5 min</strong></span><span class="menu-arrow" aria-hidden="true">→</span></button>
-            <button type="button" class="menu-choice" id="menu-play"><span><strong>Custom race</strong></span><span class="menu-arrow" aria-hidden="true">→</span></button>
-            <button type="button" class="menu-choice" id="menu-modes"><span><strong>Other game modes</strong></span><span class="menu-arrow" aria-hidden="true">→</span></button>
-            <a class="menu-choice" id="menu-explore" href="./explore.html"><span><strong>Explore citation links</strong></span><span class="menu-arrow" aria-hidden="true">→</span></a>
-            <button type="button" class="menu-choice" id="menu-help"><span><strong>How to play</strong></span><span class="menu-arrow" aria-hidden="true">→</span></button>
+            <button type="button" class="menu-choice menu-primary" id="menu-play"><span><strong>Local Play</strong></span><span class="menu-arrow" aria-hidden="true">→</span></button>
+            <a href="./online.html" class="menu-choice" id="menu-online"><span><strong>Online Play</strong></span><span class="menu-arrow" aria-hidden="true">→</span></a>
+            <button type="button" class="menu-choice" id="menu-help"><span><strong>How to Play</strong></span><span class="menu-arrow" aria-hidden="true">→</span></button>
             <button type="button" class="menu-choice" id="menu-leaderboard"><span><strong>Scores and history</strong></span><span class="menu-arrow" aria-hidden="true">→</span></button>
-            <button type="button" class="menu-choice" id="menu-career"><span><strong>Progress and achievements</strong></span><span class="menu-arrow" aria-hidden="true">→</span></button>
             <button type="button" class="menu-choice" id="menu-settings"><span><strong>Settings</strong></span><span class="menu-arrow" aria-hidden="true">→</span></button>
+            <a href="./explore.html" class="menu-choice" id="menu-explore"><span><strong>Explore Citations/DataSet</strong></span><span class="menu-arrow" aria-hidden="true">→</span></a>
           </nav>
         </div>
         <div class="archive-illustration" aria-hidden="true">
@@ -48,7 +45,7 @@
       <div class="screen-heading"><div><h1 id="help-title" tabindex="-1">How to play</h1><p class="intro">Find a path between two academic papers before the timer expires.</p></div><button type="button" class="ghost" id="help-back">← Main menu</button></div>
       <div class="help-grid">
         <article class="panel"><h2>Find the connection</h2><ol class="steps help-steps"><li><strong>Choose a challenge.</strong> Choose a collection, challenge and time limit. Review your papers, then select Play.</li><li><strong>Follow citations.</strong> Search the reachable references and citing papers. Every selection counts as one hop.</li><li><strong>Reach the destination.</strong> Start with 1,000 points. Faster, shorter routes score higher. Each extra hop costs another 50 points. Unassisted finishes earn a time-reward credit.</li><li><strong>Review your trail.</strong> See the route graph, hop timings, reading list, prediction outcome and local records.</li></ol><button type="button" class="secondary wide" id="help-play">Choose a challenge →</button></article>
-        <article class="panel tutorial-panel"><h2>Guided practice</h2><p class="muted">Try a four-hop walkthrough using fictional papers. The Santa hat highlights the next step. Practice does not affect your leaderboard.</p><button type="button" class="primary wide" id="guided-start" disabled>Start guided tutorial <span aria-hidden="true">→</span></button></article>
+        <article class="panel tutorial-panel"><h2>Guided practice</h2><p class="muted">Try a four-hop walkthrough using fictional papers. The Santa hat highlights the next step. Practice does not affect your leaderboard.</p><button type="button" class="primary wide" id="guided-start" disabled>Start guided tutorial <span aria-hidden="true">→</span></button><h3>Playing online?</h3><p class="muted">Practice a citation hop and see how to enter a room or set up a race.</p><a class="secondary wide" href="./online-guide.html">Start online walkthrough →</a></article>
       </div>
     </section>
     <section id="settings" class="menu-subscreen" aria-labelledby="settings-title" hidden>
@@ -93,6 +90,7 @@
     <section id="setup" aria-label="Race setup" hidden>
       <div id="catalogue-step" aria-labelledby="setup-title">
         <div class="screen-heading setup-heading"><div><p class="setup-step-label">Step 1 of 2</p><h1 id="setup-title" tabindex="-1">Choose a challenge</h1></div><button type="button" class="ghost" id="setup-menu">← Main menu</button></div>
+        <div class="actions local-play-actions"><button type="button" class="secondary" id="quick-play" disabled>Quick Play · 5 min</button><button type="button" class="secondary" id="menu-modes">Other game modes</button></div>
         <div class="setup-grid wizard-grid">
           <article class="panel challenge-panel">
             <label for="dataset-select">Paper collection</label><select id="dataset-select" disabled><option>Loading collections…</option></select>
@@ -193,6 +191,7 @@
     </section>
     <section id="leaderboard" class="menu-subscreen" aria-labelledby="leaderboard-title" hidden>
       <div class="screen-heading"><div><h1 id="leaderboard-title" tabindex="-1">Scores and history</h1><p class="intro">Your race results on this browser.</p></div><button type="button" class="ghost" id="leaderboard-back">← Main menu</button></div>
+      <button type="button" class="secondary" id="menu-career">Progress and achievements</button>
       <div class="lending-cover">
           <article class="panel lending-card"><div class="section-head"><h2>Personal records</h2><button class="text-btn" type="button" id="clear-scores">Clear</button></div>
           <p class="muted small">Private to this browser. Not verified rankings. Finish times and counts include all completed runs in the selected scope; best costs compare only matching formula versions. Recent entries span the selected modifier; favorite linking papers are scoped to this collection version.</p>
@@ -274,7 +273,7 @@
     </section>
     <div id="copy-fallback" class="panel copy-panel" hidden><label for="copy-text">Copy this text manually</label><textarea id="copy-text" readonly rows="4"></textarea><button type="button" class="secondary" id="close-copy">Done</button></div>
   </main>
-  <footer class="shell footer"><span>Research Race Lite · No accounts or backend · OpenAlex / arXiv citation metadata when available.</span></footer>
+  <footer class="shell footer"><span>Research Race · OpenAlex / arXiv citation data</span></footer>
   <div id="tour-shade" class="tour-shade" aria-hidden="true" hidden></div>
   <div id="tour-hat" class="tour-hat" aria-hidden="true" hidden>
     <svg viewBox="0 0 52 42" width="52" height="42" xmlns="http://www.w3.org/2000/svg">

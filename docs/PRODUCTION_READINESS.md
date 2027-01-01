@@ -40,7 +40,7 @@ Backup wrapper serializes with releases, records running revision, and produces 
 
 ## P1 — user-facing full edition
 
-Explicit ONLINE=1 production releases redirect / to /online/; static-only deployments still redirect to /play/. Both Lite practice and standalone Pages remain available. Release verification and mobile/desktop browser smoke check the expected entry point. Roll back using matching checkout and profile; older online images may still redirect to /play/.
+Both release profiles redirect the public root to /play/. Online Play opens the same-origin lobby when ONLINE=1. The release verifier checks the landing route and the selected online edition; the mobile and desktop browser tests enter the lobby through the menu.
 
 ## P1 — player privacy and anonymous deletion
 

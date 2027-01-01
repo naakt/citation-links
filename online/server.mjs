@@ -10,7 +10,7 @@ import {createExplorer,canExplore} from './explore.mjs';
 
 const explore=createExplorer(model,version);
 const assets = new Map([
-  ['/', ['index.html','text/html']], ['/app.mjs',['app.mjs','text/javascript']],
+  ['/', ['index.html','text/html']], ['/app.mjs',['app.mjs','text/javascript']], ['/guide.mjs',['guide.mjs','text/javascript']],
   ['/style.css',['style.css','text/css']], ['/preferences.mjs',['preferences.mjs','text/javascript']], ['/projection.mjs',['projection.mjs','text/javascript']], ['/explore.html',['explore.html','text/html']], ['/explore.mjs',['explore.mjs','text/javascript']], ['/privacy.html',['privacy.html','text/html']], ['/privacy.mjs',['privacy.mjs','text/javascript']]
 ].map(([path,[name,type]])=>[path,[readFileSync(new URL('./ui/'+name,import.meta.url)),type]]));
 async function readInput(req,origin) {

@@ -220,7 +220,7 @@ Install citation-monitor.service, citation-monitor.timer and citation-alert@.ser
 
 Every new snapshot records its exact running image revision beside its checksum. Independently record the active catalogue version/manifest and encrypted off-site backup location. Pull only completed snapshot + .sha256 + .revision via the existing verified SSH path to a separate trusted workstation; encrypt at rest with the operator’s existing encrypted backup service, protect keys independently, and test retrieval. Do not copy raw player DB/WAL from a live container or put private files in Git. On a disposable Node 24 workstation run `node online/restore-check.mjs /private/snapshot.sqlite /private/new-stage-dir TRUSTED_SHA256` using the matching reviewed release. It verifies hash, schema, integrity, foreign keys and copies into a fresh 0700 directory only. No live overwrite or network transfer is performed. Confirm the recorded revision, catalogue and compatible schema, rehearse the existing documented recovery with a disposable project; measure RTO/RPO. Retain the previous snapshot and release off-host. Schedule periodic recovery tests and verify encrypted off-site copies, not just local backups.
 
-When ONLINE=1 the public root directs players to /online/ and /play/ stays accessible. The static-only default still uses /play/. Match the previous checkout and profile during rollback; older images may use the previous Lite root redirect.
+The public root directs players to /play/. When ONLINE=1 the Online Play choice opens the same-origin /online/ lobby. Match the previous checkout and profile during rollback; older images may use the previous Lite root redirect.
 
 ### Extended acceptance before public traffic
 

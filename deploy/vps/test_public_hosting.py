@@ -69,7 +69,7 @@ class PublicHostingTest(unittest.TestCase):
             return Response(body, status, IP, redirect, mime)
         data = {
             "http://"+DOMAIN+"/": r(status=308, redirect=origin+"/"),
-            origin+"/": r(status=302, redirect=origin+("/online/" if online else "/play/")),
+            origin+"/": r(status=302, redirect=origin+"/play/"),
             origin+"/play/": r('id="menu-play"'),
             origin+"/play/core.mjs": r("export {}", mime="text/javascript"),
         }
@@ -106,7 +106,7 @@ class PublicHostingTest(unittest.TestCase):
         origin = "https://" + DOMAIN
         for path, replacement in (
             ("http://"+DOMAIN+"/", Response("", 308, IP, origin+":8443/", "")),
-            (origin+"/", Response("", 302, IP, origin+"/play/", "")),
+            (origin+"/", Response("", 302, IP, origin+"/online/", "")),
             (origin+"/online/health", Response('{"ok":true,"catalogVersion":"wrong"}', 200, IP, "", "")),
             (origin+"/online/privacy-info", Response('{"contact":null}', 200, IP, "", "")),
             (origin+"/.git/config", Response("", 200, IP, "", "")),

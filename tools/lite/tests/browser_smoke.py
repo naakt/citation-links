@@ -45,11 +45,12 @@ def path_for(graph, challenge):
     raise AssertionError("Challenge impossible")
 
 def check_menu_layout(page):
-    for control,label in [("quick-play","Quick Play · 5 min"),("menu-play","Custom race"),("menu-modes","Other game modes"),
-                          ("menu-explore","Explore citation links"),
-                          ("menu-leaderboard","Scores and history"),
-                          ("menu-career","Progress and achievements")]:
-        expect(page.locator("#"+control)).to_have_accessible_name(label)
+    items=page.locator("#menu .menu-options > *")
+    labels=["Local Play","Online Play","How to Play","Scores and history","Settings","Explore Citations/DataSet"]
+    expect(items).to_have_count(len(labels))
+    for index,label in enumerate(labels):
+        expect(items.nth(index)).to_have_accessible_name(label)
+    expect(page.locator("#menu a:visible, #menu button:visible")).to_have_count(6)
     page_width=page.evaluate("document.documentElement.clientWidth")
     footer=page.locator("footer.footer")
     expect(footer).to_have_css("text-align","center")
@@ -418,6 +419,7 @@ def check_layout_modes(browser, url):
         other.goto(url+"#settings")
         expect(other.locator("#layout-select")).to_have_value("mobile")
         page.locator("#settings-done").tap()
+        page.locator("#menu-play").tap()
         page.locator("#quick-play").tap()
         expect(page.locator("#mobile-target")).to_be_visible()
         expect(page.locator("#jump-choices")).to_be_visible()
@@ -460,7 +462,7 @@ def measure_first_race(browser, url):
                 page.goto(url)
                 expect(page.locator("#menu")).to_be_visible()
                 check_menu_layout(page)
-                actions=["quick-play"] if mode=="quick" else ["menu-play","setup-next","start-button"]
+                actions=["menu-play","quick-play"] if mode=="quick" else ["menu-play","setup-next","start-button"]
                 expect(page.locator("#"+actions[0])).to_be_enabled()
                 page.evaluate("""() => {
                     window.firstRaceClicks=0;
@@ -516,6 +518,7 @@ def check_mode_gallery(browser,url):
         try:
             page=context.new_page()
             page.goto(url)
+            page.locator("#menu-play").click()
             expect(page.locator("#quick-play")).to_be_enabled()
             page.locator("#menu-modes").click()
             expect(page.locator("#modes")).to_be_visible()
@@ -547,6 +550,7 @@ def check_mode_gallery(browser,url):
             page.locator("#setup-citation-view").select_option("graph")
             page.locator("#challenge-back").click()
             page.locator("#setup-menu").click()
+            page.locator("#menu-play").click()
             page.locator("#quick-play").click()
             expect(page.locator("#links")).to_have_attribute("data-citation-view","list")
             expect(page.locator("#hop-count")).to_have_text("0")
@@ -757,6 +761,7 @@ def main():
                 expect(page.locator("#menu-play")).to_be_visible()
                 quick=browser.new_context().new_page()
                 quick.goto(url)
+                quick.locator("#menu-play").click()
                 quick.locator("#quick-play").click()
                 expect(quick.locator("#race")).to_be_visible()
                 expect(quick.locator("#duration-select")).to_have_value("300")
@@ -765,6 +770,7 @@ def main():
                 expect(quick.locator("#visual-ghost-race")).to_be_hidden()
                 expect(quick.locator("#links [data-paper-id]").first).to_be_visible()
                 quick.context.close()
+                page.locator("#menu-leaderboard").click()
                 page.locator("#menu-career").click()
                 expect(page.locator("#career")).to_be_visible()
                 expect(page.locator("#career-xp")).to_have_text("0 XP · Rank 1 of 7")
@@ -808,12 +814,6 @@ def main():
                 expect(page.locator("#leaderboard")).to_be_visible()
                 page.locator("#leaderboard-back").click()
                 expect(page.locator("#menu")).to_be_visible()
-                expect(page.locator("#first-practice")).to_be_enabled()
-                page.locator("#first-practice").press("Enter")
-                expect(page.locator("#tour-popup")).to_be_visible()
-                expect(page.locator("#race")).to_be_hidden()
-                page.locator("#tour-exit").click()
-                expect(page.locator("#first-practice")).to_be_focused()
                 page.locator("#menu-help").click()
                 expect(page.locator("#help")).to_be_visible()
                 expect(page.locator("#guided-start")).to_be_enabled()
