@@ -88,6 +88,14 @@
           <div class="disclosure-content bibliography-panel">
         <label><input id="auto-save" type="checkbox" checked> Automatically save completed academic races (records, career, badges and ghosts)</label>
         <p id="privacy-status" role="status" class="muted small"></p>
+        <p id="history-capacity" class="muted small"></p>
+        <details class="disclosure" id="manage-finishes" hidden>
+          <summary>Remove a saved finish</summary>
+          <p>Export a private copy first. You can review changes to XP and badges before confirming. You cannot undo removal.</p>
+          <label for="saved-finish">Saved finish, newest first</label>
+          <select id="saved-finish"></select>
+          <button type="button" class="secondary" id="remove-finish" disabled>Review removal</button>
+        </details>
         <details><summary>Stored categories and approximate sizes</summary><ul id="privacy-inventory"></ul></details>
         <p class="muted small">Export contains personal bibliography metadata, local records and any optional visual ghost cursor recordings. Keep it private. Removing a local paper or citation clears records and ghosts for all private collection versions.</p>
         <div class="actions"><button id="privacy-export" type="button" class="secondary">Export local data (JSON)</button><button id="privacy-delete-all" type="button" class="secondary">Delete all local data</button></div>
@@ -214,6 +222,7 @@
     </section>
     <section id="leaderboard" class="menu-subscreen" aria-labelledby="leaderboard-title" hidden>
       <div class="screen-heading"><div><h1 id="leaderboard-title" tabindex="-1">Scores and history</h1><p class="intro">Your race results on this browser.</p></div><button type="button" class="ghost" id="leaderboard-back">← Main menu</button></div>
+      <p id="scores-capacity" class="notice" hidden></p>
       <button type="button" class="secondary" id="menu-career">Progress and achievements</button>
       <div class="lending-cover">
           <article class="panel lending-card"><div class="section-head"><h2>Personal records</h2><button class="text-btn" type="button" id="clear-scores">Clear</button></div>
@@ -254,6 +263,7 @@
       </article>
     </section>
     <section id="results" hidden aria-labelledby="results-title"><div class="race-head"><div><p class="eyebrow">RACE SUMMARY</p><h1 id="results-title" tabindex="-1"></h1><p id="result-caption" class="muted"></p><p id="result-mode" class="muted small"></p></div><button type="button" class="secondary" id="home-button">New challenge</button></div>
+      <p class="notice" id="save-receipt" role="status" hidden></p>
       <button type="button" class="primary" id="review-button" hidden>Review my route →</button>
       <article class="panel" id="solution-panel" hidden><h2>One shortest route from the start</h2><ol id="solution"></ol></article><div id="report-content"><div class="metric-strip"><div><span>ELAPSED</span><strong id="result-time">—</strong></div><div><span>HOPS</span><strong id="result-hops">—</strong></div><div><span>AVERAGE HOP</span><strong id="result-average">—</strong></div></div>
       <section class="panel cost-panel" aria-labelledby="cost-heading">

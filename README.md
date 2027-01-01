@@ -31,6 +31,8 @@ Reach the target in as few hops as possible. Completed races earn a score based 
 
 In **Online Play**, open **Solo Race** for ranked Quick Play or **Multiplayer Room** to create a private room. Share the invitation link so guests can join without typing a code.
 
+Check the save receipt after finishing. In **Settings → Local data & privacy**, [review space, export data and remove individual finishes](docs/LITE.md#managing-saved-finishes).
+
 ## Other game modes
 
 Open **Local Play**, then **Other game modes**, and select a card. **3D Library Mode** opens a separate untimed, unranked shelf hunt. Explore seven rooms, ask Mira, Theo or Sofia for clues, and retrieve connected papers until you reach the target. Press **J** for your research journal or **Esc** to pause, change libraries and adjust the stained-glass lighting. See the [Library Mode guide](tools/lite/library-mode/README.md) for controls, content, validation and static hosting.

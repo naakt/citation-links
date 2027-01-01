@@ -864,6 +864,74 @@ test('race evidence replays exact challenge, timing, prediction and assistance; 
 });
 
 import {EVIDENCE_KEY,EVIDENCE_FORMAT_KEY,memoryStorage,readEvidence,sealLegacyEvidence,saveEvidence,clearEvidenceCategory,clearAllEvidence,projectEvidence,projectEvidenceAsync} from '../../../lite/play/evidence-store.mjs';
+import {historyCapacity,removeFinish,MAX_CHARS,MAX_RECORDS} from '../../../lite/play/evidence-store.mjs';
+import {capacityText,saveReceipt,removalPreview} from '../../../lite/play/saved-races.mjs';
+
+function historyFixture(){
+  const [entry,model]=models.find(([e])=>e.corpus==='arxiv');
+  const challenge=[...model.challenges.values()][0];
+  let race=newRace(model,challenge,300,0);
+  while(race.status==='running'){
+    const next=linked(model,race.current,challenge.direction).find(({paper})=>
+      shortest(model,paper.id,challenge.target,challenge.direction)===challenge.minHops-race.moves.length-1);
+    race=move(model,race,next.paper.id,1000*(race.moves.length+1));
+  }
+  const proof=makeRaceEvidence(entry.id,race,model,new Date('2026-12-25T01:00:00Z'));
+  return {model,lookup:new Map([[entry.id,model]]),proof,storage:memoryStorage()};
+}
+
+test('storage warnings cover both caps and distinguish opt-out, failed and successful saves',()=>{
+  assert.equal(historyCapacity(899,0).near,false);
+  assert.equal(historyCapacity(900,0).near,true);
+  assert.equal(historyCapacity(1,MAX_CHARS*0.9).near,true);
+  assert.equal(historyCapacity(MAX_RECORDS,5).full,true);
+  assert.equal(historyCapacity(1,MAX_CHARS).full,true);
+  assert.match(capacityText({unreadable:true},null),/unavailable/);
+  assert.match(saveReceipt({skipped:true}),/Automatic saving is off/);
+  assert.match(saveReceipt({result:{reason:'full'}}),/Not saved/);
+  assert.match(saveReceipt({result:{ok:true}}),/Race saved/);
+});
+test('incremental replay matches full replay, including after a category reset',async()=>{
+  const {storage,proof,model,lookup}=historyFixture();
+  let previous=null;
+  for(let i=0;i<5;i++){
+    if(i===3)await clearEvidenceCategory(storage,'career');
+    const replay={...proof,startedAt:new Date(Date.UTC(2026,1,1,0,i)).toISOString()};
+    assert.ok((await saveEvidence(storage,replay,model)).ok);
+    const state=await readEvidence(storage);
+    const result=await projectEvidenceAsync(state,lookup,{previous});
+    const full=projectEvidence(state,lookup);
+    assert.equal(result.accepted,i+1);
+    for(const key of [PROGRESSION_KEY,ACHIEVEMENTS_KEY,LEADERBOARD_KEY,GHOST_KEY]){
+      assert.equal(result.storage.getItem(key),full.storage.getItem(key));
+    }
+    if(previous)assert.equal(readLeaderboard(previous.result.storage).history.length,i);
+    previous={result,state,prefix:JSON.stringify(state.rows)};
+  }
+  const damaged=JSON.parse(storage.getItem(EVIDENCE_KEY));
+  damaged.rows[0].categories=[];
+  storage.setItem(EVIDENCE_KEY,JSON.stringify(damaged));
+  assert.equal((await saveEvidence(storage,proof,model)).reason,'unreadable');
+});
+test('reviewing a removal is read-only and a stale tab cannot delete a different finish',async()=>{
+  const {storage,proof,model,lookup}=historyFixture();
+  await saveEvidence(storage,proof,model);
+  const old=storage.getItem(EVIDENCE_KEY),state=await readEvidence(storage);
+  const impact=await removalPreview({state,models:lookup,result:projectEvidence(state,lookup)},0);
+  assert.match(impact,/XP [1-9]\d* → 0/);
+  assert.equal(storage.getItem(EVIDENCE_KEY),old);
+  const other={...proof,startedAt:new Date('2026-12-26T01:00:00Z').toISOString()};
+  await saveEvidence(storage,other,model);
+  const updated=storage.getItem(EVIDENCE_KEY);
+  assert.equal((await removeFinish(storage,old,0)).reason,'changed');
+  assert.equal((await removeFinish(storage,updated,-1)).reason,'invalid');
+  assert.equal(storage.getItem(EVIDENCE_KEY),updated);
+  assert.ok((await removeFinish(storage,updated,0)).ok);
+  assert.deepEqual((await readEvidence(storage)).rows.map(r=>r.evidence),[other]);
+  assert.ok((await removeFinish(storage,storage.getItem(EVIDENCE_KEY),0)).ok);
+  assert.equal(storage.getItem(EVIDENCE_KEY),null);
+});
+
 test('evidence-backed records ignore edited legacy aggregates, deduplicate, recompute rewards and reset independently',async()=>{
   const [entry,m]=models.find(([e])=>e.corpus==='arxiv'),ch=[...m.challenges.values()][0];
   const storage=memoryStorage();let r=newRace(m,ch,300,0,false,true,ch.minHops);

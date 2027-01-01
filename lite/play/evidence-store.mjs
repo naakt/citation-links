@@ -17,9 +17,9 @@ const duplicateKey=e=>JSON.stringify(identity(e));
 const allowedCategories=e=>['scores',...(e.version.startsWith('local-')||e.modifier!=='standard'?[]:['career','achievements']),
   ...(e.modifier==='blind'||e.moves.length>256?[]:['ghosts'])];
 const empty=()=>({rows:[],rejected:0,unreadable:false});
-export function memoryStorage(){
-  const data=new Map();
-  return {getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,String(v)),removeItem:k=>data.delete(k)};
+export function memoryStorage(entries=[]){
+  const data=new Map(entries);
+  return {fork:()=>memoryStorage(data),getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,String(v)),removeItem:k=>data.delete(k)};
 }
 function validRow(row){
   const e=row?.evidence,c=row?.categories;
@@ -34,9 +34,10 @@ async function digest(previous,row){
   const text=JSON.stringify(['research-race-evidence-v2',previous,row.categories,canonical(row.evidence)]);
   return hex(await globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)));
 }
-async function sealedRows(rows){
-  const result=[];let previous=GENESIS;
-  for(const row of rows){
+async function sealedRows(rows,prefix=[]){
+  const result=[...prefix];
+  let previous=prefix.at(-1)?.hash??GENESIS;
+  for(const row of rows.slice(prefix.length)){
     const hash=await digest(previous,row);
     result.push({evidence:row.evidence,categories:row.categories,previous,hash});
     previous=hash;
@@ -44,8 +45,11 @@ async function sealedRows(rows){
   return {schemaVersion:2,rows:result,head:previous};
 }
 export async function readEvidence(storage){
+  try{return await decodeEvidence(storage,storage.getItem(EVIDENCE_KEY));}
+  catch{return {...empty(),unreadable:true};}
+}
+async function decodeEvidence(storage,raw,verified){
   try{
-    const raw=storage.getItem(EVIDENCE_KEY);
     if(raw===null)return empty();
     if(typeof raw!=='string'||raw.length>MAX_CHARS)return {...empty(),unreadable:true};
     const data=JSON.parse(raw);
@@ -60,6 +64,7 @@ export async function readEvidence(storage){
       }
       if(sealed){
         if(row.previous!==previous||!HASH.test(row.hash)||await digest(previous,row)!==row.hash)return {...empty(),unreadable:true};
+        verified?.push({evidence:row.evidence,categories:row.categories,previous,hash:row.hash});
         previous=row.hash;
       }
       const key=duplicateKey(row.evidence);if(seen.has(key)){if(sealed)return {...empty(),unreadable:true};rejected++;continue;}
@@ -79,11 +84,14 @@ function withLock(fn){
 async function mutate(storage,change){
   return withLock(async()=>{
     try{
-      const raw=storage.getItem(EVIDENCE_KEY),state=await readEvidence(storage);
+      const raw=storage.getItem(EVIDENCE_KEY),verified=[];
+      const state=await decodeEvidence(storage,raw,verified);
       if(state.unreadable)return {ok:false,reason:'unreadable'};
-      const next=change(state.rows);if(!next.ok)return next;
+      const next=change(state.rows,raw);if(!next.ok)return next;
       if(next.rows.length>MAX_RECORDS)return {ok:false,reason:'full'};
-      const json=JSON.stringify(await sealedRows(next.rows));
+      // An append can reuse the chain verified above. Category resets and
+      // selective removal still regenerate the complete chain.
+      const json=JSON.stringify(await sealedRows(next.rows,next.append?verified:[]));
       if(json.length>MAX_CHARS)return {ok:false,reason:'full'};
       if(storage.getItem(EVIDENCE_KEY)!==raw)return {ok:false,reason:'changed'};
       if(next.rows.length)storage.setItem(EVIDENCE_KEY,json);else storage.removeItem(EVIDENCE_KEY);
@@ -105,7 +113,24 @@ export async function saveEvidence(storage,evidence,model){
   if(!verifyRaceEvidence(evidence,evidence?.version,model))return {ok:false,reason:'invalid'};
   return mutate(storage,rows=>{
     if(rows.some(row=>duplicateKey(row.evidence)===duplicateKey(evidence)))return {ok:false,reason:'duplicate'};
-    return {ok:true,rows:[...rows,{evidence,categories:allowedCategories(evidence)}]};
+    return {ok:true,append:true,rows:[...rows,{evidence,categories:allowedCategories(evidence)}]};
+  });
+}
+export function historyCapacity(count,chars){
+  return {
+    count,chars,slots:Math.max(0,MAX_RECORDS-count),
+    near:count>=MAX_RECORDS*0.9||chars>=MAX_CHARS*0.9,
+    full:count>=MAX_RECORDS||chars>=MAX_CHARS
+  };
+}
+
+// Bind the selection to the exact snapshot the player reviewed. Never remove
+// a different race if another tab changes the ledger during confirmation.
+export function removeFinish(storage,snapshot,index){
+  return mutate(storage,(rows,raw)=>{
+    if(raw!==snapshot)return {ok:false,reason:'changed'};
+    if(!Number.isSafeInteger(index)||index<0||index>=rows.length)return {ok:false,reason:'invalid'};
+    return {ok:true,rows:rows.filter((_,i)=>i!==index)};
   });
 }
 export async function clearEvidenceCategory(storage,category){
@@ -120,10 +145,10 @@ export async function clearAllEvidence(storage){
 }
 /** Recalculate all derived stores in memory only. Unavailable snapshots are skipped,
  * not silently replaced by the latest collection. No aggregate from disk is trusted. */
-function makeProjection(state,models){
-  const storage=memoryStorage();
+function makeProjection(state,models,previous=null){
+  const storage=previous?previous.storage.fork():memoryStorage();
   const recordScore=createScoreProjectionRecorder(storage);
-  let rejected=state.rejected,unavailable=0,accepted=0;
+  let rejected=state.rejected,unavailable=0,accepted=previous?.accepted??0;
   return {
     add({evidence:e,categories:c}){
       const model=models.get(e.version);
@@ -147,10 +172,16 @@ export function projectEvidence(state,models){
 /** The UI publishes only the completed projection, but periodically returns
  * control to the browser so that navigation, input and race timers can run
  * even with a full ledger. This changes neither evidence nor score rules. */
-export async function projectEvidenceAsync(state,models,{sliceMs=12}={}){
-  const projection=makeProjection(state,models);
+export async function projectEvidenceAsync(state,models,{sliceMs=12,previous=null}={}){
+  // Only extend a fully replayed, in-memory projection. The caller has
+  // validated the entire new ledger and matched the catalogue and local ID.
+  const reuse=previous&&!state.unreadable&&!state.rejected&&!previous.result.rejected&&
+    !previous.result.unavailable&&!previous.result.unreadable&&
+    previous.result.accepted===state.rows.length-1&&
+    previous.prefix===JSON.stringify(state.rows.slice(0,-1));
+  const projection=makeProjection(state,models,reuse?previous.result:null);
   let started=performance.now();
-  for(let i=0;i<state.rows.length;i++){
+  for(let i=reuse?state.rows.length-1:0;i<state.rows.length;i++){
     projection.add(state.rows[i]);
     if(i+1<state.rows.length&&performance.now()-started>=sliceMs){
       await new Promise(resolve=>setTimeout(resolve,0));
