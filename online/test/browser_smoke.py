@@ -45,6 +45,40 @@ def check_solo_citation_layout(page, url):
     expect(page.locator(".race-destination h2")).to_have_text(race["destination"])
 
 
+def check_first_mobile_choice(page, url):
+    # Keep wrapping reproducible across catalogues. Only display strings in
+    # the disposable start response change. IDs, actions and timing stay real.
+    def titles(route):
+        if route.request.post_data_json.get("action")!="start":
+            route.continue_()
+            return
+        response=route.fetch()
+        state=response.json()
+        race=state["race"]
+        race.update(destination="Canny edge detection enhancement by scale multiplication",
+                    current="Transformer-based models for human activity recognition",
+                    currentMeta="Sannara Ek, François Portet, Philippe Lalanda · 2023")
+        race["choices"][0].update(title="A survey on deep learning for human activity recognition",
+                                  authors="F. Gu, M. Chung, M. Hall",year=2021)
+        route.fulfill(response=response,json=state)
+    page.route(url+"race",titles)
+    for width,height in [(320,700),(390,844)]:
+        page.set_viewport_size({"width":width,"height":height})
+        page.goto(url+"solo.html")
+        page.locator("#start").click()
+        first=page.locator(".choice").first
+        expect(first).to_be_visible()
+        for item in (page.locator(".race-destination h2"),page.locator(".current-panel h2"),first):
+            box=item.bounding_box()
+            assert box["y"]>=-1 and box["y"]+box["height"]<=height+1,(width,box)
+        details=page.get_by_text("Paper details",exact=True)
+        details.click()
+        expect(page.get_by_text("Sannara Ek, François Portet, Philippe Lalanda · 2023",exact=True)).to_be_visible()
+        details.click()
+        page.get_by_role("button",name="Quit race").click()
+        expect(page.locator("#setup")).to_be_visible()
+
+
 def check_navigation_contrast(page, url):
     page.goto(url+"how-to-play.html")
     for theme in ("light", "dark"):
@@ -91,6 +125,10 @@ def main(url):
         try:
             with browser.new_context(ignore_https_errors=True) as solo_context:
                 check_solo_citation_layout(solo_context.new_page(), url)
+            with browser.new_context(ignore_https_errors=True, is_mobile=True, has_touch=True) as phone:
+                page=phone.new_page()
+                page.on("dialog",lambda dialog:dialog.accept())
+                check_first_mobile_choice(page,url)
             check_book_loader(browser, url)
             # Run this navigation sequence apart from the other explorer scenarios.
             with browser.new_context(ignore_https_errors=True) as path_context:
@@ -210,7 +248,7 @@ def main(url):
             a.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
             held_pulses.pop().continue_()
             expect(a).to_have_url(url+"solo.html")
-            expect(a.locator("#race")).to_contain_text("move one hop toward the destination")
+            expect(a.locator("#race")).to_contain_text("Choose a paper to move one hop")
             a.get_by_role("button", name="Quit race").click()
             expect(a.get_by_role("button", name="Start a five-minute race", exact=True)).to_be_visible()
             a.goto(url+"multiplayer.html")

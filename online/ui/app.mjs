@@ -365,7 +365,8 @@ function renderChoices(panel,serverRace,submit){
     const filtered=locked?choices:filterLinks(choices,search.value);
     const count=choices.length;
     const summary=search.value?filtered.length+' of '+count+' citations':count+(count===1?' citation':' citations');
-    controls.textContent=summary+' · One hop per citation';
+    const help=serverRace.hops===0&&viewMode==='list'?'Choose a paper to move one hop':'One hop per citation';
+    controls.textContent=summary+' · '+help;
     field.dataset.citationView=viewMode;
     if(viewMode!=='metro')field.replaceChildren();
     paging.hidden=true;
@@ -525,7 +526,13 @@ function render(state){
   currentTitle.tabIndex=-1;
   currentTitle.setAttribute('aria-describedby',currentLabel.id);
   currentPaper.append(currentLabel,currentTitle);
-  if(race.currentMeta)currentPaper.append(element('p',race.currentMeta));
+  const paperActions=element('div','');
+  paperActions.className='paper-actions';
+  if(race.currentMeta){
+    const details=element('details','');
+    details.append(element('summary','Paper details'),element('p',race.currentMeta));
+    paperActions.append(details);
+  }
   const skip=element('a','See choices ↓');
   skip.href='#next-citation';skip.className='choices-shortcut';
   skip.onclick=event=>{
@@ -549,8 +556,10 @@ function render(state){
   metric('Shortest route',race.minimum===null?'Hidden':String(race.minimum));
   if(race.hopBudget!==null)metric('Hop budget',String(race.hopBudget));
   const kind=race.ranked?'ranked':race.mode==='solo'?'Daily · unranked':'custom';
-  objective.append(element('small',kind));
-  panel.append(objective,currentPaper,skip,metrics);
+  goalLabel.append(element('small',kind));
+  paperActions.append(skip);
+  currentPaper.append(paperActions);
+  panel.append(objective,currentPaper,metrics);
   const content=element('section','');
   content.className='panel citation-panel';
   content.setAttribute('aria-labelledby','next-citation');
@@ -586,7 +595,6 @@ function render(state){
   actionStatus.id='race-action-status';
   actionStatus.setAttribute('role','status');
   content.append(next,actionStatus);
-  if(race.hops===0 && race.presentation==='list')content.append(element('p','Choose a linked paper below to move one hop toward the destination.'));
   if(race.prediction!==null)content.append(element('p','Predicted '+race.prediction+' hops'));
   if(race.backtrack){
     const target=race.route.papers.find(paper=>paper.id===race.backtrackTarget);

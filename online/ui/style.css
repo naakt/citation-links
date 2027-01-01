@@ -107,3 +107,26 @@ html[data-layout="mobile"] :is(#next-citation, .current-panel h2) { scroll-margi
   .online-race .metric-strip strong { font-size: 1.1rem; margin-top: 0; }
 }
 .online #explore-status.book-loading { padding-inline-start: 3rem; }
+
+.paper-actions { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; }
+.paper-actions details { min-width: 0; color: var(--muted); font-size: .86rem; }
+.online .current-panel .choices-shortcut { color: var(--teal); min-height: 44px; flex: none; }
+@media (max-width: 760px) {
+  .online-race { gap: .4rem; }
+  .online-race .metric-strip { display: flex; flex-wrap: wrap; gap: .3rem .85rem; background: var(--panel); padding: .45rem .7rem; border-radius: 6px; }
+  .online-race .metric-strip > div { display: flex; align-items: baseline; gap: .3rem; padding: 0; border: 0; box-shadow: none; }
+  .online-race .metric-strip span { font-size: .7rem; letter-spacing: 0; }
+  .online-race .metric-strip strong { font-size: .9rem; }
+  .online #citation-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .45rem; }
+  .online #citation-tools .citation-view-control { display: grid; gap: .15rem; }
+  .online #citation-tools select { width: 100%; }
+  .online #citation-tools button { max-width: 40vw; padding: .4rem .55rem; }
+  .online .citation-panel { padding: .65rem .8rem; }
+  .online .citation-panel > h2 { margin-bottom: .15rem; }
+  .online .citation-filters { gap: .2rem; }
+  .online .citation-filters input { width: 100%; }
+  .online .online-choices { margin-top: .5rem; }
+}
+
+.online-race .race-destination .route-label { flex-wrap: wrap; justify-content: space-between; }
+.online-race .route-label small { font-weight: normal; letter-spacing: normal; }

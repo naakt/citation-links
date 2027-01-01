@@ -12,6 +12,8 @@
 
 - Show the anonymous 1v1 queue size when opening Multiplayer and during existing queue updates.
 
+- Compact the Online race header on phones and reveal author details on demand.
+
 - Show the destination and current paper together in Online races. The citation view and hint sit above a wider list with two desktop columns and one mobile column.
 
 - Show the hop cost of a return in Subway Transit, retain the journey while filtering departures, and name the Online dead-end return destination.
