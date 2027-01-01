@@ -22,13 +22,13 @@ export function createCatalog(model){
   function configure(settings){
     requireThat(settings && typeof settings==='object' && !Array.isArray(settings));
     const keys=['modifier','duration','maxHops','challenge','targetHint','linkHints','predictedHops'];
-    requireThat(Object.keys(settings).length===keys.length+Number(Object.hasOwn(settings,'view'))&&keys.every(k=>Object.hasOwn(settings,k)));
+    requireThat(Object.keys(settings).length===keys.length+Number(Object.hasOwn(settings,'view'))+Number(Object.hasOwn(settings,'edition'))&&keys.every(k=>Object.hasOwn(settings,k)));
     const {modifier,duration,maxHops,challenge,targetHint,linkHints,predictedHops,view='list'}=settings;
     requireThat(PRESENTATIONS.includes(view));
     requireThat(validModifier(modifier)&&DURATIONS.includes(duration)&&Number.isSafeInteger(maxHops)&&maxHops>=2&&maxHops<=model.papers.size&&
       (challenge===null||typeof challenge==='string')&&typeof targetHint==='boolean'&&typeof linkHints==='boolean');
     const eligible=groups.get(modifier).filter(c=>c.minHops<=maxHops);
-    const chosen=challenge===null?randomChallenge(eligible,null,maxHops,random):eligible.find(c=>c.id===challenge);
+    const chosen=challenge===null?randomChallenge(eligible,null,maxHops,random):groups.get(modifier).find(c=>c.id===challenge);
     requireThat(chosen && (challenge!==null||predictedHops===null)&&validHopPrediction(predictedHops,chosen.minHops)&&
       (predictedHops===null||linkHints)&&
       (modifier!=='limited'||predictedHops===null||predictedHops<=chosen.minHops+2));

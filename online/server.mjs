@@ -90,7 +90,7 @@ export function createApp({file,origin,privacyContact=process.env.PUBLIC_PRIVACY
       if(req.method==='GET' && path==='/privacy-info')return send({contact:privacyContact||null});
       if(req.method==='GET' && path.startsWith('/options?modifier=')){
         requireThat(player,401);
-        return send(catalog.options(path.slice('/options?modifier='.length)));
+        return send({...catalog.options(path.slice('/options?modifier='.length)),version});
       }
       if(req.method==='GET' && path==='/progress'){
         requireThat(player,401);return send(progressView(db,player,version));

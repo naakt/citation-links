@@ -22,7 +22,7 @@ export const MODIFIERS=Object.freeze({
   historical:Object.freeze({label:'Historical Research',description:'Traverse only papers published by 2019. Link hints and rescue are disabled.'})
 });
 export const validModifier=m=>typeof m==='string'&&Object.hasOwn(MODIFIERS,m);
-const noLinkHelp=m=>['no-repeats','limited','blind','hardcore','historical'].includes(m);
+export const noLinkHelp=m=>['no-repeats','limited','blind','hardcore','historical'].includes(m);
 const noReturn=m=>['no-repeats','hardcore'].includes(m);
 const historicalPaper=(model,id)=>Number.isInteger(model.papers.get(id)?.year)&&model.papers.get(id).year<=2019;
 

@@ -218,6 +218,7 @@ export function raceRequest(db,player,input,now=Date.now()){
       requireThat(!room && !isWaiting(db,player,now) && row?.race.status!=='running',409);
       if(action==='start'){
         requireCapacity(db,1,now);
+        if(input.settings && Object.hasOwn(input.settings,'edition'))requireThat(input.settings.edition===version,409);
         const config=Object.hasOwn(input,'settings')?catalog.configure(input.settings):null;
         start(db,player,config?.challenge??choose(),now,config);
       }
