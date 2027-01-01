@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="624" viewBox="0 0 320 624" role="img" aria-labelledby="title description">
+<title id="title">After the transfer</title><desc id="description">Phone design at 320 pixels. Exchange is current at hop six. Museum is a selectable legal citing paper; the full paper title wraps inside its card.</desc>
+<rect x="0" y="0" width="320" height="624" rx="0" fill="#ede6d7" stroke="none" stroke-width="1"/>
+<rect x="0" y="0" width="320" height="54" rx="0" fill="#21483c" stroke="none" stroke-width="1"/>
+<path d="M18 29 h7 q4 0 7 -5 l3 -5 q3 -4 8 -4" fill="none" stroke="#ecd09c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M18 36 h9 q5 0 9 -6 l3 -5 q3 -4 8 -4" fill="none" stroke="#f8f3e7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="57" y="35" fill="#f8f3e7" font-family="Georgia, Liberation Serif, serif" font-size="23" font-weight="700" text-anchor="start" letter-spacing="0">Research Race</text>
+<text x="16" y="87" fill="#25372f" font-family="Georgia, Liberation Serif, serif" font-size="27" font-weight="700" text-anchor="start" letter-spacing="0">Subway Transit</text>
+<text x="16" y="113" fill="#21483c" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" text-anchor="start" letter-spacing="0">Destination · Museum</text>
+<rect x="12" y="134" width="296" height="210" rx="9" fill="#f8f3e7" stroke="#c9beaa" stroke-width="1"/>
+<text x="26" y="158" fill="#505f55" font-family="DejaVu Sans Mono, monospace" font-size="11" font-weight="700" text-anchor="start" letter-spacing="1.1">YOUR JOURNEY</text>
+<text x="295" y="159" fill="#21483c" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="600" text-anchor="end" letter-spacing="0">6 hops</text>
+<path d="M29 193 H70 Q85 193 97 205 L111 219 Q122 230 138 230 H209" fill="none" stroke="#32644f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M209 230 V248 Q209 263 196 271 L174 285 Q165 291 153 291" fill="none" stroke="#85394b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="209" cy="230" r="9" fill="#f8f3e7" stroke="#32644f" stroke-width="2"/>
+<circle cx="209" cy="230" r="5" fill="#f8f3e7" stroke="#32644f" stroke-width="2"/>
+<text x="209" y="211" fill="#25372f" font-family="Georgia, Liberation Serif, serif" font-size="15" font-weight="700" text-anchor="middle" letter-spacing="0">Docks</text>
+<path d="M153 291 H116 Q104 291 96 283 L83 270 Q75 262 63 262 H44" fill="none" stroke="#85394b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 6"/>
+<rect x="36" y="254" width="16" height="16" rx="2" fill="#f8f3e7" stroke="#85394b" stroke-width="3"/>
+<text x="26" y="242" fill="#25372f" font-family="Georgia, Liberation Serif, serif" font-size="15" font-weight="700" text-anchor="start" letter-spacing="0">Museum</text>
+<circle cx="153" cy="291" r="9" fill="#85394b" stroke="#f8f3e7" stroke-width="2"/>
+<circle cx="153" cy="291" r="3" fill="#f8f3e7" stroke="none" stroke-width="1"/>
+<text x="153" y="316" fill="#25372f" font-family="Georgia, Liberation Serif, serif" font-size="15" font-weight="700" text-anchor="middle" letter-spacing="0">Exchange</text>
+<rect x="12" y="354" width="296" height="252" rx="9" fill="#f8f3e7" stroke="#c9beaa" stroke-width="1"/>
+<text x="26" y="380" fill="#21483c" font-family="DejaVu Sans Mono, monospace" font-size="11" font-weight="700" text-anchor="start" letter-spacing="1.1">CURRENT PAPER</text>
+<text x="26" y="412" fill="#25372f" font-family="Georgia, Liberation Serif, serif" font-size="28" font-weight="700" text-anchor="start" letter-spacing="0">Exchange</text>
+<text x="26" y="437" fill="#25372f" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="start" letter-spacing="0">Learning to Change Routes</text>
+<text x="26" y="468" fill="#25372f" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="start" letter-spacing="0">Choose your next paper</text>
+<rect x="26" y="481" width="268" height="76" rx="7" fill="#fffdf6" stroke="#c9beaa" stroke-width="1"/>
+<rect x="36" y="492" width="24" height="24" rx="5" fill="#85394b" stroke="none" stroke-width="1"/>
+<text x="48" y="509" fill="#fffdf6" font-family="DejaVu Sans Mono, monospace" font-size="14" font-weight="700" text-anchor="middle" letter-spacing="0">C</text>
+<text x="69" y="508" fill="#25372f" font-family="Georgia, Liberation Serif, serif" font-size="17" font-weight="700" text-anchor="start" letter-spacing="0">Finding Landmarks</text>
+<text x="69" y="528" fill="#25372f" font-family="Georgia, Liberation Serif, serif" font-size="17" font-weight="700" text-anchor="start" letter-spacing="0">from Memory</text>
+<path d="M262 513 h13 m-5 -5 l5 5 -5 5" fill="none" stroke="#32644f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="37" y="548" fill="#505f55" font-family="DejaVu Sans, sans-serif" font-size="12" font-weight="400" text-anchor="start" letter-spacing="0">Museum · Destination · Cites Exchange</text>
+<text x="26" y="587" fill="#21483c" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="600" text-anchor="start" letter-spacing="0">Search, views and hints</text>
+</svg>
