@@ -28,6 +28,8 @@
 
 - Restore both papers and the confirmed Online route when returning from Lite, including on the first visit to Between papers.
 
+- Let Online players refresh and resume the same race if its first state read fails.
+
 - In Between papers, keep the latest search and endpoints after returning from a paper. Reload waits for Find path after an endpoint or direction changes.
 
 - Return to the main menu from the Research Race Online banner on every Online page. The account page links to the active paper explorer and labels the Lite practice and bibliography links.

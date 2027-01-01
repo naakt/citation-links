@@ -1,4 +1,5 @@
-import './page.mjs';
+import {startPage} from './page.mjs';
+startPage();
 const steps = [...document.querySelectorAll('.guide-steps li')];
 const start = document.querySelector('#guide-start');
 const actions = document.querySelector('#guide-actions');

@@ -1,8 +1,11 @@
 import {shareFragment,parseFragment,MODIFIERS,noLinkHelp,randomChallenge,maxPredictedHops,filterLinks,pageSlice} from '/play/core.mjs';
 import {citationDirection,citationCard,CITATION_VIEWS,citationContext,fogOppositeDirection} from '/play/citation-views.mjs';
-import {$,api,identity,report,arrivalState} from './page.mjs';
+import {$,api,report} from './api.mjs';
+import {startPage} from './page.mjs';
 import {ghostHopCount} from '/play/pace.mjs';
 import {projection} from './projection.mjs';
+
+const session=startPage();
 let playerName;
 const mode=location.pathname.split('/').pop().replace('.html','');
 const pageTitle=$('screen-title').textContent;
@@ -26,6 +29,10 @@ function action(label,fn){
   button.className='secondary';
   button.onclick=fn;
   return button;
+}
+function reportWithRefresh(error){
+  report(error);
+  $('message').append(' ',action('Refresh',()=>location.reload()));
 }
 async function explainJoinConflict(joinUrl){
   if(location.href!==joinUrl)return;
@@ -95,8 +102,7 @@ async function play(input=mode==='multiplayer'?{action:'state',includeQueueCount
     }else if(input.action==='join'&&error.status===409){
       await explainJoinConflict(requestUrl);
     }else{
-      report(error);
-      $('message').append(' ',action('Refresh',()=>location.reload()));
+      reportWithRefresh(error);
     }
     if(inQueue && !document.hidden)poll=setTimeout(()=>play({action:'queue-pulse'}),5000);
   }finally{
@@ -572,10 +578,11 @@ function render(state){
 window.addEventListener('pageshow', event=>{if(event.persisted && playerName)play();});
 
 async function boot(){
-  playerName=await identity;
+  const {player,state}=await session;
+  playerName=player;
   $('home').hidden=false;
-  if(arrivalState)render(arrivalState);
+  if(state)render(state);
   else await play();
   if(mode==='custom')setupCustom();
 }
-boot().catch(report);
+boot().catch(reportWithRefresh);
