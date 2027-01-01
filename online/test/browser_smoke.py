@@ -54,6 +54,13 @@ def main(url):
                 page.keyboard.press("Escape")
                 expect(page.locator("#guide-start")).to_be_focused()
                 page.get_by_role("link",name="← Online Play").click()
+            # Until the optional guide module loads, the instructions and native links work.
+            b.route("**/guide.mjs", lambda route: route.abort())
+            b.goto(url+"how-to-play.html")
+            expect(b.locator("#guide-start, #practice-hop").first).to_be_hidden()
+            expect(b.locator("#practice-hop")).to_be_hidden()
+            expect(b.get_by_role("link",name="Multiplayer Room")).to_be_visible()
+            b.unroute("**/guide.mjs")
             b.goto(url.replace("/online/", "/play/#how-to-play"))
             b.get_by_role("link", name="Start online walkthrough").click()
             expect(b).to_have_url(url+"how-to-play.html")
