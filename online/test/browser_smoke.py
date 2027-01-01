@@ -310,8 +310,11 @@ def main(url):
                 for path in ("explore.html", "privacy.html", "solo.html"):
                     if not page.url.endswith(path):
                         page.goto(url + path)
-                    page.get_by_role("link", name="Research Race Online main menu", exact=True).click()
-                    expect(page).to_have_url(url)
+                    page.get_by_role("link", name="Research Race Online — return to main menu", exact=True).click()
+                    expect(page).to_have_url(url.replace("/online/", "/play/"))
+                    expect(page.locator("#menu-play")).to_be_visible()
+                page.get_by_role("link", name="Online Play", exact=True).click()
+                expect(page).to_have_url(url)
                 expect(page.locator("main button, main select, main input, main details")).to_have_count(0)
                 choices = page.locator("#menu > a")
                 expect(choices).to_have_count(3)
@@ -658,7 +661,8 @@ def main(url):
             race_id = landing.evaluate("""async()=> (await (await fetch('./race',{
                 method:'POST',headers:{'Content-Type':'application/json'},referrerPolicy:'same-origin',
                 body:JSON.stringify({action:'state'})})).json()).race.id""")
-            landing.goto(url.replace("/online/", "/play/"))
+            landing.get_by_role("link", name="Research Race Online — return to main menu").click()
+            expect(landing).to_have_url(url.replace("/online/", "/play/"))
             landing.get_by_role("button", name="Resume race").click()
             expect(landing.get_by_role("timer")).to_be_visible()
             assert landing.evaluate("""async()=> (await (await fetch('./race',{
