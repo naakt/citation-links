@@ -74,9 +74,9 @@ def report_smoothing(page):
         const {PROFILES}=await import('./graphics.mjs');
         const level=validateLevels(await (await fetch('./levels.json')).json())[0];
         const layout=makeLayout(level),pixel=new Uint8Array(4),results=[];
-        const game={level,layout,player:{pos:[0,0,8],speed:0,phase:0},
-            age:0,npcs:[],looseBooks:[],falling:[],history:[],trace:[],
-            assignments:{slots:new Map()},markers:()=>[],routeOn:false,selected:null,dust:true};
+        const {LibraryGame, buildCatalog}=await import('./engine.mjs');
+        const catalog=buildCatalog(await (await fetch('./catalog.json')).json(),{verifyAll:false});
+        const game=new LibraryGame(level,layout,catalog,catalog.challenges[0],31415);
         for(const antialias of [false,true]){
             const canvas=document.createElement('canvas');
             const gl=canvas.getContext('webgl',{alpha:false,antialias});
