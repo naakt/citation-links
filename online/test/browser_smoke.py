@@ -661,6 +661,11 @@ def main(url):
             race_id = landing.evaluate("""async()=> (await (await fetch('./race',{
                 method:'POST',headers:{'Content-Type':'application/json'},referrerPolicy:'same-origin',
                 body:JSON.stringify({action:'state'})})).json()).race.id""")
+            menu_reads = []
+            def record_menu_read(request):
+                if request.url in (url+"race", url+"activity") and "/play/" in request.frame.url:
+                    menu_reads.append((request.method, request.url))
+            landing.on("request", record_menu_read)
             landing.get_by_role("link", name="Research Race Online — return to main menu").click()
             expect(landing).to_have_url(url.replace("/online/", "/play/"))
             landing.get_by_role("button", name="Resume race").click()
@@ -668,6 +673,8 @@ def main(url):
             assert landing.evaluate("""async()=> (await (await fetch('./race',{
                 method:'POST',headers:{'Content-Type':'application/json'},referrerPolicy:'same-origin',
                 body:JSON.stringify({action:'state'})})).json()).race.id""") == race_id
+            assert len(menu_reads) >= 2, menu_reads  # Returning to the menu and confirming Resume.
+            assert all(read == ("GET", url+"activity") for read in menu_reads), menu_reads
             start_guest.close()
             c = browser.new_context(ignore_https_errors=True).new_page()
             urls = []

@@ -26,18 +26,17 @@ export function addOnlineEntry(returning){
   document.getElementById('menu-play').classList.remove('menu-primary');
   let destination=null, revision=0, starting=false;
 
-  async function post(path,body){
+  async function request(path,body){
     const response=await fetch('/online/'+path,{
-      method:'POST',credentials:'same-origin',mode:'same-origin',referrerPolicy:'same-origin',
-      headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+      credentials:'same-origin',mode:'same-origin',referrerPolicy:'same-origin',
+      ...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})
     });
     if(!response.ok)throw Object.assign(new Error('Online play is unavailable.'),{status:response.status});
     return response.json();
   }
-  function activity({room,waiting,race}){
-    if(room||waiting)return '/online/multiplayer.html';
-    if(race?.status==='running'||race?.status==='starting')return race.mode==='custom'?'/online/custom.html':'/online/solo.html';
-    return null;
+  async function resumeDestination(){
+    const {mode}=await request('activity');
+    return ['solo','custom','multiplayer'].includes(mode)?'/online/'+mode+'.html':null;
   }
   function label(){
     title.textContent=destination?'Resume race':'Play a 5-minute race';
@@ -51,8 +50,8 @@ export function addOnlineEntry(returning){
     if(!returning||menu.hidden||starting)return;
     const token=++revision;
     try{
-      const state=await post('race',{action:'state'});
-      if(token===revision){destination=activity(state);label();}
+      const next=await resumeDestination();
+      if(token===revision){destination=next;label();}
     }catch(error){
       if(token===revision&&error.status===401){destination=null;label();}
     }
@@ -66,21 +65,21 @@ export function addOnlineEntry(returning){
     let navigating=false;
     try{
       if(destination){
-        destination=activity(await post('race',{action:'state'}));
+        destination=await resumeDestination();
         if(destination){navigating=true;location.assign(destination);return;}
         label();
         message('Your previous game has ended. You can start a new race.');
       }else{
-        await post('identity',{});
+        await request('identity',{});
         returning=true;
         try{
-          await post('race',{action:'start'});
+          await request('race',{action:'start'});
           navigating=true;
           location.assign('/online/solo.html');
           return;
         }catch(error){
           if(error.status!==409)throw error;
-          destination=activity(await post('race',{action:'state'}));
+          destination=await resumeDestination();
           if(!destination)throw error;
           navigating=true;
           location.assign(destination);

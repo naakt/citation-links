@@ -6,6 +6,8 @@
 
 - Keep an Online room invitation available to retry when another tab has an active game.
 
+- Use the small Online activity summary to show and confirm Resume on the shared main menu.
+
 - Load Online score history when the player opens it, without fetching a live citation route.
 
 - Limit private VPS rooms to six players including the host and show occupancy in the lobby.
