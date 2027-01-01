@@ -8,7 +8,7 @@ case "$online" in 0|1) ;; *) echo "Invalid Online profile"; exit 2;; esac
 case "$root" in /play/|/online/) ;; *) echo "Invalid expected root"; exit 2;; esac
 require_marker() {
     # Use the same one-MiB response bound as the direct public verifier.
-    body=$(curl -fsS --max-time 15 --max-filesize 1048576 "$origin$1") || return $?
+    body=$(python3 "$(dirname "$0")/bounded_get.py" "$origin$1") || return $?
     printf '%s\n' "$body" | grep -Fq "$2"
 }
 require_marker /play/ 'id="menu-play"'

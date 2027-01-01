@@ -44,6 +44,8 @@ done
 
 fi
 
+python3 deploy/vps/test_chunked_marker.py
+
 # Exercise release decisions offline. Never start the production project in CI.
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
