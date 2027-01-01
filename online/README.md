@@ -59,3 +59,5 @@ Open **Explore Citations/DataSet** from the six-choice main menu, then open the 
 ## Player privacy and deletion
 
 Settings links to the online privacy page. It can delete the current cookie identity, its server scores and progress without user-supplied names or credentials; host-owned rooms close. Separate Lite browser data and older backup copies are not erased by this endpoint. Configure PUBLIC_PRIVACY_CONTACT_URL to a public HTTPS contact page (no query/credentials) and document the operator’s actual logging and backup retention before public launch.
+
+Opening a broken or retired custom-race link leaves the challenge unselected. Choose a challenge or use Shuffle to enable Start and Copy. Opening another shared link in the same tab loads its settings.

@@ -54,6 +54,7 @@ function setupView(){
   if(view==='fog')$('target-hint').checked=false;
 }
 let challengeOptions=[],optionsRequest=0,edition;
+let selectionNotice='';
 function setupRules(){
   const modifier=$('modifier').value;
   $('rule-description').textContent=MODIFIERS[modifier].description;
@@ -95,13 +96,19 @@ function refreshPrediction(){
   const c=selectedChallenge(),p=$('prediction');
   p.value='';p.disabled=!c||!$('link-hints').checked;
   if(c){p.min=c.minHops;p.max=Math.min(maxPredictedHops(c.minHops),$('modifier').value==='limited'?c.minHops+2:Infinity);}
-  $('challenge-info').textContent=c?c.start+' → '+c.target+' · '+c.minHops+' hops · '+c.direction:'No valid challenge under these rules.';
+  $('challenge-info').textContent=c?c.start+' → '+c.target+' · '+c.minHops+' hops · '+c.direction:(selectionNotice||'No valid challenge under these rules.');
   $('share-challenge').disabled=$('custom-start').disabled=!c;
 }
 function fillChallenges(shuffle=false){
   const eligible=challengeOptions.filter(c=>c.minHops<=Number($('cap').value));
   const chosen=shuffle?randomChallenge(eligible,$('challenge').value,Number($('cap').value))?.id:$('challenge').value;
   replaceOptions($('challenge'),challengeOptions.map(c=>[c.id,c.minHops+' hops · '+c.start+' → '+c.target]),chosen);
+  if(selectionNotice){
+    const placeholder=new Option('Choose a challenge','',true,true);
+    placeholder.disabled=true;
+    $('challenge').prepend(placeholder);
+    $('challenge').value='';
+  }
   refreshPrediction();
 }
 async function loadOptions(pinned=null){
@@ -109,26 +116,21 @@ async function loadOptions(pinned=null){
   challengeOptions=[];
   $('custom-start').disabled=$('share-challenge').disabled=true;
   $('challenge').replaceChildren();
-  const data=await api('options?modifier='+encodeURIComponent(pinned?.modifier??$('modifier').value));
+  $('challenge-url').hidden=$('copy-label').hidden=true;
+  const modifier=pinned?(pinned.modifier??'standard'):$('modifier').value;
+  const data=await api('options?modifier='+encodeURIComponent(modifier));
   if(request!==optionsRequest)return;
   edition=data.version;
   challengeOptions=data.challenges;
   replaceOptions($('modifier'),data.modifiers.map(m=>[m.id,m.label]),data.modifier);
   replaceOptions($('cap'),data.hopLengths.map(n=>[n,'Up to '+n+' hops']),data.hopLengths.at(-1));
   setupRules();
-  fillChallenges(true);
-  if(pinned){
-    const match=challengeOptions.find(c=>c.id===pinned.challenge);
-    if(pinned.version!==edition || !match){
-      const placeholder=new Option('Choose a new challenge','',true,true);
-      placeholder.disabled=true;
-      $('challenge').prepend(placeholder);
-      $('challenge').value='';
-      refreshPrediction();
-      $('message').textContent='This shared edition or challenge is unavailable. Choose a new challenge.';
-      return;
-    }
-    $('challenge').value=match.id;
+  if(pinned && (pinned.version!==edition || !challengeOptions.some(c=>c.id===pinned.challenge))){
+    selectionNotice='This shared edition or challenge is unavailable. Choose a challenge or shuffle.';
+  }
+  fillChallenges(!pinned&&!selectionNotice);
+  if(pinned&&!selectionNotice){
+    $('challenge').value=pinned.challenge;
     $('duration').value=String(pinned.duration);
     $('citation-view').value=pinned.view;setupView();
     $('target-hint').checked=pinned.targetHint;
@@ -143,9 +145,9 @@ function setupCustom(){
   setupView();
   $('modifier').onchange=()=>loadOptions().catch(report);
   $('cap').onchange=()=>{$('challenge-url').hidden=$('copy-label').hidden=true;};
-  $('challenge').onchange=refreshPrediction;
+  $('challenge').onchange=()=>{selectionNotice='';refreshPrediction();};
   $('link-hints').onchange=refreshPrediction;
-  $('shuffle').onclick=()=>{$('challenge-url').hidden=$('copy-label').hidden=true;fillChallenges(true);};
+  $('shuffle').onclick=()=>{selectionNotice='';$('challenge-url').hidden=$('copy-label').hidden=true;fillChallenges(true);};
   $('custom-form').onsubmit=event=>{
     event.preventDefault();
     if(!selectedChallenge()||!$('custom-form').reportValidity())return;
@@ -153,11 +155,17 @@ function setupCustom(){
       maxHops:Number($('cap').value),challenge:$('challenge').value,view:$('citation-view').value,targetHint:$('target-hint').checked,
       linkHints:$('link-hints').checked,predictedHops:$('prediction').disabled||$('prediction').value===''?null:Number($('prediction').value)}});
   };
-  let pin;
-  if(location.hash){
-    try{pin=sharedSettings();}catch(error){report(error);}
+  function openSharedChallenge(){
+    selectionNotice='';
+    let pin;
+    if(location.hash){
+      try{pin=sharedSettings();}
+      catch{selectionNotice='This shared link is invalid. Choose a challenge or shuffle.';}
+    }
+    loadOptions(pin).catch(report);
   }
-  loadOptions(pin).catch(report);
+  window.addEventListener('hashchange',openSharedChallenge);
+  openSharedChallenge();
 }
 if(mode==='multiplayer'){
   $('enqueue').onclick=()=>play({action:'enqueue'});

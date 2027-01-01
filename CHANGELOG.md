@@ -4,6 +4,8 @@
 
 - Page through six Dungeon doors with Left and Right, or enable scaling to show up to 24 citations per page.
 
+- Require a new challenge selection when a shared Online race link is invalid or retired.
+
 - Show hop history during races and add a separate confirmation button beneath the Branching Tree preview.
 
 - Expand Fog Atlas rows and columns for papers with more than ten playable citations. Tiles show mock compass bearings in Lite and online races.

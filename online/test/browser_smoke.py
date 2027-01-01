@@ -3,6 +3,35 @@ import re
 import sys
 from playwright.sync_api import sync_playwright, expect
 
+def check_shared_challenge_recovery(page, url, shared, challenge):
+    page.goto(url+"custom.html#challenge=truncated")
+    # Wait until choices arrive so the initial disabled HTML cannot pass the test.
+    expect(page.locator("#challenge option").nth(1)).to_be_attached()
+    expect(page.locator("#challenge")).to_have_value("")
+    expect(page.locator("#challenge-info")).to_contain_text("Choose a challenge")
+    expect(page.locator("#custom-start")).to_be_disabled()
+    expect(page.locator("#share-challenge")).to_be_disabled()
+    page.locator("#challenge").select_option(challenge)
+    expect(page.locator("#custom-start")).to_be_enabled()
+    expect(page.locator("#share-challenge")).to_be_enabled()
+    page.locator("#modifier").select_option("blind")
+    expect(page.locator("#custom-start")).to_be_enabled()
+    # Open a valid Standard link in the same tab, then follow one for a retired edition.
+    page.goto(shared)
+    expect(page.locator("#challenge")).to_have_value(challenge)
+    expect(page.locator("#modifier")).to_have_value("standard")
+    expect(page.locator("#duration")).to_have_value("180")
+    expect(page.locator("#citation-view")).to_have_value("metro")
+    retired = re.sub(r"dataset=[^&]+", "dataset=arxiv-"+24*"0", shared)
+    page.goto(retired)
+    expect(page.locator("#challenge-info")).to_contain_text("unavailable")
+    expect(page.locator("#challenge")).to_have_value("")
+    expect(page.locator("#custom-start")).to_be_disabled()
+    expect(page.locator("#share-challenge")).to_be_disabled()
+    page.locator("#shuffle").click()
+    expect(page.locator("#custom-start")).to_be_enabled()
+    expect(page.get_by_role("timer")).to_have_count(0)
+
 def main(url):
     assert url.startswith("https://localhost:") and url.endswith("/online/")
     with sync_playwright() as pw:
@@ -234,6 +263,7 @@ def main(url):
             c.goto(url.replace("/online/", "/play/"))
             expect(c.locator("#menu-play")).to_be_visible()
             assert not any("/online/" in request for request in urls)
+            check_shared_challenge_recovery(b.context.new_page(), url, shared, shared_id)
             assert not errors, errors
             print("Online mobile/desktop queue, isolation, resume, scores and Lite smoke passed")
         finally:
