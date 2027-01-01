@@ -330,14 +330,20 @@ function render(state){
     $('invite').textContent=waiting?'Share code '+invite+' · '+(host?'Start when everyone has joined.':'The host starts the race.'):
       room.phase==='racing'?'Stay until everyone finishes or time runs out.':'You can leave now.';
     $('launch').hidden=!waiting || !host;
-    $('launch').disabled=room.players.length<2;
+    if(waiting&&room.kind==='private'){
+      const count=room.players.length;
+      const capacity=room.capacity;
+      $('invite').append(' · '+count+' of '+capacity+' players'+(count===capacity?' · Room full':''));
+      if(count>capacity)$('invite').append('. Players must leave until six remain before starting.');
+    }
+    $('launch').disabled=room.players.length<2||room.players.length>room.capacity;
     const finishedPrivate=room.phase==='finished' && room.kind==='private';
     $('rematch-panel').hidden=!finishedPrivate;
     if(finishedPrivate){
       const ready=room.ready.includes(playerName);
       $('ready').textContent=ready?'Cancel ready':'Ready for another round';
       $('rematch').hidden=!host;
-      $('rematch').disabled=!ready||room.ready.length<2;
+      $('rematch').disabled=!ready||room.ready.length<2||room.ready.length>room.capacity;
       const count=room.ready.length+' of '+room.players.length+' ready';
       if($('ready-count').textContent!==count)$('ready-count').textContent=count;
       $('invite').textContent=host?'Start when at least two players, including you, are ready.':'Choose Ready to join the next round with this host.';

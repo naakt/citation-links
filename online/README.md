@@ -27,7 +27,7 @@ Select **Review my route** after a race, or open the latest dossier from your pl
 
 ## Private multiplayer
 
-1. On the HTTPS VPS, have 2–8 players open `/online/` in separate browser profiles.
+1. On the HTTPS VPS, have 2–6 players open `/online/` in separate browser profiles.
 2. Open **Multiplayer Room**, select **Create private room** and share the invitation link. Guests open it and select **Join room**. Manual room codes also work on the Multiplayer Room page.
 3. Check the roster and choose **Start group race**. Only the host can start. Leaving as host before launch closes the room. Waiting rooms expire after 15 minutes.
 4. Every player starts on the same paper with the same destination and server deadline. Standings refresh about every 3 seconds (10 seconds in a background tab), so start visibility can vary by that interval plus network delay. Reload to reconnect. Other members see your generated title, hop count, status and points, never your route.
@@ -46,7 +46,7 @@ The server creates a private two-player room with no host action needed, shares 
 
 ## Small-VPS admission and retention
 
-The initial profile is bounded to 5,000 active anonymous identities, 64 active races, 16 total rooms (private or anonymous), 32 waiting entries, and 8 members per private room. These are safety ceilings, not proven concurrent-player capacity. At most 96 API connections; global 120 API requests/second, per-address 2,400/minute (shared NAT), per-title 180/minute, and 30 new identities per address/minute and 60 new identities globally/minute. Excess admission returns 429 or 503. Polling slows for background tabs; countdowns run locally, and ordinary state reads do not acquire a SQLite write lock. The leaderboard requires the anonymous cookie and is cached for up to five seconds to bound repeated database scans. Rate windows are process-local and reset on restart. The server still validates every race mutation. Caddy MUST overwrite the client-address header and the Node port MUST remain private. SQLite WAL is checkpointed automatically; its 8 MiB journal size limit is a checkpoint retention target, not a hard maximum. Monitor real memory, disk, WAL and latency before increasing caps.
+The initial profile is bounded to 5,000 active anonymous identities, 64 active races, 16 total rooms (private or anonymous), 32 waiting entries, and 6 members per private room including the host. These are safety ceilings, not proven concurrent-player capacity. At most 96 API connections; global 120 API requests/second, per-address 2,400/minute (shared NAT), per-title 180/minute, and 30 new identities per address/minute and 60 new identities globally/minute. Excess admission returns 429 or 503. Polling slows for background tabs; countdowns run locally, and ordinary state reads do not acquire a SQLite write lock. The leaderboard requires the anonymous cookie and is cached for up to five seconds to bound repeated database scans. Rate windows are process-local and reset on restart. The server still validates every race mutation. Caddy MUST overwrite the client-address header and the Node port MUST remain private. SQLite WAL is checkpointed automatically; its 8 MiB journal size limit is a checkpoint retention target, not a hard maximum. Monitor real memory, disk, WAL and latency before increasing caps.
 
 ## Custom solo races
 
