@@ -3,6 +3,7 @@ import {bindExplorerZoom} from '/play/explore-zoom.mjs';
 import {$,identity} from './page.mjs';
 const resetZoom=bindExplorerZoom($('explore-graph'),'explore');
 const headings={hubs:'Research catalogue',paper:'Find a paper',path:'Choose start and destination'};
+const liteExplorers={hubs:'/play/explore.html',paper:'/play/paper.html',path:'/play/between.html'};
 function currentMode(){
   const view=location.hash.slice(1).split('?')[0];
   return Object.hasOwn(headings,view)?view:'hubs';
@@ -209,10 +210,12 @@ function paperPin(){
   return location.hash.startsWith('#paper?')?new URLSearchParams(location.hash.slice(7)):null;
 }
 async function mode(load=true){
+  const m=currentMode();
+  $('lite-explorer').href=liteExplorers[m];
+  if($('explorer').hidden)return;
   controller?.abort();controller=null;busy=false;
   status('');
   invalidateResult();
-  const m=currentMode();
   $('filter-title').textContent=headings[m];
   for(const link of document.querySelectorAll('.explore-switch a')){
     const active=link.hash==='#'+m;
@@ -261,7 +264,7 @@ async function mode(load=true){
     search();
   }
 }
-window.addEventListener('hashchange',()=>{if(!$('explorer').hidden)mode();});
+window.addEventListener('hashchange',()=>mode());
 $('direction').onchange=()=>{if(currentMode()==='path')changePath();else invalidateResult();};
 $('minimum').onchange=invalidateResult;
 $('search-form').onsubmit=e=>{
@@ -279,6 +282,7 @@ $('hubs-go').onclick=()=>{if(busy)return;resultPage=0;show('hubs');};$('path-go'
 $('result-prev').onclick=()=>{if(busy)return;resultPage=Math.max(0,resultPage-1);show(resultAction);};$('result-next').onclick=()=>{if(busy)return;resultPage++;show(resultAction);};
 $('segment-prev').onclick=()=>{if(busy)return;segment=Math.max(0,segment-1);resultPage=0;show('path');};$('segment-next').onclick=()=>{if(busy)return;segment++;resultPage=0;show('path');};
 async function openExplorer(){
+  $('lite-explorer').href=liteExplorers[currentMode()];
   try{
     await identity;
     $('explorer').hidden=false;

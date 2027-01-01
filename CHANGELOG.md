@@ -12,6 +12,8 @@
 
 - Keep the Online logo within Online Play, link directly to the active paper explorer, and label links to Lite practice and bibliography.
 
+- Carry the current explorer mode across when switching from Online to Lite.
+
 - Prepare a 123,990-paper Online catalogue with 991,607 citations and 35,000 playable links.
 
 - Send “Choose a challenge” to the Online play menu, give the walkthrough link its own row, and shade guided practice in Reading Room green.
