@@ -58,7 +58,7 @@ Optionally configure `CITATION_CATALOG` through the production read-only catalog
 
 ## Active-edition exploration
 
-Open **Explore Citations/DataSet** from the six-choice main menu, then open the online catalogue. Browse citation hubs, inspect a paper's incoming and outgoing citations, or select two papers and a citation direction to compute the shortest path and one-hop neighbors. The graph starts fitted; zoom and pages show more detail. This is a separate, untimed activity. Finish or leave your current race or waiting/private room first. The authenticated read-only POST endpoint is limited to the bounded active edition, not the full catalogue, with a 4 KiB input limit, 30 requests/minute per identity and 12/second globally. The public Lite explorer remains independent.
+Select **Explore papers and citations** from Online Play to open the active edition directly. The Online wordmark returns to Online Play. You can also reach the catalogue from **Explore Citations/DataSet** on the six-choice main menu. Browse citation hubs, inspect a paper's incoming and outgoing citations, or select two papers and a citation direction to compute the shortest path and one-hop neighbors. The graph starts fitted; zoom and pages show more detail. This is a separate, untimed activity. Finish or leave your current race or waiting/private room first. The authenticated read-only POST endpoint is limited to the bounded active edition, not the full catalogue, with a 4 KiB input limit, 30 requests/minute per identity and 12/second globally. The public Lite explorer remains independent.
 
 ## Player privacy and deletion
 

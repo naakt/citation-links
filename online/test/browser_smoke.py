@@ -81,7 +81,13 @@ def main(url):
                     print("Online boot status:", page.locator("#message").inner_text(), "page errors:", errors, "HTTP failures:", failed_http)
                     raise
                 expect(page.locator("input[type=password]")).to_have_count(0)
-                expect(page.locator("main a")).to_have_count(4)  # Guide and the three modes.
+                page.get_by_role("link", name="Explore papers and citations").click()
+                expect(page).to_have_url(url + "explore.html")
+                for path in ("explore.html", "privacy.html", "solo.html"):
+                    if not page.url.endswith(path):
+                        page.goto(url + path)
+                    page.get_by_role("link", name="Research Race Online main menu", exact=True).click()
+                    expect(page).to_have_url(url)
                 expect(page.locator("main button, main select, main input, main details")).to_have_count(0)
                 choices = page.locator("#menu > a")
                 expect(choices).to_have_count(3)
@@ -338,13 +344,13 @@ def main(url):
             expect(a.locator("#result-title")).to_contain_text("shortest path")
             expect(a.locator("#explore-graph .hub-node").first).to_be_visible()
             a.goto(url+"how-to-play.html")
-            a.get_by_role("link", name="Try the four-hop guided race").click()
+            a.get_by_role("link", name="Try the four-hop guided race in Lite").click()
             expect(a.get_by_text("Start the practice race", exact=True)).to_be_visible()
             a.locator("#start-button").click()
             expect(a.get_by_text("Step 2 of 6", exact=True)).to_be_visible()
             a.goto(url+"account.html")
             a.locator("#settings summary").click()
-            a.get_by_role("link", name="My browser bibliography").click()
+            a.get_by_role("link", name="My Lite bibliography").click()
             expect(a.locator("#bibliography-details")).to_have_attribute("open", "")
             expect(a.locator("#bibliography-details > summary")).to_be_focused()
             # Start directly from help or exploration. Another tab cannot replace the race.

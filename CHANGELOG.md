@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep the Online logo within Online Play, link directly to the active paper explorer, and label links to Lite practice and bibliography.
+
 - Send “Choose a challenge” to the Online play menu, give the walkthrough link its own row, and shade guided practice in Reading Room green.
 
 - Keep a custom race’s pace comparison on reconnect, resume daily challenges on the Solo Race page, and reuse reachability results between moves.
