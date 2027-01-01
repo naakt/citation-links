@@ -16,6 +16,8 @@
 
 - Show a full-room message and a link back to multiplayer options when a private room reaches six players. Clear the warning when the player opens another invitation or edits the room code.
 
+- Restore the Online paper graph on browser Back without running a blank search when the player was only browsing connections.
+
 - Confirm one Online hop at a time when players tap twice or a room refresh is underway.
 
 - Keep an Online room invitation available to retry when another tab has an active game.

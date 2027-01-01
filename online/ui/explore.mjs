@@ -43,7 +43,7 @@ function paperLine(p){
   return line;
 }
 function explorationState(){
-  return {edition:activeVersion,lastQuery,draft:$('query').value,searchPage,resultPage,segment,
+  return {edition:activeVersion,hasSearchResults:searchPageCount>0,lastQuery,draft:$('query').value,searchPage,resultPage,segment,
     action:resultAction,startPaper,endPaper,minimum:$('minimum').value,direction:$('direction').value,
     y:window.scrollY,graphX:0};
 }
@@ -248,7 +248,8 @@ async function mode(load=true){
     resultPage=saved.resultPage;segment=saved.segment;
     $('minimum').value=saved.minimum;$('direction').value=saved.direction;
     startPaper=saved.startPaper;endPaper=saved.endPaper;updateSelection();
-    if(m!=='hubs'){
+    // Older entries always restored their search. A bookmarked paper can have none.
+    if(m==='path'||(m==='paper'&&saved.hasSearchResults!==false)){
       const loaded=await search();
       if(m==='path'&&!loaded)return;
     }
