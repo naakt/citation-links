@@ -27,6 +27,10 @@ function action(label,fn){
   button.onclick=fn;
   return button;
 }
+function reportWithRefresh(error){
+  report(error);
+  $('message').append(' ',action('Refresh',()=>location.reload()));
+}
 async function explainJoinConflict(joinUrl){
   if(location.href!==joinUrl)return;
   let activity;
@@ -77,8 +81,7 @@ async function play(input={action:'state'}){
     }else if(input.action==='join'&&error.status===409){
       await explainJoinConflict(requestUrl);
     }else{
-      report(error);
-      $('message').append(' ',action('Refresh',()=>location.reload()));
+      reportWithRefresh(error);
     }
     if(inQueue && !document.hidden)poll=setTimeout(()=>play({action:'queue-pulse'}),5000);
    }finally{
@@ -530,4 +533,4 @@ async function boot(){
   else await play();
   if(mode==='custom')setupCustom();
 }
-boot().catch(report);
+boot().catch(reportWithRefresh);

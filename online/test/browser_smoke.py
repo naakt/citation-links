@@ -271,6 +271,39 @@ def check_paper_history(page, url):
     page.goto(re.sub(r"id=[^&]+", "id=retired-paper", retired))
     expect(page.locator("#explore-status")).to_contain_text("Search the current edition")
 
+def check_quick_start_recovery(browser, url):
+    with browser.new_context(ignore_https_errors=True) as context:
+        page = context.new_page()
+        actions = []
+        started_id = None
+
+        def intercept(route):
+            nonlocal started_id
+            action = route.request.post_data_json["action"]
+            actions.append(action)
+            if action == "start":
+                response = route.fetch()
+                started_id = response.json()["race"]["id"]
+                route.fulfill(response=response)
+            elif action == "state" and actions.count("state") == 1:
+                route.fulfill(status=503, json={})
+            else:
+                route.continue_()
+
+        def race_response(action):
+            return lambda response: response.url == url+"race" and response.request.post_data_json["action"] == action
+
+        page.route("**/online/race", intercept)
+        page.goto(url.replace("/online/", "/play/"))
+        page.get_by_role("button", name="Play a 5-minute race").click()
+        expect(page.locator("#message")).to_contain_text("Server capacity reached")
+        with page.expect_response(race_response("state")) as resumed:
+            page.get_by_role("button", name="Refresh", exact=True).click(timeout=5000)
+        expect(page.get_by_role("timer")).to_be_visible()
+        assert resumed.value.json()["race"]["id"] == started_id
+        assert actions == ["start", "state", "state"], actions
+
+
 def main(url):
     assert url.startswith("https://localhost:") and url.endswith("/online/")
     with sync_playwright() as pw:
@@ -653,6 +686,7 @@ def main(url):
             d.reload()
             expect(d.locator("#privacy-status")).to_contain_text("No active online identity")
             # The online-enabled main menu can start or resume without visiting a mode page.
+            check_quick_start_recovery(browser, url)
             start_guest = browser.new_context(ignore_https_errors=True)
             landing = start_guest.new_page()
             first_requests = []
