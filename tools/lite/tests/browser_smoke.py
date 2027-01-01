@@ -151,6 +151,46 @@ def check_book_loader(browser, url):
     page.close()
 
 
+def check_challenge_finder(browser,url,graph):
+    with browser.new_context(viewport={"width":320,"height":640},
+                             permissions=["clipboard-read","clipboard-write"]) as context:
+        page=context.new_page()
+        page.goto(url+"#play")
+        page.locator("#open-finder").click()
+        expect(page.locator("#puzzles article")).to_have_count(8)
+        page.locator("#topic").fill("RITA attention")
+        page.locator("#openings").select_option("few")
+        expect(page.locator("#puzzles")).to_contain_text("Attention Is All You Need")
+        page.locator("#topic").fill("no matching topic xyz")
+        expect(page.locator("#matches")).to_contain_text("No matches")
+        page.locator("#reset").click()
+        for i in range(3):
+            page.locator("#puzzles [data-add]").nth(i).click()
+        page.locator("#share-set").click()
+        expect(page.locator("#count")).to_contain_text("Set link copied")
+        saved=page.evaluate("navigator.clipboard.readText()")
+        assert saved.startswith(url+"challenges.html#dataset=")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        daily=page.locator("#daily-race").get_attribute("href")
+        choice=next(c for c in graph["challenges"] if c["id"] in daily)
+        page.goto(saved)
+        expect(page.locator("#puzzles article")).to_have_count(3)
+        page.locator("#puzzles summary").first.click()
+        expect(page.locator("#puzzles ol").first).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.goto(saved+"&extra=1")
+        expect(page.locator("#recover")).to_be_visible()
+        page.goto(url+daily.removeprefix("./"))
+        page.locator("#start-button").click()
+        for hop in path_for(graph,choice):
+            page.locator(f'#links [data-paper-id="{hop}"]').click()
+        page.locator("#daily-copy").click()
+        expect(page.locator("#notice")).to_contain_text("Daily result")
+        shared=page.evaluate("navigator.clipboard.readText()")
+        assert choice["id"] in shared and "unverified" in shared
+        assert all(p["title"] not in shared for p in graph["papers"])
+
+
 def explore_hubs(browser, url, entry, graph, manifest):
     context=browser.new_context(viewport={"width":1280,"height":920})
     page=context.new_page()
@@ -829,6 +869,7 @@ def main():
                 if os.environ.get("CHROMIUM_EXECUTABLE"):
                     options["executable_path"]=os.environ["CHROMIUM_EXECUTABLE"]
                 browser=pw.chromium.launch(**options)
+                check_challenge_finder(browser,url,graph)
                 check_mode_gallery(browser,url)
                 check_alternative_views(browser,url,entry,graph,challenge)
                 check_fog_discovery(browser,url,entry,graph)

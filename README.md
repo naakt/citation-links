@@ -4,6 +4,8 @@ Follow real citation links from a start paper to a target before time runs out. 
 
 **[Play Research Race](https://naakt.github.io/citation-links/play/)** · **[Other game modes](https://naakt.github.io/citation-links/play/#other-game-modes)** · [Watch the walkthrough](https://naakt.github.io/citation-links/walkthrough.html)
 
+[Find a topic, review the daily race or share three public challenges](https://naakt.github.io/citation-links/play/challenges.html). See the [group activity guide](docs/GAMEPLAY.md#find-a-race-or-make-a-set).
+
 ## Where to make a change
 
 | Directory | Owner and contents |

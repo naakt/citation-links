@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Find a race — Research Race Lite</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./explore.css">
+  <link rel="stylesheet" href="./challenges.css">
+  <script type="module" src="./challenges.mjs"></script>
+</head>
+<body data-view="explore">
+  <header class="topbar"><div class="shell topinner"><a class="wordmark" href="./">RESEARCH<span>RACE</span> <small>LITE</small></a><a class="explore-back" href="./#play">← Local Play</a></div></header>
+  <main class="shell menu-subscreen">
+    <div class="screen-heading"><div><h1 id="page-title">Find a race</h1>
+      <p class="intro">Review the papers before starting the timer. Each race opens in a new tab.</p>
+    </div></div>
+    <p id="load-status" class="book-loading" role="status">Loading public challenges…</p>
+    <a class="explore-back" id="recover" href="./challenges.html" hidden>Open the current catalogue</a>
+    <section class="panel explore-controls" id="daily" hidden aria-labelledby="daily-title">
+      <h2 id="daily-title">Today’s race</h2>
+      <p id="daily-papers"></p>
+      <p class="muted small">Compare a five-minute Standard race with the final-paper hint on. Skip predictions, extra hints and ghosts to share a result without revealing the route. Results stay local.</p>
+      <a class="primary" id="daily-race" target="_blank" rel="noopener">Review today’s race ↗</a>
+    </section>
+    <section class="panel explore-controls" id="filters" hidden aria-labelledby="search-title">
+      <h2 id="search-title">Find a topic</h2>
+      <div class="explore-filters">
+        <div><label for="topic">Start or destination title</label><input id="topic" type="search" maxlength="100" placeholder="Try protein or graph"></div>
+        <div><label for="direction">Travel direction</label><select id="direction"><option value="">All directions</option><option value="both">Both ways</option><option value="references">References only</option></select></div>
+        <div><label for="openings">Opening choices</label><select id="openings"><option value="">Any number</option><option value="one">Only one</option><option value="few">2 to 4</option><option value="many">5 or more</option></select></div>
+      </div>
+      <div class="actions"><button type="button" class="secondary" id="reset">Clear filters</button><span id="matches" role="status"></span></div>
+    </section>
+    <section class="panel explore-controls" id="builder" hidden aria-labelledby="set-title">
+      <h2 id="set-title">Make a set for a group</h2>
+      <p class="muted small">Choose three races to share in one link. Everyone can try the same puzzles, then reveal a route for discussion. No names or scores are collected.</p>
+      <ol id="selection"></ol>
+      <div class="actions">
+        <button class="secondary" type="button" id="share-set" disabled>Copy set link</button>
+        <span id="count" role="status"></span>
+      </div>
+      <div id="fallback" hidden><label for="link-text">Select and copy this link</label><input id="link-text" readonly></div>
+    </section>
+    <section id="results-panel" hidden aria-labelledby="matches-title">
+      <h2 id="matches-title" tabindex="-1">Matching races</h2>
+      <div id="puzzles"></div>
+      <nav class="explore-pages" aria-label="Results pages" id="pages">
+        <button class="secondary" type="button" id="prev">Previous</button><span id="page"></span>
+        <button class="secondary" type="button" id="next">Next</button>
+      </nav>
+      <a class="explore-back" id="new-set" href="./challenges.html" hidden>Browse all races and build a new set</a>
+    </section>
+  </main>
+</body>
+</html>
