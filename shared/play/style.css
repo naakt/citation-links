@@ -771,6 +771,10 @@ html[data-layout="mobile"] #race :is(#paper-notes,#filter-label){margin-top:4px}
 html[data-layout="mobile"] #race .race-sticky .metric-strip>div{display:flex;align-items:center;justify-content:space-between;gap:3px;flex-wrap:wrap;padding:3px 6px}
 html[data-layout="mobile"] #race .race-sticky .metric-strip strong{font-size:1rem}
 @media (orientation:landscape) and (min-width:640px) and (max-height:500px){
+  /* Keep the native accessible name when the search field has only one line. */
+  html[data-layout="mobile"] #race #race-tools:not([hidden]) ~ #filter-label{
+    position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0;
+  }
   html[data-layout="mobile"] #race .race-main:has(#links[data-citation-view="list"]){
     grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;
   }

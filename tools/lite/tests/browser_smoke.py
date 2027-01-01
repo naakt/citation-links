@@ -579,6 +579,7 @@ def measure_first_race(browser, url):
                         expect(page.locator("#next-move")).to_have_text("Follow the only link")
                     else:
                         expect(page.locator("#filter")).to_be_visible()
+                        expect(page.locator("#filter")).to_have_accessible_name("Filter these choices")
                     jump=page.locator("#jump-choices")
                     expect(jump).to_be_in_viewport()
                     assert jump.bounding_box()["height"]>=44
