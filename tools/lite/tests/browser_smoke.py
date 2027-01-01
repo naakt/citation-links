@@ -112,6 +112,20 @@ def check_direct_guided_practice(browser, url, manifest, academic):
         assert downloads == [url + demo["file"], url + academic["file"]], downloads
 
 
+    with browser.new_context() as context:
+        page=context.new_page()
+        page.route(url+academic["file"],lambda route:route.fulfill(status=503,body="unavailable"))
+        page.goto(url+"?practice=guided#how-to-play")
+        page.locator("#start-button").click()
+        page.locator("#links button:enabled").first.click()
+        expect(page.locator("#tour-title")).not_to_have_text("Start the practice race")
+        expect(page.locator("#tour-progress")).to_contain_text("Step 3")
+        page.locator("#tour-exit").click()
+        expect(page.locator("#help-title")).to_be_visible()
+        page.locator("#help-back").click()
+        expect(page.locator("#menu-play")).to_be_visible()
+
+
 def check_book_loader(browser, url):
     page = browser.new_page()
     pending = []
