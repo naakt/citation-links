@@ -3,6 +3,11 @@
 import {pageSlice,legalRaceLinks,move,rescueActive,rescueThreshold} from './core.mjs';
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const button=(text,action,disabled=false)=>{const n=el('button',text,'secondary');n.type='button';n.disabled=disabled;n.addEventListener('click',action);return n;};
+export function citationDirection(relation){
+  if(relation==='Reference')return 'The current paper cites this paper';
+  if(relation==='Citing paper')return 'This paper cites the current paper';
+  return 'These papers cite each other';
+}
 export function citationCard(paper, metadata, relation, target) {
   const button = el('button', undefined, 'link-button' + (target ? ' is-target' : ''));
   button.type = 'button';
@@ -167,7 +172,7 @@ function fogAtlas(root,ctx,ui){
       fog.append(el('span',arrow+' '+short,'citation-compass'),el('span','?','citation-fog-symbol'));grid.append(fog);continue;
     }
     const visited=fogVisited(ctx.race,item.paper.id),target=ctx.race.targetHint&&item.paper.id===ctx.race.challenge.target;
-    const previous=item.paper.id===ctx.memory.previous,relation=item.relation==='Reference'?'Reference':item.relation==='Citing paper'?'Citing paper':'Mutual citation';
+    const previous=item.paper.id===ctx.memory.previous,relation=citationDirection(item.relation);
     const tile=el('button',undefined,'link-button citation-atlas-link'+(visited?' citation-atlas-known citation-visited':'')+(previous?' citation-atlas-return':'')+(target?' is-target':''));
     tile.type='button';tile.dataset.row=row;tile.dataset.column=column;tile.dataset.paperId=item.paper.id;tile.dataset.atlasDirection=direction;
     if(!visited)tile.dataset.atlasFrontier='true';
@@ -242,7 +247,7 @@ function branchingTree(root,ctx,ui){
     const b=button('',()=>ui.select(item.paper.id));
     b.className='citation-inspect link-button'+(dim?' citation-inspect-muted':'')+(target?' is-target':'');
     b.dataset.inspectId=item.paper.id;b.setAttribute('aria-pressed',String(item===picked));
-    b.append(el('strong',item.paper.title),el('small',marker(ctx,item.paper.id)+(target?' · TARGET':'')+' · Inspect branches'));
+    b.append(el('strong',item.paper.title),el('small',citationDirection(item.relation),'relation'),el('small',marker(ctx,item.paper.id)+(target?' · TARGET':'')+' · Inspect branches'));
     return b;
   };
   if(!ctx.page.visible.length)return;

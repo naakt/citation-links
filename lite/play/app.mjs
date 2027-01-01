@@ -1,5 +1,5 @@
 import {safeLink} from '../../shared/play/core.mjs';
-import {citationCard,CITATION_VIEWS,activeCitationView,citationContext,fogOppositeDirection} from '../../shared/play/citation-views.mjs';
+import {citationDirection,citationCard,CITATION_VIEWS,activeCitationView,citationContext,fogOppositeDirection} from '../../shared/play/citation-views.mjs';
 import {LAYOUT_KEY,readLayout,POLICY_KEY,LOCAL_KEYS,readPolicy,rotatePolicy,maySave,withLocalWrite,supportsLocalWrites,purgePrivateResults,inventory,exportLocalState} from './local-state.mjs';
 import {makeRaceEvidence} from './race-evidence.mjs';
 import {EVIDENCE_KEY,EVIDENCE_FORMAT_KEY,memoryStorage,readEvidence,sealLegacyEvidence,saveEvidence,clearEvidenceCategory,clearLocalEvidence,clearAllEvidence,projectEvidenceAsync} from './evidence-store.mjs';
@@ -1037,12 +1037,6 @@ function refreshRouteGraph(){
   graphViewports[view].refresh();
 }
 // Describe the legal move even when the underlying citation is reciprocal.
-function moveLabel(direction,relation){
-  if(direction==='references')return 'Cited by the current paper';
-  if(direction==='citing')return 'Cites the current paper';
-  return relation==='Both directions'?'These papers cite each other':
-    relation==='Reference'?'Cited by the current paper':'Cites the current paper';
-}
 function renderGraphText(){
   if(!graphText||graphText.view!==view||!$(view+'-graph-text').open)return;
   const {graph}=graphText,page=pageSlice(graph.edges,graphTextPage,40);
@@ -1123,7 +1117,7 @@ function orientAfterHop(){
 }
 function renderChoiceCard(item){
   const {paper:p,relation}=item;const highlighted=race.targetHint&&p.id===race.challenge.target;
-  const b=citationCard(p,metadata(p),moveLabel(race.challenge.direction,relation),highlighted);
+  const b=citationCard(p,metadata(p),citationDirection(relation),highlighted);
   if(practice)b.disabled=PRACTICE_STEPS[step]?.value!==p.id;
   return b;
 }

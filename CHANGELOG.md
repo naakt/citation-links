@@ -12,6 +12,8 @@
 
 - Restore the Online paper search and results page with Back, and offer a way to recover when a bookmarked paper is unavailable.
 
+- Open catalogue graph nodes with Enter, browse with arrow keys, and restore the focused paper and scroll position when returning to explorer results. Show citation direction on each race choice.
+
 - Page through six Dungeon doors with Left and Right, or enable scaling to show up to 24 citations per page.
 
 - Require a new challenge selection when a shared Online race link is invalid or retired.

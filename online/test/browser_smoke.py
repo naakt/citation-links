@@ -32,6 +32,26 @@ def check_shared_challenge_recovery(page, url, shared, challenge):
     expect(page.locator("#custom-start")).to_be_enabled()
     expect(page.get_by_role("timer")).to_have_count(0)
 
+def check_navigation_contrast(page, url):
+    page.goto(url+"how-to-play.html")
+    for theme in ("light", "dark"):
+        page.emulate_media(color_scheme=theme)
+        for link in page.locator(".online-back, .guide-steps a").all():
+            link.focus()
+            ratio = link.evaluate(r"""el => {
+                const luminance = css => {
+                    const rgb = css.match(/\d+/g).slice(0,3).map(n => Number(n)/255)
+                        .map(n => n <= .04045 ? n/12.92 : ((n+.055)/1.055)**2.4);
+                    return rgb[0]*.2126 + rgb[1]*.7152 + rgb[2]*.0722;
+                };
+                let bg = el;
+                while (getComputedStyle(bg).backgroundColor === 'rgba(0, 0, 0, 0)') bg = bg.parentElement;
+                const a=luminance(getComputedStyle(el).color), b=luminance(getComputedStyle(bg).backgroundColor);
+                return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+            }""")
+            assert ratio >= 4.5, (theme, link.inner_text(), ratio)
+    page.emulate_media(color_scheme="light")
+
 def check_paper_history(page, url):
     page.goto(url+"explore.html#paper")
     expect(page.get_by_role("button", name="Inspect paper").first).to_be_visible()
@@ -42,15 +62,20 @@ def check_paper_history(page, url):
     page.locator("#search-next").click()
     expect(page.locator("#search-page")).to_contain_text("2 /")
     before = page.locator("#search-results strong").all_text_contents()
-    page.get_by_role("button", name="Inspect paper").first.click()
-    expect(page.locator("#result-title")).to_have_text(before[0])
+    choice = page.get_by_role("button", name="Inspect paper").nth(2)
+    choice.focus()
+    prior_scroll = page.evaluate("scrollY")
+    choice.press("Enter")
+    expect(page.locator("#result-title")).to_have_text(before[2])
     bookmark = page.url
     page.go_back()
+    expect(choice).to_be_focused()
+    assert abs(page.evaluate("scrollY") - prior_scroll) < 3
     expect(page.locator("#query")).to_have_value("a")
     expect(page.locator("#search-page")).to_contain_text("2 /")
     assert page.locator("#search-results strong").all_text_contents() == before
     page.go_forward()
-    expect(page.locator("#result-title")).to_have_text(before[0])
+    expect(page.locator("#result-title")).to_have_text(before[2])
     retired = re.sub(r"edition=[^&]+", "edition=retired-edition", bookmark)
     page.goto(retired)
     expect(page.locator("#explore-status")).to_contain_text("edition has changed")
@@ -319,9 +344,14 @@ def main(url):
             assert a.evaluate("document.documentElement.scrollWidth <= innerWidth")
             node = a.locator("#explore-graph .hub-node").first
             node.focus()
-            node.press("Enter")
+            node.press("ArrowRight")
+            second = a.locator("#explore-graph .hub-node").nth(1)
+            expect(second).to_be_focused()
+            second.press("Tab")
+            expect(a.locator("#node-open")).to_be_focused()
+            second.focus()
             title = a.locator("#node-title").inner_text()
-            a.locator("#node-open").click()
+            second.press("Enter")
             expect(a.locator("#result-title")).to_have_text(title)
             assert "#paper?edition=" in a.url
             a.reload()
@@ -387,6 +417,7 @@ def main(url):
             assert not any("/online/" in request for request in urls)
             check_shared_challenge_recovery(b.context.new_page(), url, shared, shared_id)
 
+            check_navigation_contrast(b, url)
             check_paper_history(a, url)
             assert not errors, errors
             print("Online mobile/desktop queue, isolation, resume, scores and Lite smoke passed")

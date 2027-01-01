@@ -17,7 +17,7 @@
 <p id="quick-status" role="status"></p>
 <section class="panel explore-controls">
 <h2 id="filter-title">Research catalogue</h2>
-<div id="direction-box"><label for="direction">Citation direction</label><select id="direction"><option value="both">Both directions</option><option value="references">References only</option><option value="citing">Citing papers only</option></select></div>
+<div id="direction-box"><label for="direction">Citation direction</label><select id="direction"><option value="both">Both directions</option><option value="references">Papers the current paper cites</option><option value="citing">Papers that cite the current paper</option></select></div>
 <div id="hubs-form"><label for="minimum">Minimum playable links</label><input id="minimum" type="number" min="1" max="128" value="2"><button class="secondary" id="hubs-go">Show hubs</button></div>
 <div id="search-box" hidden><form id="search-form"><label for="query">Search title, author, year or ID</label><input id="query" maxlength="160" type="search"><button class="secondary">Search papers</button></form>
 <div id="search-results"></div><div class="online-paging"><button class="secondary" id="search-prev">Previous</button><span id="search-page"></span><button class="secondary" id="search-next">Next</button></div></div>
@@ -39,7 +39,7 @@
   </div>
   <aside class="explore-details" aria-label="Paper details">
     <h3>Paper details</h3>
-    <p id="node-prompt" class="muted">Hover, focus or tap a node to inspect its paper.</p>
+    <p id="node-prompt" class="muted">Focus or tap a paper to inspect it. Use arrow keys to browse, Enter to open and Tab to leave the graph.</p>
     <div id="node-details" hidden><div aria-live="polite"><h4 id="node-title"></h4><p id="node-meta" class="muted small"></p><p id="node-relation"></p></div>
       <button id="node-open" class="secondary wide">Explore this paper</button>
     </div>

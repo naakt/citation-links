@@ -1,5 +1,5 @@
 import {shareFragment,parseFragment,MODIFIERS,noLinkHelp,randomChallenge,maxPredictedHops,filterLinks,pageSlice} from '/play/core.mjs';
-import {citationCard,CITATION_VIEWS,citationContext,fogOppositeDirection} from '/play/citation-views.mjs';
+import {citationDirection,citationCard,CITATION_VIEWS,citationContext,fogOppositeDirection} from '/play/citation-views.mjs';
 import {$,api,identity,report} from './page.mjs';
 import {ghostHopCount} from '/play/pace.mjs';
 import {projection} from './projection.mjs';
@@ -258,7 +258,7 @@ function renderChoices(panel,serverRace,submit){
     }catch(error){if(token===previewToken&&field.isConnected){preview=null;draw();report(error);}}
   }
   function card({paper,relation}){
-    const b=citationCard(paper,[paper.authors,paper.year].filter(Boolean).join(' · '),relation,paper.goal);
+    const b=citationCard(paper,[paper.authors,paper.year].filter(Boolean).join(' · '),citationDirection(relation),paper.goal);
     b.classList.add('choice');
     b.onclick=()=>submit(paper.id);
     return b;

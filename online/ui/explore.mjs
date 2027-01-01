@@ -23,19 +23,25 @@ async function request(input, missingPaperMessage){
   finally{if(controller===task){busy=false;controller=null;}}
 }
 const metadata=p=>[p.authors,p.year].filter(Boolean).join(' · ');
-const paperRelation=n=>n.outgoing&&n.incoming?'Mutual citation':n.outgoing?'Outgoing reference':'Incoming citing paper';
+const paperRelation=n=>n.outgoing&&n.incoming?'These papers cite each other':n.outgoing?'The selected paper cites this paper':'This paper cites the selected paper';
 function paperLine(p){
   const line=el('li');
-  const inspect=button(p.title,()=>openPaper(p));
+  const inspect=button(p.title,()=>openPaper(p,'explore-list'));
+  inspect.dataset.paperId=p.id;
   inspect.className='secondary paper-inspect-link';
   line.append(inspect,el('p',metadata(p)));
   return line;
 }
-async function openPaper(paper){
+async function openPaper(paper,origin='explore-graph'){
   if(busy)return;
   const fragment='#paper?'+new URLSearchParams({edition:activeVersion,id:paper.id});
   const switching=currentMode()!=='paper';
-  if(location.hash!==fragment)history.pushState(null,'',fragment);
+  if(location.hash!==fragment){
+    history.replaceState({exploration:{edition:activeVersion,lastQuery,draft:$('query').value,searchPage,resultPage,segment,
+      action:resultAction,startPaper,endPaper,minimum:$('minimum').value,direction:$('direction').value,
+      origin,paperId:paper.id,y:window.scrollY,graphX:$('explore-graph').parentElement.scrollLeft}},'');
+    history.pushState(null,'',fragment);
+  }
   if(switching)mode(false);
   selected=paper;
   invalidateResult();
@@ -52,11 +58,15 @@ async function search(){
   const data=await request({action:'search',query:lastQuery,page:searchPage});if(!data||revisionAtStart!==revision||mode!==currentMode())return;
   activeVersion=data.version;searchPage=data.index;
   if(mode==='paper'&&!paperPin()){
-    history.replaceState({paperSearch:{query:lastQuery,page:searchPage}},'');
+    history.replaceState({...history.state,paperSearch:{query:lastQuery,page:searchPage}},'');
   }
   $('search-results').replaceChildren(...data.items.map(p=>{
     const row=el('div');row.className='explore-paper';row.append(el('strong',p.title),el('p',metadata(p)));
-    if(mode==='paper')row.append(button('Inspect paper',()=>openPaper(p)));
+    if(mode==='paper'){
+      const inspect=button('Inspect paper',()=>openPaper(p,'search-results'));
+      inspect.dataset.paperId=p.id;
+      row.append(inspect);
+    }
     else row.append(button('Use as start',()=>{if(busy)return;startPaper=p;invalidateResult();updateSelection();}),button('Use as destination',()=>{if(busy)return;endPaper=p;invalidateResult();updateSelection();}));
     return row;
   }));
@@ -83,9 +93,10 @@ function diagram(layout,edges,numberFor,nodeDescription){
     const kind=e.route?'route':'citation';graph.append(svg('path',{d:'M '+sx+' '+sy+' Q '+cx+' '+cy+' '+ex+' '+ey,class:'explore-edge '+kind,'marker-end':'url(#explore-'+kind+')'}));
   }
   let active;
+  const controls=[];
   for(const node of layout.nodes){
     const number=numberFor(node);
-    const group=svg('g',{class:'hub-node',role:'button',tabindex:'0','aria-label':number+' · '+node.paper.title});
+    const group=svg('g',{class:'hub-node',role:'button',tabindex:controls.length?'-1':'0','data-paper-id':node.paper.id,'aria-label':number+' · '+node.paper.title});
     group.append(svg('title',{},node.paper.title),
       svg('circle',{cx:node.x,cy:node.y,r:node.radius,class:node.center||node.route?'focus':''}),
       svg('text',{x:node.x,y:node.y+4,'text-anchor':'middle'},number));
@@ -102,11 +113,24 @@ function diagram(layout,edges,numberFor,nodeDescription){
       $('node-open').onclick=()=>openPaper(node.paper);
     }
     group.addEventListener('mouseenter',inspect);
-    group.addEventListener('focus',inspect);
+    group.addEventListener('focus',()=>{
+      for(const control of controls)control.setAttribute('tabindex',control===group?'0':'-1');
+      inspect();
+    });
     group.addEventListener('click',inspect);
     group.addEventListener('keydown',event=>{
-      if(event.key==='Enter'||event.key===' '){event.preventDefault();inspect();}
+      if(event.key==='Enter'||event.key===' '){
+        event.preventDefault();
+        openPaper(node.paper);
+        return;
+      }
+      const step={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[event.key];
+      if(step){
+        event.preventDefault();
+        controls[(controls.indexOf(group)+step+controls.length)%controls.length].focus();
+      }
     });
+    controls.push(group);
     graph.append(group);
   }
   resetZoom();
@@ -156,7 +180,7 @@ let activeVersion;
 function paperPin(){
   return location.hash.startsWith('#paper?')?new URLSearchParams(location.hash.slice(7)):null;
 }
-function mode(load=true){
+async function mode(load=true){
   controller?.abort();controller=null;busy=false;
   status('');
   invalidateResult();
@@ -173,7 +197,24 @@ function mode(load=true){
   searchPage=resultPage=segment=0;lastQuery='';$('query').value='';resultAction=null;
   if(!load)return;
   const pin=paperPin();
-  if(m==='hubs')show('hubs');
+  const saved=history.state?.exploration;
+  if(saved){
+    const generation=revision;
+    lastQuery=saved.lastQuery;$('query').value=saved.draft;searchPage=saved.searchPage;
+    resultPage=saved.resultPage;segment=saved.segment;
+    $('minimum').value=saved.minimum;$('direction').value=saved.direction;
+    startPaper=saved.startPaper;endPaper=saved.endPaper;updateSelection();
+    if(m!=='hubs')await search();
+    if(generation!==revision)return;
+    if(saved.action==='paper'&&pin)selected={id:pin.get('id')};
+    if(saved.action)await show(saved.action);
+    if(generation!==revision)return;
+    if(activeVersion!==saved.edition){status('The catalogue edition has changed. Choose a paper from the new results.');return;}
+    const source=$(saved.origin)?.querySelector('[data-paper-id="'+CSS.escape(saved.paperId)+'"]');
+    source?.focus({preventScroll:true});
+    $('explore-graph').parentElement.scrollLeft=saved.graphX;
+    window.scrollTo(0,saved.y);
+  }else if(m==='hubs')show('hubs');
   else if(pin){
     const id=pin.get('id');
     if(!id||id.length>128||!pin.get('edition')){status('Incomplete paper bookmark. Search for a paper.');return;}
