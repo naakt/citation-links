@@ -48,6 +48,9 @@ export function initRaces(db) {
     CREATE INDEX IF NOT EXISTS ranked ON results(version,formula,status,player,points DESC,elapsed,finished);
     CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY, host TEXT, phase TEXT, expires INTEGER, rules TEXT);
     CREATE TABLE IF NOT EXISTS members(player TEXT PRIMARY KEY REFERENCES players(name), code TEXT REFERENCES rooms(code) ON DELETE CASCADE);
+    CREATE TABLE IF NOT EXISTS rematch_ready(
+      player TEXT PRIMARY KEY REFERENCES members(player) ON DELETE CASCADE
+    );
     CREATE INDEX IF NOT EXISTS roster ON members(code);
     CREATE INDEX IF NOT EXISTS results_age ON results(finished);
     CREATE INDEX IF NOT EXISTS room_expiry ON rooms(expires);
@@ -151,7 +154,10 @@ function standings(db,player,now){
   });
   players.sort((a,b)=>(b.points??-Infinity)-(a.points??-Infinity));
   const finished=phase==='racing' && players.every(p=>p.status!=='running'&&p.status!=='starting');
-  return {code,host,kind:host===null?'queue':'private',players,phase:finished?'finished':phase};
+  const ready=finished && host!==null
+    ? db.prepare('SELECT player FROM rematch_ready JOIN members USING(player) WHERE code=? ORDER BY player').all(code).map(r=>r.player)
+    : [];
+  return {code,host,ready,kind:host===null?'queue':'private',players,phase:finished?'finished':phase};
 }
 // A single bounded, opt-in FIFO queue. No public room list, names while
 // waiting, ratings, chat, user-selected opponents, or joinable invite code.
@@ -243,12 +249,34 @@ export function raceRequest(db,player,input,now=Date.now()){
       const challenge=choose();
       for(const {name} of room.players)start(db,name,challenge,now);
       db.prepare("UPDATE rooms SET phase='racing', expires=? WHERE code=?").run(now+900000,code);
+    }else if(action==='ready'||action==='rematch'){
+      exact(input,'action','code','id',...(action==='ready'?['ready']:[]));
+      requireThat(room?.kind==='private' && room.code===code && room.phase==='finished' && row?.id===input.id,409);
+      if(action==='ready'){
+        requireThat(typeof input.ready==='boolean');
+        if(input.ready)db.prepare('INSERT OR IGNORE INTO rematch_ready(player) VALUES (?)').run(player);
+        else db.prepare('DELETE FROM rematch_ready WHERE player=?').run(player);
+      }else{
+        requireThat(player===room.host && room.ready.includes(player) && room.ready.length>=2,409);
+        requireCapacity(db,room.ready.length,now);
+        const challenge=choose();
+        for(const {name} of room.players){
+          if(room.ready.includes(name)){
+            start(db,name,challenge,now);
+            db.prepare('DELETE FROM rematch_ready WHERE player=?').run(name);
+          }else db.prepare('DELETE FROM members WHERE player=?').run(name);
+        }
+        db.prepare('UPDATE rooms SET expires=? WHERE code=?').run(now+900000,code);
+      }
     }else if(action==='leave'){
       exact(input,'action','code');
       requireThat(room && room.code===code && room.phase!=='racing',409);
       db.prepare('DELETE FROM members WHERE player=?').run(player);
       if(room.players.length===1 || (room.host===player && room.phase==='waiting')){
         db.prepare('DELETE FROM rooms WHERE code=?').run(code);
+      }else if(room.host===player){
+        const nextHost=members(db,code)[0].player;
+        db.prepare('UPDATE rooms SET host=? WHERE code=?').run(nextHost,code);
       }
     }else if(action==='state')exact(input,'action');
     else{

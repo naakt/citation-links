@@ -116,3 +116,33 @@ test('queue lease, explicit cancel, reconnect and private-room exclusivity',t=>{
   assert.equal(send(5,'enqueue').room.kind,'queue');
   assert.equal(send(2).room,null);
 });
+
+test('private rematches require current-round consent and keep only ready players',t=>{
+  const {send}=fixture(t);
+  const {code}=send(1,'create').room;
+  for(const n of [2,3])send(n,'join',{code});
+  send(1,'launch',{code});
+  const rounds=[null,...[1,2,3].map(n=>send(n).race.id)];
+  const ready=(n,value)=>send(n,'ready',{code,id:rounds[n],ready:value});
+  const replay=n=>send(n,'rematch',{code,id:rounds[n]});
+  assert.throws(()=>ready(1,true));
+  for(const n of [1,2,3])send(n,'quit',{id:rounds[n],sequence:0});
+  ready(2,true);ready(2,true);
+  assert.throws(()=>replay(1));
+  ready(1,true);ready(3,true);ready(3,false);
+  assert.throws(()=>replay(2));
+  assert.deepEqual(send(1).room.ready,['user1','user2']);
+  const next=replay(1);
+  assert.equal(next.room.code,code);
+  assert.equal(next.room.phase,'racing');
+  assert.equal(next.room.players.length,2);
+  assert.notEqual(next.race.id,rounds[1]);
+  assert.equal(send(3).room,null);
+  assert.equal(send(3).race.id,rounds[3]);
+  assert.throws(()=>replay(1));
+  for(const n of [1,2])send(n,'quit',{id:send(n).race.id,sequence:0});
+  assert.throws(()=>ready(2,true));
+  assert.deepEqual(send(2).room.ready,[]);
+  send(1,'leave',{code});
+  assert.equal(send(2).room.host,'user2');
+});
