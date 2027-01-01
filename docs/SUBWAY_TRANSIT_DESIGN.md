@@ -20,7 +20,7 @@ Keep riding the original line if it has a legal continuation. A transfer is an i
 
 ## Visual walkthrough
 
-These four frames follow the same fictional trip. **Canal**, **Docks** and the other short station names are reading aids for this example. In the game, a station takes its name from the paper. A map label can shorten a title to fit, while the paper card and its accessible name retain the full title. The example uses Standard rules with the final-paper hint enabled.
+The first four frames follow one fictional trip. The fifth shows what happens if the rider loops back at Exchange. **Canal**, **Docks** and the other short station names are reading aids for this example. In the game, a station takes its name from the paper. A map label can shorten a title to fit, while the paper card and its accessible name retain the full title. The example uses Standard rules with the final-paper hint enabled.
 
 ### Boarding · hop 0
 
@@ -44,6 +44,24 @@ The two cards have equal prominence. Selecting **Exchange** follows a paper that
 
 The phone schematic crops the older journey and keeps the last interchange, current stop and destination in view. **Docks → Exchange** is solid on both screens. **Exchange → Museum** changes from dotted to solid only when the last move succeeds. The destination label on the card follows the existing hint setting. The rider makes that move by tapping the paper title or activating the focused card. The results action opens the existing route review.
 
+### Waiting for the reverse train
+
+![Hop seven at Docks. The rider has stepped off after visiting Docks twice. The solid arrow traces the ride from Exchange. The dotted arrow and boarding card offer a train back to Exchange. Yard is another departure.](mockups/subway-transit/05-opposite-platform.svg)
+
+Suppose the rider reaches Docks on hop 5, reaches Exchange on hop 6, then chooses Docks again on hop 7. As soon as that move is accepted, the rider steps off at Docks and waits on the opposite platform. **“Waiting at Docks”** names the current paper. **“Board for Exchange”** names the paper they just left. On the map, the solid arrival and dotted return follow the same bend with arrows pointing in opposite directions.
+
+| What the rider does | What happens |
+| --- | --- |
+| Steps off at Docks | The game shows the platform automatically. The history still ends at **7 · Docks**. Waiting adds zero hops and the race clock follows its usual rules. The rider can board immediately. |
+| Selects **Board for Exchange** | In this two-way challenge Exchange cites Docks, so one tap selects that existing citing-paper move. Once accepted, the dotted return becomes solid, the rider arrives at **8 · Exchange**, and Exchange’s departures appear. The completed return does not immediately send the rider to the opposite platform again. |
+| Selects **Continue to Yard** | One accepted hop takes the rider to **8 · Yard**. The proposed reverse track disappears. The visits to Docks at hops 5 and 7 remain in the journey list. |
+
+**Which train goes back?** Compare paper IDs in the accepted trail, including the origin. A revisit can happen before or after a missed stop. The reverse destination is the paper immediately before the revisit. For a longer loop **A → B → C → A**, the rider steps off at **A** and waits for the train to **C**. Use an ordinary allowed citation when available, or the game’s existing Backtrack action when its confirmed target is that same paper. If neither permits the return, replace the boarding action with **“No reverse service to [paper]”** and show the usual legal departures or dead-end actions. A challenge that forbids revisits cannot enter the platform state through a rejected move.
+
+**When does the wait end?** Keep the platform visible until the game accepts a departure or the race ends. An accepted move to the named previous paper resolves the return regardless of which view or control submitted it. Draw the new arrival once and resume normal departures there. For another destination, evaluate the new arrival normally. Reconstruct the platform from accepted moves on reload or view change, without replaying the announcement. If the race ends, show its result immediately.
+
+At 320 px, put the station name, reverse service and boarding card together above the other departures. The boarding card occupies the existing paper choice’s place and exposes the full paper title, relationship or Backtrack action, and a visible keyboard focus. Announce **“Hop 7. Back at Docks. Reverse train to Exchange.”** once when the platform opens. Reduced motion uses the same labelled arrows in a single frame.
+
 ### How to read the lines
 
 | Mark | Meaning |
@@ -52,6 +70,7 @@ The phone schematic crops the older journey and keeps the last interchange, curr
 | Solid track, numbered stops | Accepted travel in order. A genuine return or revisit gets another hop entry even when two visits share a station label. |
 | Colored dotted branch, paper card | A legal choice at the current station. The letter and text identify the citation relationship. References use **R**, citing papers **C**, and mutual citations **M**. |
 | Double ring around the current stop | A transfer is available here. The station is one stop even when several lines meet. |
+| Paired tracks with opposing arrows | The solid arrow shows the accepted arrival. The dotted arrow points back to the paper just left while a reverse service is available. |
 | Open square, then checked square | The named destination, followed by confirmed arrival. An overshoot leaves the square open. |
 
 ## Draw the plan once, reveal the journey as it happens
@@ -92,3 +111,5 @@ The shared Subway renderer already groups legal choices by relationship, pages t
 4. Compare Blind Navigation and hint-off races across both editions. Check the visible map, keyboard labels and screen-reader status for accidental route clues.
 5. At a 320 px viewport with long titles and reduced motion, reach a transfer with keyboard and touch, identify the current paper and destination, and finish without horizontal page scrolling.
 6. At Docks, choose Yard instead of Exchange. Verify one ordinary hop, no transfer confirmation dialog, and a fresh set of legal choices. On reconnect, confirm that the detour remains visible without a second missed-stop announcement.
+7. Follow **Docks → Exchange → Docks**. Wait, refresh, then board for Exchange. Verify one platform announcement, zero hops while waiting, one hop on accepted boarding and ordinary departures at Exchange. A rejected or duplicate response must leave the accepted hop count intact. Repeat and choose Yard instead.
+8. Close **A → B → C → A** before the advertised minimum. Verify the platform at A names C. Exercise a legal reverse citation, a Backtrack that targets C, and a one-way race with neither option. The last case shows no reverse boarding control. A timeout while waiting opens the normal result.
