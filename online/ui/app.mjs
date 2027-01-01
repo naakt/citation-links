@@ -195,7 +195,11 @@ function renderChoices(panel,serverRace,submit){
   const select=element('select','');select.id='race-view';
   const modes=locked?['fog']:['list','metro','dungeon','graph',...(serverRace.presentation==='tree'?['tree']:[])];
   replaceOptions(select,modes.map(m=>[m,CITATION_VIEWS[m]?.label??'Classic list']),viewMode);
-  select.disabled=locked;panel.append(label,select);
+  select.disabled=locked;
+  const viewControl=element('div','');
+  viewControl.className='citation-view-control';
+  viewControl.append(label,select);
+  panel.append(viewControl);
   const search=element('input','');search.type='search';search.placeholder='Search title, author or year';search.setAttribute('aria-label','Filter reachable papers');
   const controls=element('p',''),field=element('div','');field.className='links online-choices';
   const paging=element('div','');paging.className='online-paging';
@@ -280,6 +284,7 @@ function render({race,recent,room,waiting}){
   panel.replaceChildren();
   updateRoute(race);
 
+  $('screen-title').textContent=!race?'Online Play':['running','starting'].includes(race.status)?'Race in progress':'Race summary';
   if(!race)return;
   const {id,sequence}=race;
   if(race.status==='starting'){
@@ -299,9 +304,22 @@ function render({race,recent,room,waiting}){
   objective.className='panel online-objective target';
   const label=element('p','Destination');
   label.className='route-label';
-  objective.append(label,element('h2',race.destination),
-    element('p',race.hops+(race.hops===1?' hop':' hops')+(race.minimum===null?' · shortest hidden':' · shortest '+race.minimum)+(race.hopBudget===null?'':' · budget '+race.hopBudget)+(race.ranked?' · ranked':' · custom')));
-  panel.append(objective);
+  objective.append(label,element('h2',race.destination));
+  const metrics=element('div','');
+  metrics.className='metric-strip';
+  function metric(label,value){
+    const cell=element('div',''),readout=element('strong',value);
+    cell.append(element('span',label),readout);
+    metrics.append(cell);
+    return readout;
+  }
+  const time=race.status==='running'?metric('Time left',''):null;
+  if(time)time.setAttribute('role','timer');
+  metric('Hops taken',race.hops+(race.hops===1?' hop':' hops'));
+  metric('Shortest route',race.minimum===null?'Hidden':String(race.minimum));
+  if(race.hopBudget!==null)metric('Hop budget',String(race.hopBudget));
+  objective.append(element('small',race.ranked?'ranked':'custom'));
+  panel.append(objective,metrics);
   const content=element('section','');
   content.className='panel current-panel';
   panel.append(content);
@@ -318,16 +336,14 @@ function render({race,recent,room,waiting}){
     }
     return;
   }
-  const time=element('strong','');
   const end=performance.now()+race.remaining;
   const tick=()=>{
     const seconds=Math.max(0,Math.ceil((end-performance.now())/1000));
-    time.textContent=seconds+' seconds left';
+    time.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
     if(!seconds){clearInterval(clock);play();}
   };
   clock=setInterval(tick,500);
   tick();
-  objective.append(time);
   const currentLabel=element('p','Current paper');
   currentLabel.className='route-label';
   const currentTitle=element('h2',race.current);

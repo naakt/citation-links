@@ -1,4 +1,5 @@
 """Disposable loopback online UI smoke. Browser profiles cannot share cookies."""
+import re
 import sys
 from playwright.sync_api import sync_playwright, expect
 
@@ -112,7 +113,7 @@ def main(url):
             a.locator("#target-hint").uncheck()
             a.locator("#custom-start").click()
             expect(a.locator("#race")).to_contain_text("custom")
-            expect(a.locator("#race")).to_contain_text("seconds left")
+            expect(a.get_by_role("timer")).to_have_text(re.compile(r"^\d+:\d{2}$"))
             for mode,selector in (("metro",".citation-subway"),("dungeon",".citation-dungeon"),("graph",".citation-knowledge-graph"),("list",".online-choices")):
                 a.locator("#race-view").select_option(mode)
                 expect(a.locator(selector)).to_be_visible()

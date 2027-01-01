@@ -15,7 +15,7 @@
 <details id="rankings" class="panel online-card"><summary>Server leaderboard</summary><ol id="leaderboard"></ol></details>
 </div></details></div></header>
 <main class="shell online-shell menu-subscreen">
-<div class="screen-heading lobby-heading"><h1>Online Play</h1></div>
+<div class="screen-heading lobby-heading"><h1 id="screen-title">Online Play</h1></div>
 <p id="message" role="status"></p>
 <section id="home" hidden>
 <div id="room" class="panel online-card" hidden><h2 id="phase"></h2><p id="invite"></p><ol id="players"></ol>
@@ -29,11 +29,11 @@
 <div class="graph-zoom" id="graph-tools" hidden><button class="secondary" id="zoom-out" aria-label="Zoom out">−</button><span id="zoom-level"></span><button class="secondary" id="zoom-in" aria-label="Zoom in">+</button><button class="secondary" id="zoom-fit">Fit</button></div>
 </details></section>
 <div id="menu" class="online-menu">
-<details id="solo" name="race-menu" class="panel online-card"><summary>Solo Race</summary><p>Five minutes · follow references or citing papers.</p>
+<details id="solo" name="race-menu" class="panel online-card"><summary class="menu-choice"><span><strong>Solo Race</strong></span><span class="menu-arrow" aria-hidden="true">→</span></summary><p>Five minutes · follow references or citing papers.</p>
 <button class="primary wide" id="start">Quick Play · ranked</button>
 <button class="secondary" id="daily">UTC daily challenge · unranked</button>
 </details>
-<details id="multi" name="race-menu" class="panel online-card"><summary>Multiplayer Room</summary>
+<details id="multi" name="race-menu" class="panel online-card"><summary class="menu-choice"><span><strong>Multiplayer Room</strong></span><span class="menu-arrow" aria-hidden="true">→</span></summary>
 <p>Race an anonymous opponent, or invite friends. Only generated titles, hops and scores are visible during a race.</p>
 <button class="secondary" id="enqueue">Join anonymous waiting room</button>
 <p id="queue-status" role="status" hidden></p>
@@ -42,7 +42,7 @@
 <button class="secondary" id="create">Create private room</button>
 <form id="join"><label for="code">Room code</label><input id="code" required autocomplete="off" autocapitalize="none" spellcheck="false">
 <button class="secondary">Join room</button></form></details></details>
-<details id="custom" name="race-menu" class="panel online-card"><summary>Custom Race</summary><form id="custom-form">
+<details id="custom" name="race-menu" class="panel online-card"><summary class="menu-choice"><span><strong>Custom Race</strong></span><span class="menu-arrow" aria-hidden="true">→</span></summary><form id="custom-form">
 <p>Active public research collection. Server-verified custom rules are separate from the standard leaderboard.</p>
 <label for="citation-view">Citation view</label><select id="citation-view"><option value="list">Classic list</option><option value="fog">Fog Atlas</option><option value="metro">Subway Transit</option><option value="dungeon">Retro TUI Dungeon</option><option value="graph">Knowledge Graph</option><option value="tree">Branching Tree</option></select>
 <p id="view-description"></p>
@@ -60,7 +60,7 @@
 <div id="view-picker" class="view-picker">
 <label for="explore-view">Explore citations</label>
 <select id="explore-view"><option value="">Choose a view…</option>
-<optgroup label="Untimed citation explorers"><option value="hubs">Citation hubs</option><option value="paper">Individual paper</option><option value="path">Paths between papers</option></optgroup>
+<optgroup label="Untimed citation explorers"><option value="hubs">Citation hubs</option><option value="paper">Paper connections</option><option value="path">Between papers</option></optgroup>
 <optgroup id="race-views" label="Custom race views"></optgroup></select></div>
 <button type="button" class="guide-link" id="guide-start">How to Play online</button></div></section>
 <section id="guide-example" class="panel online-card" aria-label="Practice race" hidden>
