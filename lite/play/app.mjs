@@ -3,7 +3,8 @@ import {citationMetadata,citationDirection,citationCard,CITATION_VIEWS,activeCit
 import {LAYOUT_KEY,readLayout,POLICY_KEY,LOCAL_KEYS,readPolicy,rotatePolicy,maySave,withLocalWrite,supportsLocalWrites,purgePrivateResults,inventory,exportLocalState} from './local-state.mjs';
 import {replayCheckpoint} from './race-checkpoint.mjs';
 import {makeRaceEvidence,MAX_EVIDENCE_HOPS} from './race-evidence.mjs';
-import {EVIDENCE_KEY,EVIDENCE_FORMAT_KEY,memoryStorage,readEvidence,sealLegacyEvidence,saveEvidence,clearEvidenceCategory,clearLocalEvidence,clearAllEvidence,projectEvidenceAsync} from './evidence-store.mjs';
+import {historyManager,capacityText,saveReceipt} from './saved-races.mjs';
+import {removeFinish,historyCapacity,EVIDENCE_KEY,EVIDENCE_FORMAT_KEY,memoryStorage,readEvidence,sealLegacyEvidence,saveEvidence,clearEvidenceCategory,clearLocalEvidence,clearAllEvidence,projectEvidenceAsync} from './evidence-store.mjs';
 import {pageSlice,MODIFIERS,validModifier,modifiedChallenge,modifierChallenges,raceCanReach} from '../../shared/play/core.mjs';
 import {bestGhost,ghostHopCount,ghostSplit,clearGhosts,ghostScope} from './ghost.mjs';
 import {VISUAL_GHOST_KEY,createVisualRecorder,bestVisualGhost,saveVisualGhost,clearVisualGhosts,visualPointAt} from './visual-ghost.mjs';
@@ -66,6 +67,31 @@ let baseEntry=null,baseData=null,baseModel=null,bibliography=null,localCollectio
 let leaderboardSnapshot=null,leaderboardMode=null;
 let proofStorage=memoryStorage(),proofRefresh=Promise.resolve(),projectionCache=null;
 const publicModels=new Map();
+const savedRaces=historyManager({
+  getSnapshot:()=>projectionCache,
+  onError:message=>notice(message,true),
+  async remove(snapshot,index){
+    await withLocalWrite(locks,async()=>{
+      if(snapshot!==projectionCache||storage.getItem(EVIDENCE_KEY)!==snapshot.raw||bibBusy){
+        throw Error('Local data changed. Review this finish again.');
+      }
+      rotatePolicy(storage);
+      const outcome=await removeFinish(storage,snapshot.raw,index);
+      if(!outcome.ok)throw Error('Could not remove this finish. Refresh and check your history.');
+    });
+    await refreshProofs();
+    renderPrivacy();
+    notice('Finish removed. Local records updated.');
+  }
+});
+function updateCapacity(state,raw){
+  const summary=capacityText(state,raw);
+  $('history-capacity').textContent=summary;
+  $('scores-capacity').textContent=summary;
+  $('scores-capacity').hidden=!state.unreadable&&!historyCapacity(state.rows.length,raw?.length??0).near;
+  $('manage-finishes').hidden=!supportsLocalWrites(locks)||!projectionCache?.state.rows.length;
+  savedRaces.refresh();
+}
 function refreshProofs(){
   const update=async(retry=true)=>{
     let raw=null,marker=null,storageReadable=true;
@@ -87,13 +113,15 @@ function refreshProofs(){
       const known=catalogue.find(x=>x.id===version&&x.corpus!=='demo');
       if(known)try{models.set(version,(await downloadPublic(known)).model);}catch{}
     }
-    const p=await projectEvidenceAsync(state,models);
+    const previous=cached?.entries===catalogue&&cached.local===local?cached:null;
+    const p=await projectEvidenceAsync(state,models,{previous});
     // A sliced projection can finish after a cross-tab reset or catalogue
     // change. Never publish or cache results from an obsolete snapshot.
     let changed=catalogue!==entries||local!==(localCollection?.entry.id??null);
     if(storageReadable)try{changed ||= raw!==storage.getItem(EVIDENCE_KEY)||marker!==storage.getItem(EVIDENCE_FORMAT_KEY);}catch{changed=true;}
     if(changed){
       projectionCache=null;
+      savedRaces.refresh();
       if(retry)return update(false);
       // The next storage/collection refresh will rebuild the new snapshot.
       proofStorage=memoryStorage();invalidateLeaderboard();
@@ -101,7 +129,9 @@ function refreshProofs(){
       renderCareer();refreshScores();updateBest();renderGhostSetup();return null;
     }
     proofStorage=p.storage;
-    projectionCache=storageReadable&&!p.unavailable&&!p.unreadable?{raw,marker,local,entries:catalogue,result:p}:null;
+    projectionCache=storageReadable&&!p.unavailable&&!p.unreadable?
+      {raw,marker,local,entries:catalogue,result:p,state,models,prefix:JSON.stringify(state.rows)}:null;
+    updateCapacity(state,raw);
     const message=p.unreadable?'Stored race evidence could not be read. Clear all verified evidence to recover.':
       p.accepted+' locally replayed race(s)'+(p.rejected?' · '+p.rejected+' invalid or duplicate excluded':'')+
       (p.unavailable?' · '+p.unavailable+' unavailable snapshot(s)':'')+'. Not independently verified.';
@@ -1035,6 +1065,7 @@ function displayRace(){
   const modifier=race.modifier;
   window.addEventListener('beforeunload',beforeRaceUnload);
   $('prediction-guess').value='';citationState=null;alternateChoices=null;
+  $('save-receipt').hidden=true;
   savedResult=false;reportSnapshot=null;$('result-career').hidden=true;$('new-achievements').hidden=true;visibleLimit=60;$('filter').value='';clearTour();
   if(practice)step=0;display('race');renderVisualBanner();$('race-title').textContent=practice?'Guided practice':race.visualGhost?'Visual ghost practice':fogRace?'Fog Atlas':'Race in progress';$('race-corpus').textContent=entry.title+(practice?' · fictional':' · '+hintLabel(race.targetHint)+' · '+MODIFIERS[modifier].label);
   $('destination-details').open=false;
@@ -1383,12 +1414,25 @@ function renderReport(){
   refreshScores();updateBest();$('report-content').hidden=false;$('review-button').hidden=true;refreshRouteGraph();
 }
 async function saveCompletedEvidence(finishedEntry,finishedModel,finishedRace,startDate,epoch,localRaw,cursorRecord=null){
+  const receipt=$('save-receipt');
+  receipt.hidden=false;
+  receipt.classList.remove('error');
+  receipt.textContent='Saving this finish…';
+  function reportSave(outcome){
+    const message=saveReceipt(outcome);
+    const failed=!outcome.result?.ok&&outcome.result?.reason!=='duplicate';
+    if(view==='results'&&race===finishedRace){
+      receipt.textContent=message;
+      receipt.classList.toggle('error',failed);
+      if(!failed&&!$('scores-capacity').hidden)receipt.textContent+=' '+$('scores-capacity').textContent;
+    }else if(failed&&!outcome.skipped)notice('Your previous finish did not save. Check Local data & privacy in Settings.',true);
+  }
   const proof=makeRaceEvidence(finishedEntry.id,finishedRace,finishedModel,startDate);
-  if(!proof){notice('Race complete. This route could not be locally validated for records; copy your result if desired.');return;}
+  if(!proof){reportSave({result:{reason:'invalid'}});return;}
   try{
     const outcome=await withLocalWrite(locks,async()=>{
-      if(!maySave(storage,epoch))return {skipped:true};
-      if(finishedEntry.corpus==='local'&&storage.getItem(BIB_KEY)!==localRaw)return {skipped:true};
+      if(!maySave(storage,epoch))return {skipped:true,reset:readPolicy(storage)?.save===true};
+      if(finishedEntry.corpus==='local'&&storage.getItem(BIB_KEY)!==localRaw)return {skipped:true,reset:true};
       await refreshProofs();
       const before=careerProgress(readProgression(proofStorage));
       const beforeBadges=new Set(achievementProgress(readAchievements(proofStorage)).filter(x=>x.unlocked).map(x=>x.id));
@@ -1400,10 +1444,11 @@ async function saveCompletedEvidence(finishedEntry,finishedModel,finishedRace,st
       return {result,before,after,unlocked,cursorSaved};
     });
     renderPrivacy();
+    reportSave(outcome);
     if(view!=='results'||race!==finishedRace)return;
-    if(outcome.skipped){notice('Race complete. Automatic saving is off or saved data was reset.');return;}
+    if(outcome.skipped)return;
     const {result,before,after,unlocked,cursorSaved}=outcome;
-    if(!result.ok){notice(result.reason==='duplicate'?'This exact race evidence is already recorded.':'Race complete. Local evidence was not saved ('+result.reason+'); copy your result if desired.');return;}
+    if(!result.ok)return;
     if(cursorSaved===false)notice('Race saved, but the optional cursor recording could not be stored.');
     else if(cursorSaved===true)notice('Visual ghost cursor recording saved locally (fastest recording retained).');
     if(finishedEntry.corpus==='local'||finishedRace.modifier!=='standard')return;
@@ -1413,7 +1458,10 @@ async function saveCompletedEvidence(finishedEntry,finishedModel,finishedRace,st
     $('result-career').hidden=false;
     $('result-career-xp').textContent=earned?'+'+earned+' XP':'0 new XP';
     $('result-career-detail').textContent=(before.rank!==after.rank?'Promoted to ':'Career rank: ')+after.rank+' · '+after.xp+' total XP';
-  }catch(error){if(view==='results'&&race===finishedRace)notice(error.message,true);}
+  }catch(error){
+    reportSave({result:{reason:'unavailable'}});
+    if(view==='results'&&race===finishedRace)notice(error.message,true);
+  }
 }
 function finish(guided=false){
   if(view!=='race')return;activeVisual=null;removeVisualMarker();clearTour();display('results');

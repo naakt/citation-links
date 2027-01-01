@@ -43,6 +43,8 @@
 
 - Use the small Online activity summary to show and confirm Resume on the shared main menu.
 
+- Confirm Lite saves, warn about both history limits and preview the impact of removing one finish. Reuse unchanged verified history on append.
+
 - Load Online score history when the player opens it, without fetching a live citation route.
 
 - Show a small page-turning book during foreground loads in Lite and Online. Reduced-motion mode shows a still book.
