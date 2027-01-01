@@ -6,6 +6,8 @@
 
 - Explain the first citation choice and let waiting players switch directly to a five-minute solo race.
 
+- Verify the Online Solo, Multiplayer and Custom entry pages and the shared race module during a combined VPS release.
+
 - Read each room roster once per poll and send fresh standings without repeating unchanged citation choices.
 
 - Defer the Lite dataset on the VPS main menu and reuse the authenticated race state after one-tap Online start.

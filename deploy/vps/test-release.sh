@@ -63,6 +63,11 @@ case "$*" in
     *redirect_url*) printf https://game.example.org/play/;;
     *http_code*) printf 404;;
     *manifest.json*) echo '"datasets"';;
+    *online/solo.html*) echo "${SOLO_PAGE:-id=\"start\"}";;
+    *online/multiplayer.html*) echo 'id="join"';;
+    *online/custom.html*) echo 'id="custom-start"';;
+    *online/app.mjs*) echo "${RACE_MIME:-text/javascript}";;
+    *online/) echo 'href="./solo.html"';;
     *core.mjs*) echo 'Content-Type: text/javascript';;
     *play/) echo 'id="menu-play"';;
 esac
@@ -73,6 +78,10 @@ printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\nmock 20000000
 MOCK
 chmod +x "$work/docker" "$work/curl" "$work/df"
 export PATH="$work:$PATH"
+sh deploy/vps/check.sh https://game.example.org /play/ 1
+if SOLO_PAGE=fallback sh deploy/vps/check.sh https://game.example.org /play/ 1; then exit 1; fi
+if RACE_MIME=text/html sh deploy/vps/check.sh https://game.example.org /play/ 1; then exit 1; fi
+SOLO_PAGE=fallback sh deploy/vps/check.sh https://game.example.org /play/ 0
 mkdir -p "$RELEASE_LOCK_DIR"
 (
     flock -n 8
