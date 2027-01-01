@@ -1,3 +1,5 @@
+import json
+from pathlib import Path
 from playwright.sync_api import expect
 
 
@@ -72,3 +74,17 @@ def check_main_menu(browser, url):
     c.locator("#menu-play").click()
     expect(c.locator("#quick-play")).to_be_enabled()
     assert any("/play/datasets/" in u for u in urls)
+
+    # A same-document pinned link from the cold menu must win over the default graph.
+    with browser.new_context(ignore_https_errors=True) as pinned_context:
+        page = pinned_context.new_page()
+        page.goto(url.replace("/online/", "/play/"))
+        expect(page.get_by_role("button", name="Play a 5-minute race")).to_be_visible()
+        public = Path(__file__).resolve().parents[2] / "shared" / "play"
+        manifest = json.loads((public / "manifest.json").read_text())
+        demo = next(entry for entry in manifest["datasets"] if entry["corpus"] == "demo" and entry["active"])
+        challenge = json.loads((public / demo["file"]).read_text())["challenges"][0]["id"]
+        fragment = f"#dataset={demo['id']}&challenge={challenge}&seconds=180"
+        page.evaluate("(hash)=>location.hash=hash", fragment)
+        expect(page.locator("#challenge-step")).to_be_visible()
+        expect(page.locator("#challenge-select")).to_have_value(challenge)
