@@ -24,6 +24,28 @@ def check_search_page_retry(page, url):
     expect(counter).to_contain_text("2 /")
     assert page.locator("#search-results strong").all_text_contents() == titles
 
+def check_hub_page_retry(page, url):
+    page.goto(url+"explore.html#hubs")
+    next_page = page.locator("#result-next")
+    previous = page.locator("#result-prev")
+    counter = page.locator("#result-page")
+    expect(counter).to_contain_text("1 /")
+    expect(next_page).to_be_enabled()
+    first_page = page.locator("#explore-list li").all_text_contents()
+    requests = []
+    page.on("request", lambda r: requests.append(r.post_data_json["page"]) if r.url == url+"explore" else None)
+
+    for button, current, target in [(next_page, 1, 2), (previous, 2, 1)]:
+        page.route("**/online/explore", lambda route: route.fulfill(status=429, json={}), times=1)
+        button.click()
+        expect(page.locator("#explore-status")).to_contain_text("Wait before requesting another page")
+        expect(counter).to_contain_text(f"{current} /")
+        button.click()
+        expect(counter).to_contain_text(f"{target} /")
+        assert requests[-2:] == [target-1, target-1], requests
+    assert page.locator("#explore-list li").all_text_contents() == first_page
+
+
 def pace_explorer_request(route):
     # The two automated journeys share the production limit of 12 explorer reads per second.
     time.sleep(0.12)

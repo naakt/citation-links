@@ -6,7 +6,7 @@ from browser_rooms import (
     check_duplicate_move, check_unavailable_invitation, check_full_room_feedback, check_busy_invitation, check_shared_challenge_recovery
 )
 from browser_explorer import (
-    check_search_page_retry, pace_explorer_request, check_first_route_history, check_path_edits_after_back, check_paper_history
+    check_hub_page_retry, check_search_page_retry, pace_explorer_request, check_first_route_history, check_path_edits_after_back, check_paper_history
 )
 from playwright.sync_api import sync_playwright, expect
 
@@ -61,6 +61,7 @@ def main(url):
                 check_first_route_history(path_context.new_page(), url)
                 path_context.route("**/online/explore", pace_explorer_request)
                 check_path_edits_after_back(path_context.new_page(), url)
+                check_hub_page_retry(path_context.new_page(), url)
             a = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, ignore_https_errors=True).new_page()
             b = browser.new_context(viewport={"width": 1280, "height": 900}, ignore_https_errors=True).new_page()
             for page in (a, b):

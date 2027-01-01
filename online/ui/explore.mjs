@@ -176,12 +176,12 @@ function diagram(layout,edges,numberFor,nodeDescription){
   }
   resetZoom();
 }
-async function show(action){
+async function show(action,page=resultPage,requestedSegment=segment){
   const mode=currentMode(),direction=$('direction').value,revisionAtStart=revision;
   let input;
-  if(action==='hubs')input={action,page:resultPage,direction,minimum:Number($('minimum').value)};
-  if(action==='paper'&&selected)input={action,page:resultPage,id:selected.id};
-  if(action==='path'&&startPaper&&endPaper)input={action,page:resultPage,segment,start:startPaper.id,end:endPaper.id,direction};
+  if(action==='hubs')input={action,page,direction,minimum:Number($('minimum').value)};
+  if(action==='paper'&&selected)input={action,page,id:selected.id};
+  if(action==='path'&&startPaper&&endPaper)input={action,page,segment:requestedSegment,start:startPaper.id,end:endPaper.id,direction};
   if(!input)return;
   const pin=paperPin();
   const missingPaper=action==='paper'&&pin?'This bookmarked paper is unavailable. Search the current edition for a paper.':undefined;
@@ -298,9 +298,12 @@ $('search-form').onsubmit=e=>{
 };
 $('search-prev').onclick=()=>{if(!busy)search(lastQuery,searchPage-1);};
 $('search-next').onclick=()=>{if(!busy)search(lastQuery,searchPage+1);};
-$('hubs-go').onclick=()=>{if(busy)return;resultPage=0;show('hubs');};$('path-go').onclick=()=>{if(busy)return;resultPage=segment=0;show('path');};
-$('result-prev').onclick=()=>{if(busy)return;resultPage=Math.max(0,resultPage-1);show(resultAction);};$('result-next').onclick=()=>{if(busy)return;resultPage++;show(resultAction);};
-$('segment-prev').onclick=()=>{if(busy)return;segment=Math.max(0,segment-1);resultPage=0;show('path');};$('segment-next').onclick=()=>{if(busy)return;segment++;resultPage=0;show('path');};
+$('hubs-go').onclick=()=>show('hubs',0);
+$('path-go').onclick=()=>show('path',0,0);
+$('result-prev').onclick=()=>show(resultAction,Math.max(0,resultPage-1));
+$('result-next').onclick=()=>show(resultAction,resultPage+1);
+$('segment-prev').onclick=()=>show('path',0,Math.max(0,segment-1));
+$('segment-next').onclick=()=>show('path',0,segment+1);
 async function openExplorer(){
   $('lite-explorer').href=liteExplorers[currentMode()];
   try{

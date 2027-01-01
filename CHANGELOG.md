@@ -26,6 +26,8 @@
 
 - Release an anonymous duel room when both guest identities have been deleted or expired.
 
+- Keep the current Online explorer page and route segment when a request fails so retrying shows the next set of papers in order.
+
 - Restore both papers and the confirmed Online route when returning from Lite, including on the first visit to Between papers.
 
 - Let Online players refresh and resume the same race if its first state read fails.
