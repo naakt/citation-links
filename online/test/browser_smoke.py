@@ -62,6 +62,53 @@ def check_solo_citation_layout(page, url):
     expect(page.locator(".race-destination h2")).to_have_text(race["destination"])
 
 
+def check_duplicate_return_titles(page,url):
+    page.goto(url+"solo.html")
+    page.locator("#start").click()
+    choice=page.locator(".choice:not(.is-target)").first
+    previous=choice.get_attribute("data-paper-id")
+    with page.expect_response(lambda r:r.url==url+"race" and r.request.post_data_json.get("action")=="move") as moved:
+        choice.click()
+    race=moved.value.json()["race"]
+    start=race["route"]["trail"][0]
+    search=page.get_by_role("searchbox")
+    if search.is_visible():
+        search.fill(next(p["title"] for p in race["choices"] if p["id"]==start))
+    page.locator(f'[data-paper-id="{start}"]').click()
+    expect(page.locator(".metric-strip")).to_contain_text("2 hops")
+    def identical_titles(route):
+        if route.request.post_data_json.get("action")!="state":
+            return route.continue_()
+        response=route.fetch()
+        state=response.json()
+        choices=state["race"]["choices"]
+        if len(choices)==1:
+            # Give a sparse catalogue a display-only namesake. The actual
+            # returned ID must still be accepted by the unmodified race API.
+            choices.insert(0,{**choices[0],"id":"fixture-namesake"})
+        assert len({paper["id"] for paper in choices}) >= 2
+        for paper in choices:
+            paper["title"]="Same paper title"
+        route.fulfill(response=response,json=state)
+    page.route(url+"race",identical_titles)
+    page.reload()
+    tools=page.locator("#citation-tools")
+    if tools.evaluate("el=>el.tagName==='DETAILS' && !el.open"): tools.locator("summary").click()
+    page.locator("#race-view").select_option("metro")
+    card=page.locator(f'.choice[data-paper-id="{previous}"]')
+    while not card.count():
+        page.get_by_role("button",name="Next →").click()
+    expect(card).to_contain_text("Return to the paper you just left")
+    expect(card.locator("strong")).to_have_text("Same paper title")
+    with page.expect_response(lambda r:r.url==url+"race" and r.request.post_data_json.get("action")=="move") as returned:
+        card.click()
+    result=returned.value.json()["race"]
+    assert result["currentId"]==previous and result["hops"]==3
+    page.locator("#race-view").select_option("list")
+    page.locator("#race-view").select_option("metro")
+    expect(page.get_by_text("Return to the paper you just left",exact=False)).to_have_count(0)
+
+
 def check_navigation_contrast(page, url):
     page.goto(url+"how-to-play.html")
     for theme in ("light", "dark"):
@@ -108,6 +155,8 @@ def main(url):
         try:
             with browser.new_context(ignore_https_errors=True) as solo_context:
                 check_solo_citation_layout(solo_context.new_page(), url)
+            with browser.new_context(ignore_https_errors=True) as return_context:
+                check_duplicate_return_titles(return_context.new_page(),url)
             check_book_loader(browser, url)
             # Run this navigation sequence apart from the other explorer scenarios.
             with browser.new_context(ignore_https_errors=True) as path_context:
