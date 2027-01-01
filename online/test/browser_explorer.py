@@ -3,6 +3,25 @@ import re
 from playwright.sync_api import expect
 
 
+def check_rotated_hub_history(page, url):
+    page.goto(url + "explore.html#hubs")
+    source = page.locator("#explore-graph .hub-node").first
+    expect(source).to_be_visible()
+    for _ in range(3):
+        page.locator("#explore-zoom-in").click()
+    source.focus()
+    source.evaluate("node => node.scrollIntoView({block:'center', inline:'center'})")
+    expect(source).to_be_in_viewport(ratio=0.5)
+    title = page.locator("#node-title").inner_text()
+    source.press("Enter")
+    expect(page.locator("#result-title")).to_have_text(title)
+    page.set_viewport_size({"width": 844, "height": 390})
+    page.go_back()
+    expect(source).to_be_focused()
+    expect(page.locator("#explore-zoom-level")).to_have_text("300%")
+    expect(source).to_be_in_viewport(ratio=0.5)
+
+
 def check_search_page_retry(page, url):
     page.goto(url+"explore.html#paper")
     next_page = page.locator("#search-next")
@@ -23,6 +42,58 @@ def check_search_page_retry(page, url):
     previous.click()
     expect(counter).to_contain_text("2 /")
     assert page.locator("#search-results strong").all_text_contents() == titles
+
+def check_hub_page_retry(page, url):
+    page.goto(url+"explore.html#hubs")
+    next_page = page.locator("#result-next")
+    previous = page.locator("#result-prev")
+    counter = page.locator("#result-page")
+    expect(counter).to_contain_text("1 /")
+    expect(next_page).to_be_enabled()
+    first_page = page.locator("#explore-list li").all_text_contents()
+    requests = []
+    page.on("request", lambda r: requests.append(r.post_data_json["page"]) if r.url == url+"explore" else None)
+
+    for button, current, target in [(next_page, 1, 2), (previous, 2, 1)]:
+        page.route("**/online/explore", lambda route: route.fulfill(status=429, json={}), times=1)
+        button.click()
+        expect(page.locator("#explore-status")).to_contain_text("Wait before requesting another page")
+        expect(counter).to_contain_text(f"{current} /")
+        button.click()
+        expect(counter).to_contain_text(f"{target} /")
+        assert requests[-2:] == [target-1, target-1], requests
+    assert page.locator("#explore-list li").all_text_contents() == first_page
+
+
+def check_path_segment_retry(page,url):
+    page.goto(url+"explore.html#path")
+    page.get_by_role("button",name="Use as start").first.click()
+    page.get_by_role("button",name="Use as destination").nth(1).click()
+    attempted=[]
+    def segments(route):
+        request=route.request.post_data_json
+        if request.get("action")!="path":return route.continue_()
+        segment=request["segment"]
+        attempted.append(segment)
+        if attempted==[0,1]:return route.fulfill(status=429,json={})
+        papers=[{"id":str(i),"paper":{"id":str(i),"title":"Segment paper "+str(i)},
+                 "step":i,"route":True} for i in range(segment*4,segment*4+5)]
+        route.fulfill(json={"version":"test-edition","reachable":True,"hops":8,"neighborCount":0,
+            "segments":2,"segment":segment,"index":0,"count":1,"path":papers,"items":[],
+            "routeEdges":[{"from":a["id"],"to":b["id"]} for a,b in zip(papers,papers[1:])],"neighborEdges":[]})
+    page.route(url+"explore",segments)
+    page.locator("#path-go").click()
+    expect(page.locator("#segment-page")).to_have_text("1 / 2")
+    before=page.locator("#explore-list li").all_text_contents()
+    page.locator("#segment-next").click()
+    expect(page.locator("#explore-status")).to_contain_text("Wait before requesting another page")
+    expect(page.locator("#segment-page")).to_have_text("1 / 2")
+    assert page.locator("#explore-list li").all_text_contents()==before
+    page.locator("#segment-next").click()
+    expect(page.locator("#segment-page")).to_have_text("2 / 2")
+    assert attempted==[0,1,1]
+    assert page.locator("#explore-list li").all_text_contents()!=before
+
 
 def pace_explorer_request(route):
     # The two automated journeys share the production limit of 12 explorer reads per second.
@@ -68,11 +139,24 @@ def check_path_edits_after_back(page, url):
     page.get_by_role("button", name="Use as destination").nth(1).click()
     page.locator("#path-go").click()
     node = page.locator("#explore-graph .hub-node").first
+    page.locator("#explore-zoom-in").click()
+    page.locator("#explore-zoom-in").click()
+    node.focus()
+    viewport = page.locator("#explore-graph").locator("..")
+    # A short viewport guarantees real travel in both axes; it persists when
+    # the result is repainted in this document during paper navigation.
+    viewport.evaluate("el => {el.style.height='100px';el.style.maxHeight='100px';el.style.overflow='auto';el.scrollTo(82,91)}")
+    offsets = viewport.evaluate("el => [el.scrollLeft, el.scrollTop]")
+    assert min(offsets) > 0, offsets
     node.press("Enter")
     expect(page).to_have_url(re.compile(r"#paper\?"))
+    expect(page.locator("#result-title")).to_be_focused()
+    expect(page.locator("#explore-zoom-level")).to_have_text("Fit")
     expect(switch).to_have_attribute("href", "/play/paper.html")
     page.go_back()
     expect(node).to_be_focused()
+    expect(page.locator("#explore-zoom-level")).to_have_text("200%")
+    assert viewport.evaluate("el => [el.scrollLeft, el.scrollTop]") == offsets
     expect(switch).to_have_attribute("href", "/play/between.html")
 
     query = page.locator("#query")

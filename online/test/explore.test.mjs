@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createExplorer,canExplore} from '../explore.mjs';
-import {model,version,initRaces,raceRequest} from '../races.mjs';
+import {createExplorer,blockingActivity} from '../explore.mjs';
+import {model,version,initRaces,raceRequest,currentActivity} from '../races.mjs';
 import {identities} from '../identity.mjs';
 import {shortest} from '../../shared/play/core.mjs';
 test('edition explorer bounds search, one-hop citation directions and BFS route pages',()=>{
@@ -20,13 +20,47 @@ test('edition explorer bounds search, one-hop citation directions and BFS route 
 test('exploration is unavailable while same anonymous identity races or queues',t=>{
   const {db}=identities(':memory:');t.after(()=>db.close());initRaces(db);
   db.prepare('INSERT INTO players VALUES (?,?,?)').run('guest','hash',9999999999999);
-  assert.equal(canExplore(db,'guest',1000,version),true);
+  assert.equal(blockingActivity(db,'guest',1000,version),null);
   const {race}=raceRequest(db,'guest',{action:'start'},1000);
-  assert.equal(canExplore(db,'guest',1000,version),false);
+  assert.equal(blockingActivity(db,'guest',1000,version),'solo');
   raceRequest(db,'guest',{action:'quit',id:race.id,sequence:race.sequence},2000);
   raceRequest(db,'guest',{action:'enqueue'},2001);
-  assert.equal(canExplore(db,'guest',2001,version),false);
-  raceRequest(db,'guest',{action:'dequeue'},2002);assert.equal(canExplore(db,'guest',2002,version),true);
+  assert.equal(blockingActivity(db,'guest',2001,version),'multiplayer');
+  raceRequest(db,'guest',{action:'dequeue'},2002);assert.equal(blockingActivity(db,'guest',2002,version),null);
+  const {room}=raceRequest(db,'guest',{action:'create'},2003);
+  assert.equal(blockingActivity(db,'guest',2003,version),'multiplayer');
+  assert.equal(blockingActivity(db,'other',2003,version),null);
+  raceRequest(db,'guest',{action:'leave',code:room.code},2004);
+  assert.equal(blockingActivity(db,'guest',2004,version),null);
+  const daily=raceRequest(db,'guest',{action:'daily'},2005).race;
+  assert.equal(currentActivity(db,'guest',2005).mode,'solo');
+  assert.equal(blockingActivity(db,'guest',2005,version),currentActivity(db,'guest',2005).mode);
+  raceRequest(db,'guest',{action:'quit',id:daily.id,sequence:daily.sequence},2006);
+  const settings={duration:300,maxHops:model.papers.size,modifier:'standard',challenge:null,
+    targetHint:true,linkHints:true,predictedHops:null};
+  const custom=raceRequest(db,'guest',{action:'start',settings},2007).race;
+  assert.equal(blockingActivity(db,'guest',2007,version),'custom');
+  // Older custom races can have a ranked flag without an explicit mode.
+  db.prepare("UPDATE races SET state=json_remove(state,'$.mode') WHERE player=?").run('guest');
+  assert.equal(blockingActivity(db,'guest',2007,version),'custom');
+  assert.equal(blockingActivity(db,'guest',2007,version),currentActivity(db,'guest',2007).mode);
+  const deadline=2007+custom.duration*1000;
+  assert.equal(blockingActivity(db,'guest',deadline,version),null);
+  db.prepare('INSERT INTO players VALUES (?,?,?)').run('peer','peer-hash',9999999999999);
+  const {room:rematchRoom}=raceRequest(db,'peer',{action:'create'},deadline+1);
+  raceRequest(db,'guest',{action:'join',code:rematchRoom.code},deadline+2);
+  raceRequest(db,'peer',{action:'launch',code:rematchRoom.code},deadline+3);
+  for(const name of ['peer','guest']){
+    const {race}=raceRequest(db,name,{action:'state'},deadline+6000);
+    raceRequest(db,name,{action:'quit',id:race.id,sequence:race.sequence},deadline+6001);
+  }
+  assert.equal(raceRequest(db,'guest',{action:'state'},deadline+6002).room.phase,'finished');
+  assert.equal(currentActivity(db,'guest',deadline+6002).mode,'multiplayer');
+  assert.equal(blockingActivity(db,'guest',deadline+6002,version),currentActivity(db,'guest',deadline+6002).mode);
+  for(const name of ['guest','peer'])raceRequest(db,name,{action:'leave',code:rematchRoom.code},deadline+6003);
+  raceRequest(db,'guest',{action:'enqueue'},deadline+6004);
+  raceRequest(db,'peer',{action:'enqueue'},deadline+6005);
+  assert.equal(blockingActivity(db,'guest',deadline+6006,version),'multiplayer');
 });
 
 import {createApp} from '../server.mjs';
@@ -45,7 +79,9 @@ test('explorer HTTP is cookie-authenticated, origin-checked, read-only and unava
   const search=await post('explore',input,cookie);
   assert.equal(search.status,200);assert.equal((await search.json()).version,version);
   const {race}=await post('race',{action:'start'},cookie).then(r=>r.json());
-  assert.equal((await post('explore',input,cookie)).status,409);
+  const blocked=await post('explore',input,cookie);
+  assert.equal(blocked.status,409);
+  assert.deepEqual(await blocked.json(),{error:409,mode:'solo'});
   const state=await post('race',{action:'state'},cookie).then(r=>r.json());
   assert.equal(state.race.sequence,race.sequence);assert.equal(state.race.hops,race.hops);
   await post('race',{action:'quit',id:race.id,sequence:race.sequence},cookie);

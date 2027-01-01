@@ -40,7 +40,7 @@ stack build online
 stack up -d --no-build --pull never --wait --wait-timeout 90
 curl -fsS "$ONLINE_ORIGIN/online/me" | grep -q '"player":null'
 curl -fsS "$ONLINE_ORIGIN/online/" | grep -q 'Research Race Online'
-sh check.sh "$ONLINE_ORIGIN" /play/
+sh check.sh "$ONLINE_ORIGIN" /play/ 1
 
 # Both containers share one CPU and retain the actual production memory,
 # swap and PID limits. The load driver runs on the test host, not in the VPS.

@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {DatabaseSync} from 'node:sqlite';
 import {identities} from '../identity.mjs';
-import {initRaces,current,maintain,raceRequest,model} from '../races.mjs';
+import {initRaces,current,leaderboard,maintain,raceRequest,model} from '../races.mjs';
 import {createApp} from '../server.mjs';
 import {shortest} from '../../shared/play/core.mjs';
 
@@ -49,7 +53,7 @@ test('six can launch and an older oversized lobby must shrink before launch',t=>
 });
 
 test('one challenge and clock, separate progress, ranked results, timeout and exit',t=>{
-  const {send,advance,read}=fixture(t);
+  const {db,send,advance,read}=fixture(t);
   const {code}=send(1,'create').room;
   send(2,'join',{code});
   let {race}=send(1,'launch',{code});
@@ -71,9 +75,14 @@ test('one challenge and clock, separate progress, ranked results, timeout and ex
   advance(300000);
   assert.equal(send(1).room.phase,'finished');
   assert.equal(send(2).race.status,'timeout');
+  const board=leaderboard(db);
+  assert.equal(board.length,1);
+  assert.equal(board[0].name,'user1');
+  assert.equal(board[0].points,race.points);
   send(1,'leave',{code});
   assert.equal(send(1).recent.length,1);
   send(2,'leave',{code});
+  assert.deepEqual(leaderboard(db),board);
   assert.equal(send(2,'start').race.status,'running');
 });
 
@@ -204,9 +213,16 @@ test('abandoned private round expires from launch and maintenance releases room 
 
 test('six concurrent HTTP quits finish a private room and six concurrent leaves release it',async t=>{
   const origin='https://game.example.org';
-  const app=createApp({file:':memory:',origin});
+  const directory=mkdtempSync(join(tmpdir(),'citation-room-exits-'));
+  const file=join(directory,'state.sqlite');
+  const app=createApp({file,origin});
+  const stored=new DatabaseSync(file,{readOnly:true});
+  t.after(async()=>{
+    stored.close();
+    await new Promise(resolve=>app.close(resolve));
+    rmSync(directory,{recursive:true,force:true});
+  });
   await new Promise(resolve=>app.listen(0,'127.0.0.1',resolve));
-  t.after(()=>new Promise(resolve=>app.close(resolve)));
   const base='http://127.0.0.1:'+app.address().port+'/online/';
   const post=(path,input,cookie='')=>fetch(base+path,{
     method:'POST',headers:{origin,cookie,'content-type':'application/json'},body:JSON.stringify(input)
@@ -234,8 +250,28 @@ test('six concurrent HTTP quits finish a private room and six concurrent leaves 
   assert.equal(finished.room.phase,'finished');
   assert.equal(finished.room.players.length,6);
   assert.ok(finished.room.players.every(p=>p.status==='quit'));
+  await Promise.all(guests.map((cookie,i)=>race(cookie,'ready',{code,id:states[i].race.id,ready:true})));
+  assert.equal(stored.prepare('SELECT count(*) AS n FROM rematch_ready').get().n,6);
+  const response=await post('identity',{});
+  assert.equal(response.status,200);
+  const other=response.headers.get('set-cookie').split(';')[0];
+  const second=await race(other,'create');
+  const unrelated=stored.prepare('SELECT player FROM members WHERE code=?').all(second.room.code);
+  assert.equal(unrelated.length,1);
+  const names=stored.prepare('SELECT player FROM members WHERE code=?').all(code).map(row=>row.player);
+  assert.equal(names.length,6);
   const left=await Promise.all(guests.map(cookie=>race(cookie,'leave',{code})));
   assert.ok(left.every(s=>s.room===null));
+  // An empty finished room rejects joins but would still count against the 16-room limit.
+  for(const table of ['rooms','members']){
+    assert.equal(stored.prepare('SELECT count(*) AS n FROM '+table+' WHERE code=?').get(code).n,0,table);
+  }
+  for(const table of ['rematch_ready','results']){
+    assert.equal(stored.prepare('SELECT count(*) AS n FROM '+table+' WHERE player IN (?,?,?,?,?,?)').get(...names).n,0,table);
+  }
+  assert.deepEqual(stored.prepare('SELECT player FROM members WHERE code=?').all(second.room.code),unrelated);
+  assert.equal((await race(other,'state')).room.code,second.room.code);
+  assert.ok(left.every((state,i)=>state.race?.status==='quit' && state.race.id===states[i].race.id));
   const expiredInvite=await post('race',{action:'join',code},guests[0]);
   assert.equal(expiredInvite.status,409);
   const fresh=(await race(guests[0],'create')).room.code;

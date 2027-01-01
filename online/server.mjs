@@ -7,7 +7,7 @@ import {identities, requireThat, clearGuestCookie} from './identity.mjs';
 import {limiter} from './limits.mjs';
 import {currentActivity,latestDossier,recentScores} from './races.mjs';
 import {progressView} from './progress.mjs';
-import {createExplorer,canExplore} from './explore.mjs';
+import {createExplorer,blockingActivity} from './explore.mjs';
 
 const explore=createExplorer(model,version);
 const assets = new Map([
@@ -139,7 +139,12 @@ export function createApp({file,origin,privacyContact=process.env.PUBLIC_PRIVACY
       }
       if(path==='/explore'){
         requireThat(exploreGlobal('all',12)&&explorePlayer(player,30),429);
-        requireThat(canExplore(db,player,Date.now(),version),409);return send(explore(input));
+        const mode=blockingActivity(db,player,Date.now(),version);
+        if(mode){
+          res.statusCode=409;
+          return send({error:409,mode});
+        }
+        return send(explore(input));
       }
       requireThat(false,404);
     } catch (error) {

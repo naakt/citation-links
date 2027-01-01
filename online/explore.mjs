@@ -44,11 +44,20 @@ export function createExplorer(model,version){
     requireThat(false);
   };
 }
-export function canExplore(db,player,now,version){
-  // This is a convenience guard, not anti-cheat: another browser can browse
-  // public bibliography. Do not claim that public citation data are secret.
-  return !db.prepare(`SELECT 1 FROM races WHERE player=? AND version=? AND json_extract(state,'$.status')='running'
-    AND json_extract(state,'$.costVersion')=? AND json_extract(state,'$.deadline')>?`).get(player,version,COST_VERSION,now)&&
-    !db.prepare('SELECT 1 FROM waiting WHERE player=? AND expires>?').get(player,now)&&
-    !db.prepare(`SELECT 1 FROM members JOIN rooms USING(code) WHERE player=? AND rules=? AND phase IN ('waiting','racing') AND expires>?`).get(player,version+'-'+COST_VERSION,now);
+// A room (including a paired duel) takes precedence over its individual race rows.
+export function blockingActivity(db,player,now,version){
+  return db.prepare(`
+    SELECT CASE
+      WHEN EXISTS (SELECT 1 FROM waiting WHERE player=:player AND expires>:now)
+        OR EXISTS (SELECT 1 FROM members JOIN rooms USING(code)
+          WHERE player=:player AND rules=:rules AND phase IN ('waiting','racing') AND expires>:now)
+      THEN 'multiplayer'
+      ELSE (SELECT CASE WHEN json_extract(state,'$.mode')='custom'
+                         OR (json_extract(state,'$.mode') IS NULL AND json_type(state,'$.ranked')='false')
+                        THEN 'custom' ELSE 'solo' END
+            FROM races WHERE player=:player AND version=:version
+              AND json_extract(state,'$.status')='running'
+              AND json_extract(state,'$.costVersion')=:cost AND json_extract(state,'$.deadline')>:now)
+    END AS mode
+  `).get({player,now,version,rules:version+'-'+COST_VERSION,cost:COST_VERSION}).mode;
 }

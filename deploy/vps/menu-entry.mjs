@@ -2,6 +2,9 @@
 export function addOnlineEntry(returning){
   const menu=document.getElementById('menu');
   const choices=menu.querySelector('.menu-options');
+  const explorer=document.getElementById('menu-explore');
+  explorer.href='/online/explore.html';
+  explorer.querySelector('strong').textContent='Explore Online papers';
   document.querySelector('#menu-leaderboard strong').textContent='Local scores and history';
   const onlineScores=document.createElement('a');
   onlineScores.href='/online/account.html#recent-scores';
@@ -96,7 +99,17 @@ export function addOnlineEntry(returning){
     }
   };
   label();
-  new MutationObserver(refresh).observe(menu,{attributes:true,attributeFilter:['hidden']});
+  const edition=document.querySelector('#brand-menu small');
+  const localEdition=edition?.textContent, localTitle=document.title;
+  function showMenuEdition(){
+    if(edition)edition.textContent=menu.hidden?localEdition:'ONLINE';
+    document.title=menu.hidden?localTitle:'Main menu · Research Race Online';
+  }
+  showMenuEdition();
+  new MutationObserver(()=>{
+    showMenuEdition();
+    refresh();
+  }).observe(menu,{attributes:true,attributeFilter:['hidden']});
   window.addEventListener('pageshow',()=>{starting=false;button.disabled=false;refresh();});
   window.addEventListener('focus',refresh);
   refresh();

@@ -44,6 +44,8 @@ done
 
 fi
 
+python3 deploy/vps/test_chunked_marker.py
+
 # Exercise release decisions offline. Never start the production project in CI.
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -60,12 +62,29 @@ MOCK
 cat > "$work/curl" <<'MOCK'
 #!/bin/sh
 case "$*" in
+    *online/me)
+        identity='{"player":null}'
+        printf '%s\n%s' "${IDENTITY_JSON:-$identity}" "${API_STATUS:-200}"
+        [ "${SHORT_API_PATH:-}" != /online/me ] || exit 18
+        ;;
+    *online/health)
+        printf '{"ok":%s,"catalogVersion":"%s"}\n%s' "${HEALTH_OK:-true}" "${HEALTH_VERSION:-$CATALOG_VERSION}" "${API_STATUS:-200}"
+        [ "${SHORT_API_PATH:-}" != /online/health ] || exit 18
+        ;;
     *redirect_url*) printf https://game.example.org/play/;;
     *http_code*) printf 404;;
     *manifest.json*) echo '"datasets"';;
+    *online/solo.html*) echo "${SOLO_PAGE:-id=\"start\"}";;
+    *online/multiplayer.html*) echo 'id="join"';;
+    *online/custom.html*) echo 'id="custom-start"';;
+    *online/app.mjs*) echo "${RACE_MIME:-text/javascript}";;
+    *online/) echo 'href="./solo.html" href="./custom.html"'; [ "${MISSING_MULTIPLAYER:-0}" = 1 ] || echo 'href="./multiplayer.html"';;
     *core.mjs*) echo 'Content-Type: text/javascript';;
     *play/) echo 'id="menu-play"';;
 esac
+if [ -n "${SHORT_TRANSFER_PATH:-}" ]; then
+    case "$*" in *"$SHORT_TRANSFER_PATH") exit 18;; esac
+fi
 MOCK
 cat > "$work/df" <<'MOCK'
 #!/bin/sh
@@ -73,6 +92,18 @@ printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\nmock 20000000
 MOCK
 chmod +x "$work/docker" "$work/curl" "$work/df"
 export PATH="$work:$PATH"
+sh deploy/vps/check.sh https://game.example.org /play/ 1
+if MISSING_MULTIPLAYER=1 sh deploy/vps/check.sh https://game.example.org /play/ 1; then exit 1; fi
+if SOLO_PAGE=fallback sh deploy/vps/check.sh https://game.example.org /play/ 1; then exit 1; fi
+if RACE_MIME=text/html sh deploy/vps/check.sh https://game.example.org /play/ 1; then exit 1; fi
+# Curl can return useful-looking headers or a partial body and still fail.
+for path in /play/core.mjs /online/solo.html /online/app.mjs; do
+    if SHORT_TRANSFER_PATH="$path" sh deploy/vps/check.sh https://game.example.org /play/ 1; then
+        echo "Incomplete transfer accepted for $path" >&2
+        exit 1
+    fi
+done
+SOLO_PAGE=fallback sh deploy/vps/check.sh https://game.example.org /play/ 0
 mkdir -p "$RELEASE_LOCK_DIR"
 (
     flock -n 8
@@ -106,4 +137,20 @@ if grep -q ' up ' "$TRACE"; then exit 1; fi
 : > "$TRACE"
 if ONLINE=1 STATE_MOUNT="$work/unmounted" sh deploy/vps/release.sh deploy game.example.org; then exit 1; fi
 test ! -s "$TRACE"
-echo 'Release command checks passed' 
+version=computer-0123456789abcdef01234567
+ONLINE=1 CATALOG=1 CATALOG_VERSION=$version sh deploy/vps/release.sh verify game.example.org
+for path in /online/me /online/health; do
+    if ONLINE=1 CATALOG=1 CATALOG_VERSION=$version SHORT_API_PATH=$path sh deploy/vps/release.sh verify game.example.org; then
+        echo "Verification accepted an incomplete $path response" >&2
+        exit 1
+    fi
+done
+if ONLINE=1 IDENTITY_JSON='{"player":null' sh deploy/vps/release.sh verify game.example.org; then exit 1; fi
+if ONLINE=1 IDENTITY_JSON='{}' sh deploy/vps/release.sh verify game.example.org; then exit 1; fi
+if ONLINE=1 API_STATUS=302 sh deploy/vps/release.sh verify game.example.org; then exit 1; fi
+if ONLINE=1 CATALOG=1 CATALOG_VERSION=$version HEALTH_OK=false sh deploy/vps/release.sh verify game.example.org; then exit 1; fi
+if ONLINE=1 CATALOG=1 CATALOG_VERSION=$version HEALTH_VERSION=wrong sh deploy/vps/release.sh verify game.example.org; then exit 1; fi
+bundled=$(PYTHONPATH=deploy/vps python3 -B -c 'from public_hosting import bundled_version;print(bundled_version())')
+ONLINE=1 CATALOG=0 HEALTH_VERSION=$bundled sh deploy/vps/release.sh verify game.example.org
+if ONLINE=1 CATALOG=0 HEALTH_VERSION=$bundled HEALTH_OK=false sh deploy/vps/release.sh verify game.example.org; then exit 1; fi
+echo 'Release command checks passed'

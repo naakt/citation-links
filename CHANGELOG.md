@@ -2,23 +2,44 @@
 
 ## Unreleased
 
+- Give Library Mode the full viewport. Show one action in reach, move citations and the floor plan into a journal, and group settings in a pause menu. Smooth edges with native WebGL anti-aliasing and prefiltered textures. Stop rendering while paused and scale resolution inside each graphics budget.
+
+- Cast volumetric light through tall stained-glass windows in all seven libraries. Illuminated dust, floor patterns and pendant lighting follow an accelerated day, local clock or fixed time. Reduced motion starts with the sun and dust still.
+
+- Add an untimed 3D Library Mode to Lite with seven rooms, first- and third-person navigation, a glowing trail and shelf retrieval using the public arXiv graph. Three animated scholars in weathered robes offer stack clues. Fine dust catches lantern, pendant and jewel light. Connected-paper labels and dead-end returns follow standard race rules.
+
 - Preserve a pending switch to solo when a waiting-room tab becomes visible during a queue refresh.
 
 - Reuse the academic snapshot when a player opens a pinned Lite challenge from the VPS main menu.
 
 - Explain the first citation choice and let waiting players switch directly to a five-minute solo race.
 
+- Verify the Online Solo, Multiplayer and Custom entry pages and the shared race module during a combined VPS release.
+
 - Read each room roster once per poll and send fresh standings without repeating unchanged citation choices.
 
 - Defer the Lite dataset on the VPS main menu and reuse the authenticated race state after one-tap Online start.
 
+- Preserve zoom, page and keyboard focus when inspecting the current paper in the Online citation graph.
+
 - Show the anonymous 1v1 queue size when opening Multiplayer and during existing queue updates.
 
+- Compact the Online race header on phones and reveal author details on demand.
+
+- Show the destination and current paper together in Online races. The citation view and hint sit above a wider list with two desktop columns and one mobile column.
+
+- Show the hop cost of a return in Subway Transit, retain the journey while filtering departures, and name the Online dead-end return destination.
+
 - Show a full-room message and a link back to multiplayer options when a private room reaches six players. Clear the warning when the player opens another invitation or edits the room code.
+
+- Restore the Online paper graph on browser Back without running a blank search when the player was only browsing connections.
 
 - Confirm one Online hop at a time when players tap twice or a room refresh is underway.
 
 - Keep an Online room invitation available to retry when another tab has an active game.
+
+- Return directly to an active Online race or multiplayer room from the explorer’s conflict message.
+- Show Research Race Online in the header and browser tab on the Online-enabled VPS main menu. Local Play keeps its Lite label.
 
 - Use the small Online activity summary to show and confirm Resume on the shared main menu.
 
@@ -26,17 +47,28 @@
 
 - Show a small page-turning book during foreground loads in Lite and Online. Reduced-motion mode shows a still book.
 
+- Keep the Online citation graph’s zoom and scroll position when returning from a linked paper. Bring the focused paper into view after a screen resize.
+
 - Limit private VPS rooms to six players including the host and show occupancy in the lobby.
 
 - Release an anonymous duel room when both guest identities have been deleted or expired.
+
+- Put citation direction directly below each paper title and display year and authors together in Lite and Online.
+- Keep the current Online explorer page and route segment when a request fails so retrying shows the next set of papers in order.
 
 - Restore both papers and the confirmed Online route when returning from Lite, including on the first visit to Between papers.
 
 - Let Online players refresh and resume the same race if its first state read fails.
 
+- Show the previous paper after each Online hop. The complete timeline is available in the post-race dossier.
+
 - In Between papers, keep the latest search and endpoints after returning from a paper. Reload waits for Find path after an endpoint or direction changes.
 
+- Load only the fictional demo when entering Lite guided practice from the Online guide.
+
 - Return to the main menu from the Research Race Online banner on every Online page. The account page links to the active paper explorer and labels the Lite practice and bibliography links.
+
+- Open the active Online paper catalogue directly from the VPS main menu. The static menu labels its browser catalogue as Lite.
 
 - Carry the current explorer mode across when switching from Online to Lite.
 
@@ -98,6 +130,8 @@
 
 - Add lightweight periodic readiness/resource/backup monitoring and systemd journal alerts; document independent external uptime escalation.
 
+- Reject incomplete Online identity and catalogue-health responses during VPS release verification.
+
 - Add explicit loopback-only Cloudflare Tunnel release profile, preserving the public HTTPS cookie origin and trusted proxy boundary; retain direct rollback.
 
 - Integrate the opt-in SSH-preserving Debian guard, timed firewall rollback, review instructions and isolated network-namespace QA.
@@ -131,7 +165,11 @@
 - Make Fog Atlas a true blind-frontier exploration presentation: reveal unknown paper identities only after travel, mark visited/return tiles, disable hidden-title filtering and cursor ghosts, restrict the live graph to revealed choices, and lock the selected view for the race. Gallery entry defaults the optional target hint off; scoring and public data remain unchanged.
 - Improve responsive mode layouts, move navigation controls before dense choice banks, compact journey history, keep Branching Tree inspection actions above siblings on narrow panels, and return touch players to the current paper after a hop. Add desktop, portrait, landscape, theme and discovery regression coverage.
 
+- Tab through the six Lite mode cards in their displayed order.
+
 - Add a dedicated Other game modes gallery to the home menu with five themed selectable cards. Quick Play and new Custom races explicitly start in Classic list.
+
+- Reduce static asset requests when changing rooms or graphics quality in 3D Library Mode.
 - Preserve alternative navigation context when no choices match a filter, improve keyboard paging and dungeon arrow-key handling, center single graph nodes, connect subway journey stops, and avoid repeated route scans or full exit-bank copies. Suppress branch projections immediately before automatic rescue.
 - Compact the README into core and alternative mode overviews; retain detailed gameplay and deployment guidance in docs/GAMEPLAY.md. Expand desktop/mobile gallery and empty-filter regression coverage.
 

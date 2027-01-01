@@ -24,7 +24,7 @@ The main menu opens at `/play/`. Choose **Local Play** for a browser race or **O
 | --- | --- |
 | **Quick Play** | Start a random five-minute Standard race in Classic list. |
 | **Custom race** | Select a collection, challenge, time limit and optional rules. |
-| **Guided practice** | Learn in four fictional hops, without scoring. |
+| **Guided practice** | Learn in four fictional hops, without scoring. The practice link in the Online guide opens the demo directly. |
 | **[Explore citation links](https://naakt.github.io/citation-links/play/explore.html)** | Browse citation hubs, [individual papers](https://naakt.github.io/citation-links/play/paper.html) and [paths between papers](https://naakt.github.io/citation-links/play/between.html) without a timer. |
 
 Reach the target in as few hops as possible. Completed races earn a score based on path efficiency, time, hints and optional predictions. Review the route in a research dossier, compare local scores and achievements, or use your own bibliography. See the [complete gameplay guide](docs/GAMEPLAY.md) for all rules, modifiers and features.
@@ -33,7 +33,9 @@ In **Online Play**, open **Solo Race** for ranked Quick Play or **Multiplayer Ro
 
 ## Other game modes
 
-Open **Local Play**, then **Other game modes**, and select a card. All five modes share the existing citation graph, race rules, themes and results. Choose a challenge before starting.
+Open **Local Play**, then **Other game modes**, and select a card. **3D Library Mode** opens a separate untimed, unranked shelf hunt. Explore seven rooms, ask Mira, Theo or Sofia for clues, and retrieve connected papers until you reach the target. Press **J** for your research journal or **Esc** to pause, change libraries and adjust the stained-glass lighting. See the [Library Mode guide](tools/lite/library-mode/README.md) for controls, content, validation and static hosting.
+
+The five timed views share race rules, themes and results. Choose a challenge before starting.
 
 | Mode | Navigation |
 | --- | --- |
@@ -60,8 +62,11 @@ git switch main
 git pull --ff-only
 python3 tools/lite/validate_pages.py
 node --test tools/lite/tests/core.test.mjs
+python3 tools/lite/library-mode/build_catalog.py
+node tools/lite/library-mode/verify-content.mjs
+node --test tools/lite/library-mode/tests/*.test.mjs
 python3 -m unittest discover -s tools/lite/tests -p 'test_*.py'
-for file in lite/play/*.mjs shared/play/*.mjs online/dashboard/dashboard.js; do node --check "$file" || exit 1; done
+for file in lite/play/*.mjs lite/play/library-mode/*.mjs shared/play/*.mjs online/dashboard/dashboard.js; do node --check "$file" || exit 1; done
 ```
 
 Browser QA (required in Pages CI):
@@ -72,6 +77,7 @@ python3 -m venv .lite-test-env
 .lite-test-env/bin/python -m pip check
 .lite-test-env/bin/python -m playwright install chromium
 .lite-test-env/bin/python tools/lite/tests/browser_smoke.py
+.lite-test-env/bin/python tools/lite/library-mode/tests/browser_smoke.py
 ```
 
 Serve the staged Pages artifact from a fresh output directory:

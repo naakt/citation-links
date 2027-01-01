@@ -3,15 +3,34 @@ set -eu
 origin=${1:?Usage: sh check.sh https://game.example.org}
 origin=${origin%/}
 root=${2:-/play/}
+online=${3:-0}
+case "$online" in 0|1) ;; *) echo "Invalid Online profile"; exit 2;; esac
 case "$root" in /play/|/online/) ;; *) echo "Invalid expected root"; exit 2;; esac
-get() { curl --fail --silent --show-error --max-time 15 "$origin$1"; }
-get /play/ | grep -q 'id="menu-play"'
-get /play/app.mjs >/dev/null
-get /play/manifest.json | grep -q '"datasets"'
-curl -fsSI --max-time 15 "$origin/play/core.mjs" | grep -iq '^content-type: .*javascript'
-test "$(curl -sS --max-time 15 -o /dev/null -w '%{redirect_url}' "$origin/")" = "$origin$root"
-if [ "$root" = /online/ ]; then get /online/ | grep -q "Research Race Online"; fi
+require_marker() {
+    # Use the same one-MiB response bound as the direct public verifier.
+    body=$(python3 "$(dirname "$0")/bounded_get.py" "$origin$1") || return $?
+    shift
+    for marker do
+        printf '%s\n' "$body" | grep -Fq "$marker" || return 1
+    done
+}
+require_marker /play/ 'id="menu-play"'
+curl -fsS --max-time 15 "$origin/play/app.mjs" >/dev/null
+require_marker /play/manifest.json '"datasets"'
+headers=$(curl -fsSI --max-time 15 "$origin/play/core.mjs")
+printf '%s\n' "$headers" | grep -iq '^content-type: .*javascript'
+redirect=$(curl -sS --max-time 15 -o /dev/null -w '%{redirect_url}' "$origin/")
+test "$redirect" = "$origin$root"
+if [ "$online" = 1 ] || [ "$root" = /online/ ]; then
+    require_marker /online/ 'href="./solo.html"' 'href="./multiplayer.html"' 'href="./custom.html"'
+    require_marker /online/solo.html 'id="start"'
+    require_marker /online/multiplayer.html 'id="join"'
+    require_marker /online/custom.html 'id="custom-start"'
+    mime=$(curl -fsS --max-time 15 -o /dev/null -w '%{content_type}' "$origin/online/app.mjs")
+    printf '%s\n' "$mime" | grep -iq javascript
+fi
 for file in dashboard.js data/stats.json .git/config; do
-    test "$(curl -sS --max-time 15 -o /dev/null -w '%{http_code}' "$origin/$file")" = 404
+    code=$(curl -sS --max-time 15 -o /dev/null -w '%{http_code}' "$origin/$file")
+    test "$code" = 404
 done
-echo "Lite checks passed at $origin"
+echo "Release routes verified at $origin"

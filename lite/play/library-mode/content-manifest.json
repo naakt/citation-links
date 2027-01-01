@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "levels": {
+    "id": "library-levels",
+    "name": "Library rooms",
+    "file": "levels.json",
+    "bytes": 15680,
+    "sha256": "0b9b9b226169d78447f726c3c3e8184a3c8ceba30b32c755eb4918c0f17a43fa"
+  },
+  "defaultCatalogue": "arxiv-starter",
+  "catalogues": [
+    {
+      "id": "arxiv-starter",
+      "name": "arXiv · interdisciplinary research",
+      "file": "catalog.json",
+      "bytes": 38538,
+      "sha256": "ff62801dbefe0f0d751f76fdb7476fd7509eb9508c0f4409f9bfd611c257bc3b"
+    }
+  ]
+}

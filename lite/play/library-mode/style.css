@@ -1,0 +1,205 @@
+:root {
+  color-scheme: dark;
+  --ink: #111918;
+  --ivory: #fff6de;
+  --gold: #eed098;
+  --soft: #c3c6b9;
+  --rule: #eaca8c42;
+  --accent: #87e0cb;
+  --edge: clamp(14px, 2.7vw, 36px);
+  --serif: Georgia, 'Times New Roman', serif;
+  font: 16px/1.5 system-ui, sans-serif;
+  color: var(--ivory);
+  background: var(--ink);
+  accent-color: var(--gold);
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body, h1, h2, p { margin: 0 }
+body { overflow: hidden }
+button, select, input, summary, .brand {
+  color: inherit;
+  font: inherit;
+  min-height: 44px;
+  min-width: 44px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button, select, input {
+  background: #101714;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: .5rem .85rem;
+}
+select, input { width: 100%; min-width: 0; margin: 0 }
+input[type=range] { padding: 0 }
+input[type=search] { cursor: text }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px }
+button:disabled, select:disabled { opacity: .58; cursor: default }
+button:enabled:hover, select:hover, input:hover, .choice[aria-pressed=true] {
+  border-color: var(--gold);
+  background-color: #29312b;
+}
+#stage, #scene { width: 100%; height: 100vh; height: 100dvh }
+#scene { display: block; outline: none; touch-action: none; user-select: none; cursor: grab }
+#scene:active { cursor: grabbing }
+#hud, #loading {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(#0b100f45, transparent 18%, transparent 82%, #0b100f35);
+}
+#hud button, #npc-dialog, #loading { pointer-events: auto }
+#loading {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  padding: 24px;
+  text-align: center;
+  background: radial-gradient(ellipse at center, #21302a, #0b100f);
+  font: 1.15rem/1.5 var(--serif);
+  color: var(--gold);
+}
+.corner, #interact, #npc-dialog, #status {
+  color: var(--ivory);
+  background: #0c1514e8;
+  border: 1px solid #ead3a464;
+  box-shadow: 0 3px 14px #0005;
+}
+.corner {
+  position: absolute;
+  top: max(var(--edge), env(safe-area-inset-top));
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--gold);
+}
+.corner svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round }
+#pause { right: max(var(--edge), env(safe-area-inset-right)) }
+#open-journal { left: max(var(--edge), env(safe-area-inset-left)) }
+#objective {
+  position: absolute;
+  left: 54px;
+  width: max-content;
+  max-width: min(390px, 100vw - 2 * var(--edge) - 114px);
+  text-align: left;
+  background: #0c1514e8;
+  padding: 8px 14px 10px;
+  border-radius: 6px;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .32s, visibility .32s;
+}
+#objective.reveal, #open-journal:is(:hover, :focus-visible) #objective {
+  visibility: visible;
+  opacity: 1;
+}
+.kicker { font: 600 .7rem/1.4 system-ui, sans-serif; color: var(--gold); text-transform: uppercase; letter-spacing: .14em }
+#next-title {
+  color: var(--ivory);
+  font: 1.08rem/1.22 var(--serif);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+  overflow: hidden;
+}
+.foot {
+  position: absolute;
+  bottom: max(6%, env(safe-area-inset-bottom), 18px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(90%, 32rem);
+  display: grid;
+  justify-items: center;
+}
+#interact { display: flex; align-items: center; gap: .75rem; border-radius: 32px; padding: 10px 20px; font-size: .94rem }
+kbd { font: 600 .78rem system-ui; padding: .14rem .42rem; border: 1px solid currentColor; border-radius: 4px }
+#interact kbd { color: var(--gold) }
+#status, #npc-dialog { padding: 14px 18px; border-radius: 8px }
+#npc-dialog { display: flex; align-items: flex-start; gap: 1rem; font: 1.1rem/1.45 var(--serif) }
+#npc-name { color: var(--gold); font-weight: normal; font-style: italic }
+#stick, #thumb { position: absolute; border-radius: 50%; background: #ffefd530; border: 1px solid #fff9 }
+#stick { width: 94px; height: 94px; margin: -47px; display: grid; place-items: center }
+#thumb { width: 36px; height: 36px; background: #ffefd5aa }
+
+/* Only the open page is interactive. The game stays visible behind it. */
+dialog {
+  width: min(580px, 100% - 24px);
+  max-width: none;
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  padding: clamp(16px, 3vw, 32px);
+  color: var(--ivory);
+  border: 1px solid #bf9c64;
+  border-radius: 10px;
+  background: radial-gradient(ellipse at 50% 0, #26352e, transparent 30rem), #101817;
+  box-shadow: inset 0 0 0 5px #101817, inset 0 0 0 6px var(--rule), 0 12px 64px #0009;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  scrollbar-color: #897a5e transparent;
+}
+dialog::backdrop { background: #05090690 }
+body:has(dialog[open]) #hud { visibility: hidden }
+#pause-menu { width: min(440px, 100% - 24px) }
+.heading { display: flex; gap: .75rem; justify-content: space-between; align-items: center }
+.close { padding: 0; font: 1.6rem/1 var(--serif); color: var(--gold); background: transparent; border-color: transparent; margin: -6px }
+h1, h2, strong, summary { font-family: var(--serif); font-weight: 400 }
+h1 { font-size: 2.25rem }
+h2 { font-size: clamp(1.3rem, 3vw, 1.65rem); line-height: 1.2; margin-block: 4px 8px }
+strong, summary { font-size: 1.2rem }
+dialog p:not(.kicker), li, .count, #choice-count, #page-count { font-size: .9rem; color: var(--soft); margin: .5rem 0 }
+#level-name { margin-top: 0 }
+.primary, .primary:enabled:hover {
+  background: var(--gold);
+  color: #201b11;
+  font-weight: 600;
+  margin: .6rem 0 .85rem;
+}
+.primary:enabled:hover { background: #ffe4af }
+#resume, #new-game { width: 100% }
+#pause-message:empty { display: none }
+details { border-top: 1px solid var(--rule) }
+details[open] { padding-bottom: 12px }
+summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 12px 0; list-style: none }
+summary::-webkit-details-marker { display: none }
+summary::after { content: '+'; color: var(--gold) }
+details[open] > summary::after { content: '−' }
+summary:hover, .brand, #book-design, #route-distance { color: var(--gold) }
+.brand { display: flex; justify-content: center; align-items: center; margin-top: 10px; text-decoration: none; font-size: .9rem }
+.brand:hover { text-decoration: underline }
+.fields, .switches { display: grid; align-items: center; gap: 8px }
+.fields { grid-template-columns: 2fr 3fr }
+.switches { grid-template-columns: repeat(2, 1fr); margin: .5rem 0 }
+.switches button { text-align: left; padding: 8px; font-size: .92rem }
+.switches button::before { content: '○'; color: var(--soft); margin-right: .4em }
+.switches [aria-pressed=true]::before { content: '✓'; color: var(--gold) }
+#journey-settings select { margin: 4px 0 12px }
+#journal .count { margin-left: auto }
+#target-paper { color: var(--ivory); margin-bottom: 1rem }
+.entry, #citations { padding: 1rem 0 .4rem; border-top: 1px solid var(--rule) }
+.choice { display: block; width: 100%; text-align: left; margin: .5rem 0; font: 1.08rem/1.3 var(--serif) }
+.choice small { display: block; padding-top: 4px; color: var(--gold); font: .8rem/1.35 system-ui, sans-serif }
+#map { display: block; max-width: 100%; height: auto; margin: 0 auto }
+.legend { display: flex; justify-content: center; flex-wrap: wrap; gap: .75rem }
+.legend span { color: white }
+.legend span:nth-child(2) { color: var(--accent) }
+.legend span:nth-child(3) { color: #ffbb69 }
+.legend span:nth-child(4) { color: #bfa3f1 }
+.book-card { display: grid; grid-template-columns: 32% minmax(0, 1fr); align-items: center; gap: 1.5rem; margin-block: 1rem }
+#book-preview { width: 100%; height: auto }
+#book-design { font-family: var(--serif); font-style: italic }
+@media (pointer: coarse) { kbd { display: none } }
+@media (max-width: 480px) {
+  .book-card { display: flex; flex-direction: column; gap: .75rem }
+  #book-preview { width: 112px }
+  .switches { grid-template-columns: auto auto }
+  .switches button { font-size: .85rem }
+  #objective { padding: 6px 10px }
+  #next-title { font-size: 1rem }
+}
+@media (prefers-reduced-motion: reduce) { #objective { transition: none } }

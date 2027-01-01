@@ -4,22 +4,37 @@ import {pageSlice,legalRaceLinks,move,rescueActive,rescueThreshold} from './core
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const button=(text,action,disabled=false)=>{const n=el('button',text,'secondary');n.type='button';n.disabled=disabled;n.addEventListener('click',action);return n;};
 export function citationDirection(relation){
-  if(relation==='Reference')return 'The current paper cites this paper';
-  if(relation==='Citing paper')return 'This paper cites the current paper';
-  return 'These papers cite each other';
+  if(relation==='Reference')return 'Cited by your current paper';
+  if(relation==='Citing paper')return 'Cites your current paper';
+  return 'Mutual citation';
+}
+export function citationMetadata(paper){
+  return [paper.year,paper.authors].filter(Boolean).join(' · ');
 }
 export function citationCard(paper, metadata, relation, target) {
   const button = el('button', undefined, 'link-button' + (target ? ' is-target' : ''));
   button.type = 'button';
   button.dataset.paperId = paper.id;
-  button.append(el('strong', paper.title), el('small', metadata),
-    el('small', relation + (target ? ' · TARGET' : ''), 'relation'));
+  button.append(el('strong', paper.title), el('small', relation + (target ? ' · TARGET' : ''), 'relation'));
+  if(metadata)button.append(el('small', metadata, 'citation-metadata'));
   return button;
 }
 export function citationMemory(race,limit=12){
   const length=race.moves.length+1,omitted=Math.max(0,length-limit),seen=new Set(),recent=[];
-  for(let i=0;i<length;i++){const id=i===0?race.challenge.start:race.moves[i-1].to;if(i>=omitted)recent.push({id,hop:i,repeat:seen.has(id),backtrack:!!race.moves[i-1]?.backtrack});seen.add(id);}
-  return {seen,recent,previous:race.moves.at(-1)?.from??null,omitted};
+  let reverseTo=null;
+  for(let i=0;i<length;i++){
+    const move=race.moves[i-1];
+    const id=move?.to??race.challenge.start;
+    const repeat=seen.has(id);
+    // Taking the offered return resolves that visit. A dead-end backtrack
+    // also continues the existing return rather than offering a ride back in.
+    const boarded=reverseTo===id;
+    reverseTo=repeat&&!boarded&&!move.backtrack?move.from:null;
+    if(i>=omitted)recent.push({id,hop:i,repeat,backtrack:!!move?.backtrack});
+    seen.add(id);
+  }
+  return {seen,recent,previous:race.moves.at(-1)?.from??null,omitted,
+    reverseTo:race.status==='running'?reverseTo:null};
 }
 const memoryByRace=new WeakMap();
 function raceMemory(race){
@@ -205,9 +220,20 @@ function fogAtlas(root,ctx,ui){
   const instruction=expanded?'Scroll to explore the chart. Arrows focus a tile. Enter follows it.':'Tap a tile or use arrow keys to travel. Use the number pad for diagonals.';
   root.append(el('p',instruction+' Mock bearings show tile positions. Shaded cells are fog.','muted small'),paging(ctx,ui),frame,routeMemory(ctx));
 }
+const subwayFrames=new WeakMap();
 function subway(root,ctx,ui){
-  const journey=routeMemory(ctx,'citation-subway-history');
-  const label=el('h3','Your journey','citation-subway-label');journey.prepend(label);
+  let frame=subwayFrames.get(root);
+  if(frame?.race!==ctx.race||frame.hub.parentNode!==root){
+    const journey=routeMemory(ctx,'citation-subway-history');
+    journey.prepend(el('h3','Your journey','citation-subway-label'));
+    const hub=el('div',ctx.current.title,'citation-subway-hub');
+    root.replaceChildren(journey,hub);
+    frame={race:ctx.race,hub};
+    subwayFrames.set(root,frame);
+  }
+  // Paging, search and clearing a filter affect departures only. Preserve
+  // the actual history nodes so an expanded earlier-stops list stays open.
+  while(root.lastChild!==frame.hub)root.lastChild.remove();
   const routes=el('div',undefined,'citation-subway');
   const groups=[['References','Papers cited by this article','reference'],['Citing paper','Papers that cite this article','citing'],['Both directions','Mutual citations','mutual']];
   // Keep the highlighted matching target's group first, without exposing it when the hint is off.
@@ -216,9 +242,17 @@ function subway(root,ctx,ui){
     const choices=ctx.page.visible.filter(x=>x.relation===(rel==='References'?'Reference':rel));
     if(!choices.length)continue;
     const line=el('div',undefined,'citation-subway-line '+cls),head=el('h3',label,'citation-line-name');
-    line.append(head);for(const item of choices)line.append(card(ctx,ui,item));routes.append(line);
+    line.append(head);
+    for(const item of choices){
+      const choice=card(ctx,ui,item);
+      if(item.paper.id===ctx.memory.reverseTo){
+        choice.querySelector('.citation-visit').textContent='Return to the paper you just left · 1 hop';
+      }
+      line.append(choice);
+    }
+    routes.append(line);
   }
-  root.append(journey,el('div',ctx.current.title,'citation-subway-hub'),paging(ctx,ui),routes);
+  root.append(paging(ctx,ui),routes);
 }
 
 /** A speculative next-hop snapshot. Never mutates the running race or uses real time.

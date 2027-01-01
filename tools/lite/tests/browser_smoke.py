@@ -46,7 +46,7 @@ def path_for(graph, challenge):
 
 def check_menu_layout(page):
     items=page.locator("#menu .menu-options > *")
-    labels=["Local Play","Online Play","How to Play","Scores and history","Settings","Explore Citations/DataSet"]
+    labels=["Local Play","Online Play","How to Play","Scores and history","Settings","Explore papers in Lite"]
     expect(items).to_have_count(len(labels))
     for index,label in enumerate(labels):
         expect(items.nth(index)).to_have_accessible_name(label)
@@ -96,6 +96,35 @@ def lending_log(page):
     if not page.locator("#leaderboard").is_visible():
         page.locator("#setup-log").click()
     expect(page.locator("#leaderboard")).to_be_visible()
+
+def check_direct_guided_practice(browser, url, manifest, academic):
+    demo = next(dataset for dataset in manifest["datasets"] if dataset["active"] and dataset["corpus"] == "demo")
+    with browser.new_context() as context:
+        page = context.new_page()
+        downloads = []
+        page.on("request", lambda request: downloads.append(request.url) if "/play/datasets/" in request.url else None)
+        page.goto(url + "?practice=guided#how-to-play")
+        expect(page.locator("#tour-title")).to_have_text("Start the practice race")
+        assert downloads == [url + demo["file"]], downloads
+        page.locator("#tour-exit").click()
+        expect(page.locator("#help-title")).to_be_visible()
+        expect(page.locator("#dataset-select")).to_have_value(academic["id"])
+        assert downloads == [url + demo["file"], url + academic["file"]], downloads
+
+
+    with browser.new_context() as context:
+        page=context.new_page()
+        page.route(url+academic["file"],lambda route:route.fulfill(status=503,body="unavailable"))
+        page.goto(url+"?practice=guided#how-to-play")
+        page.locator("#start-button").click()
+        page.locator("#links button:enabled").first.click()
+        expect(page.locator("#tour-title")).not_to_have_text("Start the practice race")
+        expect(page.locator("#tour-progress")).to_contain_text("Step 3")
+        page.locator("#tour-exit").click()
+        expect(page.locator("#help-title")).to_be_visible()
+        page.locator("#help-back").click()
+        expect(page.locator("#menu-play")).to_be_visible()
+
 
 def check_book_loader(browser, url):
     page = browser.new_page()
@@ -552,6 +581,37 @@ def check_mode_gallery(browser,url):
             assert page.url.endswith("#other-game-modes")
             page.reload()
             expect(page.locator("#modes-title")).to_be_visible()
+            # Tab through the displayed cards in reading order on both layouts.
+            cards=page.locator("#game-mode-cards > *")
+            expect(cards).to_have_count(len(modes)+1)
+            visible_order=cards.evaluate_all("""cards => cards
+                .sort((a,b) => a.offsetTop-b.offsetTop || a.offsetLeft-b.offsetLeft)
+                .map(card => card.dataset.mode || card.id)""")
+            assert visible_order==[*modes,"open-library"],visible_order
+            page.locator("#modes-back").focus()
+            for key in visible_order:
+                page.keyboard.press("Tab")
+                focused=page.locator(":focus").evaluate("card => card.dataset.mode || card.id")
+                assert focused==key,(width,key,focused)
+            for key in reversed(visible_order[:-1]):
+                page.keyboard.press("Shift+Tab")
+                expect(page.locator(":focus")).to_have_attribute("data-mode", key)
+            for _ in visible_order[1:]:
+                page.keyboard.press("Tab")
+            page.keyboard.press("Enter")
+            expect(page.locator("#pause")).to_be_visible(timeout=30000)
+            page.keyboard.press("Escape")
+            expect(page.locator("#pause-menu")).to_be_visible()
+            exit_link=page.get_by_role("link",name="Other game modes",exact=False)
+            expect(exit_link).to_be_visible()
+            for _ in range(60):
+                if exit_link.evaluate("el => el === document.activeElement"):
+                    break
+                page.keyboard.press("Shift+Tab")
+            expect(exit_link).to_be_focused()
+            exit_link.press("Enter")
+            expect(page.locator("#modes")).to_be_visible()
+            expect(page.locator("#open-library")).to_be_focused()
             for key,label in modes.items():
                 card=page.locator(f'#game-mode-cards [data-mode="{key}"]')
                 expect(card).to_contain_text(label)
@@ -774,6 +834,7 @@ def main():
                 check_fog_discovery(browser,url,entry,graph)
                 check_layout_modes(browser,url)
                 measure_first_race(browser,url)
+                check_direct_guided_practice(browser,url,manifest,entry)
                 check_book_loader(browser,url)
                 explore_hubs(browser,url,entry,graph,manifest)
                 explore_papers(browser,url,entry,graph,manifest)
@@ -1031,9 +1092,9 @@ def main():
                 expect(page.locator("#route-list li").first).to_be_visible()
                 page.locator("#paper-notes summary").click()
                 relation=page.locator("#links .relation").first
-                expect(relation).to_have_text(re.compile(r"^(The current paper cites this paper|This paper cites the current paper|These papers cite each other)"))
+                expect(relation).to_have_text(re.compile(r"^(Cited by your current paper|Cites your current paper|Mutual citation)"))
                 if challenge["direction"]=="references":
-                    assert all(label.startswith(("The current paper cites this paper","These papers cite each other")) for label in page.locator("#links .relation").all_text_contents())
+                    assert all(label.startswith(("Cited by your current paper","Mutual citation")) for label in page.locator("#links .relation").all_text_contents())
                 original_paper=page.locator("#current-title").inner_text()
                 page.locator("#race-graph-toggle").click()
                 expect(page.locator("#race-graph-panel")).to_be_visible()
