@@ -130,6 +130,9 @@ function pause(){
 function journal(showPlan=false){
   if(!visible())return;
   updateJournal();
+  // An expanded plan keeps its state when the journal closes. Reopening it
+  // after a walk needs a fresh map even when no details toggle will fire.
+  if(showPlan&&$('plan').open)drawMap(game.route());
   $('plan').open=showPlan;
   openPage('journal');
   if(showPlan){
