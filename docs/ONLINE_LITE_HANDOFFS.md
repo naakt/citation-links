@@ -16,7 +16,7 @@ The Online game links to Lite from the explorer, guide and account settings. The
 | Public dashboard · Explore paper connections | `./play/paper.html` | Lite's single-paper explorer. | Yes |
 | Public dashboard · Explore between papers | `./play/between.html` | Lite's between-papers explorer. | Yes |
 
-Five links in the Online game and four on the public dashboard open Lite features. The guide and account links name Lite explicitly. The default VPS game image serves the main menu at its root redirect. The dashboard is published separately.
+Five links in the Online game and four on the public dashboard open Lite features. The guide and account links name Lite explicitly. The default VPS game image serves the main menu at its root redirect. On an Online-enabled VPS, the menu shows Online in its header and browser tab. Choosing Local Play switches both to Lite. The dashboard is published separately.
 
 ## Routing and other references
 
@@ -25,4 +25,4 @@ Five links in the Online game and four on the public dashboard open Lite feature
 - The Online game uses `/play/` URLs to load shared styles, game rules, citation renderers, graph controls and pace calculations. Those requests load assets while the player stays in Online. The shared appearance preference retains a key containing “lite.” [Online image](../online/Dockerfile) · [Appearance settings](../online/ui/preferences.mjs)
 - The Online privacy notice explains separate Lite browser data, and the dashboard explains that Lite scores do not contribute to Online rankings. These statements have no navigation action. [Privacy notice](../online/ui/privacy.html) · [Dashboard](../online/dashboard/index.html)
 - Ranked start and resume, room invitations, rematches, the custom challenge share link and dossier review stay in Online. Reading-list source links, dashboard DOI links and the configured operator contact are external destinations. The dossier download is a local file action.
-- The Research Race Online banner opens the site’s main menu at `/play/`. On an Online-enabled VPS, the main menu shows Online in its header and browser tab. Choosing Local Play switches both to Lite. Online Play opens the three-mode lobby. The account page links to the active Online catalogue. [Online header](../online/ui/page.html) · [Player account](../online/ui/account.html)
+- The Research Race Online banner opens the site’s main menu at `/play/`. From there, Online Play opens the three-mode lobby. The account page links to the active Online catalogue. [Online header](../online/ui/page.html) · [Player account](../online/ui/account.html)

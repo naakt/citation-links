@@ -43,6 +43,7 @@ def check_main_menu(browser, url):
     first_requests = []
     landing.on("request", lambda r: first_requests.append(r.url) if r.resource_type in ("xhr", "fetch") else None)
     landing.goto(url.replace("/online/", "/play/"))
+    expect(landing.locator("#brand-menu small")).to_have_text("ONLINE")
     landing.get_by_role("button", name="Play a 5-minute race").click()
     expect(landing.get_by_role("timer")).to_be_visible()
     assert not any("/play/datasets/" in u for u in first_requests), first_requests
@@ -73,7 +74,6 @@ def check_main_menu(browser, url):
     c.goto(url.replace("/online/", "/play/"))
     expect(c.locator("#menu-play")).to_be_visible()
     assert not any("/online/" in request for request in urls)
-    expect(c.locator("#brand-menu small")).to_have_text("ONLINE")
     c.locator("#menu-play").click()
     expect(c.locator("#quick-play")).to_be_enabled()
     expect(c.locator("#brand-menu small")).to_have_text("LITE")
