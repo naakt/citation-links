@@ -73,6 +73,60 @@ def check_search_page_retry(page, url):
     expect(counter).to_contain_text("2 /")
     assert page.locator("#search-results strong").all_text_contents() == titles
 
+def check_path_edits_after_back(page, url):
+    page.goto(url+"explore.html#path")
+    starts = page.get_by_role("button", name="Use as start")
+    starts.first.click()
+    page.get_by_role("button", name="Use as destination").nth(1).click()
+    page.locator("#path-go").click()
+    node = page.locator("#explore-graph .hub-node").first
+    node.press("Enter")
+    expect(page).to_have_url(re.compile(r"#paper\?"))
+    page.go_back()
+    expect(node).to_be_focused()
+
+    query = page.locator("#query")
+    # Use a real title from this edition so the test works with synthetic CI catalogues.
+    title = page.locator("#search-results strong").nth(2).inner_text()
+    query.fill(title[:80])
+    page.locator("#search-form button").click()
+    expect(page.locator("#search-results strong").first).to_contain_text(title[:80])
+    starts.first.click()
+    expected_start = page.locator("#start-paper").inner_text()
+    expected_end = page.locator("#end-paper").inner_text()
+    expect(page.locator("#explore-result")).to_be_hidden()
+
+    actions = []
+    page.on("request", lambda r: actions.append(r.post_data_json["action"])
+            if r.method == "POST" and r.url.endswith("/online/explore") else None)
+    page.reload()
+    expect(starts.first).to_be_visible()
+    expect(query).to_have_value(title[:80])
+    expect(page.locator("#start-paper")).to_have_text(expected_start)
+    expect(page.locator("#end-paper")).to_have_text(expected_end)
+    expect(page.locator("#explore-result")).to_be_hidden()
+    assert actions == ["search"], actions
+    page.locator("#path-go").click()
+    expect(page.locator("#explore-result")).to_be_visible()
+    assert actions == ["search", "path"], actions
+    actions.clear()
+    page.reload()
+    expect(page.locator("#explore-result")).to_be_visible()
+    assert actions == ["search", "path"], actions
+    actions.clear()
+    page.route("**/online/explore", lambda route: route.fulfill(status=429, body="{}"), times=1)
+    page.reload()
+    expect(page.locator("#explore-status")).to_contain_text("Wait before requesting another page")
+    expect(page.locator("#explore-result")).to_be_hidden()
+    assert actions == ["search"], actions
+    page.locator("#direction").select_option("references")
+    actions.clear()
+    page.reload()
+    expect(starts.first).to_be_visible()
+    expect(page.locator("#direction")).to_have_value("references")
+    expect(page.locator("#explore-result")).to_be_hidden()
+    assert actions == ["search"], actions
+
 def check_paper_history(page, url):
     page.goto(url+"explore.html#paper")
     expect(page.get_by_role("button", name="Inspect paper").first).to_be_visible()
@@ -110,6 +164,9 @@ def main(url):
         errors = []
         failed_http = []
         try:
+            # Run this navigation sequence apart from the other explorer scenarios.
+            with browser.new_context(ignore_https_errors=True) as path_context:
+                check_path_edits_after_back(path_context.new_page(), url)
             a = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, ignore_https_errors=True).new_page()
             b = browser.new_context(viewport={"width": 1280, "height": 900}, ignore_https_errors=True).new_page()
             for page in (a, b):

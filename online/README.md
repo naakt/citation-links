@@ -68,6 +68,6 @@ Settings links to the online privacy page. It can delete the current cookie iden
 
 Opening a broken or retired custom-race link leaves the challenge unselected. Choose a challenge or use Shuffle to enable Start and Copy. Opening another shared link in the same tab loads its settings.
 
-In the paper explorer, Back restores the submitted search and results page after inspecting a paper. If a bookmarked paper disappears from the current edition, use the search form to find it again.
+In the paper explorer, Back restores the submitted search and results page after inspecting a paper. If a bookmarked paper disappears from the current edition, use the search form to find it again. In Between papers, after returning from an inspected paper, reload keeps the latest submitted search and selected endpoints. Changing an endpoint or citation direction clears the route until you select **Find shortest path and one-hop neighbors** again.
 
 Under **My challenge records**, ranked finishes in the current retention window show best score and fastest and slowest time. In Custom Races, enable the optional pace comparison to see the hop count of your fastest retained finish under the same edition, challenge, timer, modifier and final-paper hint. Pace stores up to 256 split times with a completed result. Older results still count toward records. The server reads comparison splits only for a running Custom race with the comparison enabled. Blind Navigation hides the live comparison.
