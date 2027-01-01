@@ -207,6 +207,14 @@ def main(url):
             expect(a.locator(".race-destination")).to_have_text(b.locator(".race-destination").inner_text())
             for page in (a, b):
                 page.get_by_role("button", name="Quit race").click()
+            for page in (a,b):
+                expect(page.locator("#rematch-panel")).to_be_visible(timeout=15000)
+                page.locator("#ready").click()
+            expect(a.locator("#ready-count")).to_have_text("2 of 2 ready", timeout=15000)
+            a.locator("#rematch").click()
+            for page in (a,b):
+                expect(page.locator(".choice").first).to_be_visible(timeout=15000)
+                page.get_by_role("button", name="Quit race").click()
             for page in (a, b):
                 expect(page.locator("#phase")).to_have_text("Final scores",timeout=15000)
                 page.locator("#leave").click()

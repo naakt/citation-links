@@ -18,6 +18,8 @@
 
 - Show hop history during races and add a separate confirmation button beneath the Branching Tree preview.
 
+- Play another private race in the same room with the friends who mark themselves ready.
+
 - Expand Fog Atlas rows and columns for papers with more than ten playable citations. Tiles show mock compass bearings in Lite and online races.
 
 - Open catalogue hubs and paper choices immediately, bookmark a paper in its edition, and reach guided practice and browser bibliography settings directly from online play.
