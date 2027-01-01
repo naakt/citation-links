@@ -54,6 +54,12 @@ html[data-layout="mobile"] :is(#next-citation, .current-panel h2) { scroll-margi
   html:not([data-layout]) .choices-shortcut { display:inline-block; padding:.45rem; }
   html:not([data-layout]) :is(#next-citation, .current-panel h2) { scroll-margin-block-start:26svh; }
 }
+.online-race .previous-paper, .online-race .travelled-route { font-size: .86rem; overflow-wrap: anywhere; }
+.online-race .previous-paper { color: var(--muted); }
+.travelled-route ol { padding-inline-start: 2rem; }
+.travelled-route li { margin-block: .35rem; }
+.travelled-route [aria-current="step"] { font-weight: 700; }
+
 .dossier-section { margin-block:1rem; }
 .dossier-section summary { cursor:pointer; padding-block:.7rem; font-weight:700; }
 .dossier-section li { margin-block:.5rem; overflow-wrap:anywhere; }

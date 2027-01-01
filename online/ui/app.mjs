@@ -405,6 +405,43 @@ function renderChoices(panel,serverRace,submit){
   panel.append(filters,field,paging);
   draw();
 }
+function appendRouteHistory(panel,route){
+  if(route.trail.length<2)return;
+  const titles=new Map(route.papers.map(paper=>[paper.id,paper.title]));
+  const previous=element('p','From '+titles.get(route.trail.at(-2)));
+  previous.className='previous-paper';
+  const details=element('details','');
+  details.className='travelled-route';
+  details.append(element('summary','View route'));
+  // Build just one page after the rider opens the route. Repeated paper IDs
+  // are separate visits. The server numbers Backtrack events by arrival hop.
+  details.addEventListener('toggle',()=>{
+    if(!details.open||details.querySelector('ol'))return;
+    const returns=new Set(route.returns);
+    const list=element('ol','');
+    list.setAttribute('aria-label','Travelled papers by hop');
+    const pageSize=12;
+    let index=Math.floor((route.trail.length-1)/pageSize);
+    const earlier=action('Earlier stops',()=>{index--;draw();if(earlier.disabled)later.focus();});
+    const later=action('Later stops',()=>{index++;draw();if(later.disabled)earlier.focus();});
+    function draw(){
+      const page=pageSlice(route.trail,index,pageSize);
+      list.start=page.start;
+      list.replaceChildren(...page.items.map((id,offset)=>{
+        const hop=page.start+offset;
+        const item=element('li',titles.get(id)+(returns.has(hop)?' · Backtrack':''));
+        if(hop===route.trail.length-1)item.setAttribute('aria-current','step');
+        return item;
+      }));
+      earlier.disabled=index===0;
+      later.disabled=index===page.pages-1;
+    }
+    details.append(list);
+    if(route.trail.length>pageSize)details.append(earlier,later);
+    draw();
+  });
+  panel.append(previous,details);
+}
 function render(state){
   currentState=state;
   presentInvitation();
@@ -535,6 +572,7 @@ function render(state){
     target.focus({preventScroll:true});
     target.scrollIntoView({block:'center'});
   };
+  appendRouteHistory(currentPaper,race.route);
   const metrics=element('div','');
   metrics.className='metric-strip';
   function metric(label,value){

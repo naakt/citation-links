@@ -43,6 +43,19 @@ def check_solo_citation_layout(page, url):
     page.keyboard.press("Enter")
     expect(page.locator(".current-panel h2")).to_have_text(title)
     expect(page.locator(".race-destination h2")).to_have_text(race["destination"])
+    expect(page.locator(".previous-paper")).to_have_text("From "+race["current"])
+    search=page.get_by_role("searchbox")
+    if search.is_visible():
+        search.fill(race["current"])
+    field.locator(f'button[data-paper-id="{race["currentId"]}"]').click()
+    expect(page.locator(".previous-paper")).to_have_text("From "+title)
+    page.reload()
+    history=page.locator(".travelled-route")
+    expect(history.locator("ol")).to_have_count(0)
+    history.locator("summary").click()
+    expect(history.locator("li")).to_have_text([race["current"],title,race["current"]])
+    expect(history.locator("[aria-current=step]")).to_have_text(race["current"])
+
 
 
 def check_navigation_contrast(page, url):
