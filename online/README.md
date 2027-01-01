@@ -59,3 +59,5 @@ Open **Explore Citations/DataSet** from the six-choice main menu, then open the 
 ## Player privacy and deletion
 
 Settings links to the online privacy page. It can delete the current cookie identity, its server scores and progress without user-supplied names or credentials; host-owned rooms close. Separate Lite browser data and older backup copies are not erased by this endpoint. Configure PUBLIC_PRIVACY_CONTACT_URL to a public HTTPS contact page (no query/credentials) and document the operator’s actual logging and backup retention before public launch.
+
+In the paper explorer, Back restores the submitted search and results page after inspecting a paper. If a bookmarked paper disappears from the current edition, use the search form to find it again.

@@ -12,12 +12,12 @@ const button=(text,fn)=>{const b=el('button',text);b.type='button';b.className='
 const status=text=>$('explore-status').textContent=text;
 let controller,busy=false,searchPage=0,resultPage=0,segment=0,startPaper=null,endPaper=null,selected=null,lastQuery='',resultAction=null,revision=0;
 function invalidateResult(){revision++;resultAction=null;resultPage=segment=0;$('explore-result').hidden=true;}
-async function request(input){
+async function request(input, missingPaperMessage){
   if(busy)return null;
   const task=new AbortController();controller=task;busy=true;status('Loading…');
   try{
     const response=await fetch('./explore',{signal:task.signal,method:'POST',credentials:'same-origin',mode:'same-origin',referrerPolicy:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)});
-    if(!response.ok)throw Error(({401:'Refresh the page to renew your anonymous session.',409:'Finish or leave your active race or waiting room before exploring.',429:'Explorer is busy. Wait before requesting another page.'})[response.status]??'Could not explore this selection.');
+    if(!response.ok)throw Error(({400:missingPaperMessage,401:'Refresh the page to renew your anonymous session.',409:'Finish or leave your active race or waiting room before exploring.',429:'Explorer is busy. Wait before requesting another page.'})[response.status]??'Could not explore this selection.');
     status('');return await response.json();
   }catch(error){if(!task.signal.aborted)status(error.message);return null;}
   finally{if(controller===task){busy=false;controller=null;}}
@@ -51,6 +51,9 @@ async function search(){
   const mode=currentMode(),revisionAtStart=revision;
   const data=await request({action:'search',query:lastQuery,page:searchPage});if(!data||revisionAtStart!==revision||mode!==currentMode())return;
   activeVersion=data.version;searchPage=data.index;
+  if(mode==='paper'&&!paperPin()){
+    history.replaceState({paperSearch:{query:lastQuery,page:searchPage}},'');
+  }
   $('search-results').replaceChildren(...data.items.map(p=>{
     const row=el('div');row.className='explore-paper';row.append(el('strong',p.title),el('p',metadata(p)));
     if(mode==='paper')row.append(button('Inspect paper',()=>openPaper(p)));
@@ -115,8 +118,9 @@ async function show(action){
   if(action==='paper'&&selected)input={action,page:resultPage,id:selected.id};
   if(action==='path'&&startPaper&&endPaper)input={action,page:resultPage,segment,start:startPaper.id,end:endPaper.id,direction};
   if(!input)return;
-  const data=await request(input);if(!data||revisionAtStart!==revision||mode!==currentMode())return;
   const pin=paperPin();
+  const missingPaper=action==='paper'&&pin?'This bookmarked paper is unavailable. Search the current edition for a paper.':undefined;
+  const data=await request(input,missingPaper);if(!data||revisionAtStart!==revision||mode!==currentMode())return;
   if(action==='paper' && pin && data.version!==pin.get('edition')){
     status('The bookmarked edition has changed. Search the current edition for this paper.');
     return;
@@ -175,11 +179,26 @@ function mode(load=true){
     if(!id||id.length>128||!pin.get('edition')){status('Incomplete paper bookmark. Search for a paper.');return;}
     selected={id};
     show('paper');
-  }else search();
+  }else{
+    const saved=m==='paper'?history.state?.paperSearch:null;
+    if(saved && typeof saved.query==='string' && saved.query.length<=160 &&
+       Number.isSafeInteger(saved.page) && saved.page>=0){
+      lastQuery=saved.query;searchPage=saved.page;$('query').value=lastQuery;
+    }
+    search();
+  }
 }
 window.addEventListener('hashchange',()=>{if(!$('explorer').hidden)mode();});
 $('direction').onchange=invalidateResult;$('minimum').onchange=invalidateResult;
-$('search-form').onsubmit=e=>{e.preventDefault();controller?.abort();controller=null;busy=false;revision++;lastQuery=$('query').value;searchPage=0;search();};
+$('search-form').onsubmit=e=>{
+  e.preventDefault();
+  controller?.abort();controller=null;busy=false;
+  if(paperPin()){
+    history.pushState(null,'','#paper');
+    invalidateResult();
+  }else revision++;
+  lastQuery=$('query').value;searchPage=0;search();
+};
 $('search-prev').onclick=()=>{if(busy)return;searchPage=Math.max(0,searchPage-1);search();};$('search-next').onclick=()=>{if(busy)return;searchPage++;search();};
 $('hubs-go').onclick=()=>{if(busy)return;resultPage=0;show('hubs');};$('path-go').onclick=()=>{if(busy)return;resultPage=segment=0;show('path');};
 $('result-prev').onclick=()=>{if(busy)return;resultPage=Math.max(0,resultPage-1);show(resultAction);};$('result-next').onclick=()=>{if(busy)return;resultPage++;show(resultAction);};
