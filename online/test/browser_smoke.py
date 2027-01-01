@@ -24,6 +24,18 @@ def check_solo_citation_layout(page, url):
     if race["hint"]:
         expect(controls.get_by_role("button",name="Link hint",exact=False)).to_be_visible()
     field=page.locator('.online-choices[data-citation-view="list"]')
+    # Exercise accessible naming with absent and partial bibliographic data.
+    for year,authors,expected in [(None,None,""),(2001,None," 2001"),(None,"A. Ray"," A. Ray")]:
+        handle=page.evaluate_handle("""async ([year,authors])=>{
+          const {citationCard,citationDirection,citationMetadata}=await import('/play/citation-views.mjs');
+          const paper={id:'review-fixture',title:'Reciprocal study',year,authors};
+          const card=citationCard(paper,citationMetadata(paper),citationDirection('Both directions'),false);
+          document.body.append(card);return card;
+        }""",[year,authors])
+        fixture=page.locator('[data-paper-id="review-fixture"]')
+        expect(fixture).to_have_accessible_name("Reciprocal study Mutual citation"+expected)
+        expect(fixture.locator(".citation-metadata")).to_have_count(int(bool(expected)))
+        handle.evaluate("node=>node.remove()")
     card=field.locator(".choice").first
     paper=race["choices"][0]
     relation={"Reference":"Cited by your current paper","Citing paper":"Cites your current paper",

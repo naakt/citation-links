@@ -1,5 +1,5 @@
 import {safeLink} from '../../shared/play/core.mjs';
-import {citationDirection,citationCard,CITATION_VIEWS,activeCitationView,citationContext,fogOppositeDirection} from '../../shared/play/citation-views.mjs';
+import {citationMetadata,citationDirection,citationCard,CITATION_VIEWS,activeCitationView,citationContext,fogOppositeDirection} from '../../shared/play/citation-views.mjs';
 import {LAYOUT_KEY,readLayout,POLICY_KEY,LOCAL_KEYS,readPolicy,rotatePolicy,maySave,withLocalWrite,supportsLocalWrites,purgePrivateResults,inventory,exportLocalState} from './local-state.mjs';
 import {replayCheckpoint} from './race-checkpoint.mjs';
 import {makeRaceEvidence,MAX_EVIDENCE_HOPS} from './race-evidence.mjs';
@@ -1185,7 +1185,7 @@ function orientAfterHop(){
 }
 function renderChoiceCard(item){
   const {paper:p,relation}=item;const highlighted=race.targetHint&&p.id===race.challenge.target;
-  const b=citationCard(p,[p.year,p.authors].filter(Boolean).join(' · '),citationDirection(relation),highlighted);
+  const b=citationCard(p,citationMetadata(p),citationDirection(relation),highlighted);
   if(practice)b.disabled=PRACTICE_STEPS[step]?.value!==p.id;
   return b;
 }

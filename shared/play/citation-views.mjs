@@ -8,6 +8,9 @@ export function citationDirection(relation){
   if(relation==='Citing paper')return 'Cites your current paper';
   return 'Mutual citation';
 }
+export function citationMetadata(paper){
+  return [paper.year,paper.authors].filter(Boolean).join(' · ');
+}
 export function citationCard(paper, metadata, relation, target) {
   const button = el('button', undefined, 'link-button' + (target ? ' is-target' : ''));
   button.type = 'button';
