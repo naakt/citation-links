@@ -118,7 +118,8 @@ def main(url):
                 page.on("dialog", lambda dialog: dialog.accept())
                 page.goto(url.removesuffix("/online/") + "/")
                 expect(page).to_have_url(url.replace("/online/", "/play/"))
-                expect(page.locator(".menu-options > *")).to_have_count(6)
+                expect(page.locator(".menu-options > *")).to_have_count(7)
+                expect(page.locator(".menu-options .menu-primary")).to_have_count(1)
                 page.get_by_role("link", name="Online Play", exact=True).click()
                 expect(page).to_have_url(url)
                 try:

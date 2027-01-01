@@ -4,11 +4,21 @@ export function addOnlineEntry(returning){
   const choices=menu.querySelector('.menu-options');
   const button=document.createElement('button');
   button.type='button';
-  button.className='menu-choice menu-primary wide';
+  button.className='menu-choice menu-primary';
+  const caption=document.createElement('span');
+  const title=document.createElement('strong');
+  caption.append(title);
+  const arrow=document.createElement('span');
+  arrow.className='menu-arrow';
+  arrow.setAttribute('aria-hidden','true');
+  arrow.textContent='→';
+  button.append(caption,arrow);
   const status=document.createElement('p');
   status.setAttribute('role','status');
   status.hidden=true;
-  choices.before(button,status);
+  choices.before(status);
+  choices.prepend(button);
+  document.getElementById('menu-play').classList.remove('menu-primary');
   let destination=null, revision=0, starting=false;
 
   async function post(path,body){
@@ -25,8 +35,8 @@ export function addOnlineEntry(returning){
     return null;
   }
   function label(){
-    button.textContent=destination?'Resume race':'Play a 5-minute race';
-    if(destination==='/online/multiplayer.html')button.textContent='Return to your room';
+    title.textContent=destination?'Resume race':'Play a 5-minute race';
+    if(destination==='/online/multiplayer.html')title.textContent='Return to your room';
   }
   function message(text){
     status.textContent=text;
