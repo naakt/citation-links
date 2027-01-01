@@ -27,7 +27,10 @@ def main(url):
                     print("Online boot status:", page.locator("#message").inner_text(), "page errors:", errors, "HTTP failures:", failed_http)
                     raise
                 expect(page.locator("input[type=password]")).to_have_count(0)
-                assert page.locator("#menu > details > summary").all_text_contents() == ["Solo Race", "Multiplayer Room", "Custom Race"]
+                choices = page.locator("#menu > details > summary")
+                expect(choices).to_have_count(3)
+                for index, name in enumerate(("Solo Race", "Multiplayer Room", "Custom Race")):
+                    expect(choices.nth(index)).to_have_accessible_name(name)
                 welcome = page.locator("#welcome").bounding_box()
                 assert welcome["x"] + welcome["width"] > page.viewport_size["width"] / 2 and welcome["y"] < 100
                 page.locator("#guide-start").click()
