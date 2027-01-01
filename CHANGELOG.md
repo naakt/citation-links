@@ -136,6 +136,8 @@
 - Improve responsive mode layouts, move navigation controls before dense choice banks, compact journey history, keep Branching Tree inspection actions above siblings on narrow panels, and return touch players to the current paper after a hop. Add desktop, portrait, landscape, theme and discovery regression coverage.
 
 - Add a dedicated Other game modes gallery to the home menu with five themed selectable cards. Quick Play and new Custom races explicitly start in Classic list.
+
+- Reduce static asset requests when changing rooms or graphics quality in 3D Library Mode.
 - Preserve alternative navigation context when no choices match a filter, improve keyboard paging and dungeon arrow-key handling, center single graph nodes, connect subway journey stops, and avoid repeated route scans or full exit-bank copies. Suppress branch projections immediately before automatic rescue.
 - Compact the README into core and alternative mode overviews; retain detailed gameplay and deployment guidance in docs/GAMEPLAY.md. Expand desktop/mobile gallery and empty-filter regression coverage.
 

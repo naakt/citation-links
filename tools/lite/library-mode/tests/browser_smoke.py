@@ -15,6 +15,16 @@ sys.path.insert(0, str(REPO / 'tools/lite'))
 from validate_pages import stage_pages
 
 class QuietHandler(SimpleHTTPRequestHandler):
+    def do_GET(self):
+        module = self.path.rsplit("/", 1)[-1]
+        if module in ("renderer.mjs", "scene-worker.mjs"):
+            self.server.module_requests.append(module)
+        super().do_GET()
+
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
+
     def log_message(self, *_):
         pass
 
@@ -44,6 +54,7 @@ def run():
     stage_pages(site)
     ROOT = site / "play" / "library-mode"
     server = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=str(site.parent)))
+    server.module_requests = []
     thread = Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
@@ -239,6 +250,8 @@ def run():
                 ready(page)
                 expect(page.locator("#level-name")).to_contain_text(labels[index].split(" · ")[0])
             assert not errors, errors
+            assert "scene-worker.mjs" in server.module_requests, "Expected worker scene generation"
+            assert server.module_requests.count("renderer.mjs") == 1, server.module_requests
             # Touch-friendly responsive layout and reduced-motion default.
             mobile = browser.new_page(viewport={"width": 360, "height": 780},
                                       is_mobile=True, has_touch=True, reduced_motion="reduce", device_scale_factor=3)
