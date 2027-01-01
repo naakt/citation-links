@@ -4,16 +4,16 @@ import {pageSlice,legalRaceLinks,move,rescueActive,rescueThreshold} from './core
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const button=(text,action,disabled=false)=>{const n=el('button',text,'secondary');n.type='button';n.disabled=disabled;n.addEventListener('click',action);return n;};
 export function citationDirection(relation){
-  if(relation==='Reference')return 'The current paper cites this paper';
-  if(relation==='Citing paper')return 'This paper cites the current paper';
-  return 'These papers cite each other';
+  if(relation==='Reference')return 'Cited by your current paper';
+  if(relation==='Citing paper')return 'Cites your current paper';
+  return 'Mutual citation';
 }
 export function citationCard(paper, metadata, relation, target) {
   const button = el('button', undefined, 'link-button' + (target ? ' is-target' : ''));
   button.type = 'button';
   button.dataset.paperId = paper.id;
-  button.append(el('strong', paper.title), el('small', metadata),
-    el('small', relation + (target ? ' · TARGET' : ''), 'relation'));
+  button.append(el('strong', paper.title), el('small', relation + (target ? ' · TARGET' : ''), 'relation'));
+  if(metadata)button.append(el('small', metadata, 'citation-metadata'));
   return button;
 }
 export function citationMemory(race,limit=12){

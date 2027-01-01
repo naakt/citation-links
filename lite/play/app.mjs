@@ -1185,7 +1185,7 @@ function orientAfterHop(){
 }
 function renderChoiceCard(item){
   const {paper:p,relation}=item;const highlighted=race.targetHint&&p.id===race.challenge.target;
-  const b=citationCard(p,metadata(p),citationDirection(relation),highlighted);
+  const b=citationCard(p,[p.year,p.authors].filter(Boolean).join(' · '),citationDirection(relation),highlighted);
   if(practice)b.disabled=PRACTICE_STEPS[step]?.value!==p.id;
   return b;
 }

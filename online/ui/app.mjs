@@ -355,7 +355,7 @@ function renderChoices(panel,serverRace,submit){
     }catch(error){if(token===previewToken&&field.isConnected){preview=null;draw();report(error);}}
   }
   function card({paper,relation}){
-    const b=citationCard(paper,[paper.authors,paper.year].filter(Boolean).join(' · '),citationDirection(relation),paper.goal);
+    const b=citationCard(paper,[paper.year,paper.authors].filter(Boolean).join(' · '),citationDirection(relation),paper.goal);
     b.classList.add('choice');
     b.onclick=()=>submit(paper.id);
     return b;

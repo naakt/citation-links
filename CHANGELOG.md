@@ -32,6 +32,8 @@
 
 - Release an anonymous duel room when both guest identities have been deleted or expired.
 
+- Put citation direction directly below each paper title and display year and authors together in Lite and Online.
+
 - Restore both papers and the confirmed Online route when returning from Lite, including on the first visit to Between papers.
 
 - Let Online players refresh and resume the same race if its first state read fails.

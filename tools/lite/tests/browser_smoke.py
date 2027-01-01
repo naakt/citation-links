@@ -1031,9 +1031,9 @@ def main():
                 expect(page.locator("#route-list li").first).to_be_visible()
                 page.locator("#paper-notes summary").click()
                 relation=page.locator("#links .relation").first
-                expect(relation).to_have_text(re.compile(r"^(The current paper cites this paper|This paper cites the current paper|These papers cite each other)"))
+                expect(relation).to_have_text(re.compile(r"^(Cited by your current paper|Cites your current paper|Mutual citation)"))
                 if challenge["direction"]=="references":
-                    assert all(label.startswith(("The current paper cites this paper","These papers cite each other")) for label in page.locator("#links .relation").all_text_contents())
+                    assert all(label.startswith(("Cited by your current paper","Mutual citation")) for label in page.locator("#links .relation").all_text_contents())
                 original_paper=page.locator("#current-title").inner_text()
                 page.locator("#race-graph-toggle").click()
                 expect(page.locator("#race-graph-panel")).to_be_visible()

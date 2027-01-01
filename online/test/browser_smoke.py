@@ -24,6 +24,14 @@ def check_solo_citation_layout(page, url):
     if race["hint"]:
         expect(controls.get_by_role("button",name="Link hint",exact=False)).to_be_visible()
     field=page.locator('.online-choices[data-citation-view="list"]')
+    card=field.locator(".choice").first
+    paper=race["choices"][0]
+    relation={"Reference":"Cited by your current paper","Citing paper":"Cites your current paper",
+              "Both directions":"Mutual citation"}[paper["relation"]]
+    expect(card.locator("strong + .relation")).to_have_text(relation+(" · TARGET" if paper["goal"] else ""))
+    metadata=" · ".join(str(value) for value in (paper["year"],paper["authors"]) if value)
+    if metadata:
+        expect(card.locator(".relation + .citation-metadata")).to_have_text(metadata)
     for width,columns in [(1440,2),(320,1),(760,1),(1024,2)]:
         page.set_viewport_size({"width":width,"height":850})
         tracks=field.evaluate("el=>getComputedStyle(el).gridTemplateColumns.split(' ')")
