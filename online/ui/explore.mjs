@@ -58,7 +58,7 @@ async function search(){
   const data=await request({action:'search',query:lastQuery,page:searchPage});if(!data||revisionAtStart!==revision||mode!==currentMode())return;
   activeVersion=data.version;searchPage=data.index;
   if(mode==='paper'&&!paperPin()){
-    history.replaceState({...history.state,paperSearch:{query:lastQuery,page:searchPage}},'');
+    history.replaceState({paperSearch:{query:lastQuery,page:searchPage}},'');
   }
   $('search-results').replaceChildren(...data.items.map(p=>{
     const row=el('div');row.className='explore-paper';row.append(el('strong',p.title),el('p',metadata(p)));
@@ -211,6 +211,7 @@ async function mode(load=true){
     if(generation!==revision)return;
     if(activeVersion!==saved.edition){status('The catalogue edition has changed. Choose a paper from the new results.');return;}
     const source=$(saved.origin)?.querySelector('[data-paper-id="'+CSS.escape(saved.paperId)+'"]');
+    history.replaceState({...history.state,exploration:saved},'');
     source?.focus({preventScroll:true});
     $('explore-graph').parentElement.scrollLeft=saved.graphX;
     window.scrollTo(0,saved.y);

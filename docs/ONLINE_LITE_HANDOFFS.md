@@ -1,6 +1,6 @@
 # Where Online sends a player to Lite
 
-Reviewed earlier main at `dd14079` and current main at `1791894` (which includes rollout #142) with the main-menu shortcut, explorer navigation and private rematch changes applied together. The scan covered the tracked repository, including Online's page templates, dashboard, JavaScript navigation, server routes, shared browser modules, VPS configuration and publication path. The destination column describes what opens when a player follows the link.
+Reviewed earlier main at `dd14079` and current main at `1791894` (which includes rollout #142) with the main-menu shortcut, explorer navigation and private rematch changes applied together. The combined checkout contained 198 tracked text files, including 57 under `online/`. The scan covered Online's page templates, dashboard, JavaScript navigation, server routes, shared browser modules, VPS configuration and publication path. The destination column describes what opens when a player follows the link.
 
 ## Player-facing links
 
@@ -28,3 +28,7 @@ The repeated wordmark accounts for three source links. Current main contains twe
 - Ranked start and resume, room invitations, rematches, the custom challenge share link and dossier review stay in Online. Reading-list source links, dashboard DOI links and the configured operator contact are external destinations. The dossier download is a local file action.
 
 The most easily mistaken handoff is the **Online** wordmark. Its accessible name describes the main menu, while its visible label can suggest the online lobby. The guide and dashboard links listed above are the other places where an edition label would help a player predict the destination.
+
+## Concurrent edition-link change
+
+[PR #145](https://github.com/naakt/citation-links/pull/145) changes the wordmark in all three templates to the Online lobby, adds a lobby link to the active Online catalogue, and names Lite in the guide and bibliography links. With that PR applied, the three wordmark declarations stay in Online, leaving nine Lite-directed declarations across the game and dashboard sources. Five are inside the Online game and four are in the dashboard. The Lite explorer, browser-data tools, guided practice and dashboard destinations remain available.
