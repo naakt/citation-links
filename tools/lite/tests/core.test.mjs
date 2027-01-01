@@ -1421,7 +1421,7 @@ test('branch inspection refuses projections that would activate automatic rescue
   assert.equal(branchPreview(practice,{...r,status:'timeout'},id),null);
 });
 
-import {fogVisited,fogOrder,fogCompass,fogOppositeDirection,canInspectBranches} from '../../../public-dashboard/play/citation-views.mjs';
+import {fogDimensions,fogVisited,fogOrder,fogCompass,fogOppositeDirection,canInspectBranches} from '../../../public-dashboard/play/citation-views.mjs';
 test('fog memory marks only actually travelled papers, independent of target hint',()=>{
   let race=newRace(practice,c,300,0,false);
   const items=legalRaceLinks(practice,race);
@@ -1487,4 +1487,33 @@ test('inspection restrictions can render direct choices without a misleading pre
   assert.equal(canInspectBranches({...race,modifier:'blind'}),false);
   assert.equal(canInspectBranches({...race,hiddenLinks:[id]}),false);
   assert.equal(canInspectBranches({...race,status:'timeout'}),false);
+});
+
+test('expanded Atlas dimensions, paging, fog and mock bearings match the centered grid',()=>{
+  const requested={rows:7,columns:5};
+  assert.equal(fogDimensions(10,requested).capacity,8);
+  assert.equal(fogDimensions(11,requested).capacity,30);
+  assert.equal(fogDimensions(11,{rows:4,columns:9}).capacity,8);
+  const items=Array.from({length:117},(_,i)=>({paper:{id:'P'+i}}));
+  for(const rows of [3,5,7])for(const columns of [3,5,7]){
+    const shape=fogDimensions(items.length,{rows,columns}),seen=new Set();
+    const pages=citationPage(items,0,shape.capacity,'P1').pages;
+    for(let i=0;i<pages;i++){
+      const page=citationPage(items,i,shape.capacity,'P1');
+      const cells=fogCompass(page,'northwest',shape);
+      assert.equal(cells.length,rows*columns);
+      assert.equal(cells[(cells.length-1)/2].direction,'center');
+      assert.equal(cells.filter(c=>c.boundary).length,shape.expanded?4:0);
+      assert.deepEqual(new Set(cells.flatMap(c=>c.item?[c.item]:[])),new Set(page.visible));
+      assert.equal(cells.find(c=>c.item?.paper.id==='P1').direction,'northwest');
+      for(const cell of cells){
+        if(cell.boundary)assert.equal(cell.item,null);
+        if(cell.direction==='northwest')assert.ok(cell.bearing>270 && cell.bearing<360);
+        if(cell.direction==='southeast')assert.ok(cell.bearing>90 && cell.bearing<180);
+        if(cell.direction==='east')assert.equal(cell.bearing,90);
+        if(cell.item)seen.add(cell.item);
+      }
+    }
+    assert.equal(seen.size,items.length);
+  }
 });
