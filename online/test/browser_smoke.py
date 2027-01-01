@@ -165,7 +165,17 @@ def main(url):
             b.reload()
             expect(b.locator("#queue-count")).to_have_text("1 player waiting at last check.")
             expect(a.locator("#queue-status")).to_be_visible()
+            # Hold the heartbeat while the player switches to solo and the tab regains visibility.
+            held_pulses = []
+            def hold_pulse(route):
+                assert route.request.post_data_json["action"] == "queue-pulse"
+                held_pulses.append(route)
+            a.route("**/online/race", hold_pulse, times=1)
+            with a.expect_request(lambda r:r.url==url+"race" and r.post_data_json["action"]=="queue-pulse"):
+                a.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
             a.get_by_role("button", name="Leave and play solo").click()
+            a.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+            held_pulses.pop().continue_()
             expect(a).to_have_url(url+"solo.html")
             expect(a.locator("#race")).to_contain_text("move one hop toward the destination")
             a.get_by_role("button", name="Quit race").click()
