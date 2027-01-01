@@ -1579,6 +1579,12 @@ async function init(){
   if(!saved)clearCheckpoint();
   const initialScreen=Object.keys(idleHashes).find(name=>idleHashes[name]===initialHash);
   display(initialScreen||'setup');
+  const arrival=new URL(location.href);
+  if(initialScreen==='modes'&&arrival.searchParams.get('from')==='library'){
+    arrival.searchParams.delete('from');
+    history.replaceState(history.state,'',arrival);
+    $('open-library').focus();
+  }
   if(!saved)writeIdleHistory(location.href,initialScreen||'setup','catalogue');
   renderCareer();renderPrivacy();loading=true;lockSetup();refreshScores();
   try{
