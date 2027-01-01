@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {identities} from '../identity.mjs';
 import {initRaces,raceRequest,current,catalog,model,leaderboard} from '../races.mjs';
-import {shortest,validHopPrediction} from '../../public-dashboard/play/core.mjs';
+import {shortest,validHopPrediction} from '../../shared/play/core.mjs';
 function fixture(t){const {db}=identities(':memory:');t.after(()=>db.close());initRaces(db);db.prepare('INSERT INTO players VALUES (?,?,?)').run('guest','hash',9999999999999);return db;}
 test('catalog advertises only valid bounded choices for each modifier',()=>{
   const {modifiers}=catalog.options('standard');

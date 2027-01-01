@@ -1,10 +1,10 @@
 import {EVIDENCE_KEY,EVIDENCE_FORMAT_KEY} from './evidence-store.mjs';
-import {MODIFIERS,leaderboardKey,readLeaderboard,SCORE_KEY,THEME_KEY} from './core.mjs';
+import {MODIFIERS,leaderboardKey,readLeaderboard,SCORE_KEY,THEME_KEY} from '../../shared/play/core.mjs';
 import {GHOST_KEY,readGhosts} from './ghost.mjs';
 import {VISUAL_GHOST_KEY,purgePrivateVisualGhosts} from './visual-ghost.mjs';
 import {BIB_KEY} from './bibliography.mjs';
-import {PROGRESSION_KEY} from './progression.mjs';
-import {ACHIEVEMENTS_KEY} from './achievements.mjs';
+import {PROGRESSION_KEY} from '../../shared/play/progression.mjs';
+import {ACHIEVEMENTS_KEY} from '../../shared/play/achievements.mjs';
 export const LAYOUT_KEY='research-race-lite-layout-v1';
 export function readLayout(storage){
   try{

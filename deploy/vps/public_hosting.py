@@ -80,7 +80,7 @@ def json_object(response):
 
 
 def bundled_version():
-    manifest = Path(__file__).resolve().parents[2] / "public-dashboard/play/manifest.json"
+    manifest = Path(__file__).resolve().parents[2] / "shared/play/manifest.json"
     data = json.loads(manifest.read_text(encoding="utf-8"))
     editions = [d["id"] for d in data["datasets"] if d.get("active") and d.get("corpus") == "arxiv"]
     require(len(editions) == 1, "Expected exactly one active bundled online edition")

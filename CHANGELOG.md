@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Organize source into `shared/`, `lite/`, and `online/` so contributors can find the owner of a rule, screen or asset. Preserve existing Pages and VPS URLs.
+
 - Page through six Dungeon doors with Left and Right, or enable scaling to show up to 24 citations per page.
 
 - Show hop history during races and add a separate confirmation button beneath the Branching Tree preview.

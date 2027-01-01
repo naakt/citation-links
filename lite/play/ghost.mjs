@@ -1,4 +1,4 @@
-import {DURATIONS,VERSION_RE,completedRaceCost,validModifier} from './core.mjs';
+import {DURATIONS,VERSION_RE,completedRaceCost,validModifier} from '../../shared/play/core.mjs';
 export const GHOST_KEY='research-race-lite-ghosts-v1';
 const MAX_RECORDS=64,MAX_HOPS=256,MAX_CHARS=200000;
 const validVersion=v=>typeof v==='string'&&(VERSION_RE.test(v)&&!v.startsWith('demo-')||/^local-[0-9a-f]{24}$/.test(v));

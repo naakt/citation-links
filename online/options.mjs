@@ -1,5 +1,5 @@
 import {randomInt} from 'node:crypto';
-import {DURATIONS,MODIFIERS,modifiedChallenge,randomChallenge,availableHopLengths,validHopPrediction,validModifier} from '../public-dashboard/play/core.mjs';
+import {DURATIONS,MODIFIERS,modifiedChallenge,randomChallenge,availableHopLengths,validHopPrediction,validModifier} from '../shared/play/core.mjs';
 import {requireThat} from './identity.mjs';
 
 export const PRESENTATIONS=Object.freeze(['list','fog','metro','dungeon','graph','tree']);

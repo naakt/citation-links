@@ -103,9 +103,9 @@ If a future licensed, authoritative bibliographic source provides total referenc
 
 | Priority | Work | Likely files |
 |---|---|---|
-| P0 | Real-paper results count helper, result-dossier labeling and tests | `public-dashboard/play/core.mjs`, `app.mjs`, `index.html`, `tools/lite/tests/core.test.mjs`, `browser_smoke.py` |
+| P0 | Real-paper results count helper, result-dossier labeling and tests | `shared/play/core.mjs`, `app.mjs`, `index.html`, `tools/lite/tests/core.test.mjs`, `browser_smoke.py` |
 | P0 | Preserve correctness/accessibility and mobile/graph/scoring integration | Existing UI files and regression tests; merge #7 first or reconcile before changing shared templates |
-| P1 | Implement Reading Room / After Hours equivalent theme tokens, accessible System/light/dark selector, preference persistence, setup/race/results, graph and tutorial styling | `public-dashboard/play/style.css`, `index.html`, `app.mjs` or a small local theme module; `route-graph.mjs` only if required for semantic graph tokens |
+| P1 | Implement Reading Room / After Hours equivalent theme tokens, accessible System/light/dark selector, preference persistence, setup/race/results, graph and tutorial styling | `shared/play/style.css`, `index.html`, `app.mjs` or a small local theme module; `route-graph.mjs` only if required for semantic graph tokens |
 | P1 | Documentation and playtest | README, `docs/LITE.md`, CHANGELOG, mobile requirements as applicable |
 | P2 | Optional source-reported global counts and optional local imagery | Separate reviewed proposal; no scope creep into v1 |
 

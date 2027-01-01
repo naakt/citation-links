@@ -1,15 +1,15 @@
 import {readFileSync} from 'node:fs';
 import {randomUUID,randomBytes,createHash} from 'node:crypto';
 import {COST_VERSION,graphModel,shortest,newRace,expire,move,legalRaceLinks,completedRaceCost,
-  racePoints,resolveRace,resolvePoints,canResolve,randomChallenge,manualHintRemovalCount,useLinkHint,backtrackTarget,backtrack,dailyChallenge} from '../public-dashboard/play/core.mjs';
+  racePoints,resolveRace,resolvePoints,canResolve,randomChallenge,manualHintRemovalCount,useLinkHint,backtrackTarget,backtrack,dailyChallenge} from '../shared/play/core.mjs';
 import {requireThat} from './identity.mjs';
-import {branchPreview,canInspectBranches} from '../public-dashboard/play/citation-views.mjs';
+import {branchPreview,canInspectBranches} from '../shared/play/citation-views.mjs';
 import {createCatalog,random} from './options.mjs';
 import {loadCatalog} from './catalog.mjs';
 import {initProgress,updateProgress} from './progress.mjs';
 
 function bundledGraph(){
-  const play=new URL('../public-dashboard/play/',import.meta.url);
+  const play=new URL('../shared/play/',import.meta.url);
   const manifest=JSON.parse(readFileSync(new URL('manifest.json',play)));
   const dataset=manifest.datasets.find(d=>d.active && d.corpus==='arxiv');
   const bytes=readFileSync(new URL(dataset.file,play));

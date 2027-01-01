@@ -1,7 +1,7 @@
 import {hubDegrees,rankHubs,hubPage,paperSearchIndex,paperSearchPage,paperConnections,paperConnectionPage,
-  citationRouteNeighborhood,citationRouteSegment,citationRoutePage,HUB_DIRECTIONS} from '../public-dashboard/play/explore-core.mjs';
+  citationRouteNeighborhood,citationRouteSegment,citationRoutePage,HUB_DIRECTIONS} from '../shared/play/explore-core.mjs';
 import {requireThat} from './identity.mjs';
-import {COST_VERSION} from '../public-dashboard/play/core.mjs';
+import {COST_VERSION} from '../shared/play/core.mjs';
 
 const validPage=n=>Number.isSafeInteger(n)&&n>=0&&n<=5000;
 const validDirection=n=>HUB_DIRECTIONS.includes(n);

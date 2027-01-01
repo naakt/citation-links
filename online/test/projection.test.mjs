@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {identities} from '../identity.mjs';
 import {initRaces,raceRequest,current,model} from '../races.mjs';
 import {projection} from '../ui/projection.mjs';
-import {routeGraph} from '../../public-dashboard/play/route-graph.mjs';
+import {routeGraph} from '../../shared/play/route-graph.mjs';
 test('server projection includes only own route and legal frontier; reciprocal travel is preserved',t=>{
   const {db}=identities(':memory:');t.after(()=>db.close());initRaces(db);
   db.prepare('INSERT INTO players VALUES (?,?,?)').run('guest','hash',9999999999999);

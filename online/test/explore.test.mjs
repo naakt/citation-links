@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createExplorer,canExplore} from '../explore.mjs';
 import {model,version,initRaces,raceRequest} from '../races.mjs';
 import {identities} from '../identity.mjs';
-import {shortest} from '../../public-dashboard/play/core.mjs';
+import {shortest} from '../../shared/play/core.mjs';
 test('edition explorer bounds search, one-hop citation directions and BFS route pages',()=>{
   const read=createExplorer(model,version),c=[...model.challenges.values()].find(c=>c.direction==='both');
   const search=read({action:'search',query:'',page:0});assert.ok(search.items.length<=12);

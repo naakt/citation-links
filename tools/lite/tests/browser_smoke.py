@@ -728,8 +728,9 @@ def main():
         # Keep the independent VPS download-cap regression off the Pages site.
         vps=Path(temp)/"vps"
         vps.mkdir()
-        for name in ("index.html","style.css","dashboard.js"):
-            shutil.copyfile(ROOT/"public-dashboard"/name,vps/name)
+        for name in ("index.html","dashboard.js"):
+            shutil.copyfile(ROOT/"online"/"dashboard"/name,vps/name)
+        shutil.copyfile(ROOT/"shared/style.css",vps/"style.css")
         server=ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=temp))
         threading.Thread(target=server.serve_forever,daemon=True).start()
         url=f"http://127.0.0.1:{server.server_port}/project-name/play/"

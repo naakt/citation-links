@@ -6,8 +6,8 @@
  * No HTTP handler, account store, credential, cookie or client import exists.
  */
 import {randomUUID,createHash} from 'node:crypto';
-import {COST_VERSION,DURATIONS,graphModel,validModifier,modifiedChallenge,shortest,newRace,move,backtrack,useLinkHint,expire,completedRaceCost} from '../../../public-dashboard/play/core.mjs';
-import {MAX_EVIDENCE_HOPS} from '../../../public-dashboard/play/race-evidence.mjs';
+import {COST_VERSION,DURATIONS,graphModel,validModifier,modifiedChallenge,shortest,newRace,move,backtrack,useLinkHint,expire,completedRaceCost} from '../../../shared/play/core.mjs';
+import {MAX_EVIDENCE_HOPS} from '../../../lite/play/race-evidence.mjs';
 
 const PUBLIC_VERSION=/^(arxiv|computer)-[0-9a-f]{24}$/;
 const CHALLENGE=/^c-[0-9a-f]{20}$/;

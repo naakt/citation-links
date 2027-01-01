@@ -1,6 +1,6 @@
 # Research Race — GitHub Pages Lite
 
-The static edition lives at `public-dashboard/play/`. It requires no server, accounts or API keys. Share a challenge URL with friends; everyone plays the same immutable dataset version, directed citation rule, start, target, time limit and initial hint setting independently. Results and scores are client-measured and can be modified; do not use them to award competitive prizes. The full Debian/SQLite version remains independent.
+The static edition lives at `lite/play/`. It requires no server, accounts or API keys. Share a challenge URL with friends; everyone plays the same immutable dataset version, directed citation rule, start, target, time limit and initial hint setting independently. Results and scores are client-measured and can be modified; do not use them to award competitive prizes. The full Debian/SQLite version remains independent.
 
 ## Visual walkthrough
 
@@ -134,7 +134,7 @@ Settings → Local data & privacy lists categories, approximate UTF-16 storage s
 
 ## 1. Deploy
 
-Use `--pages-output` with a new directory for every build. The validator checks the source tree first. It copies `play/`, the walkthrough page and its stylesheet, then installs `tools/lite/pages-index.html` as a relative redirect. CI also includes the two verified media files with `--generated-walkthrough`. Upload only that directory. Serving `public-dashboard/` directly exposes the separate VPS dashboard and its stats snapshot.
+Build into a fresh directory with `--pages-output`. The validator checks the Lite, shared and dashboard source allowlists. It assembles the reviewed Lite and shared files under the existing Pages paths and resolves Lite’s relative imports to their published siblings. CI includes the two verified walkthrough media files with `--generated-walkthrough`. Upload only the staged directory.
 
 
 1. Clone the authoritative repository, `https://github.com/naakt/citation-links`, and create a feature branch for changes. Do not copy private databases, logs or credentials into the clone.
@@ -200,7 +200,7 @@ python3 tools/lite/validate_pages.py
 node --test tools/lite/tests/core.test.mjs
 python3 -m unittest discover -s tools/lite/tests -p 'test_*.py'
 git status --short
-git add public-dashboard/play/manifest.json public-dashboard/play/datasets/
+git add shared/play/manifest.json shared/play/datasets/
 git diff --cached --stat
 # Inspect all new research metadata, links, sources and any optional excerpts.
 git commit -m "Update public Lite research graph"

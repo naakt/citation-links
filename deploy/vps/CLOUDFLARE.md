@@ -67,7 +67,7 @@ The current [Caddyfile](Caddyfile) sends no-cache globally. Future reviewed chan
 
 | Resource | Policy |
 | --- | --- |
-| /play/datasets/ content-hash filenames listed in the [public manifest](../../public-dashboard/play/manifest.json) | Cache immutable public bytes for up to one year; preserve digest/byte checks. Never replace content at the same versioned URL. |
+| /play/datasets/ content-hash filenames listed in the [public manifest](../../shared/play/manifest.json) | Cache immutable public bytes for up to one year; preserve digest/byte checks. Never replace content at the same versioned URL. |
 | Other fingerprinted, public assets | Long TTL only when versioned. |
 | /play/manifest.json, HTML, and currently unversioned scripts/CSS | Revalidate; avoid stale imports and mismatched manifest/releases. |
 | All /online/* API, private leaderboard/session responses, admin, POST, WebSocket upgrade | Bypass cache; use no-store where appropriate. |
