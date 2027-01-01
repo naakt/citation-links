@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createApp} from '../server.mjs';
+import {model} from '../races.mjs';
+import {shortest} from '../../shared/play/core.mjs';
 
 test('anonymous cookie identity, origin, no chosen name, and isolation',async t=>{
   const origin='https://game.example.org';
@@ -32,8 +34,20 @@ test('anonymous cookie identity, origin, no chosen name, and isolation',async t=
   assert.equal((await me(first.slice(0,-1)+(first.endsWith('A')?'B':'A'))).player,null);
   const {race}=await post('race',{action:'start'},first).then(r=>r.json());
   assert.equal((await post('race',{action:'move',id:race.id,sequence:0,destination:race.choices[0].id},second)).status,409);
-  assert.equal((await fetch(base+'leaderboard')).status,401);
+  assert.equal((await fetch(base+'recent-scores')).status,401);
+  const recent=cookie=>fetch(base+'recent-scores',{headers:{cookie}}).then(r=>r.json());
   assert.deepEqual(await fetch(base+'leaderboard',{headers:{cookie:first}}).then(r=>r.json()),[]);
+  let state={race};
+  while(state.race.status==='running'){
+    const {choices,targetId,minimum,hops,id,sequence}=state.race;
+    const next=choices.find(c=>shortest(model,c.id,targetId,'both')===minimum-hops-1);
+    state=await post('race',{action:'move',id,sequence,destination:next.id},first).then(r=>r.json());
+  }
+  assert.equal(state.race.status,'complete');
+  assert.equal(state.recent.length,1);
+  assert.deepEqual(await recent(first),state.recent);
+  assert.deepEqual(await recent(second),[]);
+  assert.equal((await fetch(base+'leaderboard')).status,401);
 });
 
 test('two server-assigned cookies join the queue, while outsiders cannot inspect or join the match',async t=>{

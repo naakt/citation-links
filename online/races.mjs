@@ -333,13 +333,17 @@ export function raceRequest(db,player,input,now=Date.now()){
       requireThat(row && room?.phase!=='waiting',409);
       act(db,row,input,now);
     }
-    const recent=db.prepare('SELECT points,hops,elapsed,status,formula,ranked FROM results WHERE player=? ORDER BY finished DESC LIMIT 5').all(player);
+    const recent=recentScores(db,player);
     const next=standings(db,player,now);
     const waiting=isWaiting(db,player,now);
     return {race:waiting||next?.phase==='waiting'?null:view(current(db,player,now),now),recent,room:next,waiting};
   };
   // Synchronous single-process reads need no write lock or WAL transaction.
   return input.action==='state'?work():atomic(db,work);
+}
+
+export function recentScores(db,player){
+  return db.prepare('SELECT points,hops,elapsed,status,formula,ranked FROM results WHERE player=? ORDER BY finished DESC LIMIT 5').all(player);
 }
 
 // The public board is scoped to the current dataset and scoring formula.
