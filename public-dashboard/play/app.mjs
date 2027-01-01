@@ -1,4 +1,4 @@
-import {CITATION_VIEWS,activeCitationView,citationContext,fogOppositeDirection} from './citation-views.mjs';
+import {citationCard,CITATION_VIEWS,activeCitationView,citationContext,fogOppositeDirection} from './citation-views.mjs';
 import {LAYOUT_KEY,readLayout,POLICY_KEY,LOCAL_KEYS,readPolicy,rotatePolicy,maySave,withLocalWrite,supportsLocalWrites,purgePrivateResults,inventory,exportLocalState} from './local-state.mjs';
 import {makeRaceEvidence} from './race-evidence.mjs';
 import {EVIDENCE_KEY,EVIDENCE_FORMAT_KEY,memoryStorage,readEvidence,sealLegacyEvidence,saveEvidence,clearEvidenceCategory,clearLocalEvidence,clearAllEvidence,projectEvidenceAsync} from './evidence-store.mjs';
@@ -1121,9 +1121,7 @@ function orientAfterHop(){
 }
 function renderChoiceCard(item){
   const {paper:p,relation}=item;const highlighted=race.targetHint&&p.id===race.challenge.target;
-  const b=node('button',undefined,'link-button'+(highlighted?' is-target':''));
-  b.type='button';b.dataset.paperId=p.id;
-  b.append(node('strong',p.title),node('small',metadata(p)),node('small',moveLabel(race.challenge.direction,relation)+(highlighted?' · TARGET':'') ,'relation'));
+  const b=citationCard(p,metadata(p),moveLabel(race.challenge.direction,relation),highlighted);
   if(practice)b.disabled=PRACTICE_STEPS[step]?.value!==p.id;
   return b;
 }

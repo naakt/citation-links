@@ -1,60 +1,61 @@
 <!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Research Race Online</title><link rel="stylesheet" href="/play/style.css"><link rel="stylesheet" href="./style.css">
 <script type="module" src="./app.mjs"></script></head>
-<body class="online"><main class="online-shell">
-<header class="online-header"><a class="online-brand" href="/play/" aria-label="Research Race main menu">← Research Race</a><details id="account"><summary id="welcome" title="Player settings, scores and history">Player account</summary><div class="account-panel">
+<body class="online">
+<header class="topbar"><div class="shell topinner"><a class="wordmark" href="/play/" aria-label="Research Race main menu">RESEARCH<span>RACE</span> <small>ONLINE</small></a><details id="account"><summary id="welcome" title="Player settings, scores and history">Player account</summary><div class="account-panel">
 <p id="collection" class="online-identity"></p>
-<details id="settings" class="online-card"><summary>Settings</summary>
+<details id="settings" class="panel online-card"><summary>Settings</summary>
 <label for="theme">Visual theme</label><select id="theme"><option value="system">System (follow device)</option><option value="light">Reading Room</option><option value="dark">After Hours</option></select>
 <label for="layout">Game layout</label><select id="layout"><option value="auto">Automatic</option><option value="mobile">Mobile</option><option value="desktop">Desktop</option></select>
 <p>Appearance stays in this browser. Your server-assigned title is remembered by a secure first-party cookie.</p><a href="./privacy.html">Privacy and delete my online data</a></details>
-<details class="online-card"><summary>My last five scores</summary><ol id="recent"></ol></details>
-<details id="progress" class="online-card"><summary>Progress and achievements</summary><p id="career"></p><ul id="badges"></ul><p>Private research progress for your generated browser identity and the active graph. Not a public ranking.</p></details>
-<details id="rankings" class="online-card"><summary>Server leaderboard</summary><ol id="leaderboard"></ol></details>
-</div></details></header>
-<h1>Online Play<span>.</span></h1>
+<details class="panel online-card"><summary>My last five scores</summary><ol id="recent"></ol></details>
+<details id="progress" class="panel online-card"><summary>Progress and achievements</summary><p id="career"></p><ul id="badges"></ul><p>Private research progress for your generated browser identity and the active graph. Not a public ranking.</p></details>
+<details id="rankings" class="panel online-card"><summary>Server leaderboard</summary><ol id="leaderboard"></ol></details>
+</div></details></div></header>
+<main class="shell online-shell menu-subscreen">
+<div class="screen-heading lobby-heading"><h1>Online Play</h1></div>
 <p id="message" role="status"></p>
 <section id="home" hidden>
-<div id="room" class="online-card" hidden><h2 id="phase"></h2><p id="invite"></p><ol id="players"></ol>
-<button id="launch">Start group race</button> <button id="leave">Leave room</button></div>
-<div id="race" aria-label="Race"></div>
-<section id="route-review" class="online-card" hidden><h2>Your route</h2>
-<details id="timeline"><summary>Hop history</summary><ol id="route-list" class="route-list"></ol><div class="online-paging"><button id="route-prev">Previous</button><span id="route-page"></span><button id="route-next">Next</button></div></details>
+<div id="room" class="panel online-card" hidden><h2 id="phase"></h2><p id="invite"></p><ol id="players"></ol>
+<button class="secondary" id="launch">Start group race</button> <button class="secondary" id="leave">Leave room</button></div>
+<div class="online-race" id="race" aria-label="Race"></div>
+<section id="route-review" class="panel online-card" hidden><h2>Your route</h2>
+<details id="timeline"><summary>Hop history</summary><ol id="route-list" class="route-list"></ol><div class="online-paging"><button class="secondary" id="route-prev">Previous</button><span id="route-page"></span><button class="secondary" id="route-next">Next</button></div></details>
 <details id="route-toggle"><summary>Show route graph</summary>
 <p>Solid arrows are travelled hops; dashed arrows are currently legal choices. Select a graph or use the zoom buttons to enlarge it.</p>
 <div id="route-graph" class="graph-scroll" tabindex="0" aria-label="Citation route network"></div>
-<div class="graph-zoom" id="graph-tools" hidden><button id="zoom-out" aria-label="Zoom out">−</button><span id="zoom-level"></span><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-fit">Fit</button></div>
+<div class="graph-zoom" id="graph-tools" hidden><button class="secondary" id="zoom-out" aria-label="Zoom out">−</button><span id="zoom-level"></span><button class="secondary" id="zoom-in" aria-label="Zoom in">+</button><button class="secondary" id="zoom-fit">Fit</button></div>
 </details></section>
 <div id="menu" class="online-menu">
-<details id="solo" name="race-menu" class="online-card"><summary>Solo Race</summary><p>Five minutes · follow references or citing papers.</p>
-<button class="online-primary" id="start">Quick Play · ranked</button>
-<button id="daily">UTC daily challenge · unranked</button>
+<details id="solo" name="race-menu" class="panel online-card"><summary>Solo Race</summary><p>Five minutes · follow references or citing papers.</p>
+<button class="primary wide" id="start">Quick Play · ranked</button>
+<button class="secondary" id="daily">UTC daily challenge · unranked</button>
 </details>
-<details id="multi" name="race-menu" class="online-card"><summary>Multiplayer Room</summary>
+<details id="multi" name="race-menu" class="panel online-card"><summary>Multiplayer Room</summary>
 <p>Race an anonymous opponent, or invite friends. Only generated titles, hops and scores are visible during a race.</p>
-<button id="enqueue">Join anonymous waiting room</button>
+<button class="secondary" id="enqueue">Join anonymous waiting room</button>
 <p id="queue-status" role="status" hidden></p>
-<button id="dequeue" hidden>Leave waiting room</button>
+<button class="secondary" id="dequeue" hidden>Leave waiting room</button>
 <details id="private"><summary>Private invitation room</summary>
-<button id="create">Create private room</button>
+<button class="secondary" id="create">Create private room</button>
 <form id="join"><label for="code">Room code</label><input id="code" required autocomplete="off" autocapitalize="none" spellcheck="false">
-<button>Join room</button></form></details></details>
-<details id="custom" name="race-menu" class="online-card"><summary>Custom Race</summary><form id="custom-form">
+<button class="secondary">Join room</button></form></details></details>
+<details id="custom" name="race-menu" class="panel online-card"><summary>Custom Race</summary><form id="custom-form">
 <p>Active public research collection. Server-verified custom rules are separate from the standard leaderboard.</p>
 <label for="citation-view">Citation view</label><select id="citation-view"><option value="list">Classic list</option><option value="fog">Fog Atlas</option><option value="metro">Subway Transit</option><option value="dungeon">Retro TUI Dungeon</option><option value="graph">Knowledge Graph</option><option value="tree">Branching Tree</option></select>
 <p id="view-description"></p>
 <label for="modifier">Challenge rules</label><select id="modifier"><option value="standard">Standard</option></select>
 <label for="cap">Maximum shuffle hops</label><select id="cap"></select>
 <label for="challenge">Challenge</label><select id="challenge"></select>
-<button type="button" id="shuffle">Shuffle challenge</button><p id="challenge-info" role="status"></p>
+<button class="secondary" type="button" id="shuffle">Shuffle challenge</button><p id="challenge-info" role="status"></p>
 <label for="duration">Time limit</label><select id="duration"><option value="180">3 minutes</option><option value="300" selected>5 minutes</option><option value="600">10 minutes</option><option value="900">15 minutes</option></select>
 <label class="online-check"><input id="target-hint" type="checkbox" checked> Final-paper hint</label>
 <label class="online-check"><input id="link-hints" type="checkbox" checked> Link assistance / rescue</label>
 <label for="prediction">Predict total hops (optional)</label><input id="prediction" type="number" step="1" inputmode="numeric">
 <p id="prediction-help">Exact: up to +25 points; every hop off: −25 points, max −150. No monetary stakes.</p>
-<button class="online-primary" id="custom-start" disabled>Start custom race</button>
+<button class="primary wide" id="custom-start" disabled>Start custom race</button>
 </form></details>
 <div id="view-picker" class="view-picker">
 <label for="explore-view">Explore citations</label>
@@ -62,12 +63,12 @@
 <optgroup label="Untimed citation explorers"><option value="hubs">Citation hubs</option><option value="paper">Individual paper</option><option value="path">Paths between papers</option></optgroup>
 <optgroup id="race-views" label="Custom race views"></optgroup></select></div>
 <button type="button" class="guide-link" id="guide-start">How to Play online</button></div></section>
-<section id="guide-example" class="online-card" aria-label="Practice race" hidden>
+<section id="guide-example" class="panel online-card" aria-label="Practice race" hidden>
 <h2>Practice race</h2><p>Destination · Urban tree cover</p>
 <p>Current paper · <span id="sample-current">Measuring city forests</span></p><strong id="guide-link">Follow citation → Urban tree cover</strong></section></main>
 <div id="guide-spotlight" aria-hidden="true" hidden></div>
 <dialog id="guide" aria-labelledby="guide-heading" aria-describedby="guide-copy">
-<div class="guide-top"><span id="guide-count"></span><button id="guide-exit" aria-label="Exit walkthrough">Exit</button></div>
+<div class="guide-top"><span id="guide-count"></span><button class="secondary" id="guide-exit" aria-label="Exit walkthrough">Exit</button></div>
 <div aria-live="polite"><h2 id="guide-heading"></h2><p id="guide-copy"></p></div>
-<div class="guide-actions"><button id="guide-back">Back</button><button class="online-primary" id="guide-next">Next</button></div>
+<div class="guide-actions"><button class="secondary" id="guide-back">Back</button><button class="primary wide" id="guide-next">Next</button></div>
 </dialog></body></html>

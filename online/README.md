@@ -15,6 +15,8 @@ A single Node 24 process owns the SQLite database. Keep both prior images and ba
 
 ## Server-scored races
 
+The online race uses the same citation cards and alternative view renderers as Lite. In the online explorer, switch between Citation hubs, Paper connections and Between papers. Focus or tap a node for details, then choose **Explore this paper** to follow its connections.
+
 After opening online play, start a five-minute race or reload to resume. The server verifies the active race-edition graph digest, selects a solvable two-way challenge and validates each move, player, race ID and sequence inside a SQLite transaction. The clock includes network delay. A graph or scoring version change invalidates unfinished races. Only one active run per anonymous player is supported.
 
 The shared Lite engine calculates v6 points including detours and rescue. After nine unsuccessful hops, Auto-resolve records a negative result, never a win. Quit and timeout are unscored. The UI shows the last five scores and a read-only top 20 board across both solo and group races for the active graph and scoring formula. The board uses each title’s best completed score (ties ordered by elapsed time, then finish time and title); resolved, quit and expired races are not ranked. SQLite retains up to 20 recent results plus the current best result per title for at most 30 days. Expired identities and dependent data are removed by minute maintenance; the latest route is retained until replaced or identity expiry. Provide a contact for deletion before inviting users. No endpoint accepts browser scores or imports Lite progress. Legal-move verification cannot rule out route solvers or automation.

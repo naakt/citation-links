@@ -3,6 +3,14 @@
 import {pageSlice,legalRaceLinks,move,rescueActive,rescueThreshold} from './core.mjs';
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const button=(text,action,disabled=false)=>{const n=el('button',text,'secondary');n.type='button';n.disabled=disabled;n.addEventListener('click',action);return n;};
+export function citationCard(paper, metadata, relation, target) {
+  const button = el('button', undefined, 'link-button' + (target ? ' is-target' : ''));
+  button.type = 'button';
+  button.dataset.paperId = paper.id;
+  button.append(el('strong', paper.title), el('small', metadata),
+    el('small', relation + (target ? ' · TARGET' : ''), 'relation'));
+  return button;
+}
 export function citationMemory(race,limit=12){
   const length=race.moves.length+1,omitted=Math.max(0,length-limit),seen=new Set(),recent=[];
   for(let i=0;i<length;i++){const id=i===0?race.challenge.start:race.moves[i-1].to;if(i>=omitted)recent.push({id,hop:i,repeat:seen.has(id),backtrack:!!race.moves[i-1]?.backtrack});seen.add(id);}
