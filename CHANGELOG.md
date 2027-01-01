@@ -41,6 +41,8 @@
 - Return directly to an active Online race or multiplayer room from the explorer’s conflict message.
 - Show Research Race Online in the header and browser tab on the Online-enabled VPS main menu. Local Play keeps its Lite label.
 
+- Search Lite races by both titles, direction and opening choices. Share three public challenges in one link and compare daily results without revealing a route.
+
 - Use the small Online activity summary to show and confirm Resume on the shared main menu.
 
 - Load Online score history when the player opens it, without fetching a live citation route.

@@ -111,6 +111,7 @@ LITE_FILES = {
     'play/library-mode/scholars.mjs',
     'play/library-mode/shafts.mjs',
     'play/library-mode/style.css',
+    'play/challenges.html', 'play/challenges.css', 'play/challenges.mjs', 'play/challenge-sets.mjs',
     'index.html', 'walkthrough.html', 'play/index.html', 'play/online.html',
     'play/online-guide.html', 'play/catalogue.html', 'play/explore.html',
     'play/explore.mjs', 'play/paper.html', 'play/paper.mjs', 'play/between.html',

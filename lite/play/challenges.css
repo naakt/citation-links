@@ -1,0 +1,19 @@
+#daily{border-inline-start:5px solid var(--teal)}
+#daily-papers{font-size:1.12rem;font-weight:650}
+#daily-race,#puzzles a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
+#matches-title{margin:24px 0 14px}
+#puzzles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#puzzles article{display:flex;flex-direction:column;min-width:0;gap:12px;overflow-wrap:anywhere}
+#puzzles p,#puzzles h3{margin:0}
+#puzzles h3{font-size:1.05rem;line-height:1.4}
+#puzzles h3 span{display:block;color:var(--muted);font-size:.85rem;font-weight:500;margin-bottom:4px}
+#puzzles .actions{margin-top:auto}
+#puzzles summary{cursor:pointer;min-height:44px;align-content:center;color:var(--teal);font-weight:700}
+#selection{padding-inline-start:22px}
+#selection li{margin:8px 0;overflow-wrap:anywhere}
+#selection button{margin-inline-start:8px}
+#pages{justify-content:center;margin:20px auto}
+#count,#pages span{font-variant-numeric:tabular-nums}
+#builder button,#puzzles button{min-height:44px}
+#puzzles button[aria-pressed=true]{color:var(--panel);background:var(--teal)}
+@media(max-width:720px){#puzzles{grid-template-columns:1fr}}

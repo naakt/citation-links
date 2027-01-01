@@ -52,6 +52,14 @@ The book icon or **J** opens your research journal. **M** opens the floor plan. 
 3. Retrieve the selected book to add a hop. Amber marks your trail and violet marks the target. When no route remains, **Retrace to previous paper** lets you walk back along your last hop. That return also counts.
 4. Reach the target to finish. Changing rooms, starting a new challenge or leaving the page ends the current hunt.
 
+### Find a race or make a set
+
+Under **Local Play**, choose **Find a topic or share a set of three public races**. Search words across both titles. Filter by travel direction and how many links the first paper offers. A short race can still have a long list later.
+
+For a group, choose **Add to set** on three different challenges. You can change filters between picks. Copy the set link and send it to the group. Each race opens in a new tab for review before the timer starts. After playing, open **Reveal one shortest route** to discuss the citations. The URL contains the public snapshot and three challenge IDs. It carries no participant names, answers, scores or private papers.
+
+To compare daily results, open **Review today’s race**. Use the same Standard rules, five-minute timer and final-paper hint. Finish without predictions, extra assistance or ghosts to see **Copy daily result without the route**. The UTC date is the day the race started. The message includes the local score, time, hops and a pinned link. Results are self-reported. No leaderboard submission is made.
+
 ### Learn with the guided tutorial
 
 1. Select **New here? Try guided practice**. You can also start the tutorial from **How to play** or race setup. A Santa-hat marker highlights each control.

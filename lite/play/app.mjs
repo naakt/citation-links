@@ -5,6 +5,7 @@ import {replayCheckpoint} from './race-checkpoint.mjs';
 import {makeRaceEvidence,MAX_EVIDENCE_HOPS} from './race-evidence.mjs';
 import {EVIDENCE_KEY,EVIDENCE_FORMAT_KEY,memoryStorage,readEvidence,sealLegacyEvidence,saveEvidence,clearEvidenceCategory,clearLocalEvidence,clearAllEvidence,projectEvidenceAsync} from './evidence-store.mjs';
 import {pageSlice,MODIFIERS,validModifier,modifiedChallenge,modifierChallenges,raceCanReach} from '../../shared/play/core.mjs';
+import {dailyResult} from './challenge-sets.mjs';
 import {bestGhost,ghostHopCount,ghostSplit,clearGhosts,ghostScope} from './ghost.mjs';
 import {VISUAL_GHOST_KEY,createVisualRecorder,bestVisualGhost,saveVisualGhost,clearVisualGhosts,visualPointAt} from './visual-ghost.mjs';
 import {readAchievements,achievementProgress,clearAchievements} from '../../shared/play/achievements.mjs';
@@ -1379,6 +1380,7 @@ function renderReport(){
     if(race.status==='complete'&&entry.corpus!=='demo'&&!race.visualGhost)saveCompletedEvidence(entry,model,race,raceStartDate,raceSaveEpoch,bibLoadedRaw,visualRecorder?.finish(entry.id,race)??null);
     visualRecorder=null;
   }
+  $('daily-copy').hidden=!dailyResult(entry,model,race,raceStartDate,activeGhost);
   $('result-copy').textContent=entry.corpus==='local'?'Copy local result':'Copy result and challenge link';
   refreshScores();updateBest();$('report-content').hidden=false;$('review-button').hidden=true;refreshRouteGraph();
 }
@@ -1515,6 +1517,11 @@ $('home-button').addEventListener('click',returnHome);
 $('review-button').addEventListener('click',()=>{if(!practice||view!=='results')return;clearTour();practice=false;step=-1;renderReport();lockSetup();notice('✓ NOICE! Practice complete.');$('home-button').focus();});
 $('result-copy').addEventListener('click',()=>copyText(resultText(),entry.corpus==='local'?'Local result copied.':'Result and pinned challenge link copied.'));
 $('replay-button').addEventListener('click',restartSameRace);
+$('daily-copy').addEventListener('click',()=>{
+  if(view!=='results'||!race)return;
+  const message=dailyResult(entry,model,race,raceStartDate,activeGhost);
+  if(message)copyText(message+'\n'+urlFor(),'Daily result and challenge link copied. Your route stays private.');
+});
 
 $('clear-scores').addEventListener('click',()=>{if(confirm('Clear all local Research Race Lite records, recent finishes and favorite-paper statistics across every modifier on this browser? Ghosts and career progress are separate.')){resetCategory('scores',clearLeaderboard);}});
 $('clear-evidence').addEventListener('click',async()=>{

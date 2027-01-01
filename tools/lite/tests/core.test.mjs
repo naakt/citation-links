@@ -27,6 +27,54 @@ test('local checkpoint replays legal moves and keeps the original deadline acros
   assert.throws(()=>replayCheckpoint({...saved,hints:[[2,10]]},practice,11000,800));
 });
 test('timer expiry cannot be bypassed with a late legal move',()=>{const r=newRace(practice,c,180,0);assert.equal(move(practice,r,'DEMO_2',180000).status,'timeout');assert.equal(expire(r,180000).endAt,180000);assert.equal(report(practice,expire(r,180001)).hops,0);});
+import {challengeIndex,findChallenges,readSet,setFragment,dailyResult} from '../../../lite/play/challenge-sets.mjs';
+
+test('race finder searches both titles, counts legal openings and preserves the full pool',()=>{
+  const [,model]=models.find(([e])=>e.corpus==='arxiv');
+  const index=challengeIndex(model);
+  const hits=findChallenges(index,'RITA attention','both','few');
+  assert.ok(hits.some(r=>r.challenge.id==='c-218784f3dad27b1b72a0'));
+  assert.equal(findChallenges(index,'','both','few').every(r=>r.openings>=2&&r.openings<=4),true);
+  assert.equal(findChallenges(index,'','references','one').every(r=>r.openings===1),true);
+  assert.equal(findChallenges(index,'no matching topic xyz','','').length,0);
+  assert.equal(findChallenges(index,'','','').length,model.challenges.size);
+});
+
+test('set links pin three distinct public IDs and reject unknown fields, duplicates and private data',()=>{
+  const [entry,model]=models.find(([e])=>e.corpus==='arxiv');
+  const ids=[...model.challenges.keys()].slice(0,3);
+  const hash=setFragment(entry.id,ids);
+  assert.deepEqual(readSet(hash),{version:entry.id,ids});
+  assert.equal(readSet(''),null);
+  for(const bad of [hash+'&name=extra',hash+'&set=x','#set=bad','#'+'x'.repeat(257)])
+    assert.throws(()=>readSet(bad));
+  for(const version of [demo.id,'local-'+'a'.repeat(24)])assert.throws(()=>setFragment(version,ids));
+  assert.throws(()=>setFragment(entry.id,ids.slice(0,2)));
+  assert.throws(()=>setFragment(entry.id,[ids[0],ids[1],ids[0]]));
+});
+
+test('daily summary requires matching rules and omits the route, titles and identity',()=>{
+  const [entry,model]=models.find(([e])=>e.corpus==='arxiv');
+  const date=new Date('2027-01-01T23:59:59Z');
+  const daily=dailyChallenge(entry.id,[...model.challenges.values()],date);
+  let race=newRace(model,daily,300,0);
+  while(race.status==='running'){
+    const next=linked(model,race.current,daily.direction).find(({paper})=>
+      shortest(model,paper.id,daily.target,daily.direction)===daily.minHops-race.moves.length-1);
+    race=move(model,race,next.paper.id,1000*(race.moves.length+1));
+  }
+  const summary=dailyResult(entry,model,race,date,null);
+  assert.match(summary,/2027-01-01 UTC/);
+  assert.match(summary,/unverified/);
+  for(const move of race.moves)assert.ok(!summary.includes(model.papers.get(move.to).title));
+  for(const patch of [{duration:180},{targetHint:false},{manualHints:1},{rescueUsed:true},{predictedHops:3},
+      {visualGhost:true},{modifier:'blind'},{status:'timeout'}]){
+    assert.equal(dailyResult(entry,model,{...race,...patch},date,null),null);
+  }
+  assert.equal(dailyResult(entry,model,race,date,{}),null);
+  assert.equal(dailyResult({...entry,corpus:'local'},model,race,date,null),null);
+});
+
 test('daily challenge deterministic for UTC date and snapshot; share link round trips',()=>{const list=[...practice.challenges.values()];const day=new Date('2026-04-04T00:01:00Z');assert.equal(dailyChallenge(demo.id,list,day).id,dailyChallenge(demo.id,list,new Date('2026-04-04T23:59:59Z')).id);assert.deepEqual(parseFragment(shareFragment(demo.id,c.id,600)),{version:demo.id,challenge:c.id,duration:600,targetHint:true});assert.throws(()=>parseFragment('#dataset=../../private&challenge=x&seconds=5'));});
 test('Shuffle draws each available hop length with equal probability despite unequal bucket sizes',()=>{
   const counts={2:91,3:28,4:1};
