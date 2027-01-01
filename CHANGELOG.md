@@ -26,7 +26,7 @@
 
 - Show a small page-turning book during foreground loads in Lite and Online. Reduced-motion mode shows a still book.
 
-- Keep the Online citation graph’s zoom and scroll position when returning from a linked paper.
+- Keep the Online citation graph’s zoom and scroll position when returning from a linked paper. Bring the focused paper into view after a screen resize.
 
 - Limit private VPS rooms to six players including the host and show occupancy in the lobby.
 

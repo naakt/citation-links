@@ -3,6 +3,25 @@ import re
 from playwright.sync_api import expect
 
 
+def check_rotated_hub_history(page, url):
+    page.goto(url + "explore.html#hubs")
+    source = page.locator("#explore-graph .hub-node").first
+    expect(source).to_be_visible()
+    for _ in range(3):
+        page.locator("#explore-zoom-in").click()
+    source.focus()
+    source.evaluate("node => node.scrollIntoView({block:'center', inline:'center'})")
+    expect(source).to_be_in_viewport(ratio=0.5)
+    title = page.locator("#node-title").inner_text()
+    source.press("Enter")
+    expect(page.locator("#result-title")).to_have_text(title)
+    page.set_viewport_size({"width": 844, "height": 390})
+    page.go_back()
+    expect(source).to_be_focused()
+    expect(page.locator("#explore-zoom-level")).to_have_text("300%")
+    expect(source).to_be_in_viewport(ratio=0.5)
+
+
 def check_search_page_retry(page, url):
     page.goto(url+"explore.html#paper")
     next_page = page.locator("#search-next")

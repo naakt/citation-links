@@ -54,6 +54,7 @@ async function openPaper(paper,origin='explore-graph'){
   const switching=currentMode()!=='paper';
   if(location.hash!==fragment){
     history.replaceState({exploration:{...explorationState(),origin,paperId:paper.id,
+      viewportWidth:window.innerWidth,viewportHeight:window.innerHeight,
       graphZoom:Number(graph.dataset.zoom||0),graphX:graphViewport.scrollLeft,graphY:graphViewport.scrollTop}},'');
     history.pushState(null,'',fragment);
   }
@@ -273,6 +274,9 @@ async function mode(load=true){
     }
     source?.focus({preventScroll:true});
     window.scrollTo(0,saved.y);
+    if(source && saved.viewportWidth && (saved.viewportWidth!==window.innerWidth || saved.viewportHeight!==window.innerHeight)){
+      source.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+    }
   }else if(m==='hubs')show('hubs');
   else if(pin){
     const id=pin.get('id');

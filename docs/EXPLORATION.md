@@ -47,4 +47,4 @@ Unit tests cross-check BFS lengths and legal transitions against the existing sh
 
 ## Online graph navigation
 
-When you follow a paper from the Online graph, its connections open at Fit. Browser Back restores the previous graph’s zoom, scroll position and keyboard focus.
+When you follow a paper from the Online graph, its connections open at Fit. Browser Back restores the previous graph’s zoom, scroll position and keyboard focus. If you resize or rotate the screen while reading the linked paper, Back brings the source paper into view.

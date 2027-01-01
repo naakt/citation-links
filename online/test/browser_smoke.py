@@ -5,6 +5,7 @@ from browser_entry import check_main_menu, check_quick_start_recovery
 from browser_rooms import (
     check_duplicate_move, check_unavailable_invitation, check_full_room_feedback, check_busy_invitation, check_shared_challenge_recovery
 )
+from browser_explorer import check_rotated_hub_history
 from browser_explorer import (
     check_search_page_retry, pace_explorer_request, check_first_route_history, check_path_edits_after_back, check_paper_history
 )
@@ -55,6 +56,8 @@ def main(url):
         failed_http = []
         try:
             check_book_loader(browser, url)
+            with browser.new_context(ignore_https_errors=True, viewport={"width": 390, "height": 844}) as phone:
+                check_rotated_hub_history(phone.new_page(), url)
             # Run this navigation sequence apart from the other explorer scenarios.
             with browser.new_context(ignore_https_errors=True) as path_context:
                 path_context.route("**/online/explore", pace_explorer_request)
