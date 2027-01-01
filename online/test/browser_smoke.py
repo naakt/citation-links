@@ -44,6 +44,19 @@ def check_full_room_feedback(pw, page, url, invite):
             expect(page).to_have_url(options)
             expect(page.locator("#enqueue")).to_be_focused()
             expect(page.locator("#message")).to_be_empty()
+        page.goto(invite)
+        page.locator("#accept-invite").click()
+        expect(page.locator("#room-full-notice")).to_be_visible()
+        other_code = "1111111111111111" if code != "1111111111111111" else "2222222222222222"
+        page.goto(options+"#join="+other_code)
+        expect(page.locator("#invite-detail")).to_contain_text(other_code)
+        expect(page.locator("#message")).to_be_empty()
+        page.locator("#dismiss-invite").click()
+        page.locator("#code").fill(code)
+        page.locator("#join button").click()
+        expect(page.locator("#room-full-notice")).to_be_visible()
+        page.locator("#code").fill(other_code)
+        expect(page.locator("#message")).to_be_empty()
     finally:
         for client in guests:
             client.post(url+"race",data={"action":"leave","code":code})

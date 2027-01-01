@@ -57,7 +57,7 @@ async function play(input={action:'state'}){
     render(state);
   }catch(error){
     if(error.code==='room_full'){
-      if(location.href===requestUrl){
+      if(location.href===requestUrl&&input.code===(invitationCode()??$('code').value.trim().toLowerCase())){
         const back=element('a','Back to multiplayer options');
         back.href='./multiplayer.html';
         back.onclick=event=>{
@@ -222,14 +222,21 @@ function setupCustom(){
   openSharedChallenge();
 }
 let currentState;
+function invitationCode(){
+  return /^#join=([a-f0-9]{16})$/i.exec(location.hash)?.[1].toLowerCase();
+}
+function clearFullRoomNotice(){
+  if($('room-full-notice'))$('message').replaceChildren();
+}
 function dismissInvite(){
+  clearFullRoomNotice();
   history.replaceState(null,'',location.pathname+location.search);
   $('invitation').hidden=true;
   if($('join'))$('join').hidden=false;
 }
 function presentInvitation(){
   if(!currentState)return;
-  const code=/^#join=([a-f0-9]{16})$/i.exec(location.hash)?.[1].toLowerCase();
+  const code=invitationCode();
   const {room,race,waiting}=currentState;
   $('invitation').hidden=!code;
   if($('join'))$('join').hidden=!!code;
@@ -240,7 +247,10 @@ function presentInvitation(){
   $('invite-detail').textContent=occupied?'Finish or leave your current activity to join this room.':'Join your friend in room '+code+'. The host starts the race.';
   $('accept-invite').onclick=()=>play({action:'join',code});
 }
-window.addEventListener('hashchange',presentInvitation);
+window.addEventListener('hashchange',()=>{
+  clearFullRoomNotice();
+  presentInvitation();
+});
 $('dismiss-invite').onclick=dismissInvite;
 $('invite-link').onclick=event=>event.target.select();
 $('share-room').onclick=async()=>{
@@ -266,6 +276,7 @@ if(mode==='multiplayer'){
     if(inQueue && !document.hidden)play({action:'queue-pulse'});
   });
   $('create').onclick=()=>play({action:'create'});
+  $('code').addEventListener('input',clearFullRoomNotice);
   $('join').onsubmit=event=>{
     event.preventDefault();
     play({action:'join',code:$('code').value.trim().toLowerCase()});
