@@ -381,13 +381,38 @@ def main(url):
             second.press("Enter")
             expect(a.locator("#result-title")).to_have_text(title)
             assert "#paper?edition=" in a.url
+            # Force a known high-degree center using an edition-backed neighbor as the
+            # first paper of page two. Only intercept the center's fixture reads.
+            from urllib.parse import parse_qs,urlsplit
+            center_id=parse_qs(urlsplit(a.url).fragment.split("?",1)[1])["id"][0]
+            def high_degree(route):
+                request=route.request.post_data_json
+                if request.get("action")!="paper" or request.get("id")!=center_id:
+                    route.continue_()
+                    return
+                response=route.fetch(post_data={**request,"page":0})
+                data=response.json()
+                neighbor=data["items"][0]
+                data.update(index=request["page"],count=2,total=13,offset=request["page"]*12)
+                if request["page"]:
+                    data["items"]=[{**neighbor,"number":13}]
+                    data["edges"]=[edge for edge in data["edges"] if neighbor["id"] in (edge["from"],edge["to"])]
+                else:
+                    # Only canonical paper IDs can navigate out of a fixture.
+                    # Generate the other first-page rows as synthetic neighbors.
+                    items=[{**neighbor,"id":"fixture-"+str(i),
+                        "paper":{**neighbor["paper"],"id":"fixture-"+str(i),"title":"Fixture "+str(i)},
+                        "number":i+1} for i in range(12)]
+                    data["items"]=items
+                    data["edges"]=[{"from":center_id,"to":item["id"]} for item in items]
+                route.fulfill(response=response,json=data)
+            a.route("**/online/explore",high_degree)
             a.reload()
             expect(a.locator("#result-title")).to_have_text(title)
             expect(a.get_by_role("link", name="Paper connections")).to_have_attribute("aria-current", "page")
             # Center activation keeps the current graph. A neighbor still opens once.
-            if a.locator("#result-next").is_enabled():
-                a.locator("#result-next").click()
-                expect(a.locator("#result-page")).to_contain_text("2 /")
+            a.locator("#result-next").click()
+            expect(a.locator("#result-page")).to_contain_text("2 /")
             current_page = a.locator("#result-page").inner_text()
             a.locator("#explore-zoom-in").click()
             center = a.locator("#explore-graph .hub-node").filter(has=a.locator("circle.focus"))
@@ -403,6 +428,8 @@ def main(url):
                 expect(a.locator("#node-title")).to_have_text(title)
                 expect(a.locator("#result-page")).to_have_text(current_page)
                 expect(a.locator("#explore-zoom-level")).to_have_text("150%")
+            assert reads==[],reads
+            a.unroute("**/online/explore",high_degree)
             center.press("ArrowRight")
             neighbor = a.locator("#explore-graph .hub-node:focus")
             neighbor_id = neighbor.get_attribute("data-paper-id")
