@@ -33,14 +33,17 @@ function paperLine(p){
   line.append(inspect,el('p',metadata(p)));
   return line;
 }
+function explorationState(){
+  return {edition:activeVersion,lastQuery,draft:$('query').value,searchPage,resultPage,segment,
+    action:resultAction,startPaper,endPaper,minimum:$('minimum').value,direction:$('direction').value,
+    y:window.scrollY,graphX:0};
+}
 async function openPaper(paper,origin='explore-graph'){
   if(busy)return;
   const fragment='#paper?'+new URLSearchParams({edition:activeVersion,id:paper.id});
   const switching=currentMode()!=='paper';
   if(location.hash!==fragment){
-    history.replaceState({exploration:{edition:activeVersion,lastQuery,draft:$('query').value,searchPage,resultPage,segment,
-      action:resultAction,startPaper,endPaper,minimum:$('minimum').value,direction:$('direction').value,
-      origin,paperId:paper.id,y:window.scrollY,graphX:$('explore-graph').parentElement.scrollLeft}},'');
+    history.replaceState({exploration:{...explorationState(),origin,paperId:paper.id,graphX:$('explore-graph').parentElement.scrollLeft}},'');
     history.pushState(null,'',fragment);
   }
   if(switching)mode(false);
@@ -54,11 +57,12 @@ function updateSelection(){
   $('end-paper').textContent='Destination: '+(endPaper?.title??'not selected');
   $('path-go').disabled=!startPaper||!endPaper;
 }
-// Keep the Back entry current after the player returns from inspecting a paper.
+// Save into the current entry even before the player inspects their first paper.
 function updatePathHistory(changes){
   const saved=history.state?.exploration;
-  if(currentMode()!=='path'||!saved||Object.keys(changes).every(key=>saved[key]===changes[key]))return;
-  history.replaceState({exploration:{...saved,...changes,origin:null,paperId:null,y:window.scrollY,graphX:0}},'');
+  if(currentMode()!=='path'||(!saved&&!activeVersion))return;
+  if(saved&&Object.keys(changes).every(key=>saved[key]===changes[key]))return;
+  history.replaceState({exploration:{...(saved??explorationState()),...changes,origin:null,paperId:null,y:window.scrollY,graphX:0}},'');
 }
 function changePath(){
   invalidateResult();
@@ -240,6 +244,13 @@ async function mode(load=true){
       if(m==='path'&&!loaded)return;
     }
     if(generation!==revision)return;
+    if(m==='path'&&activeVersion!==saved.edition){
+      startPaper=endPaper=null;
+      changePath();
+      updatePathHistory({edition:activeVersion});
+      status('The catalogue edition has changed. Choose a paper from the new results.');
+      return;
+    }
     if(saved.action==='paper'&&pin)selected={id:pin.get('id')};
     if(saved.action)await show(saved.action);
     if(generation!==revision)return;
