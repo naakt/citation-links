@@ -1,7 +1,7 @@
 import {hubLayout,paperConnectionLayout,citationRouteLayout} from '/play/explore-core.mjs';
 import {bindExplorerZoom} from '/play/explore-zoom.mjs';
 import {$} from './api.mjs';
-import {startPage} from './page.mjs';
+import {activityLink,startPage} from './page.mjs';
 
 const session=startPage();
 const resetZoom=bindExplorerZoom($('explore-graph'),'explore');
@@ -25,7 +25,19 @@ async function request(input, missingPaperMessage){
   const task=new AbortController();controller=task;busy=true;status('Loading…',true);
   try{
     const response=await fetch('./explore',{signal:task.signal,method:'POST',credentials:'same-origin',mode:'same-origin',referrerPolicy:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)});
-    if(!response.ok)throw Error(({400:missingPaperMessage,401:'Refresh the page to renew your anonymous session.',409:'Finish or leave your active race or waiting room before exploring.',429:'Explorer is busy. Wait before requesting another page.'})[response.status]??'Could not explore this selection.');
+    if(response.status===409){
+      const conflict=await response.json().catch(()=>null);
+      if(controller!==task)return null;
+      status('Finish or leave your current game before exploring.');
+      const href=activityLink(conflict?.mode);
+      if(href){
+        const link=el('a',conflict.mode==='multiplayer'?'Return to multiplayer':'Resume your race');
+        link.href=href;
+        $('explore-status').append(' ',link);
+      }
+      return null;
+    }
+    if(!response.ok)throw Error(({400:missingPaperMessage,401:'Refresh the page to renew your anonymous session.',429:'Explorer is busy. Wait before requesting another page.'})[response.status]??'Could not explore this selection.');
     const data=await response.json();
     if(controller===task)status('');
     return data;
