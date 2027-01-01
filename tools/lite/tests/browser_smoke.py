@@ -552,6 +552,37 @@ def check_mode_gallery(browser,url):
             assert page.url.endswith("#other-game-modes")
             page.reload()
             expect(page.locator("#modes-title")).to_be_visible()
+            # Tab through the displayed cards in reading order on both layouts.
+            cards=page.locator("#game-mode-cards > *")
+            expect(cards).to_have_count(len(modes)+1)
+            visible_order=cards.evaluate_all("""cards => cards
+                .sort((a,b) => a.offsetTop-b.offsetTop || a.offsetLeft-b.offsetLeft)
+                .map(card => card.dataset.mode || card.id)""")
+            assert visible_order==[*modes,"open-library"],visible_order
+            page.locator("#modes-back").focus()
+            for key in visible_order:
+                page.keyboard.press("Tab")
+                focused=page.locator(":focus").evaluate("card => card.dataset.mode || card.id")
+                assert focused==key,(width,key,focused)
+            for key in reversed(visible_order[:-1]):
+                page.keyboard.press("Shift+Tab")
+                expect(page.locator(":focus")).to_have_attribute("data-mode", key)
+            for _ in visible_order[1:]:
+                page.keyboard.press("Tab")
+            page.keyboard.press("Enter")
+            expect(page.locator("#pause")).to_be_visible(timeout=30000)
+            page.keyboard.press("Escape")
+            expect(page.locator("#pause-menu")).to_be_visible()
+            exit_link=page.get_by_role("link",name="Other game modes",exact=False)
+            expect(exit_link).to_be_visible()
+            for _ in range(60):
+                if exit_link.evaluate("el => el === document.activeElement"):
+                    break
+                page.keyboard.press("Shift+Tab")
+            expect(exit_link).to_be_focused()
+            exit_link.press("Enter")
+            expect(page.locator("#modes")).to_be_visible()
+            expect(page.locator("#open-library")).to_be_focused()
             for key,label in modes.items():
                 card=page.locator(f'#game-mode-cards [data-mode="{key}"]')
                 expect(card).to_contain_text(label)

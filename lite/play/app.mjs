@@ -156,7 +156,7 @@ for(const [key,mode] of Object.entries(CITATION_VIEWS)){
   for(let i=0;i<(key==='fog'?9:5);i++)art.append(node('i'));
   card.append(art,node('strong',mode.label),node('span',mode.description,'game-mode-description'),node('span','Choose mode →','game-mode-action'));
   card.addEventListener('click',()=>{if(view==='modes'&&!practice){setCitationPreference(key);if(key==='fog')$('hint-select').value='off';navigateIdle('setup');}});
-  $('game-mode-cards').append(card);
+  $('open-library').before(card);
 }
 const controls=['dataset-select','challenge-select','shuffle-max','daily-button','random-button','duration-select','hint-select','start-button','share-button','setup-next'];
 function notice(message,error=false){
@@ -1579,6 +1579,12 @@ async function init(){
   if(!saved)clearCheckpoint();
   const initialScreen=Object.keys(idleHashes).find(name=>idleHashes[name]===initialHash);
   display(initialScreen||'setup');
+  const arrival=new URL(location.href);
+  if(initialScreen==='modes'&&arrival.searchParams.get('from')==='library'){
+    arrival.searchParams.delete('from');
+    history.replaceState(history.state,'',arrival);
+    $('open-library').focus();
+  }
   if(!saved)writeIdleHistory(location.href,initialScreen||'setup','catalogue');
   renderCareer();renderPrivacy();loading=true;lockSetup();refreshScores();
   try{

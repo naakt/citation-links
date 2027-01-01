@@ -137,6 +137,8 @@
 - Make Fog Atlas a true blind-frontier exploration presentation: reveal unknown paper identities only after travel, mark visited/return tiles, disable hidden-title filtering and cursor ghosts, restrict the live graph to revealed choices, and lock the selected view for the race. Gallery entry defaults the optional target hint off; scoring and public data remain unchanged.
 - Improve responsive mode layouts, move navigation controls before dense choice banks, compact journey history, keep Branching Tree inspection actions above siblings on narrow panels, and return touch players to the current paper after a hop. Add desktop, portrait, landscape, theme and discovery regression coverage.
 
+- Tab through the six Lite mode cards in their displayed order.
+
 - Add a dedicated Other game modes gallery to the home menu with five themed selectable cards. Quick Play and new Custom races explicitly start in Classic list.
 
 - Reduce static asset requests when changing rooms or graphics quality in 3D Library Mode.

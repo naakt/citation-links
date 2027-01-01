@@ -152,6 +152,8 @@ def run():
                 expect(menu.locator("#library-exit")).to_be_focused()
                 menu.keyboard.press("Enter")
                 expect(menu.locator("#modes")).to_be_visible()
+            # Count renderer loads for the successful navigation separately.
+            server.module_requests.clear()
             page = browser.new_page(viewport={"width": 1180, "height": 800})
             errors = []
             page.on("pageerror", lambda err: errors.append(str(err)))
