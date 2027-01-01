@@ -13,6 +13,8 @@ Opening /online/ automatically creates a random title and opaque 256-bit bearer 
 
 A single Node 24 process owns the SQLite database. Keep both prior images and back up the private attached-SSD state directory before upgrades; use the [native SQLite snapshot procedure](../deploy/vps/README.md#sqlite-backup-and-recovery) instead of copying a live database or its WAL files. Restore only to a compatible release. The unpublished account-proposal schema is intentionally incompatible; do not reuse a test database from that proposal. No external API or database port. Provide an operator contact for privacy and deletion requests before public launch. No import of Lite progress. Disabling ONLINE requires explicitly stopping the old online service with the two-file Compose project.
 
+The [Lite and online parity review](../docs/ONLINE_PARITY.md) lists the available play, sharing and exploration flows and how their data is retained.
+
 ## Server-scored races
 
 The online race uses the same citation cards and alternative view renderers as Lite. In the online explorer, switch between Citation hubs, Paper connections and Between papers. Focus or tap a node for details, then choose **Explore this paper** to follow its connections.

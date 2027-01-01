@@ -1,26 +1,26 @@
 import {hubLayout,paperConnectionLayout,citationRouteLayout} from '/play/explore-core.mjs';
 import {bindExplorerZoom} from '/play/explore-zoom.mjs';
-import {bindAppearance} from './preferences.mjs';
-const $=id=>document.getElementById(id);
-bindAppearance();
+import {$,identity} from './page.mjs';
 const resetZoom=bindExplorerZoom($('explore-graph'),'explore');
 const headings={hubs:'Research catalogue',paper:'Find a paper',path:'Choose start and destination'};
 function currentMode(){
-  const view=location.hash.slice(1);
+  const view=location.hash.slice(1).split('?')[0];
   return Object.hasOwn(headings,view)?view:'hubs';
 }
 const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
 const button=(text,fn)=>{const b=el('button',text);b.type='button';b.className='secondary';b.onclick=fn;return b;};
 const status=text=>$('explore-status').textContent=text;
-let busy=false,searchPage=0,resultPage=0,segment=0,startPaper=null,endPaper=null,selected=null,lastQuery='',resultAction=null,revision=0;
+let controller,busy=false,searchPage=0,resultPage=0,segment=0,startPaper=null,endPaper=null,selected=null,lastQuery='',resultAction=null,revision=0;
 function invalidateResult(){revision++;resultAction=null;resultPage=segment=0;$('explore-result').hidden=true;}
 async function request(input){
-  if(busy)return null;busy=true;status('Loading…');
+  if(busy)return null;
+  const task=new AbortController();controller=task;busy=true;status('Loading…');
   try{
-    const response=await fetch('./explore',{method:'POST',credentials:'same-origin',mode:'same-origin',referrerPolicy:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)});
+    const response=await fetch('./explore',{signal:task.signal,method:'POST',credentials:'same-origin',mode:'same-origin',referrerPolicy:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)});
     if(!response.ok)throw Error(({401:'Refresh the page to renew your anonymous session.',409:'Finish or leave your active race or waiting room before exploring.',429:'Explorer is busy. Wait before requesting another page.'})[response.status]??'Could not explore this selection.');
     status('');return await response.json();
-  }catch(error){status(error.message);return null;}finally{busy=false;}
+  }catch(error){if(!task.signal.aborted)status(error.message);return null;}
+  finally{if(controller===task){busy=false;controller=null;}}
 }
 const metadata=p=>[p.authors,p.year].filter(Boolean).join(' · ');
 const paperRelation=n=>n.outgoing&&n.incoming?'Mutual citation':n.outgoing?'Outgoing reference':'Incoming citing paper';
@@ -33,10 +33,10 @@ function paperLine(p){
 }
 async function openPaper(paper){
   if(busy)return;
-  if(currentMode()!=='paper'){
-    history.pushState(null,'','#paper');
-    mode();
-  }
+  const fragment='#paper?'+new URLSearchParams({edition:activeVersion,id:paper.id});
+  const switching=currentMode()!=='paper';
+  if(location.hash!==fragment)history.pushState(null,'',fragment);
+  if(switching)mode(false);
   selected=paper;
   invalidateResult();
   await show('paper');
@@ -50,7 +50,7 @@ function updateSelection(){
 async function search(){
   const mode=currentMode(),revisionAtStart=revision;
   const data=await request({action:'search',query:lastQuery,page:searchPage});if(!data||revisionAtStart!==revision||mode!==currentMode())return;
-  searchPage=data.index;
+  activeVersion=data.version;searchPage=data.index;
   $('search-results').replaceChildren(...data.items.map(p=>{
     const row=el('div');row.className='explore-paper';row.append(el('strong',p.title),el('p',metadata(p)));
     if(mode==='paper')row.append(button('Inspect paper',()=>openPaper(p)));
@@ -116,6 +116,12 @@ async function show(action){
   if(action==='path'&&startPaper&&endPaper)input={action,page:resultPage,segment,start:startPaper.id,end:endPaper.id,direction};
   if(!input)return;
   const data=await request(input);if(!data||revisionAtStart!==revision||mode!==currentMode())return;
+  const pin=paperPin();
+  if(action==='paper' && pin && data.version!==pin.get('edition')){
+    status('The bookmarked edition has changed. Search the current edition for this paper.');
+    return;
+  }
+  activeVersion=data.version;
   resultAction=action;$('explore-result').hidden=false;
   $('segment-controls').hidden=action!=='path'||!data.reachable;
   const list=$('explore-list');list.replaceChildren();list.start=1;
@@ -142,7 +148,13 @@ async function show(action){
     for(const n of data.items){const line=paperLine(n.paper);line.prepend(el('span','Neighbor '+n.number+' · '));list.append(line);}
   }
 }
-function mode(){
+let activeVersion;
+function paperPin(){
+  return location.hash.startsWith('#paper?')?new URLSearchParams(location.hash.slice(7)):null;
+}
+function mode(load=true){
+  controller?.abort();controller=null;busy=false;
+  status('');
   invalidateResult();
   const m=currentMode();
   $('filter-title').textContent=headings[m];
@@ -155,23 +167,26 @@ function mode(){
   $('hubs-form').hidden=m!=='hubs';$('search-box').hidden=m==='hubs';$('path-box').hidden=m!=='path';
   $('direction-box').hidden=m==='paper';$('explore-result').hidden=true;$('search-results').replaceChildren();$('search-page').textContent='';$('search-prev').disabled=$('search-next').disabled=true;
   searchPage=resultPage=segment=0;lastQuery='';$('query').value='';resultAction=null;
+  if(!load)return;
+  const pin=paperPin();
+  if(m==='hubs')show('hubs');
+  else if(pin){
+    const id=pin.get('id');
+    if(!id||id.length>128||!pin.get('edition')){status('Incomplete paper bookmark. Search for a paper.');return;}
+    selected={id};
+    show('paper');
+  }else search();
 }
-window.addEventListener('hashchange',mode);
+window.addEventListener('hashchange',()=>{if(!$('explorer').hidden)mode();});
 $('direction').onchange=invalidateResult;$('minimum').onchange=invalidateResult;
-$('search-form').onsubmit=e=>{e.preventDefault();if(busy)return;lastQuery=$('query').value;searchPage=0;search();};
+$('search-form').onsubmit=e=>{e.preventDefault();controller?.abort();controller=null;busy=false;revision++;lastQuery=$('query').value;searchPage=0;search();};
 $('search-prev').onclick=()=>{if(busy)return;searchPage=Math.max(0,searchPage-1);search();};$('search-next').onclick=()=>{if(busy)return;searchPage++;search();};
 $('hubs-go').onclick=()=>{if(busy)return;resultPage=0;show('hubs');};$('path-go').onclick=()=>{if(busy)return;resultPage=segment=0;show('path');};
 $('result-prev').onclick=()=>{if(busy)return;resultPage=Math.max(0,resultPage-1);show(resultAction);};$('result-next').onclick=()=>{if(busy)return;resultPage++;show(resultAction);};
 $('segment-prev').onclick=()=>{if(busy)return;segment=Math.max(0,segment-1);resultPage=0;show('path');};$('segment-next').onclick=()=>{if(busy)return;segment++;resultPage=0;show('path');};
 async function openExplorer(){
   try{
-    const session=await fetch('./identity',{
-      method:'POST',credentials:'same-origin',mode:'same-origin',referrerPolicy:'same-origin',
-      headers:{'Content-Type':'application/json'},body:'{}'
-    });
-    if(!session.ok)throw Error('Could not open an anonymous session. Try again shortly.');
-    const me=await fetch('./me',{credentials:'same-origin',mode:'same-origin'}).then(r=>r.json());
-    if(!me.player)throw Error('Enable first-party cookies to explore the online dataset.');
+    await identity;
     $('explorer').hidden=false;
     mode();
   }catch(error){status(error.message);}

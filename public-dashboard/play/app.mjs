@@ -1539,6 +1539,17 @@ async function init(){
     const loaded=await loadVersion(record?.id||defaultEntry.id,pinned?.challenge);
     if(pinned&&loaded&&selected?.id===pinned.challenge&&view==='setup'){setSetupStep('challenge',{focus:false,updateHash:false});writeIdleHistory(location.href,'setup','challenge');}
     if(baseEntry)await prepareBibliography();else bibMessage('No academic base collection is available.',true);
+    const entryUrl=new URL(location.href);
+    if(loaded && initialScreen==='help' && entryUrl.searchParams.get('practice')==='guided'){
+      entryUrl.searchParams.delete('practice');
+      history.replaceState(history.state,'',entryUrl);
+      await practiceStart();
+    }
+    const panel={bibliography:'bibliography-details',privacy:'privacy-details'}[entryUrl.searchParams.get('open')];
+    if(initialScreen==='settings' && typeof panel==='string'){
+      $(panel).open=true;
+      $(panel).querySelector('summary').focus();
+    }
   }catch(e){loading=false;lockSetup();notice(e.message+' — try reloading the page.',true);}
 }
 init();
