@@ -10,7 +10,7 @@ Reviewed earlier main at `dd14079` and current main at `1791894` (which includes
 | [Online guide](../online/ui/how-to-play.html) · Try the four-hop guided race in Lite | `/play/?practice=guided#how-to-play` | Lite's fictional guided practice. The shorter example and walkthrough on the Online guide run within Online. | Rollout addition |
 | [Account settings](../online/ui/account.html) · My Lite bibliography | `/play/?open=bibliography#settings` | The bibliography stored in this browser on this origin. | Rollout addition |
 | Account settings · Export or clear Lite browser data | `/play/?open=privacy#settings` | Lite's local export and clearing controls. Online identity deletion has its own Online page. | Rollout addition |
-| Account settings · Practice with a personal timing or cursor ghost in Lite | `/play/#play` | The Lite setup screen. The player still selects or configures their ghost there. | Rollout addition |
+| Account settings · Practice with a personal timing or cursor ghost in Lite | `/play/?open=ghost#play` | The personal ghost settings for the selected Lite challenge. | Rollout addition |
 | [Public dashboard source](../online/dashboard/index.html) · Play Research Race Lite | `./play/` | Lite's main menu, relative to the dashboard's publication root. | Yes, in `public-dashboard/index.html` |
 | Public dashboard · Explore citation hubs | `./play/explore.html` | Lite's hub explorer. | Yes |
 | Public dashboard · Explore paper connections | `./play/paper.html` | Lite's single-paper explorer. | Yes |

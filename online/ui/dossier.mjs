@@ -27,7 +27,7 @@ async function load(){
   if(!r){$('empty').hidden=false;return;}
   $('report').hidden=false;
   const papers=new Map(r.papers.map(p=>[p.id,p]));
-  $('outcome').textContent=r.status+' · '+(r.points===null?'Unscored':r.points+' points');
+  $('outcome').textContent=(r.daily?'Daily · unranked · ':'')+r.status+' · '+(r.points===null?'Unscored':r.points+' points');
   $('context').textContent=r.hops+' hops · '+formatTime(r.elapsedMs,true)+' elapsed · shortest '+r.minimum+' · destination '+r.destination;
   $('breakdown').hidden=!r.cost;
   if(r.cost){
