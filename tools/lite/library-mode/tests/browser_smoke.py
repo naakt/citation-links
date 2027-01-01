@@ -42,6 +42,8 @@ def player_marker(page, marker):
     expect(page.locator("#map")).to_be_visible()
     page.wait_for_function("() => document.querySelector('#map').getContext('2d').getImageData(0,0,1,1).data[3] === 255")
     coords = page.evaluate(marker)
+    # Force the next open to repaint. Reading a stale map must fail this test.
+    page.locator("#map").evaluate("c => c.getContext('2d').clearRect(0,0,c.width,c.height)")
     page.keyboard.press("Escape")
     expect(page.locator("#journal")).to_be_hidden()
     return coords
@@ -77,11 +79,13 @@ def report_smoothing(page):
         const {LibraryGame, buildCatalog}=await import('./engine.mjs');
         const catalog=buildCatalog(await (await fetch('./catalog.json')).json(),{verifyAll:false});
         const game=new LibraryGame(level,layout,catalog,catalog.challenges[0],31415);
-        for(const antialias of [false,true]){
+        for(const mode of ['off','native','adaptive']){
+            const antialias=mode!=='off';
             const canvas=document.createElement('canvas');
             const gl=canvas.getContext('webgl',{alpha:false,antialias});
             if(!gl)continue;
             const renderer=new Renderer(canvas);
+            renderer.useEdgeFilter=mode==='adaptive';
             renderer.rect={width:480,height:270};
             for(const [name,profile] of Object.entries(PROFILES)){
                 renderer.setProfile(profile);
@@ -96,7 +100,8 @@ def report_smoothing(page):
                     if(i>=2)times.push(performance.now()-start);
                 }
                 if(gl.getError()!==gl.NO_ERROR)throw Error('GL error during AA test');
-                results.push({name,aa:renderer.antialias,medianMs:Math.round(times.sort((a,b)=>a-b)[2])});
+                if(renderer.edgeFilter.failed)throw Error('Edge filter failed');
+                results.push({name,mode,medianMs:Math.round(times.sort((a,b)=>a-b)[2])});
             }
             renderer.destroy();
         }

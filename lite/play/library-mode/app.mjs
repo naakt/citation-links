@@ -113,6 +113,7 @@ function openPage(id){
 function closePage(){
   if(!panel)return;
   stopFrames();
+  if(panel===$('journal'))$('plan').open=false;
   panel.close();
   panel=null;
   $('hud').hidden=!game||suspended;
@@ -124,14 +125,15 @@ function closePage(){
 }
 function pause(){
   showClock();
+  showSmoothing();
   $('pause-message').textContent='';
   openPage('pause-menu');
 }
 function journal(showPlan=false){
   if(!visible())return;
   updateJournal();
-  $('plan').open=showPlan;
   openPage('journal');
+  $('plan').open=showPlan;
   if(showPlan){
     $('plan').querySelector('summary').focus();
     $('plan').scrollIntoView({block:'nearest'});
@@ -145,12 +147,16 @@ function beginLoad(message){
   showLoading(message);
   return {rev:++loadRevision,signal:loadController.signal};
 }
+function showSmoothing(){
+  $('smoothing').textContent=renderer.useEdgeFilter&&!renderer.edgeFilter.failed?'Adaptive edge smoothing enabled.':
+    renderer.antialias?'Native anti-aliasing enabled.':'Texture smoothing enabled.';
+}
 function completeLoad(){
   setControls(false);
   $('load-state').hidden=true;
   $('loading').hidden=true;
   $('pause-message').textContent='';
-  $('smoothing').textContent=renderer.antialias?'Native anti-aliasing enabled.':'Native anti-aliasing unavailable. Texture smoothing is active.';
+  showSmoothing();
   suspended=false;
   $('hud').hidden=!!panel;
   if(panel)preview();
@@ -346,7 +352,9 @@ function frame(ts){
  if(auto&&game.auto.length&&!drag&&!keys.size){targetYaw=game.player.yaw;targetPitch=0}
  const k=1-Math.exp(-dt*18);yaw+=angleDelta(yaw,targetYaw)*k;pitch+=(targetPitch-pitch)*k;
  const interval=1000/profile.fps;
- if(!lastRender||ts>=nextRender-.8){const elapsed=lastRender?ts-lastRender:interval;lastRender=ts;nextRender=nextRender?Math.max(ts-interval,nextRender)+interval:ts+interval;const start=performance.now();renderer.render(game,camera,yaw,pitch,Math.min(.2,elapsed/1000),lantern,clock.hour);renderer.quality=adaptive.observe(elapsed,performance.now()-start)}
+ if(!lastRender||ts>=nextRender-.8){const elapsed=lastRender?ts-lastRender:interval;lastRender=ts;nextRender=nextRender?Math.max(ts-interval,nextRender)+interval:ts+interval;const start=performance.now();renderer.render(game,camera,yaw,pitch,Math.min(.2,elapsed/1000),lantern,clock.hour);renderer.quality=adaptive.observe(elapsed,performance.now()-start);
+   if(adaptive.useEdgeFilter)renderer.useEdgeFilter=true;
+ }
  if(ts-uiTime>100){updateHUD();uiTime=ts}
  raf=requestAnimationFrame(frame)
 }

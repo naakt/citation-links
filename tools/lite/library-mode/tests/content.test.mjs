@@ -72,3 +72,21 @@ test('adaptive resolution reduces work on displays already above the pixel budge
    assert.ok(Math.abs(slow[0]/slow[1]-16/9)<.01);
  }
 });
+
+test('edge smoothing responds to sustained stalls and degrades safely on allocation failure',async()=>{
+ const {EdgeFilter}=await import('../../../../lite/play/library-mode/graphics.mjs');
+ const a=new AdaptiveQuality(PROFILES.balanced);
+ a.observe(90,1);
+ for(let i=0;i<90;i++)a.observe(16,3);
+ assert.equal(a.useEdgeFilter,false);
+ for(let i=0;i<32;i++)a.observe(65,3);
+ assert.equal(a.useEdgeFilter,true);
+ for(let i=0;i<300;i++)a.observe(16,3);
+ assert.equal(a.useEdgeFilter,true);
+ let attempts=0,restored=false;
+ const filter=new EdgeFilter({bindFramebuffer:(_,f)=>{restored=f===null}},()=>{attempts++;throw Error('Unsupported')});
+ assert.equal(filter.begin(400,200),false);
+ assert.equal(filter.begin(400,200),false);
+ assert.ok(restored);
+ assert.equal(attempts,1);
+});
