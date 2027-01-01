@@ -163,7 +163,7 @@ def check_first_route_history(page, url):
     page.locator("#path-go").click()
     expect(page.locator("#explore-result")).to_be_visible()
     title = page.locator("#result-title").inner_text()
-    page.locator("header a[href^='/play/']").click()
+    page.get_by_role("link", name="Explore in Lite", exact=True).click()
     expect(page).to_have_url(re.compile(r"/play/"))
     page.go_back()
     expect(page.locator("#start-paper")).to_have_text(start)
