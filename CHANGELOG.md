@@ -16,6 +16,8 @@
 
 - Open Solo Race, Multiplayer Room or Custom Races on dedicated pages. Share private room invitations from Multiplayer Room using native share, clipboard or manual copy.
 
+- Keep the current paper results and paging controls available after a failed Online search request.
+
 - Restore the Online paper search and results page with Back, and offer a way to recover when a bookmarked paper is unavailable.
 
 - Open catalogue graph nodes with Enter, browse with arrow keys, and restore the focused paper and scroll position when returning to explorer results. Show citation direction on each race choice.

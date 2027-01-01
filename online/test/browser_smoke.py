@@ -52,6 +52,27 @@ def check_navigation_contrast(page, url):
             assert ratio >= 4.5, (theme, link.inner_text(), ratio)
     page.emulate_media(color_scheme="light")
 
+def check_search_page_retry(page, url):
+    page.goto(url+"explore.html#paper")
+    next_page = page.locator("#search-next")
+    previous = page.locator("#search-prev")
+    counter = page.locator("#search-page")
+    next_page.click()
+    expect(counter).to_contain_text("2 /")
+    titles = page.locator("#search-results strong").all_text_contents()
+    page.route("**/online/explore", lambda route: route.fulfill(status=429, body="{}"), times=1)
+    next_page.click()
+    expect(page.locator("#explore-status")).to_contain_text("Wait before requesting another page")
+    expect(counter).to_contain_text("2 /")
+    assert page.locator("#search-results strong").all_text_contents() == titles
+    expect(previous).to_be_enabled()
+    expect(next_page).to_be_enabled()
+    next_page.click()
+    expect(counter).to_contain_text("3 /")
+    previous.click()
+    expect(counter).to_contain_text("2 /")
+    assert page.locator("#search-results strong").all_text_contents() == titles
+
 def check_paper_history(page, url):
     page.goto(url+"explore.html#paper")
     expect(page.get_by_role("button", name="Inspect paper").first).to_be_visible()
@@ -450,6 +471,8 @@ def main(url):
             check_shared_challenge_recovery(b.context.new_page(), url, shared, shared_id)
 
             check_navigation_contrast(b, url)
+            with browser.new_context(ignore_https_errors=True) as retry_context:
+                check_search_page_retry(retry_context.new_page(), url)
             check_paper_history(a, url)
             assert not errors, errors
             print("Online mobile/desktop queue, isolation, resume, scores and Lite smoke passed")
