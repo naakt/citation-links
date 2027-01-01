@@ -63,7 +63,8 @@ async function play(input=mode==='multiplayer'?{action:'state',includeQueueCount
     if(status)status.textContent=input.action==='move'||input.action==='backtrack'?'Confirming hop…':'Updating race…';
   }
   if(activeRequest){
-    if(!['state','room-poll'].includes(input.action)&&!changesRace(queued))queued=input;
+    // Polls can run again after the pending request; preserve the player's queued action.
+    if(!['state','room-poll','queue-pulse'].includes(input.action)&&!changesRace(queued))queued=input;
     return;
   }
   const requestUrl=location.href;

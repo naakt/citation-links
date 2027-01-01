@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Preserve a pending switch to solo when a waiting-room tab becomes visible during a queue refresh.
+
 - Reuse the academic snapshot when a player opens a pinned Lite challenge from the VPS main menu.
 
 - Explain the first citation choice and let waiting players switch directly to a five-minute solo race.
