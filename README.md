@@ -33,7 +33,7 @@ In **Online Play**, open **Solo Race** for ranked Quick Play or **Multiplayer Ro
 
 ## Other game modes
 
-Open **Local Play**, then **Other game modes**, and select a card. **3D Library Mode** opens a separate untimed, unranked shelf hunt. Explore seven rooms, ask Mira, Theo or Sofia for clues, and retrieve connected papers until you reach the target. Watch the stained-glass light move through the stacks or set a time with the slider. See the [Library Mode guide](tools/lite/library-mode/README.md) for controls, content, validation and static hosting.
+Open **Local Play**, then **Other game modes**, and select a card. **3D Library Mode** opens a separate untimed, unranked shelf hunt. Explore seven rooms, ask Mira, Theo or Sofia for clues, and retrieve connected papers until you reach the target. Press **J** for your research journal or **Esc** to pause, change libraries and adjust the stained-glass lighting. See the [Library Mode guide](tools/lite/library-mode/README.md) for controls, content, validation and static hosting.
 
 The five timed views share race rules, themes and results. Choose a challenge before starting.
 

@@ -40,3 +40,35 @@ test('worker payload transfer rehydrates exact navigation and same physical obje
  assert.ok(g.selectedBook);const only=generateScene(level,'medium',true);assert.equal(only.layout,undefined);assert.ok(only.mesh.byteLength>clone.mesh.byteLength);
  const abort=new AbortController();abort.abort();await assert.rejects(createScene(level,'low',abort.signal),{name:'AbortError'});
 });
+
+test('native edge smoothing falls back cleanly and keeps camera buffers discardable',async()=>{
+ const {gameContext,filterAtlas}=await import('../../../../lite/play/library-mode/graphics.mjs');
+ for(const available of [true,false]){
+   const attempts=[],gl={};
+   const canvas={getContext(kind,options){
+     assert.equal(kind,'webgl');
+     assert.equal(options.preserveDrawingBuffer,false);
+     assert.equal(options.alpha,false);
+     attempts.push(options.antialias);
+     return options.antialias&&!available?null:gl;
+   }};
+   assert.equal(gameContext(canvas),gl);
+   assert.deepEqual(attempts,available?[true]:[true,false]);
+ }
+ const calls=[];
+ filterAtlas({TEXTURE_2D:1,TEXTURE_MIN_FILTER:2,LINEAR_MIPMAP_LINEAR:3,
+   generateMipmap:t=>calls.push([t]),texParameteri:(...args)=>calls.push(args)});
+ assert.deepEqual(calls.slice(0,2),[[1],[1,2,3]]);
+});
+
+test('adaptive resolution reduces work on displays already above the pixel budget',()=>{
+ for(const profile of Object.values(PROFILES)){
+   const size=scale=>renderSize(3840,2160,3,profile,scale);
+   const full=size(1),a=new AdaptiveQuality(profile);
+   for(let i=0;i<48;i++)a.observe(70,4);
+   const slow=size(a.scale);
+   assert.ok(slow[0]<full[0]&&slow[1]<full[1]);
+   assert.ok(full[0]*full[1]<=profile.pixels);
+   assert.ok(Math.abs(slow[0]/slow[1]-16/9)<.01);
+ }
+});

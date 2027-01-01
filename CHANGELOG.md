@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Give Library Mode the full viewport. Show one action in reach, move citations and the floor plan into a journal, and group settings in a pause menu. Smooth edges with native WebGL anti-aliasing and prefiltered textures. Stop rendering while paused and scale resolution inside each graphics budget.
+
 - Cast volumetric light through tall stained-glass windows in all seven libraries. Illuminated dust, floor patterns and pendant lighting follow an accelerated day, local clock or fixed time. Reduced motion starts with the sun and dust still.
 
 - Add an untimed 3D Library Mode to Lite with seven rooms, first- and third-person navigation, a glowing trail and shelf retrieval using the public arXiv graph. Three animated scholars in weathered robes offer stack clues. Fine dust catches lantern, pendant and jewel light. Connected-paper labels and dead-end returns follow standard race rules.

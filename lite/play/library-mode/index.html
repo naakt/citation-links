@@ -10,59 +10,123 @@
   <script type="module" src="app.mjs"></script>
 </head>
 <body>
-  <header class="top">
-    <div><a class="brand" href="../#other-game-modes">← Other game modes</a><h1>Library Mode</h1></div>
-    <div class="sun-controls">
-      <label for="time-mode" class="visually-hidden">Time of day</label>
-      <select id="time-mode">
-        <option value="cycle">Day cycle</option>
-        <option value="local">Local time</option>
-        <option value="fixed">Fixed time</option>
-      </select>
-      <label class="visually-hidden" for="hour">Set library time</label>
-      <input id="hour" type="range" min="0" max="1439" step="1" value="510">
-      <time id="clock">08:30</time>
+  <main id="stage" aria-label="Library Mode">
+    <canvas id="scene" tabindex="0" aria-label="Library. Walk with WASD, drag to look and press E to interact. J opens the journal. Escape pauses."></canvas>
+    <div id="hud" hidden>
+      <button id="open-journal" class="corner" aria-label="Research journal" aria-keyshortcuts="j" aria-haspopup="dialog" title="Research journal (J)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 2v13M5 9l4 1m-4 3 4 1m6-4 4-1m-4 5 4-1"/></svg>
+        <span id="objective"><span id="task" class="kicker"></span><span id="next-title"></span></span>
+      </button>
+      <button id="pause" class="corner" aria-label="Pause and settings" aria-keyshortcuts="Escape" aria-haspopup="dialog" title="Pause and settings (Esc)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14" stroke-width="3"/></svg>
+      </button>
+      <div id="stick" aria-hidden="true" hidden><span id="thumb"></span></div>
+      <div class="foot">
+        <p id="status" role="status" hidden></p>
+        <button id="interact" hidden><kbd>E</kbd><span id="interaction-prompt"></span></button>
+        <aside id="npc-dialog" aria-label="Shelf clue" hidden>
+          <div role="status"><strong id="npc-name"></strong><p id="npc-hint"></p></div>
+          <button class="close" id="close-dialog" aria-label="Close hint">×</button>
+        </aside>
+      </div>
     </div>
-    <div class="level-picker"><label for="level">Library</label><select id="level" disabled></select><button id="new-game" disabled>New challenge</button><span id="catalogue-picker" hidden><label for="catalogue">Collection</label> <select id="catalogue" disabled></select></span></div>
-  </header>
-  <main>
-    <section class="game-shell" aria-label="Library game">
-      <div class="stage" id="stage">
-        <canvas id="scene" tabindex="0" aria-label="First or third person library. Use WASD to walk, drag to look, click or press E to interact."></canvas>
-        <div class="objective"><p id="level-name" class="small"></p><h2 id="next-title">Loading catalogue…</h2><p id="route-distance" class="cyan"></p></div>
-        <div class="map-box"><span>FLOOR PLAN</span><canvas id="map" width="196" height="166" aria-label="Live library floor plan with the player and selected stack"></canvas></div>
-        <div id="crosshair" aria-hidden="true">+</div>
-        <div id="npc-labels" aria-label="People in view"></div>
-        <div id="load-state" class="load-state" role="status">Preparing the library…</div>
-        <div id="interaction-prompt" class="interaction-prompt" aria-hidden="true">WASD · drag to look · E to interact</div>
-        <div class="npc-dialog" id="npc-dialog" role="status" hidden><div class="dialog-header"><strong id="npc-name"></strong><button id="close-dialog" aria-label="Close hint">×</button></div><p id="npc-attire" class="book-design"></p><p id="npc-hint"></p></div>
-        <div class="scene-bottom"><span><i class="cyan-dot"></i> Selected route</span><span><i class="amber-dot"></i> Previous journey</span><span><i class="violet-dot"></i> Target paper</span></div>
-      </div>
-      <div class="toolbar" aria-label="Game controls">
-        <label for="camera" class="visually-hidden">Perspective</label><select id="camera"><option value="first">First person</option><option value="third">Third person</option></select>
-        <label for="graphics" class="visually-hidden">Graphics quality</label><select id="graphics" disabled><option value="auto">Graphics · Auto</option><option value="low">Graphics · Low</option><option value="balanced">Graphics · Balanced</option><option value="high">Graphics · High</option></select>
-        <button id="route-toggle" aria-pressed="true">Route</button><button id="lantern-toggle" aria-pressed="true">Lantern</button><button id="dust-toggle" aria-pressed="true">Dust</button><button id="effects-toggle" aria-pressed="true">Falling books</button>
-        <button id="walk" class="primary" disabled>Walk route</button><button id="interact" disabled>Interact (E)</button>
-        <div class="move-controls" aria-label="Hold to move"><button data-move="a" aria-label="Strafe left">A</button><button data-move="w" aria-label="Move forward">W</button><button data-move="s" aria-label="Move backward">S</button><button data-move="d" aria-label="Strafe right">D</button></div>
-        <button id="turn-left" aria-label="Turn left">↶</button><button id="turn-right" aria-label="Turn right">↷</button>
-      </div>
-      <div class="game-info">
-        <section class="citation-panel" aria-labelledby="current-label">
-          <div class="panel-top"><span class="small" id="current-label">CURRENT PAPER</span><span class="hops"><b id="hop-count">0</b> hops</span></div>
-          <h2 id="current-paper">Find the start paper</h2>
-          <p id="target-paper"></p><p id="challenge-rule" class="muted"></p>
-          <div class="citation-heading"><strong>Connected papers</strong><span id="choice-count" class="muted"></span></div><button id="backtrack" hidden>Retrace to previous paper</button>
-          <label for="filter" class="visually-hidden">Filter citations by title, author or year</label><input id="filter" type="search" placeholder="Filter title, author, year" autocomplete="off" disabled>
-          <div id="choices" class="choices" aria-label="Available citation choices"></div><div class="pagination" id="choice-pages" hidden><button id="previous">Previous</button><span id="page-count"></span><button id="next">Next</button></div>
-        </section>
-        <section class="side-panel" aria-label="Book details and research trail">
-          <p class="small">BOOK IN FOCUS</p><div class="book-card"><canvas id="book-preview" class="book-cover" width="208" height="288" aria-hidden="true" hidden></canvas><div><h2 id="book-title">Inspect a book</h2><p id="book-meta" class="muted">Click a spine or aim and press E.</p><p id="book-design" class="book-design" hidden></p><button id="retrieve" disabled>Retrieve selected paper</button></div></div>
-          <p class="small trail-label">RESEARCH TRAIL <span id="hints-count"></span></p><ol id="trail" class="trail"></ol>
-        </section>
-      </div>
-      <p class="status" id="status" role="status" aria-live="polite">Loading…</p>
-    </section>
-    <details class="help"><summary>How to play &amp; catalogue information</summary><p>Retrieve the start paper, select a connected citation, and find its book. Only retrieving a connected paper advances the journey. Hold WASD or the on-screen controls and drag the scene to look. Click individual spines or press E; chat with a nearby librarian for a shelf clue. Toggle Route for unassisted exploration. Dust catches sunlight, moonlight and lantern light. Turn the motes off with Dust. Day cycle runs a full day in 12 minutes of play. Local time follows your device clock. Drag the slider to hold a particular time. Reduced motion starts at a fixed time with still dust. The stack numbers are Dewey-inspired fictional gameplay labels, not authoritative classifications.</p><p id="catalog-info"></p><p>Architecture is stylized and original. No accounts, scores, tracking or backend. Your progress lives only in this tab.</p></details>
+    <div id="loading"><p id="load-state" role="status">Preparing the library…</p>
+      <button id="retry" hidden>Try again</button>
+    </div>
   </main>
+
+  <dialog id="pause-menu" aria-labelledby="pause-heading">
+    <div class="heading">
+      <span class="kicker">Library Mode</span>
+      <button class="close" data-close aria-label="Close pause menu">×</button>
+    </div>
+    <h1 id="pause-heading">Paused</h1>
+    <p id="level-name"></p>
+    <button id="resume" class="primary" data-close autofocus>Resume</button>
+    <p id="pause-message" role="status"></p>
+    <details id="view-settings">
+      <summary>View &amp; lighting</summary>
+      <div class="fields">
+        <label for="camera">Camera</label>
+        <select id="camera"><option value="first">First person</option><option value="third">Third person</option></select>
+        <label for="graphics">Graphics</label>
+        <select id="graphics" disabled><option value="auto">Auto</option><option value="low">Low</option><option value="balanced">Balanced</option><option value="high">High</option></select>
+        <label for="time-mode">Daylight</label>
+        <select id="time-mode"><option value="cycle">Day cycle</option><option value="local">Local time</option><option value="fixed">Fixed time</option></select>
+        <label for="hour"><time id="clock">08:30</time></label>
+        <input id="hour" aria-label="Set library time" type="range" min="0" max="1439" step="1" value="510">
+      </div>
+      <div class="switches">
+        <button id="route-toggle" aria-pressed="true">Route</button>
+        <button id="lantern-toggle" aria-pressed="true">Lantern</button>
+        <button id="dust-toggle" aria-pressed="true">Dust</button>
+        <button id="effects-toggle" aria-pressed="true">Falling books</button>
+      </div>
+      <p class="note" id="smoothing"></p>
+    </details>
+    <details id="journey-settings">
+      <summary>Libraries &amp; challenges</summary>
+      <p class="note">Changing the library or collection starts a new journey.</p>
+      <label for="level">Library</label>
+      <select id="level" disabled></select>
+      <div id="catalogue-picker" hidden><label for="catalogue">Collection</label><select id="catalogue" disabled></select></div>
+      <button id="new-game" disabled>New challenge</button>
+    </details>
+    <details id="help">
+      <summary>How to play</summary>
+      <p>Find the glowing book. Retrieve the paper, choose a citation and follow it to the next shelf. Reach the target in as few hops as you can.</p>
+      <p>Walk with WASD or the arrow keys. Drag to look, or turn with Q and R. On touchscreens, drag on the left to walk and on the right to look.</p>
+      <p>Tap a spine or scholar. Press E to interact, then E again to retrieve a selected paper. Ask a nearby scholar for a stack clue.</p>
+      <p>J opens the journal. M shows the floor plan. Use Walk route in the journal for assisted travel. Escape closes a page or pauses the game.</p>
+      <p>Day cycle lasts 12 minutes. Local time follows your device. Move the slider to hold a time of day.</p>
+      <p id="catalog-info"></p>
+      <p>Stack numbers are fictional and inspired by Dewey Decimal labels. Progress stays in this tab.</p>
+    </details>
+    <a class="brand" href="../#other-game-modes">← Other game modes</a>
+  </dialog>
+
+  <dialog id="journal" aria-label="Research journal">
+    <div class="heading">
+      <span class="kicker">Research journal</span>
+      <span class="count"><b id="hop-count">0</b> hops</span>
+      <button class="close" data-close aria-label="Close journal" autofocus>×</button>
+    </div>
+    <p id="target-paper"></p>
+    <div class="entry">
+      <p id="entry-label" class="kicker"></p>
+      <h2 id="current-paper"></h2>
+      <p id="route-distance"></p>
+      <button id="walk" class="primary" disabled>Walk route</button>
+      <button id="backtrack" hidden>Retrace to previous paper</button>
+      <button id="again" class="primary" hidden>New challenge</button>
+    </div>
+    <section id="citations" aria-label="Connected papers" hidden>
+      <div class="heading"><strong>Choose a citation</strong><span id="choice-count"></span></div>
+      <input id="filter" type="search" aria-label="Filter by title, author or year" placeholder="Filter by title, author or year" autocomplete="off">
+      <div id="choices"></div>
+      <div class="heading" id="choice-pages" hidden><button id="previous">Previous</button><span id="page-count"></span><button id="next">Next</button></div>
+    </section>
+    <details id="plan">
+      <summary>Floor plan</summary>
+      <canvas id="map" width="320" height="270" aria-label="Floor plan with player, scholars, route and stacks"></canvas>
+      <p class="legend"><span>You</span><span>Route</span><span>Visited</span><span>Target</span></p>
+    </details>
+    <details id="history">
+      <summary>Research trail</summary>
+      <p id="challenge-rule"></p><p id="hints-count"></p><ol id="trail"></ol>
+      <p class="note">Walk with WASD or drag on the left. Drag the view to look around. Open the pause menu for more controls.</p>
+    </details>
+  </dialog>
+
+  <dialog id="book" aria-labelledby="book-title">
+    <div class="heading"><span class="kicker" id="book-kind">Book in hand</span><button class="close" data-close aria-label="Close book" autofocus>×</button></div>
+    <div class="book-card">
+      <canvas id="book-preview" width="208" height="288" aria-hidden="true" hidden></canvas>
+      <div><h2 id="book-title"></h2><p id="book-meta"></p><p id="book-design"></p>
+        <p id="book-note"></p>
+        <button id="retrieve" class="primary" disabled>Retrieve paper <kbd>E</kbd></button>
+      </div>
+    </div>
+  </dialog>
 </body>
 </html>
