@@ -12,9 +12,13 @@
 
 - Defer the Lite dataset on the VPS main menu and reuse the authenticated race state after one-tap Online start.
 
+- Preserve zoom, page and keyboard focus when inspecting the current paper in the Online citation graph.
+
 - Show the anonymous 1v1 queue size when opening Multiplayer and during existing queue updates.
 
 - Show a full-room message and a link back to multiplayer options when a private room reaches six players. Clear the warning when the player opens another invitation or edits the room code.
+
+- Restore the Online paper graph on browser Back without running a blank search when the player was only browsing connections.
 
 - Confirm one Online hop at a time when players tap twice or a room refresh is underway.
 

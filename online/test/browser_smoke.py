@@ -11,6 +11,50 @@ from browser_explorer import (
 )
 from playwright.sync_api import sync_playwright, expect
 
+def check_paper_neighbor_return(page, url, searched=False):
+    # A paper reached directly has no search results when a neighbor is opened.
+    page.goto(url+"explore.html#hubs")
+    page.locator("#explore-list button").first.click()
+    expect(page.locator("#result-detail")).to_contain_text("outgoing")
+    expect(page.locator("#search-results button")).to_have_count(0)
+    if searched:
+        page.locator("#query").fill("nonexistent-citation-review-0000")
+        page.locator("#search-form button").click()
+        expect(page.locator("#search-results")).to_have_text("No matching papers.")
+        page.get_by_role("link", name="Citation hubs").click()
+        expect(page.locator("#explore-list button").first).to_be_visible()
+        reads = []
+        def record_search(request):
+            if request.method == "POST" and request.url == url+"explore":
+                reads.append(request.post_data_json["action"])
+        page.on("request", record_search)
+        page.go_back()
+        expect(page.locator("#search-results")).to_have_text("No matching papers.")
+        expect(page.locator("#search-page")).to_contain_text("0 papers")
+        expect(page.locator("#query")).to_have_value("nonexistent-citation-review-0000")
+        assert reads == ["search"], reads
+        page.remove_listener("request", record_search)
+        return
+    page.locator("#query").fill("unfinished draft")
+    neighbor = page.locator("#explore-list button").first
+    paper_id = neighbor.get_attribute("data-paper-id")
+    neighbor_title = neighbor.inner_text()
+    neighbor.click()
+    expect(page.locator("#result-title")).to_have_text(neighbor_title)
+    reads = []
+    def record_read(request):
+        if request.method == "POST" and request.url == url+"explore":
+            reads.append(request.post_data_json["action"])
+    page.on("request", record_read)
+    page.go_back()
+    expect(page.locator(f'#explore-list [data-paper-id="{paper_id}"]')).to_be_focused()
+    page.remove_listener("request", record_read)
+    expect(page.locator("#query")).to_have_value("unfinished draft")
+    expect(page.locator("#search-results button")).to_have_count(0)
+    expect(page.locator("#search-page")).to_be_empty()
+    assert reads == ["paper"], reads
+
+
 def check_navigation_contrast(page, url):
     page.goto(url+"how-to-play.html")
     for theme in ("light", "dark"):
@@ -55,6 +99,10 @@ def main(url):
         errors = []
         failed_http = []
         try:
+            with browser.new_context(ignore_https_errors=True) as neighbor_context:
+                neighbor_context.route("**/online/explore", pace_explorer_request)
+                check_paper_neighbor_return(neighbor_context.new_page(), url)
+                check_paper_neighbor_return(neighbor_context.new_page(), url, searched=True)
             check_book_loader(browser, url)
             with browser.new_context(ignore_https_errors=True, viewport={"width": 390, "height": 844}) as phone:
                 check_rotated_hub_history(phone.new_page(), url)
@@ -384,9 +432,63 @@ def main(url):
             second.press("Enter")
             expect(a.locator("#result-title")).to_have_text(title)
             assert "#paper?edition=" in a.url
+            # Force a known high-degree center using an edition-backed neighbor as the
+            # first paper of page two. Only intercept the center's fixture reads.
+            from urllib.parse import parse_qs,urlsplit
+            center_id=parse_qs(urlsplit(a.url).fragment.split("?",1)[1])["id"][0]
+            def high_degree(route):
+                request=route.request.post_data_json
+                if request.get("action")!="paper" or request.get("id")!=center_id:
+                    route.continue_()
+                    return
+                response=route.fetch(post_data={**request,"page":0})
+                data=response.json()
+                neighbor=data["items"][0]
+                data.update(index=request["page"],count=2,total=13,offset=request["page"]*12)
+                if request["page"]:
+                    data["items"]=[{**neighbor,"number":13}]
+                    data["edges"]=[edge for edge in data["edges"] if neighbor["id"] in (edge["from"],edge["to"])]
+                else:
+                    # Only canonical paper IDs can navigate out of a fixture.
+                    # Generate the other first-page rows as synthetic neighbors.
+                    items=[{**neighbor,"id":"fixture-"+str(i),
+                        "paper":{**neighbor["paper"],"id":"fixture-"+str(i),"title":"Fixture "+str(i)},
+                        "number":i+1} for i in range(12)]
+                    data["items"]=items
+                    data["edges"]=[{"from":center_id,"to":item["id"]} for item in items]
+                route.fulfill(response=response,json=data)
+            a.route("**/online/explore",high_degree)
             a.reload()
             expect(a.locator("#result-title")).to_have_text(title)
             expect(a.get_by_role("link", name="Paper connections")).to_have_attribute("aria-current", "page")
+            # Center activation keeps the current graph. A neighbor still opens once.
+            a.locator("#result-next").click()
+            expect(a.locator("#result-page")).to_contain_text("2 /")
+            current_page = a.locator("#result-page").inner_text()
+            a.locator("#explore-zoom-in").click()
+            center = a.locator("#explore-graph .hub-node").filter(has=a.locator("circle.focus"))
+            center.focus()
+            reads = []
+            def record_paper_read(request):
+                if request.url == url+"explore" and request.method == "POST":
+                    reads.append(request.post_data_json)
+            a.on("request", record_paper_read)
+            for key in ("Enter", "Space"):
+                center.press(key)
+                expect(center).to_be_focused()
+                expect(a.locator("#node-title")).to_have_text(title)
+                expect(a.locator("#result-page")).to_have_text(current_page)
+                expect(a.locator("#explore-zoom-level")).to_have_text("150%")
+            assert reads==[],reads
+            a.unroute("**/online/explore",high_degree)
+            center.press("ArrowRight")
+            neighbor = a.locator("#explore-graph .hub-node:focus")
+            neighbor_id = neighbor.get_attribute("data-paper-id")
+            neighbor_title = a.locator("#node-title").inner_text()
+            neighbor.press("Enter")
+            expect(a.locator("#result-title")).to_have_text(neighbor_title)
+            a.remove_listener("request", record_paper_read)
+            assert [(r["action"], r["id"]) for r in reads] == [("paper", neighbor_id)], reads
             a.locator("#search-form button").click()
             a.get_by_role("button", name="Inspect paper").first.click()
             expect(a.locator("#result-detail")).to_contain_text("outgoing")
