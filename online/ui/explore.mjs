@@ -55,6 +55,8 @@ function updateSelection(){
 }
 async function search(){
   const mode=currentMode(),revisionAtStart=revision;
+  $('search-prev').disabled=true;
+  $('search-next').disabled=true;
   const data=await request({action:'search',query:lastQuery,page:searchPage});if(!data||revisionAtStart!==revision||mode!==currentMode())return;
   activeVersion=data.version;searchPage=data.index;
   if(mode==='paper'&&!paperPin()){
