@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep an Online room invitation available to retry when another tab has an active game.
+
 - Limit private VPS rooms to six players including the host and show occupancy in the lobby.
 
 - In Between papers, keep the latest search and endpoints after returning from a paper. Reload waits for Find path after an endpoint or direction changes.

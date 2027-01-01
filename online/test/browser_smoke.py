@@ -3,6 +3,41 @@ import re
 import sys
 from playwright.sync_api import sync_playwright, expect
 
+def check_unavailable_invitation(page, url):
+    invite = url+"multiplayer.html#join=0000000000000000"
+    page.goto(invite)
+    page.route("**/online/activity", lambda route: route.fulfill(status=503), times=1)
+    page.locator("#accept-invite").click()
+    expect(page.locator("#message")).to_contain_text("Could not check your current game")
+    expect(page).to_have_url(invite)
+    page.locator("#accept-invite").click()
+    expect(page.locator("#message")).to_contain_text("room may be full")
+    page.locator("#dismiss-invite").click()
+    expect(page.locator("#join")).to_be_visible()
+
+
+def check_busy_invitation(page, url, invite):
+    expect(page.locator("#accept-invite")).to_be_enabled()
+    solo = page.context.new_page()
+    solo.on("dialog", lambda dialog: dialog.accept())
+    solo.goto(url+"solo.html")
+    solo.locator("#start").click()
+    expect(solo.get_by_role("timer")).to_be_visible()
+
+    activity_reads = []
+    page.on("request", lambda req: activity_reads.append(req.url) if req.url == url+"activity" else None)
+    page.locator("#accept-invite").click()
+    expect(page.locator("#message")).to_contain_text("Finish or leave your current activity")
+    expect(page).to_have_url(invite)
+    assert len(activity_reads) == 1
+    solo.get_by_role("button", name="Quit race").click()
+    expect(solo.locator("#setup")).to_be_visible()
+    solo.close()
+    page.locator("#accept-invite").click()
+    expect(page.locator("#players li")).to_have_count(2)
+    assert len(activity_reads) == 1
+
+
 def check_shared_challenge_recovery(page, url, shared, challenge):
     page.goto(url+"custom.html#challenge=truncated")
     # Wait until choices arrive so the initial disabled HTML cannot pass the test.
@@ -307,12 +342,12 @@ def main(url):
             expect(a.locator("#invite-link")).to_be_focused()
             assert a.locator("#invite-link").evaluate("el=>el.value.slice(el.selectionStart,el.selectionEnd)") == link
             assert link.startswith(url+"multiplayer.html#join=")
+            check_unavailable_invitation(b, url)
             b.goto(link)
             expect(b.locator("#invitation")).to_be_visible()
             expect(b.get_by_role("button", name="Join room", exact=True)).to_have_count(1)
             expect(b.locator("#room")).to_be_hidden()
-            b.locator("#accept-invite").click()
-            expect(b.locator("#players li")).to_have_count(2)
+            check_busy_invitation(b, url, link)
             expect(b).to_have_url(url+"multiplayer.html")
             expect(a.locator("#launch")).to_be_enabled(timeout=15000)
             a.locator("#launch").click()

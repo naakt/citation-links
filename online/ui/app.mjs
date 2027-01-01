@@ -27,11 +27,28 @@ function action(label,fn){
   button.onclick=fn;
   return button;
 }
+async function explainJoinConflict(joinUrl){
+  if(location.href!==joinUrl)return;
+  let activity;
+  try{
+    activity=await api('activity');
+  }catch{
+    if(location.href===joinUrl)$('message').textContent='Could not check your current game. Try joining again.';
+    return;
+  }
+  if(location.href!==joinUrl)return;
+  if(activity.mode){
+    $('message').textContent='Finish or leave your current activity, then try joining this room again.';
+    return;
+  }
+  $('message').textContent='This room may be full, already racing, or closed. Try again or ask the host for a new link.';
+}
 async function play(input={action:'state'}){
   if(busy){
     if(input.action!=='state')queued=input;
     return;
   }
+  const requestUrl=location.href;
   clearTimeout(poll);
   busy=true;
   try{
@@ -39,12 +56,12 @@ async function play(input={action:'state'}){
     if(input.action!=='state'||!lastRace)$('message').textContent='';
     render(state);
   }catch(error){
-    report(error);
-    if(input.action==='join'&&error.status===409&&!currentState?.room&&!currentState?.waiting&&!['starting','running'].includes(currentState?.race?.status)){
-      dismissInvite();
-      $('message').textContent='This room is unavailable. Ask your friend for a new link, create a private room, or join the anonymous waiting room.';
-      $('create').focus();
-    }else $('message').append(' ',action('Refresh',()=>location.reload()));
+    if(input.action==='join'&&error.status===409){
+      await explainJoinConflict(requestUrl);
+    }else{
+      report(error);
+      $('message').append(' ',action('Refresh',()=>location.reload()));
+    }
     if(inQueue && !document.hidden)poll=setTimeout(()=>play({action:'queue-pulse'}),5000);
    }finally{
     busy=false;
