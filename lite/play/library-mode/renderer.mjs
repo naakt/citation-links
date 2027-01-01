@@ -1,37 +1,15 @@
 import {scholarLight} from './daylight.mjs';
 import {DaylightRenderer} from './shafts.mjs';
-import {V,A,M,dot,mag,norm,cross,shade,pendantRows} from './levels.mjs';
+import {V,A,M,dot,mag,norm,cross,pendantRows} from './levels.mjs';
 import {clamp,angleDelta,stackCode,stackName} from './engine.mjs';
 import {PROFILES,renderSize,gameContext,filterAtlas,EdgeFilter} from './graphics.mjs';
-import {bookArt} from './art-data.mjs';
+import {buildStaticMesh,lerp,poly,quad,rgba} from './static-mesh.mjs';
+export {buildStaticMesh};
 import {drawSpineAtlas,spineUV} from './art-textures.mjs';
 import {DustRenderer,lanternGLSL} from './dust.mjs';
 import {ScholarRenderer} from './scholar-motion.mjs';
 import {writePlayer,writeTome,characterDetail} from './character-art.mjs';
 
-// One interleaved static mesh per room and one small streaming mesh per frame.
-// This keeps per-frame CPU costs independent of the number of books.
-const rgba=(hex,alpha=1)=>{let v=hex.replace('#','');if(v.length===8){alpha*=parseInt(v.slice(6),16)/255;v=v.slice(0,6)}return [parseInt(v.slice(0,2),16)/255,parseInt(v.slice(2,4),16)/255,parseInt(v.slice(4,6),16)/255,alpha]};
-const lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
-function poly(out,ps,col){for(let i=1;i<ps.length-1;i++)for(let p of [ps[0],ps[i],ps[i+1]])out.push(...p,...col);}
-function quad(out,p,c){poly(out,p,c)}
-export function buildStaticMesh(layout,detail='high'){
- const faces=[...layout.floors,...layout.walls,...layout.ceil,...layout.objects],size=faces.reduce((n,f)=>n+Math.max(0,f.vs.length-2)*21,0)+layout.spines.reduce((n,f)=>n+(detail==='low'?6:detail==='medium'?12:f.book.uid%3===0?42:36)*7,0);
- if(size*4>24*1024*1024)throw Error('Level mesh exceeds the static geometry budget');
- const buffer=new Float32Array(size),out={offset:0,push(...values){buffer.set(values,this.offset);this.offset+=values.length}},wallCount=new Map(),colors=new Map();
- const color=hex=>{if(!colors.has(hex))colors.set(hex,rgba(hex));return colors.get(hex)};
- for(let f of faces){let ps=f.vs;if(f.wall){let seq=(wallCount.get(f.wall)||0)+1;wallCount.set(f.wall,seq);const n=f.wall[0]==='x'?0:2,sign=f.wall.includes('-')?-1:1;ps=ps.map(p=>{let q=p.slice();q[n]-=sign*Math.min(.055,seq*.00012);return q})}// Values above one flag a luminous shade without a wider vertex stride.
-   poly(out,ps,f.light?[...color(f.color).slice(0,3),2]:color(f.color));}
- 
- for(let f of layout.spines){
-   const b=f.book,p=f.vs,art=bookArt(b.uid),gold=color(art.binding.metal);poly(out,p,color(b.color));if(detail==='low')continue;
-   const uv=(u,v)=>A(lerp(lerp(p[0],p[1],u),lerp(p[3],p[2],u),v),M(b.normal,.0022));
-   for(let v of detail==='medium'?[.76]:[.17,.26,.76,.83])quad(out,[uv(.14,1-v),uv(.86,1-v),uv(.86,1-v-.009),uv(.14,1-v-.009)],gold);
-   if(detail==='medium')continue;
-   quad(out,[uv(.12,.06),uv(.17,.06),uv(.17,.94),uv(.12,.94)],color(shade(b.color,.66)));if(b.uid%3===0)quad(out,[uv(.83,.06),uv(.86,.06),uv(.86,.94),uv(.83,.94)],color(shade(b.color,.72)));
- }
- if(out.offset!==size)throw Error('Static mesh vertex count mismatch');return buffer;
-}
 // One shared atlas, one immutable UV batch per scene. No per-spine draw calls.
 export function buildSpineArtMesh(layout){
  const mesh=new Float32Array(layout.spines.length*30);let offset=0;

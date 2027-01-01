@@ -1,5 +1,5 @@
 import {makeLayout} from './levels.mjs';
-import {buildStaticMesh} from './renderer.mjs';
+import {buildStaticMesh} from './static-mesh.mjs';
 import {NavGrid,prepareLibrary} from './engine.mjs';
 
 // Transfer only the picking/collision geometry and the upload buffer, not the

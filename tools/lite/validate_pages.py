@@ -104,6 +104,7 @@ LITE_FILES = {
     'play/library-mode/levels.mjs',
     'play/library-mode/menu.css',
     'play/library-mode/renderer.mjs',
+    'play/library-mode/static-mesh.mjs',
     'play/library-mode/scene-loader.mjs',
     'play/library-mode/scene-worker.mjs',
     'play/library-mode/scholar-motion.mjs',
