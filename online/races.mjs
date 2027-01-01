@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {randomUUID,randomBytes,createHash} from 'node:crypto';
-import {COST_VERSION,graphModel,shortest,newRace,expire,move,legalRaceLinks,completedRaceCost,
+import {report,paperCitationCounts,safeLink,raceCanReach,COST_VERSION,graphModel,shortest,newRace,expire,move,legalRaceLinks,completedRaceCost,
   racePoints,resolveRace,resolvePoints,canResolve,randomChallenge,manualHintRemovalCount,useLinkHint,backtrackTarget,backtrack,dailyChallenge} from '../public-dashboard/play/core.mjs';
 import {requireThat} from './identity.mjs';
 import {branchPreview,canInspectBranches} from '../public-dashboard/play/citation-views.mjs';
@@ -132,9 +132,24 @@ export function view(row,now){
     current:title(race.current),destination:title(target),currentId:race.current,targetId:route.target,catalogVersion:version,hops:race.moves.length,
     minimum:race.modifier==='blind'&&race.status==='running'?null:race.challenge.minHops,choices,points:points(race),rescue:race.rescueUsed,
     ranked:race.ranked!==false,presentation:race.presentation??'list',modifier:race.modifier,
+    currentMeta:[model.papers.get(race.current).authors,model.papers.get(race.current).year].filter(Boolean).join(' · '),
+    unreachable:race.status==='running'&&!raceCanReach(model,race),
     canInspect:race.ranked===false&&race.presentation==='tree'&&canInspectBranches(race),prediction:race.predictedHops,hopBudget:race.hopBudget,
     hint:manualHintRemovalCount(model,race),backtrack:backtrackTarget(model,race)!==null,cost:completedRaceCost(race),
     resolve:canResolve(race)?resolvePoints(race):null,solution:race.solution?.map(title)};
+}
+// A dossier belongs to the authenticated player and the currently loaded edition.
+export function latestDossier(db,player,now=Date.now()){
+  const row=current(db,player,now);
+  if(!row||row.race.status==='running')return null;
+  const {race}=row;
+  const summary=report(model,race,now);
+  const papers=summary.papers.map(p=>({id:p.id,title:p.title,authors:p.authors,year:p.year,
+    url:safeLink(p),counts:paperCitationCounts(model,p.id)}));
+  return {...summary,papers,version,challenge:race.challenge.id,minimum:race.challenge.minHops,
+    destination:model.papers.get(race.challenge.target).title,target:race.challenge.target,
+    modifier:race.modifier,duration:race.duration,targetHint:race.targetHint,points:points(race),
+    cost:completedRaceCost(race),prediction:race.predictedHops,solution:race.solution?.map(id=>model.papers.get(id).title)};
 }
 const rules=version+'-'+COST_VERSION;
 function members(db,code){

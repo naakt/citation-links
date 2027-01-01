@@ -27,7 +27,7 @@ async function play(input={action:'state'}){
   busy=true;
   try{
     const state=await api('race',input);
-    $('message').textContent='';
+    if(input.action!=='state'||!lastRace)$('message').textContent='';
     render(state);
   }catch(error){
     report(error);
@@ -186,10 +186,14 @@ function renderChoices(panel,serverRace,submit){
     return b;
   }
   function draw(){
-    search.hidden=locked;
+    search.hidden=locked||choices.length===1&&!search.value;
     const filtered=locked?choices:filterLinks(choices,search.value);
     controls.textContent=filtered.length+' of '+choices.length+' legal links';
     field.dataset.citationView=viewMode;field.replaceChildren();paging.hidden=true;
+    if(!filtered.length && search.value){
+      const reset=action('Clear filter',()=>{search.value='';index=0;clear();search.focus();});
+      field.append(reset);
+    }
     if(viewMode!=='list'){
       const ctx=citationContext(model,race,filtered,viewMode,index,viewSettings);index=ctx.page.index;
       CITATION_VIEWS[viewMode].render(field,ctx,{card,page:(n,side)=>{index=n;clear();if(side==='dungeon')field.querySelector('[data-dungeon-pages]')?.focus();},returnDirection,
@@ -267,6 +271,9 @@ function render(state){
     if(wasRacing && race){
       const outcome=({complete:'Finished',quit:'Race ended',timeout:'Time expired',resolved:'Race ended',failed:'Hop budget exhausted'})[race.status];
       $('message').textContent=outcome+(race.points===null?'': ' · '+race.points+' points');
+      const review=element('a','Review my route');
+      review.href='./dossier.html';
+      $('message').append(' · ',review);
     }
     wasRacing=false;
     return;
@@ -288,6 +295,9 @@ function render(state){
   }
   const objective=element('p','Destination · '+race.destination);
   objective.className='race-destination';
+  const skip=element('a','See choices ↓');
+  skip.href='#next-citation';skip.className='choices-shortcut';
+  skip.onclick=event=>{event.preventDefault();$('next-citation').focus();};
   const metrics=element('div','');
   metrics.className='metric-strip';
   function metric(label,value){
@@ -302,7 +312,7 @@ function render(state){
   metric('Shortest route',race.minimum===null?'Hidden':String(race.minimum));
   if(race.hopBudget!==null)metric('Hop budget',String(race.hopBudget));
   objective.append(element('small',race.ranked?' · ranked':' · custom'));
-  panel.append(objective,metrics);
+  panel.append(objective,skip,metrics);
   const content=element('section','');
   content.className='panel current-panel';
   panel.append(content);
@@ -318,7 +328,12 @@ function render(state){
   currentLabel.className='route-label';
   const currentTitle=element('h2',race.current);
   currentTitle.tabIndex=-1;
-  content.append(currentLabel,currentTitle,element('h3','Choose a citation'));
+  content.append(currentLabel,currentTitle);
+  if(race.currentMeta)content.append(element('p',race.currentMeta));
+  if(race.unreachable)content.append(element('p',race.backtrack?'Dead end. Return along your route to try a different citation.':'The destination is unreachable under these rules.'));
+  const next=element('h3',race.choices.length===1?'Follow the only link':'Choose a citation');
+  next.id='next-citation';next.tabIndex=-1;
+  content.append(next);
   if(race.prediction!==null)content.append(element('p','Predicted '+race.prediction+' hops'));
   if(race.hint>0)content.append(action('Link hint (−50 points)',()=>play({id,sequence,action:'hint'})));
   if(race.backtrack)content.append(action('Return along your route',()=>play({id,sequence,action:'backtrack'})));

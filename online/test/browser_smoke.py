@@ -132,6 +132,17 @@ def main(url):
             for page in (a, b):
                 expect(page.locator("#phase")).to_have_text("Final scores",timeout=15000)
                 page.locator("#leave").click()
+            # Reports are separate from clean mode setup and survive navigation.
+            a.goto(url+"dossier.html")
+            expect(a.locator("#outcome")).to_contain_text("quit")
+            a.get_by_text("Reading list", exact=True).click()
+            expect(a.locator("#papers li").first).to_be_visible()
+            expect(a.locator("#papers")).to_have_attribute("start", "1")
+            a.get_by_text("Route graph", exact=True).click()
+            expect(a.locator("#graph svg")).to_be_visible()
+            with a.expect_download() as downloaded:
+                a.locator("#download").click()
+            assert downloaded.value.suggested_filename == "research-race-dossier.json"
             a.locator("#welcome").click()
             a.locator("#rankings summary").click()
             expect(a.locator("#leaderboard li").first).to_be_visible()

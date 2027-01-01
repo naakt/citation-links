@@ -21,6 +21,8 @@ The online lobby at `/online/` links to Solo Race, Multiplayer Room and Custom R
 
 The shared Lite engine calculates v6 points including detours and rescue. Quit and timeout are unscored. The UI shows the last five scores and a read-only top 20 board across both solo and group races for the active graph and scoring formula. The board uses each title’s best completed score (ties ordered by elapsed time, then finish time and title); resolved, quit and expired races are not ranked. SQLite retains up to 20 recent results plus the current best result per title for at most 30 days. Expired identities and dependent data are removed by minute maintenance; the latest route is retained until replaced or identity expiry. Provide a contact for deletion before inviting users. No endpoint accepts browser scores or imports Lite progress. Legal-move verification cannot rule out route solvers or automation.
 
+Select **Review my route** after a race, or open the latest dossier from your player account. It includes the score calculation, elapsed and per-hop timings, visited papers and a downloadable report. The next race replaces the previous dossier.
+
 ## Private multiplayer
 
 1. On the HTTPS VPS, have 2–8 players open `/online/` in separate browser profiles.

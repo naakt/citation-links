@@ -557,3 +557,15 @@ export function raceLinks(items,query,target,targetHint=true){
   const index=filtered.findIndex(x=>x.paper.id===target);
   return index<=0?filtered:[filtered[index],...filtered.slice(0,index),...filtered.slice(index+1)];
 }
+
+export function safeLink(p){
+  if(typeof p.url!=='string'||/[%\\]/.test(p.url)||/(?:^|\/)\.{1,2}(?:\/|$)/.test(p.url))return null;
+  try{
+    const u=new URL(p.url);
+    if(u.protocol!=='https:'||u.port||u.username||u.password||u.search||u.hash)return null;
+    const doi=/^\/10\.[0-9]{4,9}\/[A-Za-z0-9._;()/:+\-]+$/;
+    const arxiv=/^\/abs\/(?:[0-9]{4}\.[0-9]{4,5}|[a-z-]+(?:\.[a-z-]+)?\/[0-9]{7})$/i;
+    if((u.hostname==='doi.org'&&doi.test(u.pathname))||(u.hostname==='arxiv.org'&&arxiv.test(u.pathname))||(u.hostname==='openalex.org'&&/^\/W[0-9]+$/.test(u.pathname)))return u.href;
+  }catch{}
+  return null;
+}

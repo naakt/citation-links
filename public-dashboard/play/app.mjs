@@ -1,3 +1,4 @@
+import {safeLink} from './core.mjs';
 import {citationCard,CITATION_VIEWS,activeCitationView,citationContext,fogOppositeDirection} from './citation-views.mjs';
 import {LAYOUT_KEY,readLayout,POLICY_KEY,LOCAL_KEYS,readPolicy,rotatePolicy,maySave,withLocalWrite,supportsLocalWrites,purgePrivateResults,inventory,exportLocalState} from './local-state.mjs';
 import {makeRaceEvidence} from './race-evidence.mjs';
@@ -1229,17 +1230,6 @@ function resultText(){
   const returns=r.moves.filter(m=>m.backtrack).length;
   const returned=returns?'Backtracks: '+returns+' (included in hops and time)\n':'';
   return 'Research Race Lite — '+entry.title+'\n'+model.papers.get(selected.start).title+' → '+model.papers.get(selected.target).title+'\n'+(race.status==='complete'?'Finished':race.status==='resolved'?'Auto-resolved':race.status==='failed'?'Hop budget exhausted':'Time expired')+': '+formatTime(r.elapsedMs,true)+' · '+r.hops+' hops · limit '+race.duration/60+' min\n'+'Modifier: '+MODIFIERS[race.modifier].label+'\n'+'Final-paper hint: '+hintLabel(race.targetHint)+'\nLink assistance: '+helpLabel(race)+'\n'+costText+predicted+returned+(entry.corpus==='demo'?'Fictional practice; unranked.\n':'')+(entry.corpus==='local'?'Browser-measured, unverified personal collection; no shareable challenge link.':'Browser-measured, unverified. Compare identical pinned challenges, modifiers and time limits.\n'+urlFor());
-}
-function safeLink(p){
-  if(typeof p.url!=='string'||/[%\\]/.test(p.url)||/(?:^|\/)\.{1,2}(?:\/|$)/.test(p.url))return null;
-  try{
-    const u=new URL(p.url);
-    if(u.protocol!=='https:'||u.port||u.username||u.password||u.search||u.hash)return null;
-    const doi=/^\/10\.[0-9]{4,9}\/[A-Za-z0-9._;()/:+\-]+$/;
-    const arxiv=/^\/abs\/(?:[0-9]{4}\.[0-9]{4,5}|[a-z-]+(?:\.[a-z-]+)?\/[0-9]{7})$/i;
-    if((u.hostname==='doi.org'&&doi.test(u.pathname))||(u.hostname==='arxiv.org'&&arxiv.test(u.pathname))||(u.hostname==='openalex.org'&&/^\/W[0-9]+$/.test(u.pathname)))return u.href;
-  }catch{}
-  return null;
 }
 function renderReportPage(kind){
   if(!reportSnapshot||view!=='results')return;
