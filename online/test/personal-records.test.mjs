@@ -24,7 +24,18 @@ test('a guest can compare retained verified splits only on a matching custom cha
   assert.equal(personalRecords(db,'alice')[0].fastest,times.at(-1));
   assert.deepEqual(personalRecords(db,'bob'),[]);
   const settings={challenge:challenge.id,modifier:'standard',maxHops:challenge.minHops,duration:300,targetHint:true,linkHints:true,predictedHops:null};
+  race=send({action:'daily'});
+  assert.equal(personalPace(db,'alice',now),null);
+  send({action:'quit',id:race.id,sequence:race.sequence});
+  race=send({action:'start',settings:{...settings,paceEnabled:false}});
+  assert.equal(personalPace(db,'alice',now),null);
+  // A pre-opt-in race also stays opted out when an existing player reconnects.
+  db.prepare("UPDATE races SET state=json_remove(state,'$.paceEnabled') WHERE player=?").run('alice');
+  assert.equal(personalPace(db,'alice',now),null);
+  send({action:'quit',id:race.id,sequence:race.sequence});
+  settings.paceEnabled=true;
   race=send({action:'start',settings});
+  assert.equal(send({action:'state'}).paceEnabled,true);
   assert.deepEqual(personalPace(db,'alice',now),{id:race.id,times});
   send({action:'start',settings},'bob');
   assert.deepEqual(personalPace(db,'bob',now).times,[]);
