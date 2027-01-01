@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Preserve a pending switch to solo when a waiting-room tab becomes visible during a queue refresh.
+
 - Explain the first citation choice and let waiting players switch directly to a five-minute solo race.
 
 - Read each room roster once per poll and send fresh standings without repeating unchanged citation choices.
