@@ -1,12 +1,12 @@
 /** Descriptive published and synthetic benchmarks; no wall-clock CI gates. */
 import {performance} from 'node:perf_hooks';
 import {readFileSync} from 'node:fs';
-import {graphModel,linked,move,newRace,filterLinks,report,pageSlice,shortest,legalRaceLinks} from '../../../public-dashboard/play/core.mjs';
-import {makeRaceEvidence} from '../../../public-dashboard/play/race-evidence.mjs';
-import {projectEvidence,projectEvidenceAsync,CATEGORIES,MAX_RECORDS} from '../../../public-dashboard/play/evidence-store.mjs';
-import {citationRouteNeighborhood,citationRouteSegment,citationRoutePage,citationRouteLayout} from '../../../public-dashboard/play/explore-core.mjs';
-import {routeGraph,layoutRouteGraph} from '../../../public-dashboard/play/route-graph.mjs';
-const root=new URL('../../../public-dashboard/play/',import.meta.url);
+import {graphModel,linked,move,newRace,filterLinks,report,pageSlice,shortest,legalRaceLinks} from '../../../shared/play/core.mjs';
+import {makeRaceEvidence} from '../../../lite/play/race-evidence.mjs';
+import {projectEvidence,projectEvidenceAsync,CATEGORIES,MAX_RECORDS} from '../../../lite/play/evidence-store.mjs';
+import {citationRouteNeighborhood,citationRouteSegment,citationRoutePage,citationRouteLayout} from '../../../shared/play/explore-core.mjs';
+import {routeGraph,layoutRouteGraph} from '../../../shared/play/route-graph.mjs';
+const root=new URL('../../../shared/play/',import.meta.url);
 const manifest=JSON.parse(readFileSync(new URL('manifest.json',root),'utf8'));
 function measure(fn,n=100){const timings=[];for(let i=0;i<n;i++){const t=performance.now();fn();timings.push(performance.now()-t);}timings.sort((a,b)=>a-b);return {p50:timings[Math.floor(n*.5)],p95:timings[Math.floor(n*.95)]};}
 function sample(name,data){

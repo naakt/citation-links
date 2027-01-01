@@ -4,10 +4,37 @@ set -eu
 cd "$(dirname "$0")/../.."
 sh -n deploy/vps/install-debian13.sh
 sh -n deploy/vps/release.sh
+if [ "${MOCK_ONLY:-0}" != 1 ]; then
 plan=$(sh deploy/vps/release.sh plan game.example.org)
 printf '%s\n' "$plan" | grep -q 'SITE_ADDRESS: game.example.org'
+printf '%s\n' "$plan" | grep -q 'HOME_PATH: /play/'
 printf '%s\n' "$plan" | grep -q 'target: 8443'
 printf '%s\n' "$plan" | grep -q 'target: 8080'
+printf '%s\n' "$plan" | grep -q 'host_ip: 0.0.0.0'
+printf '%s\n' "$plan" | grep -Eq 'published: "80"'
+printf '%s\n' "$plan" | grep -Eq 'published: "443"'
+ip_plan=$(sh deploy/vps/release.sh plan 8.8.8.8)
+printf '%s\n' "$ip_plan" | grep -q 'SITE_ADDRESS: 8.8.8.8'
+for mount in /etc/caddy/global/ip.caddy /etc/caddy/sites/ip-http.caddy /etc/caddy/online/ip-tls.caddy; do
+    printf '%s\n' "$ip_plan" | grep -Fq "$mount"
+done
+if EDGE=tunnel sh deploy/vps/release.sh plan 8.8.8.8 >/dev/null 2>&1; then exit 1; fi
+online_plan=$(ONLINE=1 STATE_MOUNT=/srv/citation-test sh deploy/vps/release.sh plan game.example.org)
+printf '%s\n' "$online_plan" | grep -q '/srv/citation-test/players'
+printf '%s\n' "$online_plan" | grep -q 'HOME_PATH: /play/'
+printf '%s\n' "$online_plan" | grep -q 'target: /state'
+printf '%s\n' "$online_plan" | grep -q 'restart: on-failure:3'
+catalog_plan=$(ONLINE=1 CATALOG=1 CATALOG_VERSION=computer-0123456789abcdef01234567 STATE_MOUNT=/srv/citation-test sh deploy/vps/release.sh plan game.example.org)
+printf '%s\n' "$catalog_plan" | grep -q '/srv/citation-test/catalog'
+printf '%s\n' "$catalog_plan" | grep -q 'target: /catalog'
+printf '%s\n' "$catalog_plan" | grep -q 'read_only: true'
+printf '%s\n' "$catalog_plan" | grep -q 'CITATION_CATALOG: /catalog/citations.sqlite'
+tunnel_plan=$(EDGE=tunnel sh deploy/vps/release.sh plan game.example.org)
+printf '%s\n' "$tunnel_plan" | grep -q 'SITE_ADDRESS: http://:8080'
+printf '%s\n' "$tunnel_plan" | grep -q 'host_ip: 127.0.0.1'
+if printf '%s\n' "$tunnel_plan" | grep -q 'host_ip: 0.0.0.0'; then exit 1; fi
+if EDGE=bad sh deploy/vps/release.sh plan game.example.org >/dev/null 2>&1; then exit 1; fi
+if CATALOG=1 sh deploy/vps/release.sh plan game.example.org >/dev/null 2>&1; then exit 1; fi
 for bad in localhost 'https://game.example.org' 'a..org' 'host:123' 'foo.example/path' '-site.example.org'; do
     if sh deploy/vps/release.sh plan "$bad" >/dev/null 2>&1; then
         echo "Invalid hostname accepted" >&2
@@ -15,14 +42,18 @@ for bad in localhost 'https://game.example.org' 'a..org' 'host:123' 'foo.example
     fi
 done
 
+fi
+
 # Exercise release decisions offline. Never start the production project in CI.
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-export TRACE="$work/trace"
+export TRACE="$work/trace" RELEASE_LOCK_DIR="$work/locks"
+export TEST_REVISION=$(git rev-parse HEAD)
 cat > "$work/docker" <<'MOCK'
 #!/bin/sh
 echo "$*" >> "$TRACE"
 case "$*" in
+    "image inspect --format "*) printf "%s\n" "${LABEL:-$TEST_REVISION}";;
     "image inspect "*) exit "${MISSING:-0}";;
 esac
 MOCK
@@ -36,11 +67,33 @@ case "$*" in
     *play/) echo 'id="menu-play"';;
 esac
 MOCK
-chmod +x "$work/docker" "$work/curl"
+cat > "$work/df" <<'MOCK'
+#!/bin/sh
+printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\nmock 20000000 0 %s 0%% /\n' "${MOCK_FREE:-10000000}"
+MOCK
+chmod +x "$work/docker" "$work/curl" "$work/df"
 export PATH="$work:$PATH"
-MISSING=1 sh deploy/vps/release.sh deploy game.example.org
-grep -q 'build --pull game' "$TRACE"
+mkdir -p "$RELEASE_LOCK_DIR"
+(
+    flock -n 8
+    if sh deploy/vps/release.sh deploy game.example.org; then exit 1; fi
+) 8>"$RELEASE_LOCK_DIR/release.lock"
+if MOCK_FREE=1 sh deploy/vps/release.sh deploy game.example.org; then exit 1; fi
+if MISSING=1 sh deploy/vps/release.sh deploy game.example.org; then exit 1; fi
+if grep -q ' up ' "$TRACE"; then exit 1; fi
+: > "$TRACE"
+if LABEL=wrong sh deploy/vps/release.sh deploy game.example.org; then exit 1; fi
+if grep -q ' up ' "$TRACE"; then exit 1; fi
+: > "$TRACE"
+sh deploy/vps/release.sh deploy game.example.org
+if grep -q ' build ' "$TRACE"; then exit 1; fi
 grep -q 'up -d --no-build --pull never --wait' "$TRACE"
+: > "$TRACE"
+sh deploy/vps/release.sh start game.example.org
+grep -q 'up -d --no-build --pull never --wait' "$TRACE"
+: > "$TRACE"
+sh deploy/vps/release.sh stop game.example.org
+grep -q ' stop$' "$TRACE"
 : > "$TRACE"
 old=$(git rev-parse HEAD)
 sh deploy/vps/release.sh rollback game.example.org "$old"
@@ -49,4 +102,8 @@ if grep -q ' build ' "$TRACE"; then exit 1; fi
 : > "$TRACE"
 if MISSING=1 sh deploy/vps/release.sh rollback game.example.org "$old"; then exit 1; fi
 if grep -q ' up ' "$TRACE"; then exit 1; fi
-echo 'Release command checks passed'
+# Fails before Docker if the production attached disk is not mounted.
+: > "$TRACE"
+if ONLINE=1 STATE_MOUNT="$work/unmounted" sh deploy/vps/release.sh deploy game.example.org; then exit 1; fi
+test ! -s "$TRACE"
+echo 'Release command checks passed' 

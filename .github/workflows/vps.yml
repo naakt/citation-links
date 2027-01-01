@@ -1,18 +1,28 @@
 name: Test Lite VPS container
 on:
+  push:
+    branches: [main]
   pull_request:
     paths:
       - deploy/vps/**
-      - public-dashboard/**
+      - online/**
+      - tools/catalog/**
+      - lite/**
+      - shared/**
       - tools/lite/**
       - .github/workflows/vps.yml
   workflow_dispatch:
+    inputs:
+      soak:
+        description: Run 15-minute 20-client disposable soak (no production access)
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
   smoke:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 35
     steps:
       - name: Fetch and verify the proposed merge revision
         env:
@@ -36,7 +46,45 @@ jobs:
             parents=$(git cat-file -p HEAD | sed -n 's/^parent //p')
             test "$parents" = "$(printf '%s\n%s' "$BASE_SHA" "$HEAD_SHA")"
           fi
-      - name: Build and verify the loopback-only container
-        run: sh deploy/vps/test.sh
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: for file in online/*.mjs online/ui/*.mjs; do node --check "$file"; done
+      - run: node --test online/test/*.test.mjs
+      - name: Install browser QA dependency
+        run: |
+          python3 -m venv "$RUNNER_TEMP/vps-browser"
+          "$RUNNER_TEMP/vps-browser/bin/pip" install -r tools/lite/tests/requirements-browser.txt
+          "$RUNNER_TEMP/vps-browser/bin/python" -m playwright install --with-deps chromium
+      - name: Build, verify and load-test one-CPU container stack
+        env:
+          LOAD_SECONDS: ${{ inputs.soak && '900' || '45' }}
+          LOAD_STAGES: ${{ inputs.soak && '20' || '5,10,20' }}
+        run: |
+          export PATH="$RUNNER_TEMP/vps-browser/bin:$PATH"
+          RUN_ONLINE_BROWSER=1 QA_CATALOG=1 sh deploy/vps/test.sh
+      - name: Verify SSH-preserving firewall in disposable network namespace
+        run: sh deploy/vps/test-guard.sh
       - name: Verify the production Compose model and test release decisions offline
-        run: sh deploy/vps/test-release.sh
+        run: |
+          sh deploy/vps/test-release.sh
+          sh deploy/vps/test-artifacts.sh
+          sh deploy/vps/test-backup.sh
+          sh deploy/vps/test-monitor.sh
+          sh deploy/vps/test-promote.sh
+          python3 -B deploy/vps/test_public_hosting.py
+          sh deploy/vps/test-public-release.sh
+
+      - name: Build immutable revision-labelled VPS artifact off-host
+        if: github.ref == 'refs/heads/main'
+        run: sh deploy/vps/package-images.sh "$RUNNER_TEMP/vps-images"
+      - name: Retain reviewed main image bundle
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: vps-images-${{ github.sha }}
+          path: ${{ runner.temp }}/vps-images/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

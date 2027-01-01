@@ -27,7 +27,7 @@ Open **Settings → Appearance → Game layout**. **Automatic** follows your scr
 
 ### Alternative citation views
 
-Open **Other game modes** from the main menu to choose one of five illustrated mode cards. The card opens race setup without starting the timer. You can also change **Citation view** in Custom race review or during play, except Fog Atlas must be selected before the timer starts and remains locked until the race ends. Classic list remains the default for Quick Play and a new Custom race. **Fog Atlas** places the current paper and its legal-link count in the center of a Minesweeper-inspired 3×3 compass. Up to eight surrounding tiles show the titles and citation relations of legal next papers; empty cells are fogged and cannot be selected. Tap or click a tile, use arrow keys when the compass is focused, or select diagonals with Tab/Enter or the number pad. Committing a hop replaces the entire neighborhood, so the onward citations of unvisited papers are hidden until you travel. Visited choices stay marked, and a legal previous paper is pinned in the opposite direction on every page. For more than eight legal choices, page through additional tiles without taking a hop. The live route graph contains only visited papers and the displayed local choices; title search and cursor recording/replay are disabled. The gallery defaults the final-paper highlight off (titles of immediate choices remain visible). Compass directions are local to the current paper, not permanent geography. Fog is a visual exploration constraint, not hidden information at the server: the public snapshot and shared scoring still exist. The selection is tab-local and not encoded in challenge links; guided practice and cursor-ghost recording/playback keep Classic list. Fog Atlas does not accept a switch to another view during its race.
+Open **Other game modes** from the main menu to choose one of five illustrated timed race cards. The card opens race setup without starting the timer. You can also change **Citation view** in Custom race review or during play, except Fog Atlas must be selected before the timer starts and remains locked until the race ends. Classic list remains the default for Quick Play and a new Custom race. **Fog Atlas** places the current paper and its legal-link count in the center of a Minesweeper-inspired 3×3 compass. Up to eight surrounding tiles show the titles and citation relations of legal next papers; empty cells are fogged and cannot be selected. Tap or click a tile, use arrow keys when the compass is focused, or select diagonals with Tab/Enter or the number pad. Committing a hop replaces the entire neighborhood, so the onward citations of unvisited papers are hidden until you travel. Visited choices stay marked, and a legal previous paper is pinned in the opposite direction on every page. For more than eight legal choices, page through additional tiles without taking a hop. The live route graph contains only visited papers and the displayed local choices; title search and cursor recording/replay are disabled. The gallery defaults the final-paper highlight off (titles of immediate choices remain visible). Compass directions are local to the current paper, not permanent geography. Fog is a visual exploration constraint, not hidden information at the server: the public snapshot and shared scoring still exist. The selection is tab-local and not encoded in challenge links; guided practice and cursor-ghost recording/playback keep Classic list. Fog Atlas does not accept a switch to another view during its race.
 
 - **Subway Transit** — Builds a chronological train line of your actual travelled stops and distinguishes references (papers this article cites), citing papers (papers that cite it) and mutual citations. Visited stations remain marked.
 
@@ -38,6 +38,15 @@ Open **Other game modes** from the main menu to choose one of five illustrated m
 - **Knowledge Graph** — Displays clickable labelled nodes around the current paper and a persistent recent travelled path. Revisited nodes are marked; repeated trips and backtracks remain in history. Pages make high-degree papers manageable without bypassing legal choices.
 
 On narrow panels, dungeon exits use a roomy two-column layout; branch inspection puts the selected paper and preview before muted siblings; the knowledge graph uses stacked connected nodes. Recent trail summaries disclose earlier stops on request and page controls appear above the choices.
+
+### 3D Library Mode
+
+Choose **Local Play → Other game modes → 3D Library Mode**. This untimed hunt uses the public arXiv collection and has no leaderboard. Pick a library and use **WASD** or the on-screen arrows to move. Drag to look around. Switch between first and third person at any time.
+
+1. Follow the cyan trail or choose **Walk route**. At the shelf, press **E** to inspect the starting book and **E** again to retrieve it. The start costs zero hops.
+2. Select a connected paper. The rules show whether you can follow only references or also citing papers. Nearby scholars give clues when you click their names. Mira knows the row, Theo the call number and Sofia the year.
+3. Retrieve the selected book to add a hop. Amber marks your trail and violet marks the target. When no route remains, **Retrace to previous paper** lets you walk back along your last hop. That return also counts.
+4. Reach the target to finish. Changing rooms, starting a new challenge or leaving the page ends the current hunt.
 
 ### Learn with the guided tutorial
 
@@ -199,16 +208,16 @@ From the repository root:
 python3 tools/lite/validate_pages.py
 node --test tools/lite/tests/core.test.mjs
 python3 -m unittest discover -s tools/lite/tests -p 'test_*.py'
-node --check public-dashboard/play/app.mjs
-node --check public-dashboard/play/route-graph.mjs
-node --check public-dashboard/play/explore-core.mjs
-node --check public-dashboard/play/explore.mjs
-node --check public-dashboard/play/bibliography.mjs
-node --check public-dashboard/play/progression.mjs
-node --check public-dashboard/play/achievements.mjs
-node --check public-dashboard/play/ghost.mjs
-node --check public-dashboard/play/core.mjs
-node --check public-dashboard/dashboard.js
+node --check lite/play/app.mjs
+node --check shared/play/route-graph.mjs
+node --check shared/play/explore-core.mjs
+node --check lite/play/explore.mjs
+node --check lite/play/bibliography.mjs
+node --check shared/play/progression.mjs
+node --check shared/play/achievements.mjs
+node --check lite/play/ghost.mjs
+node --check shared/play/core.mjs
+node --check online/dashboard/dashboard.js
 ```
 
 Optional browser integration (the GitHub Pages workflow requires it):

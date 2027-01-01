@@ -1,13 +1,23 @@
-name: Validate isolated Library Mode
+name: Validate Library Mode
 on:
   pull_request:
     paths:
-      - library-mode/**
+      - lite/play/library-mode/**
+      - lite/play/index.html
+      - shared/play/core.mjs
+      - shared/play/datasets/**
+      - tools/lite/validate_pages.py
+      - tools/lite/library-mode/**
       - .github/workflows/library-mode.yml
   push:
     branches: [main]
     paths:
-      - library-mode/**
+      - lite/play/library-mode/**
+      - lite/play/index.html
+      - shared/play/core.mjs
+      - shared/play/datasets/**
+      - tools/lite/validate_pages.py
+      - tools/lite/library-mode/**
       - .github/workflows/library-mode.yml
 permissions:
   contents: read
@@ -37,16 +47,16 @@ jobs:
             parents=$(git cat-file -p HEAD | sed -n 's/^parent //p')
             test "$parents" = "$(printf '%s\n%s' "$BASE_SHA" "$HEAD_SHA")"
           fi
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: '22.23.5'
+          node-version: '24'
       - name: Verify the public catalogue projection and test engine
         run: |
-          python3 library-mode/build_catalog.py
-          for module in library-mode/*.mjs; do node --check "$module"; done
-          node library-mode/verify-content.mjs
-          node --test library-mode/tests/*.test.mjs
-          node library-mode/benchmark.mjs
+          python3 tools/lite/library-mode/build_catalog.py
+          for module in lite/play/library-mode/*.mjs tools/lite/library-mode/*.mjs; do node --check "$module"; done
+          node tools/lite/library-mode/verify-content.mjs
+          node --test tools/lite/library-mode/tests/*.test.mjs
+          node tools/lite/library-mode/benchmark.mjs
       - name: Install pinned browser test dependencies
         run: |
           python3 -m venv .library-test-env
@@ -54,4 +64,4 @@ jobs:
           .library-test-env/bin/python -m pip check
           .library-test-env/bin/python -m playwright install --with-deps chromium
       - name: Smoke test physical retrieval and both perspectives
-        run: .library-test-env/bin/python library-mode/tests/browser_smoke.py
+        run: .library-test-env/bin/python tools/lite/library-mode/tests/browser_smoke.py

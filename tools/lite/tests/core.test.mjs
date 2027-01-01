@@ -1,11 +1,12 @@
+import {replayCheckpoint} from '../../../lite/play/race-checkpoint.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {THEME_KEY,normalizeTheme,readThemePreference,saveThemePreference,graphModel,paperCitationCounts,linked,shortest,newRace,move,backtrackTarget,backtrack,expire,report,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,recordScore,readScores,bestScore,raceCost,completedRaceCost,COST_VERSION,SCORE_KEY,LEADERBOARD_KEY,readLeaderboard,personalRecords,favoritePaper,clearLeaderboard,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks,raceLinks,canReach,readBounded,legalRaceLinks,manualHintRemovalCount,useLinkHint,rescueActive,rescueThreshold,assistancePenalty} from '../../../public-dashboard/play/core.mjs';
-import {routeGraph,layoutRouteGraph,graphFitScale} from '../../../public-dashboard/play/route-graph.mjs';
-import {maxPredictedHops,validHopPrediction,hopPredictionOutcome,PREDICTION_EXACT_CREDIT,PREDICTION_ERROR_COST,PREDICTION_MAX_PENALTY} from '../../../public-dashboard/play/core.mjs';
-import {canonicalPaperURL,readBibliography,saveBibliography,clearBibliography,addLocalPaper,removeLocalPaper,addLocalCitation,removeLocalCitation,buildLocalCollection,BIB_KEY} from '../../../public-dashboard/play/bibliography.mjs';
-const root=new URL('../../../public-dashboard/play/',import.meta.url);
+import {THEME_KEY,normalizeTheme,readThemePreference,saveThemePreference,graphModel,paperCitationCounts,linked,shortest,newRace,move,backtrackTarget,backtrack,expire,report,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,recordScore,readScores,bestScore,raceCost,completedRaceCost,COST_VERSION,SCORE_KEY,LEADERBOARD_KEY,readLeaderboard,personalRecords,favoritePaper,clearLeaderboard,PRACTICE_ROUTE,PRACTICE_STEPS,filterLinks,raceLinks,canReach,readBounded,legalRaceLinks,manualHintRemovalCount,useLinkHint,rescueActive,rescueThreshold,assistancePenalty} from '../../../shared/play/core.mjs';
+import {routeGraph,layoutRouteGraph,graphFitScale} from '../../../shared/play/route-graph.mjs';
+import {maxPredictedHops,validHopPrediction,hopPredictionOutcome,PREDICTION_EXACT_CREDIT,PREDICTION_ERROR_COST,PREDICTION_MAX_PENALTY} from '../../../shared/play/core.mjs';
+import {canonicalPaperURL,readBibliography,saveBibliography,clearBibliography,addLocalPaper,removeLocalPaper,addLocalCitation,removeLocalCitation,buildLocalCollection,BIB_KEY} from '../../../lite/play/bibliography.mjs';
+const root=new URL('../../../shared/play/',import.meta.url);
 const manifest=JSON.parse(readFileSync(new URL('manifest.json',root),'utf8'));
 const records=manifest.datasets.filter(e=>e.active);
 const models=records.map(e=>[e,graphModel(JSON.parse(readFileSync(new URL(e.file,root),'utf8')))]);
@@ -14,6 +15,17 @@ const c=[...practice.challenges.values()].find(c=>c.start===PRACTICE_ROUTE[0]&&c
 test('every shipped challenge including archived shared links has exactly its advertised shortest path',()=>{for(const e of manifest.datasets){const m=graphModel(JSON.parse(readFileSync(new URL(e.file,root),'utf8')));for(const c of m.challenges.values())assert.equal(shortest(m,c.start,c.target,c.direction),c.minHops);}});
 test('directed references do not permit reverse traversal',()=>{assert.equal(linked(practice,'DEMO_2','references').some(x=>x.paper.id==='DEMO_0'),false);assert.equal(linked(practice,'DEMO_2','both').some(x=>x.paper.id==='DEMO_0'),true);});
 test('illegal moves rejected; four legal practice transitions and timing recorded',()=>{let r=newRace(practice,c,300,1000);assert.throws(()=>move(practice,r,'DEMO_7',1001));for(let i=1;i<PRACTICE_ROUTE.length;i++)r=move(practice,r,PRACTICE_ROUTE[i],1000+1200*i);assert.equal(r.status,'complete');const stats=report(practice,r);assert.equal(stats.hops,4);assert.equal(stats.elapsedMs,4800);assert.equal(stats.average,1200);assert.equal(stats.papers.length,5);assert.equal(move(practice,r,'DEMO_6',9999),r);});
+test('local checkpoint replays legal moves and keeps the original deadline across time origins',()=>{
+  const saved={format:1,costVersion:newRace(practice,c,180,0).costVersion,start:10000,written:11000,challenge:c.id,duration:180,targetHint:true,
+    prediction:null,modifier:'standard',moves:[[PRACTICE_ROUTE[1],500,false]],hints:[]};
+  const restored=replayCheckpoint(saved,practice,11000,800);
+  assert.equal(restored.current,PRACTICE_ROUTE[1]);
+  assert.equal(restored.moves[0].at-restored.startAt,500);
+  assert.equal(restored.deadline+11000,190000);
+  assert.equal(replayCheckpoint(saved,practice,200000,1).status,'timeout');
+  assert.throws(()=>replayCheckpoint({...saved,moves:[['missing',200,false]]},practice,11000,800));
+  assert.throws(()=>replayCheckpoint({...saved,hints:[[2,10]]},practice,11000,800));
+});
 test('timer expiry cannot be bypassed with a late legal move',()=>{const r=newRace(practice,c,180,0);assert.equal(move(practice,r,'DEMO_2',180000).status,'timeout');assert.equal(expire(r,180000).endAt,180000);assert.equal(report(practice,expire(r,180001)).hops,0);});
 test('daily challenge deterministic for UTC date and snapshot; share link round trips',()=>{const list=[...practice.challenges.values()];const day=new Date('2026-04-04T00:01:00Z');assert.equal(dailyChallenge(demo.id,list,day).id,dailyChallenge(demo.id,list,new Date('2026-04-04T23:59:59Z')).id);assert.deepEqual(parseFragment(shareFragment(demo.id,c.id,600)),{version:demo.id,challenge:c.id,duration:600,targetHint:true});assert.throws(()=>parseFragment('#dataset=../../private&challenge=x&seconds=5'));});
 test('Shuffle draws each available hop length with equal probability despite unequal bucket sizes',()=>{
@@ -672,7 +684,7 @@ test('large route report does not exceed JavaScript argument limits',()=>{
   assert.equal(r.hops,130000);assert.equal(r.fastest,1);assert.equal(r.slowest,2);assert.equal(r.average,2);
 });
 
-import {PROGRESSION_KEY,readProgression,careerProgress,recordProgression,clearProgression} from '../../../public-dashboard/play/progression.mjs';
+import {PROGRESSION_KEY,readProgression,careerProgress,recordProgression,clearProgression} from '../../../shared/play/progression.mjs';
 test('career XP is separate, bounded and awarded only once per public challenge and optimal finish',()=>{
   const [entry,m]=models.find(([e])=>e.corpus==='arxiv');
   const ch=[...m.challenges.values()].find(c=>c.direction==='both');
@@ -695,7 +707,7 @@ test('career XP is separate, bounded and awarded only once per public challenge 
   data.set(PROGRESSION_KEY,'{broken');assert.equal(careerProgress(readProgression(storage)).xp,0);
 });
 
-import {ACHIEVEMENTS_KEY,readAchievements,achievementProgress,recordAchievements,clearAchievements} from '../../../public-dashboard/play/achievements.mjs';
+import {ACHIEVEMENTS_KEY,readAchievements,achievementProgress,recordAchievements,clearAchievements} from '../../../shared/play/achievements.mjs';
 test('achievement milestones deduplicate challenges, paper visits and UTC days; exclude practice and incomplete races',()=>{
   const [entry,m]=models.find(([e])=>e.corpus==='arxiv');
   const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
@@ -715,7 +727,21 @@ test('achievement milestones deduplicate challenges, paper visits and UTC days; 
   assert.ok(clearAchievements(storage));assert.equal(achievementProgress(readAchievements(storage)).filter(a=>a.unlocked).length,0);
 });
 
-import {GHOST_KEY,readGhosts,bestGhost,recordGhost,ghostHopCount,ghostSplit,clearGhosts} from '../../../public-dashboard/play/ghost.mjs';
+import {GHOST_KEY,readGhosts,bestGhost,recordGhost,ghostHopCount,ghostSplit,clearGhosts} from '../../../lite/play/ghost.mjs';
+test('Lite reads an existing timing record and keeps its public pace helpers',async()=>{
+  const legacy=await import('../../../lite/play/ghost.mjs');
+  const shared=await import('../../../shared/play/pace.mjs');
+  const version='arxiv-'+'1'.repeat(24), challenge='c-'+'2'.repeat(20);
+  const key=[version,challenge,300,'on','standard'].join('|');
+  const record={key,times:[110,110,310],manualHints:0,rescueUsed:false};
+  const storage={getItem:name=>name==='research-race-lite-ghosts-v1'
+    ?JSON.stringify({schemaVersion:1,records:[record]}):null};
+  assert.equal(legacy.ghostScope,shared.ghostScope);
+  assert.equal(legacy.ghostHopCount,shared.ghostHopCount);
+  assert.equal(shared.ghostScope(version,challenge,300,true),key);
+  assert.deepEqual(legacy.bestGhost(storage,version,challenge,300,true),record);
+  assert.equal(shared.ghostHopCount(record,110),2);
+});
 test('ghost snapshots retain fastest times, isolate exact scope and reveal only timed hop counts',()=>{
   const [entry,m]=models.find(([e])=>e.corpus==='arxiv'),ch=[...m.challenges.values()][0];
   const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
@@ -738,7 +764,7 @@ test('ghost snapshots retain fastest times, isolate exact scope and reveal only 
   assert.ok(clearGhosts(storage));
 });
 
-import {MODIFIERS,modifiedChallenge,modifierChallenges,raceCanReach,leaderboardKey} from '../../../public-dashboard/play/core.mjs';
+import {MODIFIERS,modifiedChallenge,modifierChallenges,raceCanReach,leaderboardKey} from '../../../shared/play/core.mjs';
 function auditDistance(data,c,modifier){
   const adj=new Map(data.papers.map(p=>[p.id,[]]));
   const years=new Map(data.papers.map(p=>[p.id,p.year]));
@@ -809,7 +835,7 @@ test('modifier scopes never change standard records, career or achievements; sha
   assert.ok(clearLeaderboard(storage));assert.equal(readLeaderboard(storage,'hardcore').records.length,0);
 });
 
-import {makeRaceEvidence,verifyRaceEvidence,evidenceShape,MAX_EVIDENCE_HOPS} from '../../../public-dashboard/play/race-evidence.mjs';
+import {makeRaceEvidence,verifyRaceEvidence,evidenceShape,MAX_EVIDENCE_HOPS} from '../../../lite/play/race-evidence.mjs';
 test('race evidence replays exact challenge, timing, prediction and assistance; rejects direct tampering',()=>{
   const [entry,m]=models.find(([e])=>e.corpus==='arxiv');
   const ch=[...m.challenges.values()].find(c=>c.direction==='both'&&linked(m,c.start,'both').length>=4);
@@ -837,7 +863,7 @@ test('race evidence replays exact challenge, timing, prediction and assistance; 
   assert.equal(makeRaceEvidence(entry.id,{...r,status:'timeout'},m,date),null);
 });
 
-import {EVIDENCE_KEY,EVIDENCE_FORMAT_KEY,memoryStorage,readEvidence,sealLegacyEvidence,saveEvidence,clearEvidenceCategory,clearAllEvidence,projectEvidence,projectEvidenceAsync} from '../../../public-dashboard/play/evidence-store.mjs';
+import {EVIDENCE_KEY,EVIDENCE_FORMAT_KEY,memoryStorage,readEvidence,sealLegacyEvidence,saveEvidence,clearEvidenceCategory,clearAllEvidence,projectEvidence,projectEvidenceAsync} from '../../../lite/play/evidence-store.mjs';
 test('evidence-backed records ignore edited legacy aggregates, deduplicate, recompute rewards and reset independently',async()=>{
   const [entry,m]=models.find(([e])=>e.corpus==='arxiv'),ch=[...m.challenges.values()][0];
   const storage=memoryStorage();let r=newRace(m,ch,300,0,false,true,ch.minHops);
@@ -995,7 +1021,7 @@ test('sealed historical v4 evidence retains hash and cost beside v6 proof',async
   assert.equal(JSON.parse(storage.getItem(EVIDENCE_KEY)).rows[0].hash,hash);
 });
 
-import {LAYOUT_KEY,readLayout,POLICY_KEY,readPolicy,rotatePolicy,maySave,withLocalWrite,purgePrivateResults,inventory,exportLocalState} from '../../../public-dashboard/play/local-state.mjs';
+import {LAYOUT_KEY,readLayout,POLICY_KEY,readPolicy,rotatePolicy,maySave,withLocalWrite,purgePrivateResults,inventory,exportLocalState} from '../../../lite/play/local-state.mjs';
 test('layout is local, allowlisted, exported and defaults to automatic on invalid or blocked storage',()=>{
   const storage=lbStorage();
   assert.equal(readLayout(storage),'auto');
@@ -1047,7 +1073,7 @@ test('epoch guards the sealed evidence ledger against stale race saves',async()=
   assert.equal(readLeaderboard(projected.storage).records.length,0);assert.ok(careerProgress(readProgression(projected.storage)).xp>0);
 });
 
-import {pageSlice} from '../../../public-dashboard/play/core.mjs';
+import {pageSlice} from '../../../shared/play/core.mjs';
 test('large report pages preserve every item and bound visible rows',()=>{
   const data=Array.from({length:10001},(_,i)=>i);
   for(const size of [40,12]){
@@ -1124,7 +1150,7 @@ test('batched replay preserves exact rewards across snapshots, modifiers and sco
   }
 });
 
-import {hubDegrees,rankHubs,hubPage,hubLayout,HUB_PAGE_SIZE,explorationManifest} from '../../../public-dashboard/play/explore-core.mjs';
+import {hubDegrees,rankHubs,hubPage,hubLayout,HUB_PAGE_SIZE,explorationManifest} from '../../../shared/play/explore-core.mjs';
 test('exploration counts playable distinct neighbors, including reciprocal links only once',()=>{
   const m=graphModel({schemaVersion:1,corpus:'demo',papers:['a','b','c','d','e'].map(id=>({id,title:id})),
     edges:[['a','b'],['b','a'],['a','c'],['d','a'],['e','a']],
@@ -1164,7 +1190,7 @@ test('exploration agrees with every published snapshot and direction; every hub 
   }
 });
 
-import {paperSearchIndex,paperSearchPage,paperConnections,paperConnectionPage,paperConnectionLayout,PAPER_SEARCH_PAGE_SIZE,PAPER_CONNECTION_PAGE_SIZE} from '../../../public-dashboard/play/explore-core.mjs';
+import {paperSearchIndex,paperSearchPage,paperConnections,paperConnectionPage,paperConnectionLayout,PAPER_SEARCH_PAGE_SIZE,PAPER_CONNECTION_PAGE_SIZE} from '../../../shared/play/explore-core.mjs';
 test('individual paper counts reciprocal citations once, preserves arrows and pages every neighbor',()=>{
   const papers=Array.from({length:31},(_,i)=>({id:'p'+i,title:'Paper '+String(i).padStart(2,'0'),authors:'Example Author',year:2020}));
   const edges=papers.slice(1,30).flatMap(({id},i)=>i===0?[['p0',id],[id,'p0']]:i%2?[['p0',id]]:[[id,'p0']]);
@@ -1203,7 +1229,7 @@ test('individual paper explorer matches all actual edges in every retained publi
   }
 });
 
-import {shortestCitationPath,citationRouteNeighborhood,citationRouteSegment,citationRoutePage,citationRouteLayout,ROUTE_SEGMENT_HOPS,ROUTE_NEIGHBOR_PAGE_SIZE} from '../../../public-dashboard/play/explore-core.mjs';
+import {shortestCitationPath,citationRouteNeighborhood,citationRouteSegment,citationRoutePage,citationRouteLayout,ROUTE_SEGMENT_HOPS,ROUTE_NEIGHBOR_PAGE_SIZE} from '../../../shared/play/explore-core.mjs';
 test('between-paper BFS returns shortest legal path for every published challenge and all directions',()=>{
   for(const entry of manifest.datasets){
     const m=graphModel(JSON.parse(readFileSync(new URL(entry.file,root),'utf8')));
@@ -1253,7 +1279,7 @@ test('route neighborhoods preserve all one-hop links, reciprocal and shared neig
   for(let i=0;i<citing.segmentCount;i++)for(const n of citationRouteSegment(m,citing,i).neighbors)assert.ok(n.edges.every(e=>e.direction==='incoming'));
 });
 
-import {VISUAL_GHOST_KEY,VISUAL_MAX_RECORDS,VISUAL_MAX_CHARS,VISUAL_MAX_SAMPLES,packVisualSamples,unpackVisualSamples,createVisualRecorder,readVisualGhosts,saveVisualGhost,bestVisualGhost,visualPointAt,clearVisualGhosts} from '../../../public-dashboard/play/visual-ghost.mjs';
+import {VISUAL_GHOST_KEY,VISUAL_MAX_RECORDS,VISUAL_MAX_CHARS,VISUAL_MAX_SAMPLES,packVisualSamples,unpackVisualSamples,createVisualRecorder,readVisualGhosts,saveVisualGhost,bestVisualGhost,visualPointAt,clearVisualGhosts} from '../../../lite/play/visual-ghost.mjs';
 test('visual ghosts pack six bytes per point, bound malformed input and preserve relative coordinates',()=>{
   const points=[{t:0,hop:0,paper:9999,x:31,y:0,kind:0},{t:2,hop:0,paper:9999,x:15,y:16,kind:1},
     {t:9,hop:1,paper:0,x:0,y:0,kind:3},{t:9000,hop:255,paper:1,x:0,y:31,kind:2}];
@@ -1314,7 +1340,7 @@ test('visual recordings are opt-in compact practice data, scoped and bounded; vi
 });
 
 test('points keep falling beyond the shortest route, including long detours',async()=>{
-  const {racePoints}=await import('../../../public-dashboard/play/core.mjs');
+  const {racePoints}=await import('../../../shared/play/core.mjs');
   const score=(hops,costVersion=6)=>racePoints(raceCost({hops,costVersion,optimalHops:4,elapsedMs:90000,duration:300}));
   assert.equal(score(4),880);
   assert.equal(score(11),148);
@@ -1323,7 +1349,7 @@ test('points keep falling beyond the shortest route, including long detours',asy
 });
 
 test('auto-resolve after nine unsuccessful moves reveals a separate route without a win',async()=>{
-  const {canResolve,resolveRace,resolvePoints}=await import('../../../public-dashboard/play/core.mjs');
+  const {canResolve,resolveRace,resolvePoints}=await import('../../../shared/play/core.mjs');
   let r=newRace(practice,c,300,0);
   for(let i=0;i<9;i++){
     assert.equal(resolveRace(practice,r,i),r);
@@ -1343,7 +1369,7 @@ test('auto-resolve after nine unsuccessful moves reveals a separate route withou
   for(let i=1;i<end.solution.length;i++)assert.ok(linked(practice,end.solution[i-1],c.direction).some(x=>x.paper.id===end.solution[i]));
 });
 
-import {CITATION_VIEWS,activeCitationView,citationMemory,citationPage,citationContext} from '../../../public-dashboard/play/citation-views.mjs';
+import {CITATION_VIEWS,activeCitationView,citationMemory,citationPage,citationContext} from '../../../shared/play/citation-views.mjs';
 test('alternate citation views use legal, bounded pages and preserve route history',()=>{
   let r=newRace(practice,c,300,0);r=move(practice,r,PRACTICE_ROUTE[1],100);
   const items=legalRaceLinks(practice,r);
@@ -1363,7 +1389,7 @@ test('Subway Transit exposes bounded legal pages without changing race state',()
 
 test('Branching Tree exposes bounded legal pages without changing race state',()=>{const r=newRace(practice,c,300,0);const items=legalRaceLinks(practice,r);const before=JSON.stringify(r);const ctx=citationContext(practice,r,items,'tree',0);assert.ok(ctx.page.visible.every(x=>items.includes(x)));assert.ok(ctx.page.visible.length<=6);assert.equal(activeCitationView('tree'),'tree');assert.equal(JSON.stringify(r),before);});
 
-import {branchPreview} from '../../../public-dashboard/play/citation-views.mjs';
+import {branchPreview} from '../../../shared/play/citation-views.mjs';
 test('branch inspection is a read-only projection of legal next options and respects assistance',()=>{
   const r=newRace(practice,c,300,0);const choice=legalRaceLinks(practice,r)[0].paper.id;const before=JSON.stringify(r);
   const preview=branchPreview(practice,r,choice);
@@ -1375,10 +1401,13 @@ test('branch inspection is a read-only projection of legal next options and resp
   assert.equal(branchPreview(practice,{...r,hiddenLinks:[choice]},choice),null);
 });
 
-test('Retro TUI Dungeon exposes bounded legal pages without changing race state',()=>{const r=newRace(practice,c,300,0);const items=legalRaceLinks(practice,r);const before=JSON.stringify(r);const ctx=citationContext(practice,r,items,'dungeon',0);assert.ok(ctx.page.visible.every(x=>items.includes(x)));assert.ok(ctx.page.visible.length<=4);assert.equal(activeCitationView('dungeon'),'dungeon');assert.equal(JSON.stringify(r),before);});
+test('Retro TUI Dungeon exposes bounded legal pages without changing race state',()=>{const r=newRace(practice,c,300,0);const items=legalRaceLinks(practice,r);const before=JSON.stringify(r);const ctx=citationContext(practice,r,items,'dungeon',0);assert.ok(ctx.page.visible.every(x=>items.includes(x)));assert.ok(ctx.page.visible.length<=6);assert.equal(activeCitationView('dungeon'),'dungeon');assert.equal(JSON.stringify(r),before);});
 
 test('dungeon pages pin a legal previous entrance across dense citation neighborhoods',()=>{
   const items=Array.from({length:10000},(_,i)=>({paper:{id:'P'+i}}));
+  const race=newRace(practice,c,300,0);
+  assert.equal(citationContext(practice,race,items,'dungeon').page.visible.length,6);
+  assert.equal(citationContext(practice,race,items,'dungeon',0,{dungeonScaled:true}).page.visible.length,24);
   const previous='P5000',first=citationPage(items,0,4,previous),union=new Set();
   for(let i=0;i<first.pages;i++){const p=citationPage(items,i,4,previous);assert.equal(p.pinned.paper.id,previous);assert.ok(p.visible.length<=4);for(const x of p.visible)union.add(x.paper.id);}
   assert.equal(union.size,items.length);
@@ -1421,7 +1450,7 @@ test('branch inspection refuses projections that would activate automatic rescue
   assert.equal(branchPreview(practice,{...r,status:'timeout'},id),null);
 });
 
-import {fogVisited,fogOrder,fogCompass,fogOppositeDirection,canInspectBranches} from '../../../public-dashboard/play/citation-views.mjs';
+import {fogDimensions,fogVisited,fogOrder,fogCompass,fogOppositeDirection,canInspectBranches} from '../../../shared/play/citation-views.mjs';
 test('fog memory marks only actually travelled papers, independent of target hint',()=>{
   let race=newRace(practice,c,300,0,false);
   const items=legalRaceLinks(practice,race);
@@ -1487,4 +1516,33 @@ test('inspection restrictions can render direct choices without a misleading pre
   assert.equal(canInspectBranches({...race,modifier:'blind'}),false);
   assert.equal(canInspectBranches({...race,hiddenLinks:[id]}),false);
   assert.equal(canInspectBranches({...race,status:'timeout'}),false);
+});
+
+test('expanded Atlas dimensions, paging, fog and mock bearings match the centered grid',()=>{
+  const requested={rows:7,columns:5};
+  assert.equal(fogDimensions(10,requested).capacity,8);
+  assert.equal(fogDimensions(11,requested).capacity,30);
+  assert.equal(fogDimensions(11,{rows:4,columns:9}).capacity,8);
+  const items=Array.from({length:117},(_,i)=>({paper:{id:'P'+i}}));
+  for(const rows of [3,5,7])for(const columns of [3,5,7]){
+    const shape=fogDimensions(items.length,{rows,columns}),seen=new Set();
+    const pages=citationPage(items,0,shape.capacity,'P1').pages;
+    for(let i=0;i<pages;i++){
+      const page=citationPage(items,i,shape.capacity,'P1');
+      const cells=fogCompass(page,'northwest',shape);
+      assert.equal(cells.length,rows*columns);
+      assert.equal(cells[(cells.length-1)/2].direction,'center');
+      assert.equal(cells.filter(c=>c.boundary).length,shape.expanded?4:0);
+      assert.deepEqual(new Set(cells.flatMap(c=>c.item?[c.item]:[])),new Set(page.visible));
+      assert.equal(cells.find(c=>c.item?.paper.id==='P1').direction,'northwest');
+      for(const cell of cells){
+        if(cell.boundary)assert.equal(cell.item,null);
+        if(cell.direction==='northwest')assert.ok(cell.bearing>270 && cell.bearing<360);
+        if(cell.direction==='southeast')assert.ok(cell.bearing>90 && cell.bearing<180);
+        if(cell.direction==='east')assert.equal(cell.bearing,90);
+        if(cell.item)seen.add(cell.item);
+      }
+    }
+    assert.equal(seen.size,items.length);
+  }
 });

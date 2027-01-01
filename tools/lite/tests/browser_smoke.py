@@ -45,11 +45,12 @@ def path_for(graph, challenge):
     raise AssertionError("Challenge impossible")
 
 def check_menu_layout(page):
-    for control,label in [("quick-play","Quick Play · 5 min"),("menu-play","Custom race"),("menu-modes","Other game modes"),
-                          ("menu-explore","Explore citation links"),
-                          ("menu-leaderboard","Scores and history"),
-                          ("menu-career","Progress and achievements")]:
-        expect(page.locator("#"+control)).to_have_accessible_name(label)
+    items=page.locator("#menu .menu-options > *")
+    labels=["Local Play","Online Play","How to Play","Scores and history","Settings","Explore Citations/DataSet"]
+    expect(items).to_have_count(len(labels))
+    for index,label in enumerate(labels):
+        expect(items.nth(index)).to_have_accessible_name(label)
+    expect(page.locator("#menu a:visible, #menu button:visible")).to_have_count(6)
     page_width=page.evaluate("document.documentElement.clientWidth")
     footer=page.locator("footer.footer")
     expect(footer).to_have_css("text-align","center")
@@ -95,6 +96,31 @@ def lending_log(page):
     if not page.locator("#leaderboard").is_visible():
         page.locator("#setup-log").click()
     expect(page.locator("#leaderboard")).to_be_visible()
+
+def check_book_loader(browser, url):
+    page = browser.new_page()
+    pending = []
+    def hold(route):
+        pending.append(route)
+        page.evaluate("window.bookRequestPending = true")
+    page.route("**/play/manifest.json", hold)
+    page.goto(url+"between.html", wait_until="domcontentloaded")
+    status = page.locator("#between-status")
+    expect(status).to_have_text("Loading catalogue…")
+    expect(status).to_have_class("book-loading")
+    assert "book-turn" in status.evaluate("el => getComputedStyle(el,'::after').animationName")
+    page.emulate_media(reduced_motion="reduce")
+    assert "book-turn" not in status.evaluate("el => getComputedStyle(el,'::after').animationName")
+    page.wait_for_function("window.bookRequestPending")
+    pending.pop().fulfill(status=503, body="Unavailable")
+    expect(page.locator("#between-retry")).to_be_visible()
+    expect(status).not_to_have_class("book-loading")
+    page.unroute("**/play/manifest.json")
+    page.locator("#between-retry").click()
+    expect(page.locator("#between-dataset")).to_be_enabled()
+    expect(status).not_to_have_class("book-loading")
+    page.close()
+
 
 def explore_hubs(browser, url, entry, graph, manifest):
     context=browser.new_context(viewport={"width":1280,"height":920})
@@ -418,6 +444,7 @@ def check_layout_modes(browser, url):
         other.goto(url+"#settings")
         expect(other.locator("#layout-select")).to_have_value("mobile")
         page.locator("#settings-done").tap()
+        page.locator("#menu-play").tap()
         page.locator("#quick-play").tap()
         expect(page.locator("#mobile-target")).to_be_visible()
         expect(page.locator("#jump-choices")).to_be_visible()
@@ -460,7 +487,7 @@ def measure_first_race(browser, url):
                 page.goto(url)
                 expect(page.locator("#menu")).to_be_visible()
                 check_menu_layout(page)
-                actions=["quick-play"] if mode=="quick" else ["menu-play","setup-next","start-button"]
+                actions=["menu-play","quick-play"] if mode=="quick" else ["menu-play","setup-next","start-button"]
                 expect(page.locator("#"+actions[0])).to_be_enabled()
                 page.evaluate("""() => {
                     window.firstRaceClicks=0;
@@ -516,6 +543,7 @@ def check_mode_gallery(browser,url):
         try:
             page=context.new_page()
             page.goto(url)
+            page.locator("#menu-play").click()
             expect(page.locator("#quick-play")).to_be_enabled()
             page.locator("#menu-modes").click()
             expect(page.locator("#modes")).to_be_visible()
@@ -547,6 +575,7 @@ def check_mode_gallery(browser,url):
             page.locator("#setup-citation-view").select_option("graph")
             page.locator("#challenge-back").click()
             page.locator("#setup-menu").click()
+            page.locator("#menu-play").click()
             page.locator("#quick-play").click()
             expect(page.locator("#links")).to_have_attribute("data-citation-view","list")
             expect(page.locator("#hop-count")).to_have_text("0")
@@ -632,6 +661,8 @@ def check_alternative_views(browser,url,entry,graph,challenge):
                     if mode=="tree":
                         expect(inspect).to_be_visible()
                         inspect.click()
+                        expect(card).to_have_accessible_name("Confirm selection and follow citation →")
+                        expect(page.locator("#route-list li")).to_have_count(i+1)
                         expect(page.locator("#hop-count")).to_have_text(str(i))
                         if page.locator("#links").bounding_box()["width"]<=520 and page.locator(".citation-tree-siblings button").count():
                             preview=page.locator(".citation-tree-next").bounding_box()
@@ -722,8 +753,9 @@ def main():
         # Keep the independent VPS download-cap regression off the Pages site.
         vps=Path(temp)/"vps"
         vps.mkdir()
-        for name in ("index.html","style.css","dashboard.js"):
-            shutil.copyfile(ROOT/"public-dashboard"/name,vps/name)
+        for name in ("index.html","dashboard.js"):
+            shutil.copyfile(ROOT/"online"/"dashboard"/name,vps/name)
+        shutil.copyfile(ROOT/"shared/style.css",vps/"style.css")
         server=ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=temp))
         threading.Thread(target=server.serve_forever,daemon=True).start()
         url=f"http://127.0.0.1:{server.server_port}/project-name/play/"
@@ -742,6 +774,7 @@ def main():
                 check_fog_discovery(browser,url,entry,graph)
                 check_layout_modes(browser,url)
                 measure_first_race(browser,url)
+                check_book_loader(browser,url)
                 explore_hubs(browser,url,entry,graph,manifest)
                 explore_papers(browser,url,entry,graph,manifest)
                 explore_between(browser,url,entry,graph,manifest)
@@ -757,6 +790,7 @@ def main():
                 expect(page.locator("#menu-play")).to_be_visible()
                 quick=browser.new_context().new_page()
                 quick.goto(url)
+                quick.locator("#menu-play").click()
                 quick.locator("#quick-play").click()
                 expect(quick.locator("#race")).to_be_visible()
                 expect(quick.locator("#duration-select")).to_have_value("300")
@@ -764,7 +798,18 @@ def main():
                 expect(quick.locator("#modifier-select")).to_have_value("standard")
                 expect(quick.locator("#visual-ghost-race")).to_be_hidden()
                 expect(quick.locator("#links [data-paper-id]").first).to_be_visible()
+                quick.locator("#links [data-paper-id]").first.click()
+                expect(quick.locator("#hop-count")).to_have_text("1")
+                paper = quick.locator("#current-title").inner_text()
+                quick.wait_for_timeout(1200)
+                clock = quick.locator("#clock").inner_text()
+                quick.reload()
+                expect(quick.locator("#race")).to_be_visible()
+                expect(quick.locator("#current-title")).to_have_text(paper)
+                expect(quick.locator("#hop-count")).to_have_text("1")
+                assert quick.locator("#clock").inner_text() <= clock
                 quick.context.close()
+                page.locator("#menu-leaderboard").click()
                 page.locator("#menu-career").click()
                 expect(page.locator("#career")).to_be_visible()
                 expect(page.locator("#career-xp")).to_have_text("0 XP · Rank 1 of 7")
@@ -808,17 +853,17 @@ def main():
                 expect(page.locator("#leaderboard")).to_be_visible()
                 page.locator("#leaderboard-back").click()
                 expect(page.locator("#menu")).to_be_visible()
-                expect(page.locator("#first-practice")).to_be_enabled()
-                page.locator("#first-practice").press("Enter")
-                expect(page.locator("#tour-popup")).to_be_visible()
-                expect(page.locator("#race")).to_be_hidden()
-                page.locator("#tour-exit").click()
-                expect(page.locator("#first-practice")).to_be_focused()
                 page.locator("#menu-help").click()
                 expect(page.locator("#help")).to_be_visible()
+                expect(page.get_by_role("link", name="Choose a challenge")).to_have_attribute("href", "./online.html")
+                walkthrough = page.get_by_role("link", name="Start online walkthrough")
+                description = page.locator(".tutorial-panel p").last.bounding_box()
+                assert walkthrough.bounding_box()["y"] >= description["y"] + description["height"] + 12
                 expect(page.locator("#guided-start")).to_be_enabled()
                 page.locator("#guided-start").click()
                 expect(page.locator("#tour-popup")).to_be_visible()
+                expect(page.locator("#tour-shade")).to_have_css("background-color", "rgba(25, 59, 50, 0.78)")
+                expect(page.locator("#tour-shade")).to_have_css("backdrop-filter", "none")
                 expect(page.locator("#race")).to_be_hidden()
                 page.locator("#tour-exit").click()
                 expect(page.locator("#help")).to_be_visible()
@@ -981,16 +1026,14 @@ def main():
                 page.locator("#start-button").click()
                 expect(page.locator("#current-title")).to_be_visible()
                 expect(page.locator("#current-meta")).to_be_hidden()
-                expect(page.locator("#route-list")).to_be_hidden()
+                expect(page.locator("#route-list")).to_be_visible()
                 expand(page,"paper-notes")
-                expand(page,"hop-history")
                 expect(page.locator("#route-list li").first).to_be_visible()
                 page.locator("#paper-notes summary").click()
-                page.locator("#hop-history summary").click()
                 relation=page.locator("#links .relation").first
-                expect(relation).to_have_text(re.compile(r"^(Cited by the current paper|Cites the current paper|These papers cite each other)"))
+                expect(relation).to_have_text(re.compile(r"^(The current paper cites this paper|This paper cites the current paper|These papers cite each other)"))
                 if challenge["direction"]=="references":
-                    assert all(label.startswith("Cited by the current paper") for label in page.locator("#links .relation").all_text_contents())
+                    assert all(label.startswith(("The current paper cites this paper","These papers cite each other")) for label in page.locator("#links .relation").all_text_contents())
                 original_paper=page.locator("#current-title").inner_text()
                 page.locator("#race-graph-toggle").click()
                 expect(page.locator("#race-graph-panel")).to_be_visible()
@@ -2339,13 +2382,24 @@ def main():
                         expect(links).to_have_attribute("aria-busy","false")
                         expect(perf.locator("#links .link-button")).to_have_count(120)
                         perf.locator("#citation-view-select").select_option("dungeon")
-                        expect(perf.locator("#links [data-door]")).to_have_count(4)
+                        expect(perf.locator("#links [data-door]")).to_have_count(6)
+                        door=perf.locator("#links [data-door]").first
+                        door.focus()
+                        door.press("ArrowRight")
+                        expect(perf.locator("#links .citation-pages span")).to_contain_text("Page 2 of")
+                        perf.keyboard.press("ArrowLeft")
+                        expect(perf.locator("#links .citation-pages span")).to_contain_text("Page 1 of")
+                        expect(perf.locator("#hop-count")).to_have_text("0")
+                        perf.get_by_label("Scale to more doors").check()
+                        expect(perf.locator("#links [data-door]")).to_have_count(24)
+                        perf.get_by_label("Scale to more doors").uncheck()
+                        expect(perf.locator("#links [data-door]")).to_have_count(6)
                         perf.locator('#links [data-citation-page="next"]').click()
                         expect(perf.locator("#links .citation-pages span")).to_contain_text("Page 2")
                         perf.locator('#links [data-citation-page="jump"]').fill("1000")
                         perf.locator("#links .citation-page-jump button").click()
                         expect(perf.locator("#links .citation-pages span")).to_contain_text("Page 1000 of")
-                        expect(perf.locator("#links [data-door]")).to_have_count(4)
+                        expect(perf.locator("#links [data-door]")).to_have_count(6)
                         expect(perf.locator("#hop-count")).to_have_text("0")
                         perf.locator("#filter").fill("Paper 09999")
                         expect(perf.locator('#links [data-paper-id="P9999"]')).to_be_visible()
@@ -2370,6 +2424,20 @@ def main():
                         expect(perf.locator("#hop-count")).to_have_text("0")
                         perf.locator('#links [data-citation-page="jump"]').fill("1")
                         perf.locator("#links .citation-page-jump button").click()
+                        perf.get_by_label("Rows",exact=True).select_option("5")
+                        perf.get_by_label("Columns",exact=True).select_option("7")
+                        expect(grid.locator(":scope > *")).to_have_count(35)
+                        expect(grid.locator("[data-atlas-empty]")).to_have_count(4)
+                        expect(grid.locator("button")).to_have_count(30)
+                        north=grid.locator('[data-row="1"][data-column="3"]')
+                        north.focus()
+                        north.press("ArrowRight")
+                        expect(grid.locator('[data-row="1"][data-column="4"]')).to_be_focused()
+                        expect(perf.locator("#hop-count")).to_have_text("0")
+                        perf.set_viewport_size({"width":390,"height":844})
+                        assert perf.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                        assert grid.locator("..").evaluate("el=>el.scrollWidth>el.clientWidth")
+                        expect(grid.locator('[data-atlas-direction="southeast"]').first).to_have_accessible_name(re.compile(r'Southeast 1[0-7][0-9] degrees'))
                         expect(grid.locator('[data-paper-id="P9999"]')).to_contain_text("Paper 09999")
                         grid.locator('[data-paper-id="P9999"]').click()
                         expect(perf.locator("#results")).to_be_visible()

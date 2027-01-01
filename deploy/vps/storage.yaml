@@ -1,0 +1,13 @@
+# Production online data must be on the separately mounted attached SSD.
+# Tests/local previews use online.yaml alone with a disposable named volume.
+services:
+  online:
+    # On-failure restarts a crashed process, not the daemon after host reboot.
+    # The mount-ordered systemd unit is responsible for production startup.
+    restart: "on-failure:3"
+    volumes:
+      - type: bind
+        source: ${STATE_MOUNT:-/srv/citation-data}/players
+        target: /state
+        bind:
+          create_host_path: false

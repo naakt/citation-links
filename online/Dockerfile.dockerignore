@@ -1,0 +1,11 @@
+**
+!online/*.mjs
+!online/ui/**
+!shared/play/pace.mjs
+!shared/play/core.mjs
+!shared/play/manifest.json
+!shared/play/datasets/**
+!shared/play/citation-views.mjs
+!shared/play/progression.mjs
+!shared/play/achievements.mjs
+!shared/play/explore-core.mjs

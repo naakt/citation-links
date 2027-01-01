@@ -1,0 +1,12 @@
+# Optional, production catalogue on the attached SSD. Never included in Pages.
+services:
+  online:
+    environment:
+      CITATION_CATALOG: /catalog/citations.sqlite
+    volumes:
+      - type: bind
+        source: ${STATE_MOUNT:-/srv/citation-data}/catalog
+        target: /catalog
+        read_only: true
+        bind:
+          create_host_path: false

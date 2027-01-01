@@ -84,41 +84,91 @@ def no_duplicate_keys(pairs):
 def reject_constant(_):
     raise ValueError('Non-finite JSON number')
 
-def validate(root=ROOT/'public-dashboard', *, generated_walkthrough=False):
-    # Check symlinks before reading any public artifact.
-    require(not root.is_symlink(),'Symlinks forbidden in public tree')
-    actual=set()
-    for p in root.rglob('*'):
-        require(not p.is_symlink(),'Symlinks forbidden in public tree')
-        if p.is_file(): actual.add(p.relative_to(root).as_posix())
-    manifest=validate_site(root/'play')
-    expected={'index.html','style.css','dashboard.js','data/stats.json','walkthrough.html',
-              'play/index.html','play/explore.html','play/explore.css','play/explore.mjs','play/explore-core.mjs','play/paper.html','play/paper.mjs','play/between.html','play/between.mjs','play/style.css','play/app.mjs','play/citation-views.mjs','play/core.mjs','play/route-graph.mjs','play/bibliography.mjs','play/progression.mjs','play/race-evidence.mjs','play/evidence-store.mjs','play/achievements.mjs','play/ghost.mjs','play/visual-ghost.mjs','play/local-state.mjs','play/manifest.json'}
-    expected|={'play/'+x['file'] for x in manifest['datasets']}
-    if generated_walkthrough:
-        from walkthrough_media import MEDIA_NAMES,verify_media
-        expected|=MEDIA_NAMES
-        verify_media(root,exact=False)
-    require(actual==expected, 'Public tree differs from allowlist (paths withheld)')
-    stats=root/'data'/'stats.json'
-    require(stats.stat().st_size<=MAX_STATS_BYTES,'Stats snapshot too large')
-    publication_gate(json.loads(stats.read_text(),object_pairs_hook=no_duplicate_keys,parse_constant=reject_constant))
-    print(f'Validated strict public asset tree ({len(actual)} files), dashboard publication gate and Lite graphs')
+# These directories own source files. Their paths within the static site are
+# intentionally independent of their location in the checkout.
+LITE_FILES = {
+    'play/library-mode/app.mjs',
+    'play/library-mode/art-data.mjs',
+    'play/library-mode/art-textures.mjs',
+    'play/library-mode/catalog.json',
+    'play/library-mode/character-art.mjs',
+    'play/library-mode/content-manifest.json',
+    'play/library-mode/content.mjs',
+    'play/library-mode/engine.mjs',
+    'play/library-mode/graphics.mjs',
+    'play/library-mode/index.html',
+    'play/library-mode/levels.json',
+    'play/library-mode/levels.mjs',
+    'play/library-mode/menu.css',
+    'play/library-mode/renderer.mjs',
+    'play/library-mode/scene-loader.mjs',
+    'play/library-mode/scene-worker.mjs',
+    'play/library-mode/scholar-motion.mjs',
+    'play/library-mode/scholars.mjs',
+    'play/library-mode/style.css',
+    'index.html', 'walkthrough.html', 'play/index.html', 'play/online.html',
+    'play/online-guide.html', 'play/catalogue.html', 'play/explore.html',
+    'play/explore.mjs', 'play/paper.html', 'play/paper.mjs', 'play/between.html',
+    'play/between.mjs', 'play/app.mjs', 'play/bibliography.mjs', 'play/race-evidence.mjs', 'play/race-checkpoint.mjs',
+    'play/evidence-store.mjs', 'play/ghost.mjs', 'play/visual-ghost.mjs', 'play/local-state.mjs',
+}
+SHARED_FILES = {
+    'style.css', 'play/style.css', 'play/explore.css', 'play/manifest.json',
+    'play/citation-views.mjs', 'play/core.mjs', 'play/route-graph.mjs',
+    'play/explore-core.mjs', 'play/explore-zoom.mjs', 'play/progression.mjs',
+    'play/achievements.mjs', 'play/pace.mjs',
+}
 
-def stage_pages(output, root=ROOT/'public-dashboard', *, generated_walkthrough=False):
-    """Build a fresh Lite-only project site. Never upload the VPS source tree."""
-    validate(root, generated_walkthrough=generated_walkthrough)
-    output.mkdir(parents=True, exist_ok=False)
-    shutil.copytree(root/'play', output/'play')
-    assets={'walkthrough.html','style.css'}
+
+def source_files(root):
+    require(root.is_dir() and not root.is_symlink(), 'Invalid public source directory')
+    files = set()
+    for path in root.rglob('*'):
+        require(not path.is_symlink(), 'Symlinks forbidden in public tree')
+        if not path.is_dir():
+            require(path.is_file(), 'Invalid public file type')
+            files.add(path.relative_to(root).as_posix())
+    return files
+
+
+def validate(root=ROOT/'lite', *, shared=ROOT/'shared', dashboard=ROOT/'online/dashboard',
+             generated_walkthrough=False):
+    lite_files = source_files(root)
+    shared_files = source_files(shared)
+    dashboard_files = source_files(dashboard)
+    manifest = validate_site(shared/'play')
+    graphs = {'play/' + entry['file'] for entry in manifest['datasets']}
+    expected_lite = LITE_FILES.copy()
     if generated_walkthrough:
-        from walkthrough_media import MEDIA_NAMES
-        assets.update(MEDIA_NAMES)
-    for name in assets:
-        shutil.copyfile(root/name, output/name)
-    shutil.copyfile(ROOT/'tools/lite/pages-index.html', output/'index.html')
-    require({p.name for p in output.iterdir()}==assets|{'play','index.html'},'Unexpected Pages assets')
-    print('Staged Lite game and walkthrough without the VPS dashboard')
+        from walkthrough_media import MEDIA_NAMES, verify_media
+        expected_lite.update(MEDIA_NAMES)
+        verify_media(root, exact=False)
+    require(lite_files == expected_lite, 'Lite source differs from allowlist')
+    require(shared_files == SHARED_FILES | graphs, 'Shared source differs from allowlist')
+    require(lite_files.isdisjoint(shared_files), 'Conflicting static destinations')
+    require(dashboard_files == {'index.html','dashboard.js','data/stats.json'},
+            'Dashboard source differs from allowlist')
+    stats = dashboard/'data/stats.json'
+    require(stats.stat().st_size <= MAX_STATS_BYTES, 'Stats snapshot too large')
+    publication_gate(json.loads(stats.read_text(), object_pairs_hook=no_duplicate_keys,
+                                parse_constant=reject_constant))
+    print('Validated Lite, shared assets, dashboard publication gate and graphs')
+
+
+def stage_pages(output, root=ROOT/'lite', *, shared=ROOT/'shared', generated_walkthrough=False):
+    """Assemble the public site at its historical, project-relative URLs."""
+    validate(root, shared=shared, generated_walkthrough=generated_walkthrough)
+    output.mkdir(parents=True, exist_ok=False)
+    shutil.copytree(shared, output, dirs_exist_ok=True)
+    shutil.copytree(root, output, dirs_exist_ok=True)
+    # Node imports these same Lite modules from source. In the public artifact
+    # their shared dependencies are siblings served under the original /play/.
+    for source in (root/'play').glob('*.mjs'):
+        module = source.read_text(encoding='utf-8')
+        module = re.sub(r"""(from\s+['"])\.\./\.\./shared/play/""", r"\1./", module)
+        require('../../shared/' not in module, 'Unresolved shared module path')
+        (output/'play'/source.name).write_text(module, encoding='utf-8')
+    print('Staged Pages site')
 
 
 if __name__=='__main__':

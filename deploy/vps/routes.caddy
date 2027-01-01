@@ -1,0 +1,18 @@
+@firstMenu {
+    path /play/manifest.json
+    not header Cookie *__Host-race-guest=*
+}
+@returnMenu {
+    path /play/manifest.json
+    header Cookie *__Host-race-guest=*
+}
+header @firstMenu X-Race-Menu play
+header @returnMenu X-Race-Menu returning
+header /play/manifest.json +Vary Cookie
+redir /play/online-guide.html /online/how-to-play.html 302
+redir /play/online.html /online/ 302
+redir /play/catalogue.html /online/explore.html 302
+redir /online /online/ 308
+reverse_proxy /online/* online:3000 {
+	header_up X-Race-Client {remote_host}
+}

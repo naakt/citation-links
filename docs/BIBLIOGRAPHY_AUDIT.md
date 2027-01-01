@@ -268,9 +268,9 @@ The offline Pages validator verifies publication rules, immutable dataset hashes
 python3 tools/lite/validate_pages.py
 node --test tools/lite/tests/core.test.mjs
 python3 -m unittest discover -s tools/lite/tests -p 'test_*.py'
-node --check public-dashboard/play/app.mjs
-node --check public-dashboard/play/route-graph.mjs
-node --check public-dashboard/dashboard.js
+node --check lite/play/app.mjs
+node --check shared/play/route-graph.mjs
+node --check online/dashboard/dashboard.js
 ```
 
 Local results: Pages validator passed; 35 Node and 17 Python tests passed; all three syntax checks passed. The local browser smoke test could not launch because the Chromium wrapper's binary was missing; the PR workflow includes the browser integration gate.

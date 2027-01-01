@@ -1,0 +1,39 @@
+name: Test offline scholarly catalogue
+on:
+  pull_request:
+    paths:
+      - tools/catalog/**
+      - .github/workflows/catalog.yml
+  push:
+    branches: [main]
+    paths:
+      - tools/catalog/**
+      - .github/workflows/catalog.yml
+permissions:
+  contents: read
+jobs:
+  catalog:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Fetch and verify proposed revision
+        env:
+          REPOSITORY: ${{ github.repository }}
+          FETCH_REF: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
+          EXPECTED_SHA: ${{ github.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          case "${#EXPECTED_SHA}" in
+            64) git init --object-format=sha256 ;;
+            40) git init --object-format=sha1 ;;
+            *) exit 1 ;;
+          esac
+          git remote add origin "${GITHUB_SERVER_URL}/${REPOSITORY}.git"
+          git fetch --no-tags --depth=1 origin "$FETCH_REF"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          if [ -n "$HEAD_SHA" ]; then
+            test "$(git cat-file -p HEAD | sed -n 's/^parent //p')" = "$(printf '%s\n%s' "$BASE_SHA" "$HEAD_SHA")"
+          fi
+      - run: python3 -m unittest discover -s tools/catalog/tests -p 'test_*.py'

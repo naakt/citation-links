@@ -2,10 +2,131 @@
 
 ## Unreleased
 
-- Add an isolated `library-mode/` experimental 3D game with seven library layouts, first-/third-person navigation, physical citation retrieval, roaming librarian hints, Dewey-inspired stack labels, dynamic lighting, falling decorative books, a verified compact public catalogue and separate engine/browser tests. No production Pages or scoring changes.
-- Harden experimental Library Mode for varied hardware: adaptive graphics presets, worker-built scenes, bounded navigation/rendering and graph caches, manifest-driven levels and public catalogue packs, lazy physical paper assignments for oversized collections, and expanded performance/compatibility tests.
-- Refine Library Mode with original articulated scholarly NPC/player models, procedural leather bindings and individual inspection covers, historic literary references separated from citation data, a chained-book display, distance-based model LOD and art regression tests.
-- Redesign Mira, Theo and Sofia in Library Mode with smooth 3D faces, pleated robes, curved accessories, blink and walk cycles, joint-based animation and a responsive hint gesture. Retain their colours and add browser checks across all three graphics presets.
+- Add an untimed 3D Library Mode to Lite with seven rooms, first- and third-person navigation, a glowing trail and shelf retrieval using the public arXiv graph. Three animated scholars in weathered robes offer stack clues. Connected-paper labels and dead-end returns follow standard race rules.
+
+- Preserve a pending switch to solo when a waiting-room tab becomes visible during a queue refresh.
+
+- Reuse the academic snapshot when a player opens a pinned Lite challenge from the VPS main menu.
+
+- Explain the first citation choice and let waiting players switch directly to a five-minute solo race.
+
+- Read each room roster once per poll and send fresh standings without repeating unchanged citation choices.
+
+- Defer the Lite dataset on the VPS main menu and reuse the authenticated race state after one-tap Online start.
+
+- Show the anonymous 1v1 queue size when opening Multiplayer and during existing queue updates.
+
+- Show a full-room message and a link back to multiplayer options when a private room reaches six players. Clear the warning when the player opens another invitation or edits the room code.
+
+- Confirm one Online hop at a time when players tap twice or a room refresh is underway.
+
+- Keep an Online room invitation available to retry when another tab has an active game.
+
+- Use the small Online activity summary to show and confirm Resume on the shared main menu.
+
+- Load Online score history when the player opens it, without fetching a live citation route.
+
+- Show a small page-turning book during foreground loads in Lite and Online. Reduced-motion mode shows a still book.
+
+- Limit private VPS rooms to six players including the host and show occupancy in the lobby.
+
+- Release an anonymous duel room when both guest identities have been deleted or expired.
+
+- Restore both papers and the confirmed Online route when returning from Lite, including on the first visit to Between papers.
+
+- Let Online players refresh and resume the same race if its first state read fails.
+
+- In Between papers, keep the latest search and endpoints after returning from a paper. Reload waits for Find path after an endpoint or direction changes.
+
+- Return to the main menu from the Research Race Online banner on every Online page. The account page links to the active paper explorer and labels the Lite practice and bibliography links.
+
+- Carry the current explorer mode across when switching from Online to Lite.
+
+- Prepare a 123,990-paper Online catalogue with 991,607 citations and 35,000 playable links.
+
+- Send “Choose a challenge” to the Online play menu, give the walkthrough link its own row, and shade guided practice in Reading Room green.
+
+- Keep a custom race’s pace comparison on reconnect, resume daily challenges on the Solo Race page, and reuse reachability results between moves.
+
+- Honor the saved Custom race pace preference on the server when a player reconnects.
+
+- Resume local races after a same-tab reload with the original route, rules and deadline.
+
+- Keep saved timing ghosts with Lite and ship the shared pace helpers to both games.
+
+- Restore the starting paper to view on mobile, jump directly to a citation, filter custom challenges, and resume timed races from the Online account page.
+
+- Open Solo Race, Multiplayer Room or Custom Races on dedicated pages. Share private room invitations from Multiplayer Room using native share, clipboard or manual copy.
+
+- Keep the current paper results and paging controls available after a failed Online search request.
+
+- Restore the Online paper search and results page with Back, and offer a way to recover when a bookmarked paper is unavailable.
+
+- Open catalogue graph nodes with Enter, browse with arrow keys, and restore the focused paper and scroll position when returning to explorer results. Show citation direction on each race choice.
+
+- Page through six Dungeon doors with Left and Right, or enable scaling to show up to 24 citations per page.
+
+- Require a new challenge selection when a shared Online race link is invalid or retired.
+
+- Show hop history during races and add a separate confirmation button beneath the Branching Tree preview.
+
+- Play another private race in the same room with the friends who mark themselves ready.
+
+- Expand Fog Atlas rows and columns for papers with more than ten playable citations. Tiles show mock compass bearings in Lite and online races.
+
+- Open catalogue hubs and paper choices immediately, bookmark a paper in its edition, and reach guided practice and browser bibliography settings directly from online play.
+
+- Start a five-minute ranked race or resume the current game from the main menu on an online-enabled VPS.
+
+- Use the Lite reading-room controls throughout online play and citation exploration. Inspect a graph node, zoom its neighborhood, or follow a paper from any explorer result.
+
+- Open the VPS and Pages at the six-choice Lite menu. Local Play includes quick and custom races, and Online Play opens a lobby with Solo Race, Multiplayer Room, Custom Race and a citation-view dropdown. The player name opens account controls at the top right. How to Play includes an online walkthrough with a highlighted practice hop.
+
+- Support direct HTTPS on the assigned public IPv4, including clients that omit SNI and verification of the standard public redirect.
+
+- Fix catalogue imports when a long paper title or author list reaches the length limit at a space.
+
+- Add direct public HTTPS launch before optional Cloudflare, with explicit edition selection, DNS/IPv4 preflight, independent trusted-TLS and public route checks, offline tests and operator handoff.
+
+- Add opt-in 15-minute single-stage constrained soak workflow, validated load stages and browser privacy-deletion smoke, with explicit real-host launch gates.
+
+- Add guarded immutable catalogue rotation with streamed trusted digest, stopped-service check, same-filesystem atomic promotion and previous-inode retention.
+
+- Add online privacy notice, configurable operator contact URL and confirmed authenticated self-deletion for anonymous live data.
+
+- Route the VPS root to the full online menu only when ONLINE=1; preserve static Lite and verify both root profiles.
+
+- Record backup release revision, serialize native backups with releases, and add non-destructive checksum/schema/integrity restoration rehearsal.
+
+- Add lightweight periodic readiness/resource/backup monitoring and systemd journal alerts; document independent external uptime escalation.
+
+- Add explicit loopback-only Cloudflare Tunnel release profile, preserving the public HTTPS cookie origin and trusted proxy boundary; retain direct rollback.
+
+- Integrate the opt-in SSH-preserving Debian guard, timed firewall rollback, review instructions and isolated network-namespace QA.
+
+- Add mount-ordered systemd startup and local-only start/stop actions; bound production online crash restarts and preserve attached-disk fail-closed checks.
+
+- Add offline catalogue release manifest and secure transfer runbook (including explicit synthetic rejection, whole-file digest and edition pin).
+
+- Add production release gate, serial deployment lock, host headroom checks and exact approved catalogue version verification.
+
+- Add a rate-limited, authenticated active-edition online explorer for hubs, individual-paper citations and shortest routes with paginated one-hop neighborhoods, fit and zoom; keep the private full catalogue out of the web API.
+
+- Integrate the pending offline catalogue and indexed, read-only bounded race editions with the current Lite-parity online features; preserve version-scoped scoring and private progress.
+
+- Add the UTC daily challenge, server-computed private research career and seven achievements for anonymous browser identities; bound state and prevent repeat XP farming.
+
+- Port Branching Tree with authenticated, bounded, read-only server previews restricted to opted-in unranked custom races and the existing assistance restrictions.
+
+- Port Fog Atlas, Subway Transit, Retro TUI Dungeon and Knowledge Graph to online racing with the same Lite renderers, responsive theme, gallery and server-owned Fog lock.
+
+- Add online citation search, paginated authoritative hop history and a shared zoomable route graph with reciprocal travel and legal frontier markers.
+
+- Add server-validated custom solo challenge setup, equal-hop shuffle, duration, modifiers, hints, hop prediction and v6 score breakdown. Isolate custom scores from standard anonymous rankings with an additive SQLite migration.
+
+- Match the VPS online menu to the Lite library palette, with responsive settings, same-origin tutorial/explorer links and separate solo/anonymous/private controls.
+
+- Integrate the pending anonymous VPS series with the current Lite baseline; preserve static hosting, off-host images, bounded online queue, server verification, backup/health tools and Node 24 CI. Document parity and staged review.
 
 - Rework Fog Atlas as a theme-matched 3×3 citation compass: show local paper titles and legal-link count, fog unused cells and any unexplored neighborhood beyond the current paper, re-center after every hop, pin the legal return opposite travel, and support eight exits per page with arrow-key and touch navigation.
 
@@ -161,6 +282,9 @@
 - Require all-PR validation of the merge revision, add tracked-file and redacted secret scanning, pin workflow dependencies, and align dashboard and game browser policies.
 
 - Harden public-statistics and dataset validation, including a fail-closed nonempty-statistics publication gate and synthetic privacy regression tests.
+
+- Organize source into `shared/`, `lite/`, and `online/` so contributors can find the owner of a rule, screen or asset. Preserve existing Pages and VPS URLs.
+
 
 ## 0.1.1 — 2026-12-20
 
