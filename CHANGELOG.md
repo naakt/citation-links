@@ -2,8 +2,6 @@
 
 ## Unreleased
 
-- Tab through the six Lite mode cards in their displayed order.
-
 - Add an untimed 3D Library Mode to Lite with seven rooms, first- and third-person navigation, a glowing trail and shelf retrieval using the public arXiv graph. Three animated scholars in weathered robes offer stack clues. Fine dust catches lantern, pendant and jewel light. Connected-paper labels and dead-end returns follow standard race rules.
 
 - Preserve a pending switch to solo when a waiting-room tab becomes visible during a queue refresh.
@@ -134,6 +132,8 @@
 
 - Make Fog Atlas a true blind-frontier exploration presentation: reveal unknown paper identities only after travel, mark visited/return tiles, disable hidden-title filtering and cursor ghosts, restrict the live graph to revealed choices, and lock the selected view for the race. Gallery entry defaults the optional target hint off; scoring and public data remain unchanged.
 - Improve responsive mode layouts, move navigation controls before dense choice banks, compact journey history, keep Branching Tree inspection actions above siblings on narrow panels, and return touch players to the current paper after a hop. Add desktop, portrait, landscape, theme and discovery regression coverage.
+
+- Tab through the six Lite mode cards in their displayed order.
 
 - Add a dedicated Other game modes gallery to the home menu with five themed selectable cards. Quick Play and new Custom races explicitly start in Classic list.
 - Preserve alternative navigation context when no choices match a filter, improve keyboard paging and dungeon arrow-key handling, center single graph nodes, connect subway journey stops, and avoid repeated route scans or full exit-bank copies. Suppress branch projections immediately before automatic rescue.
