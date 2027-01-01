@@ -1,10 +1,11 @@
 import {hubLayout,paperConnectionLayout,citationRouteLayout} from '/play/explore-core.mjs';
 import {bindExplorerZoom} from '/play/explore-zoom.mjs';
 import {$} from './api.mjs';
-import {startPage} from './page.mjs';
+import {activityLink,startPage} from './page.mjs';
 
 const session=startPage();
-const resetZoom=bindExplorerZoom($('explore-graph'),'explore');
+const graph=$('explore-graph'), graphViewport=graph.parentElement;
+const setGraphZoom=bindExplorerZoom(graph,'explore');
 const headings={hubs:'Research catalogue',paper:'Find a paper',path:'Choose start and destination'};
 const liteExplorers={hubs:'/play/explore.html',paper:'/play/paper.html',path:'/play/between.html'};
 function currentMode(){
@@ -25,7 +26,19 @@ async function request(input, missingPaperMessage){
   const task=new AbortController();controller=task;busy=true;status('Loading…',true);
   try{
     const response=await fetch('./explore',{signal:task.signal,method:'POST',credentials:'same-origin',mode:'same-origin',referrerPolicy:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)});
-    if(!response.ok)throw Error(({400:missingPaperMessage,401:'Refresh the page to renew your anonymous session.',409:'Finish or leave your active race or waiting room before exploring.',429:'Explorer is busy. Wait before requesting another page.'})[response.status]??'Could not explore this selection.');
+    if(response.status===409){
+      const conflict=await response.json().catch(()=>null);
+      if(controller!==task)return null;
+      status('Finish or leave your current game before exploring.');
+      const href=activityLink(conflict?.mode);
+      if(href){
+        const link=el('a',conflict.mode==='multiplayer'?'Return to multiplayer':'Resume your race');
+        link.href=href;
+        $('explore-status').append(' ',link);
+      }
+      return null;
+    }
+    if(!response.ok)throw Error(({400:missingPaperMessage,401:'Refresh the page to renew your anonymous session.',429:'Explorer is busy. Wait before requesting another page.'})[response.status]??'Could not explore this selection.');
     const data=await response.json();
     if(controller===task)status('');
     return data;
@@ -43,7 +56,7 @@ function paperLine(p){
   return line;
 }
 function explorationState(){
-  return {edition:activeVersion,lastQuery,draft:$('query').value,searchPage,resultPage,segment,
+  return {edition:activeVersion,hasSearchResults:searchPageCount>0,lastQuery,draft:$('query').value,searchPage,resultPage,segment,
     action:resultAction,startPaper,endPaper,minimum:$('minimum').value,direction:$('direction').value,
     y:window.scrollY,graphX:0};
 }
@@ -52,7 +65,9 @@ async function openPaper(paper,origin='explore-graph'){
   const fragment='#paper?'+new URLSearchParams({edition:activeVersion,id:paper.id});
   const switching=currentMode()!=='paper';
   if(location.hash!==fragment){
-    history.replaceState({exploration:{...explorationState(),origin,paperId:paper.id,graphX:$('explore-graph').parentElement.scrollLeft}},'');
+    history.replaceState({exploration:{...explorationState(),origin,paperId:paper.id,
+      viewportWidth:window.innerWidth,viewportHeight:window.innerHeight,
+      graphZoom:Number(graph.dataset.zoom||0),graphX:graphViewport.scrollLeft,graphY:graphViewport.scrollTop}},'');
     history.pushState(null,'',fragment);
   }
   if(switching)mode(false);
@@ -119,7 +134,6 @@ const ns='http://www.w3.org/2000/svg';
 function svg(tag,attrs={},text){const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=text;return n;}
 function diagram(layout,edges,numberFor,nodeDescription){
   const byId=new Map(layout.nodes.map(n=>[n.id,n]));
-  const graph=$('explore-graph');
   graph.replaceChildren();
   graph.setAttribute('viewBox','0 0 '+layout.width+' '+layout.height);
   $('network-view').hidden=!layout.nodes.length;
@@ -162,7 +176,8 @@ function diagram(layout,edges,numberFor,nodeDescription){
     group.addEventListener('keydown',event=>{
       if(event.key==='Enter'||event.key===' '){
         event.preventDefault();
-        openPaper(node.paper);
+        if(node.center)inspect();
+        else openPaper(node.paper);
         return;
       }
       const step={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[event.key];
@@ -174,14 +189,14 @@ function diagram(layout,edges,numberFor,nodeDescription){
     controls.push(group);
     graph.append(group);
   }
-  resetZoom();
+  setGraphZoom();
 }
-async function show(action){
+async function show(action,page=resultPage,requestedSegment=segment){
   const mode=currentMode(),direction=$('direction').value,revisionAtStart=revision;
   let input;
-  if(action==='hubs')input={action,page:resultPage,direction,minimum:Number($('minimum').value)};
-  if(action==='paper'&&selected)input={action,page:resultPage,id:selected.id};
-  if(action==='path'&&startPaper&&endPaper)input={action,page:resultPage,segment,start:startPaper.id,end:endPaper.id,direction};
+  if(action==='hubs')input={action,page,direction,minimum:Number($('minimum').value)};
+  if(action==='paper'&&selected)input={action,page,id:selected.id};
+  if(action==='path'&&startPaper&&endPaper)input={action,page,segment:requestedSegment,start:startPaper.id,end:endPaper.id,direction};
   if(!input)return;
   const pin=paperPin();
   const missingPaper=action==='paper'&&pin?'This bookmarked paper is unavailable. Search the current edition for a paper.':undefined;
@@ -248,7 +263,8 @@ async function mode(load=true){
     resultPage=saved.resultPage;segment=saved.segment;
     $('minimum').value=saved.minimum;$('direction').value=saved.direction;
     startPaper=saved.startPaper;endPaper=saved.endPaper;updateSelection();
-    if(m!=='hubs'){
+    // Older entries always restored their search. A bookmarked paper can have none.
+    if(m==='path'||(m==='paper'&&saved.hasSearchResults!==false)){
       const loaded=await search();
       if(m==='path'&&!loaded)return;
     }
@@ -266,9 +282,15 @@ async function mode(load=true){
     if(activeVersion!==saved.edition){status('The catalogue edition has changed. Choose a paper from the new results.');return;}
     const source=$(saved.origin)?.querySelector('[data-paper-id="'+CSS.escape(saved.paperId)+'"]');
     history.replaceState({...history.state,exploration:saved},'');
+    if(saved.origin && !$('explore-result').hidden){
+      if(saved.graphZoom)setGraphZoom(saved.graphZoom);
+      graphViewport.scrollTo(saved.graphX??0,saved.graphY??0);
+    }
     source?.focus({preventScroll:true});
-    $('explore-graph').parentElement.scrollLeft=saved.graphX;
     window.scrollTo(0,saved.y);
+    if(source && saved.viewportWidth && (saved.viewportWidth!==window.innerWidth || saved.viewportHeight!==window.innerHeight)){
+      source.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+    }
   }else if(m==='hubs')show('hubs');
   else if(pin){
     const id=pin.get('id');
@@ -298,9 +320,12 @@ $('search-form').onsubmit=e=>{
 };
 $('search-prev').onclick=()=>{if(!busy)search(lastQuery,searchPage-1);};
 $('search-next').onclick=()=>{if(!busy)search(lastQuery,searchPage+1);};
-$('hubs-go').onclick=()=>{if(busy)return;resultPage=0;show('hubs');};$('path-go').onclick=()=>{if(busy)return;resultPage=segment=0;show('path');};
-$('result-prev').onclick=()=>{if(busy)return;resultPage=Math.max(0,resultPage-1);show(resultAction);};$('result-next').onclick=()=>{if(busy)return;resultPage++;show(resultAction);};
-$('segment-prev').onclick=()=>{if(busy)return;segment=Math.max(0,segment-1);resultPage=0;show('path');};$('segment-next').onclick=()=>{if(busy)return;segment++;resultPage=0;show('path');};
+$('hubs-go').onclick=()=>show('hubs',0);
+$('path-go').onclick=()=>show('path',0,0);
+$('result-prev').onclick=()=>show(resultAction,Math.max(0,resultPage-1));
+$('result-next').onclick=()=>show(resultAction,resultPage+1);
+$('segment-prev').onclick=()=>show('path',0,Math.max(0,segment-1));
+$('segment-next').onclick=()=>show('path',0,segment+1);
 async function openExplorer(){
   $('lite-explorer').href=liteExplorers[currentMode()];
   try{

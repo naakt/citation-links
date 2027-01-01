@@ -1,4 +1,4 @@
-name: Test Lite VPS container
+name: Test Research Race VPS stack
 on:
   push:
     branches: [main]

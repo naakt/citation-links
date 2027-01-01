@@ -60,13 +60,11 @@ stack() {
     docker compose --env-file /dev/null -p citation-lite -f deploy/vps/compose.yaml "$@"
 }
 verify() {
-    sh deploy/vps/check.sh "$ONLINE_ORIGIN" "$HOME_PATH" || return 1
+    sh deploy/vps/check.sh "$ONLINE_ORIGIN" "$HOME_PATH" "${ONLINE:-0}" || return 1
     if [ "${ONLINE:-0}" = 1 ]; then
-        curl -fsS --max-time 15 "$ONLINE_ORIGIN/online/me" | grep -q '"player":null' || return 1
-        if [ "${CATALOG:-0}" = 1 ]; then
-            curl -fsS --max-time 15 "$ONLINE_ORIGIN/online/health" |
-                grep -Fq '"catalogVersion":"'"$CATALOG_VERSION"'"' || return 1
-        fi
+        version=
+        if [ "${CATALOG:-0}" = 1 ]; then version=$CATALOG_VERSION; fi
+        python3 -B deploy/vps/check_release_api.py "$ONLINE_ORIGIN" "$version" || return 1
     fi
 }
 case "$action" in

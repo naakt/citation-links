@@ -62,4 +62,3 @@ export function makeLayout(t){const [W,D]=t.size,hh=t.shelf,rnd=rng(t.key.length
    const z=lamps.first+i*lamps.spacing;
    for(const x of lamps.side?[-lamps.side,lamps.side]:[0]){box(ceil,x,wallH-2.05,z,.055,2.05,.055,shade(t.trim,.65));box(ceil,x,wallH-2.13,z,.59,.13,.59,t.trim);box(ceil,x,lamps.y-.14,z,.39,.28,.39,'#f3d9a2',{light:true});box(ceil,x,wallH-2.47,z,.59,.09,.59,t.trim)}}
  return{floors,walls,ceil,objects,spines,booksByRack,obstacles,box,f};}
-

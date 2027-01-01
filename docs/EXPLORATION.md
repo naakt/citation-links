@@ -25,7 +25,7 @@
 
 ## Landing page discovery
 
-Both the public dashboard root and the Lite game main menu now expose an explicitly labelled **Explore citation hubs** link beside Play. Direct path: `/citation-links/play/explore.html`. This remains a separate untimed page. Browser smoke tests follow both links on the nested Pages path and check visibility, tap area and narrow-screen layout.
+Choose **Explore citation hubs** on the public dashboard or **Explore papers in Lite** on the Lite main menu. Direct path: `/citation-links/play/explore.html`. This remains a separate untimed page. Browser smoke tests follow both links on the nested Pages path and check visibility, tap area and narrow-screen layout.
 
 ## Integration with code-audit follow-ups
 
@@ -44,3 +44,7 @@ Engine tests cover reciprocal, isolated, high-degree, paged, and every retained 
 The view shows exact total hops, path size and distinct alternatives. Route pages overlap one step at segment boundaries (maximum four hops and five path nodes); each segment displays up to 12 numbered alternative papers per graph page. Shared alternatives have one node and every actual permitted incident citation arrow, including reciprocal directions; the same neighbor may reappear on a different route segment where another path paper links to it. Edges between two off-route papers are not requested or drawn. Solid arrows represent route traversal, dashed arrows preserve actual citation direction. The graph starts fitted, supports zoom, and lists the full titles on the active page. Hover/focus/tap a node or activate a list button; its detail links to individual-paper exploration. No path, same-paper zero-hop, invalid/stale selection and dataset switching are handled without modifying local records.
 
 Unit tests cross-check BFS lengths and legal transitions against the existing shortest-distance engine for every retained challenge and all three directions. Synthetic long-path/dense-neighborhood tests prove segment/page completeness, shared/reciprocal edges, bounded graph layout and no-path behavior. Chromium checks actual graph edges, one-hop counts, pagination, keyboard/mobile zoom and unreachable pairs. Descriptive benchmarks measure BFS plus neighborhood collection, segment preparation and graph page layout on shipped and 10k/100k synthetic graphs (no timing-based CI gate).
+
+## Online graph navigation
+
+When you follow a paper from the Online graph, its connections open at Fit. Browser Back restores the previous graph’s zoom, scroll position and keyboard focus. If you resize or rotate the screen while reading the linked paper, Back brings the source paper into view.

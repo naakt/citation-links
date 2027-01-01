@@ -1,5 +1,5 @@
 import {shareFragment,parseFragment,MODIFIERS,noLinkHelp,randomChallenge,maxPredictedHops,filterLinks,pageSlice} from '/play/core.mjs';
-import {citationDirection,citationCard,CITATION_VIEWS,citationContext,fogOppositeDirection} from '/play/citation-views.mjs';
+import {citationMetadata,citationDirection,citationCard,CITATION_VIEWS,citationContext,fogOppositeDirection} from '/play/citation-views.mjs';
 import {$,api,report} from './api.mjs';
 import {startPage} from './page.mjs';
 import {ghostHopCount} from '/play/pace.mjs';
@@ -124,7 +124,7 @@ if(mode==='solo'){
   $('daily').onclick=()=>play({action:'daily'});
 }
 let viewSettings={};
-let viewMode='list',viewRaceId=null,returnDirection=null,toolsOpen;
+let viewMode='list',viewRaceId=null,returnDirection=null;
 function setupView(){
   const view=$('citation-view').value;
   $('view-description').textContent=CITATION_VIEWS[view]?.description??'Search and select a legal citation from the classic list.';
@@ -318,8 +318,6 @@ for(const name of ['launch','leave'])$(name).onclick=()=>play({action:name,code:
 function renderChoices(panel,serverRace,submit){
   const data=projection(serverRace),{choices,race,model}=data;
   if(viewRaceId!==serverRace.id){
-    const layout=document.documentElement.dataset.layout;
-    toolsOpen=layout==='desktop'||(!layout&&!matchMedia('(max-width:760px)').matches);
     viewRaceId=serverRace.id;viewSettings={};viewMode=serverRace.presentation;returnDirection=null;}
   const locked=serverRace.presentation==='fog';
   if(locked)viewMode='fog';
@@ -331,11 +329,13 @@ function renderChoices(panel,serverRace,submit){
   const viewControl=element('div','');
   viewControl.className='citation-view-control';
   viewControl.append(label,select);
-  const tools=element('details','');tools.id='citation-tools';tools.open=toolsOpen;
-  tools.append(element('summary','Search, views and hints'),viewControl);
+  const tools=element('div','');
+  tools.id='citation-tools';
+  tools.setAttribute('role','group');
+  tools.setAttribute('aria-label','Citation controls');
+  tools.append(viewControl);
   if(serverRace.hint>0)tools.append(action('Link hint (−50 points)',()=>play({id:serverRace.id,sequence:serverRace.sequence,action:'hint'})));
-  tools.ontoggle=()=>{if(tools.isConnected)toolsOpen=tools.open;};
-  panel.append(tools);
+  panel.before(tools);
   const search=element('input','');search.type='search';search.placeholder='Search title, author or year';search.setAttribute('aria-label','Filter reachable papers');
   const controls=element('p',''),field=element('div','');field.className='links online-choices';
   const paging=element('div','');paging.className='online-paging';
@@ -355,7 +355,7 @@ function renderChoices(panel,serverRace,submit){
     }catch(error){if(token===previewToken&&field.isConnected){preview=null;draw();report(error);}}
   }
   function card({paper,relation}){
-    const b=citationCard(paper,[paper.authors,paper.year].filter(Boolean).join(' · '),citationDirection(relation),paper.goal);
+    const b=citationCard(paper,citationMetadata(paper),citationDirection(relation),paper.goal);
     b.classList.add('choice');
     b.onclick=()=>submit(paper.id);
     return b;
@@ -363,15 +363,21 @@ function renderChoices(panel,serverRace,submit){
   function draw(){
     search.hidden=locked||choices.length===1&&!search.value;
     const filtered=locked?choices:filterLinks(choices,search.value);
-    controls.textContent=filtered.length+' of '+choices.length+' legal links';
-    field.dataset.citationView=viewMode;field.replaceChildren();paging.hidden=true;
-    if(!filtered.length && search.value){
-      const reset=action('Clear filter',()=>{search.value='';index=0;clear();search.focus();});
-      field.append(reset);
-    }
+    const count=choices.length;
+    const summary=search.value?filtered.length+' of '+count+' citations':count+(count===1?' citation':' citations');
+    const help=serverRace.hops===0&&viewMode==='list'?'Choose a paper to move one hop':'One hop per citation';
+    controls.textContent=summary+' · '+help;
+    field.dataset.citationView=viewMode;
+    if(viewMode!=='metro')field.replaceChildren();
+    paging.hidden=true;
     if(viewMode!=='list'){
       const ctx=citationContext(model,race,filtered,viewMode,index,viewSettings);index=ctx.page.index;
-      CITATION_VIEWS[viewMode].render(field,ctx,{card,page:(n,side)=>{index=n;clear();if(side==='dungeon')field.querySelector('[data-dungeon-pages]')?.focus();},returnDirection,
+      CITATION_VIEWS[viewMode].render(field,ctx,{card,page:(n,side)=>{
+        index=n;
+        clear();
+        const selector=side==='dungeon'?'[data-dungeon-pages]':'[data-citation-page="'+side+'"]:enabled';
+        (field.querySelector(selector)??field.querySelector('[data-paper-id]'))?.focus({preventScroll:true});
+      },returnDirection,
         changeLayout:(settings,focus)=>{Object.assign(viewSettings,settings);index=0;clear();field.querySelector(focus)?.focus();},
         canInspect:serverRace.canInspect,inspect,select:inspectChoice,clear,preview:id=>id===inspect?preview:null});
       if(!filtered.length&&viewMode!=='fog')field.append(element('p','No matching legal links.'));
@@ -382,6 +388,10 @@ function renderChoices(panel,serverRace,submit){
       prev.disabled=index===0;next.disabled=index===page.pages-1;
       paging.replaceChildren(prev,element('span','Page '+(index+1)+' of '+page.pages),next);paging.hidden=page.pages<2;
     }
+    if(!filtered.length && search.value){
+      const reset=action('Clear filter',()=>{search.value='';index=0;clear();search.focus();});
+      field.append(reset);
+    }
   }
   // Fog uses the shared compass's delegated click/keyboard behavior. No local move.
   field.onclick=event=>{const tile=event.target.closest('button[data-atlas-direction][data-paper-id]');if(!tile||viewMode!=='fog')return;
@@ -389,7 +399,19 @@ function renderChoices(panel,serverRace,submit){
     returnDirection=fogOppositeDirection(tile.dataset.atlasDirection);submit(tile.dataset.paperId);
   };
   select.onchange=()=>{viewMode=select.value;index=0;clear();};
-  search.oninput=()=>{index=0;clear();};tools.append(search);panel.append(controls,field,paging);draw();
+  search.oninput=()=>{index=0;clear();};
+  const filters=element('div','');
+  filters.className='citation-filters';
+  filters.append(controls,search);
+  panel.append(filters,field,paging);
+  draw();
+}
+function appendPreviousPaper(panel,route){
+  if(route.trail.length<2)return;
+  const titles=new Map(route.papers.map(paper=>[paper.id,paper.title]));
+  const previous=element('p','From '+titles.get(route.trail.at(-2)));
+  previous.className='previous-paper';
+  panel.append(previous);
 }
 function render(state){
   currentState=state;
@@ -497,8 +519,29 @@ function render(state){
   }
   const firstRunningFrame=displayedRace!==id;
   displayedRace=id;
-  const objective=element('p','Destination · '+race.destination);
-  objective.className='race-destination';
+  const objective=element('section','');
+  objective.className='panel race-destination';
+  const goalLabel=element('p','Your goal · Reach this paper');
+  goalLabel.className='route-label';
+  objective.append(goalLabel,element('h2',race.destination));
+  const currentPaper=element('section','');
+  currentPaper.className='panel current-panel';
+  const currentLabel=element('p','You are here · Current paper');
+  currentLabel.className='route-label';
+  currentLabel.id='current-paper-label';
+  const currentTitle=element('h2',race.current);
+  currentTitle.tabIndex=-1;
+  currentTitle.setAttribute('aria-describedby',currentLabel.id);
+  currentPaper.append(currentLabel,currentTitle);
+  const paperActions=element('div','');
+  paperActions.className='paper-actions';
+  if(race.currentMeta){
+    const details=element('details','');
+    details.append(element('summary','Paper details'),element('p',race.currentMeta));
+    const desktopMeta=element('p',race.currentMeta);
+    desktopMeta.className='desktop-paper-meta';
+    paperActions.append(desktopMeta,details);
+  }
   const skip=element('a','See choices ↓');
   skip.href='#next-citation';skip.className='choices-shortcut';
   skip.onclick=event=>{
@@ -508,6 +551,7 @@ function render(state){
     target.focus({preventScroll:true});
     target.scrollIntoView({block:'center'});
   };
+  appendPreviousPaper(currentPaper,race.route);
   const metrics=element('div','');
   metrics.className='metric-strip';
   function metric(label,value){
@@ -522,10 +566,13 @@ function render(state){
   metric('Shortest route',race.minimum===null?'Hidden':String(race.minimum));
   if(race.hopBudget!==null)metric('Hop budget',String(race.hopBudget));
   const kind=race.ranked?'ranked':race.mode==='solo'?'Daily · unranked':'custom';
-  objective.append(element('small',' · '+kind));
-  panel.append(objective,skip,metrics);
+  goalLabel.append(element('small',kind));
+  paperActions.append(skip);
+  currentPaper.append(paperActions);
+  panel.append(objective,currentPaper,metrics);
   const content=element('section','');
-  content.className='panel current-panel';
+  content.className='panel citation-panel';
+  content.setAttribute('aria-labelledby','next-citation');
   panel.append(content);
   const request=paceFor(race);
   let comparison;
@@ -551,29 +598,26 @@ function render(state){
   };
   clock=setInterval(tick,500);
   tick();
-  const currentLabel=element('p','Current paper');
-  currentLabel.className='route-label';
-  const currentTitle=element('h2',race.current);
-  currentTitle.tabIndex=-1;
-  content.append(currentLabel,currentTitle);
-  if(race.currentMeta)content.append(element('p',race.currentMeta));
   if(race.unreachable)content.append(element('p',race.backtrack?'Dead end. Return along your route to try a different citation.':'The destination is unreachable under these rules.'));
-  const next=element('h3',race.choices.length===1?'Follow the only link':'Choose a citation');
+  const next=element('h2',race.choices.length===1?'Follow the only citation':'Choose your next citation');
   next.id='next-citation';next.tabIndex=-1;
   const actionStatus=element('span','');
   actionStatus.id='race-action-status';
   actionStatus.setAttribute('role','status');
   content.append(next,actionStatus);
-  if(race.hops===0 && race.presentation==='list')content.append(element('p','Choose a linked paper below to move one hop toward the destination.'));
   if(race.prediction!==null)content.append(element('p','Predicted '+race.prediction+' hops'));
-  if(race.backtrack)content.append(action('Return along your route',()=>play({id,sequence,action:'backtrack'})));
+  if(race.backtrack){
+    const target=race.route.papers.find(paper=>paper.id===race.backtrackTarget);
+    const label=target?'Retrace route to '+target.title+' · 1 hop':'Return along your route · 1 hop';
+    content.append(action(label,()=>play({id,sequence,action:'backtrack'})));
+  }
   if(race.rescue)content.append(element('p','Rescue narrowed the choices (−150 points).'));
   renderChoices(content,race,destination=>play({id,sequence,action:'move',destination}));
   if(firstRunningFrame){
     currentTitle.focus({preventScroll:true});
     panel.scrollIntoView({block:'start'});
   }else if(wasChoosing)currentTitle.focus();
-  content.append(action('Quit race',()=>{if(confirm('Quit without scoring?'))play({id,sequence,action:'quit'});}));
+  panel.append(action('Quit race',()=>{if(confirm('Quit without scoring?'))play({id,sequence,action:'quit'});}));
 }
 
 window.addEventListener('pageshow', event=>{if(event.persisted && playerName)play();});

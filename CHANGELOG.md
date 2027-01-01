@@ -14,17 +14,32 @@
 
 - Explain the first citation choice and let waiting players switch directly to a five-minute solo race.
 
+- Verify the Online Solo, Multiplayer and Custom entry pages and the shared race module during a combined VPS release.
+
 - Read each room roster once per poll and send fresh standings without repeating unchanged citation choices.
 
 - Defer the Lite dataset on the VPS main menu and reuse the authenticated race state after one-tap Online start.
 
+- Preserve zoom, page and keyboard focus when inspecting the current paper in the Online citation graph.
+
 - Show the anonymous 1v1 queue size when opening Multiplayer and during existing queue updates.
 
+- Compact the Online race header on phones and reveal author details on demand.
+
+- Show the destination and current paper together in Online races. The citation view and hint sit above a wider list with two desktop columns and one mobile column.
+
+- Show the hop cost of a return in Subway Transit, retain the journey while filtering departures, and name the Online dead-end return destination.
+
 - Show a full-room message and a link back to multiplayer options when a private room reaches six players. Clear the warning when the player opens another invitation or edits the room code.
+
+- Restore the Online paper graph on browser Back without running a blank search when the player was only browsing connections.
 
 - Confirm one Online hop at a time when players tap twice or a room refresh is underway.
 
 - Keep an Online room invitation available to retry when another tab has an active game.
+
+- Return directly to an active Online race or multiplayer room from the explorer’s conflict message.
+- Show Research Race Online in the header and browser tab on the Online-enabled VPS main menu. Local Play keeps its Lite label.
 
 - Use the small Online activity summary to show and confirm Resume on the shared main menu.
 
@@ -32,17 +47,28 @@
 
 - Show a small page-turning book during foreground loads in Lite and Online. Reduced-motion mode shows a still book.
 
+- Keep the Online citation graph’s zoom and scroll position when returning from a linked paper. Bring the focused paper into view after a screen resize.
+
 - Limit private VPS rooms to six players including the host and show occupancy in the lobby.
 
 - Release an anonymous duel room when both guest identities have been deleted or expired.
+
+- Put citation direction directly below each paper title and display year and authors together in Lite and Online.
+- Keep the current Online explorer page and route segment when a request fails so retrying shows the next set of papers in order.
 
 - Restore both papers and the confirmed Online route when returning from Lite, including on the first visit to Between papers.
 
 - Let Online players refresh and resume the same race if its first state read fails.
 
+- Show the previous paper after each Online hop. The complete timeline is available in the post-race dossier.
+
 - In Between papers, keep the latest search and endpoints after returning from a paper. Reload waits for Find path after an endpoint or direction changes.
 
+- Load only the fictional demo when entering Lite guided practice from the Online guide.
+
 - Return to the main menu from the Research Race Online banner on every Online page. The account page links to the active paper explorer and labels the Lite practice and bibliography links.
+
+- Open the active Online paper catalogue directly from the VPS main menu. The static menu labels its browser catalogue as Lite.
 
 - Carry the current explorer mode across when switching from Online to Lite.
 
@@ -103,6 +129,8 @@
 - Record backup release revision, serialize native backups with releases, and add non-destructive checksum/schema/integrity restoration rehearsal.
 
 - Add lightweight periodic readiness/resource/backup monitoring and systemd journal alerts; document independent external uptime escalation.
+
+- Reject incomplete Online identity and catalogue-health responses during VPS release verification.
 
 - Add explicit loopback-only Cloudflare Tunnel release profile, preserving the public HTTPS cookie origin and trusted proxy boundary; retain direct rollback.
 
