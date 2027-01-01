@@ -1,5 +1,5 @@
 import {shareFragment,parseFragment,MODIFIERS,noLinkHelp,randomChallenge,maxPredictedHops,filterLinks,pageSlice} from '/play/core.mjs';
-import {citationCard,CITATION_VIEWS,citationContext,fogOppositeDirection} from '/play/citation-views.mjs';
+import {citationDirection,citationCard,CITATION_VIEWS,citationContext,fogOppositeDirection} from '/play/citation-views.mjs';
 import {$,api,identity,report} from './page.mjs';
 import {ghostHopCount} from '/play/pace.mjs';
 import {projection} from './projection.mjs';
@@ -224,6 +224,8 @@ if(mode==='multiplayer'){
     play({action:'join',code:$('code').value.trim().toLowerCase()});
   };
 }
+$('ready').onclick=()=>play({action:'ready',id:currentState.race.id,code:invite,ready:!currentState.room.ready.includes(playerName)});
+$('rematch').onclick=()=>play({action:'rematch',id:currentState.race.id,code:invite});
 for(const name of ['launch','leave'])$(name).onclick=()=>play({action:name,code:invite});
 function renderChoices(panel,serverRace,submit){
   const data=projection(serverRace),{choices,race,model}=data;
@@ -258,7 +260,7 @@ function renderChoices(panel,serverRace,submit){
     }catch(error){if(token===previewToken&&field.isConnected){preview=null;draw();report(error);}}
   }
   function card({paper,relation}){
-    const b=citationCard(paper,[paper.authors,paper.year].filter(Boolean).join(' · '),relation,paper.goal);
+    const b=citationCard(paper,[paper.authors,paper.year].filter(Boolean).join(' · '),citationDirection(relation),paper.goal);
     b.classList.add('choice');
     b.onclick=()=>submit(paper.id);
     return b;
@@ -329,12 +331,23 @@ function render(state){
       room.phase==='racing'?'Stay until everyone finishes or time runs out.':'You can leave now.';
     $('launch').hidden=!waiting || !host;
     $('launch').disabled=room.players.length<2;
+    const finishedPrivate=room.phase==='finished' && room.kind==='private';
+    $('rematch-panel').hidden=!finishedPrivate;
+    if(finishedPrivate){
+      const ready=room.ready.includes(playerName);
+      $('ready').textContent=ready?'Cancel ready':'Ready for another round';
+      $('rematch').hidden=!host;
+      $('rematch').disabled=!ready||room.ready.length<2;
+      const count=room.ready.length+' of '+room.players.length+' ready';
+      if($('ready-count').textContent!==count)$('ready-count').textContent=count;
+      $('invite').textContent=host?'Start when at least two players, including you, are ready.':'Choose Ready to join the next round with this host.';
+    }
     $('leave').hidden=room.phase==='racing';
     $('leave').textContent=waiting && host?'Close room':'Leave room';
     const lines=room.players.map(p=>p.name+(p.name===playerName?' (you)':'')+
-      (waiting?'':' · '+p.status+' · '+p.hops+(p.hops===1?' hop':' hops')+(p.points==null?'':' · '+p.points+' points')));
+      (finishedPrivate && room.ready.includes(p.name)?' · Ready':'')+(waiting?'':' · '+p.status+' · '+p.hops+(p.hops===1?' hop':' hops')+(p.points==null?'':' · '+p.points+' points')));
     if($('players').textContent!==lines.join(''))$('players').replaceChildren(...lines.map(line=>element('li',line)));
-    if(room.phase!=='finished')poll=setTimeout(()=>play(),document.hidden?10000:3000);
+    if(room.phase!=='finished'||finishedPrivate)poll=setTimeout(()=>play(),document.hidden?10000:3000);
   }
   // Keep focus and scroll position while polling other players.
   const key=JSON.stringify([race?.id,race?.sequence,race?.status]);

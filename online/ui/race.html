@@ -7,6 +7,9 @@
 <button class="primary" id="share-room">Share invite link</button>
 <label for="invite-link">Room invitation link</label><input id="invite-link" type="url" readonly>
 <p id="share-status" role="status"></p></div><ol id="players"></ol>
+<div id="rematch-panel" hidden><h3>Play again with this group</h3>
+<p id="ready-count" role="status"></p><button class="secondary" type="button" id="ready">Ready for another round</button>
+<button class="primary" type="button" id="rematch">Start with ready players</button></div>
 <button class="secondary" id="launch">Start group race</button> <button class="secondary" id="leave">Leave room</button></div>
 <div class="online-race" id="race" aria-label="Race"></div>
 <section id="setup" class="panel online-card">{{setup}}</section>

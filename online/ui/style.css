@@ -57,3 +57,16 @@ html[data-layout="mobile"] #next-citation { scroll-margin-block-start:26svh; }
 .dossier-section { margin-block:1rem; }
 .dossier-section summary { cursor:pointer; padding-block:.7rem; font-weight:700; }
 .dossier-section li { margin-block:.5rem; overflow-wrap:anywhere; }
+
+/* Links directly on the site background use the shell palette in both themes. */
+.online main > .online-back, .online .guide-steps a, .online main > p > a {
+  color: var(--shell-accent);
+}
+.online main > .online-back:focus-visible, .online .guide-steps a:focus-visible, .online main > p > a:focus-visible {
+  outline: 3px solid var(--shell-focus);
+  outline-offset: 3px;
+}
+.online #message:not(:empty) a, .online #quick-status:not(:empty) a {
+  color: inherit;
+}
+.online .guide-steps li:focus a { color: var(--notice-ink); }
