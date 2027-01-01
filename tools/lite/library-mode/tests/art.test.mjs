@@ -98,3 +98,22 @@ test('all profiles retain the embroidered cloth and enchanted stones, with a ste
     assert.equal(spellLight(actor,1.8,true),spellLight(actor,0,true));
   }
 });
+
+test('dust has one bounded, reproducible seed buffer and tracks every room’s lamp rows',async()=>{
+  const {dustSeeds,DUST_COUNTS}=await import('../../../../lite/play/library-mode/dust.mjs');
+  const {pendantRows}=await import('../../../../lite/play/library-mode/levels.mjs');
+  const dust=dustSeeds();
+  assert.ok(dust.every(x=>Number.isFinite(x)&&x>=0&&x<=1));
+  assert.deepEqual(dustSeeds(),dust);
+  assert.equal(dust.length,DUST_COUNTS.high*7);
+  assert.ok(dust.byteLength<=64*1024);
+  assert.ok(DUST_COUNTS.low<DUST_COUNTS.medium&&DUST_COUNTS.medium<DUST_COUNTS.high);
+  for(const level of validateLevels(read('levels.json'))){
+    const {first,spacing,lastIndex,side,y}=pendantRows(level);
+    assert.ok(first> -level.size[1]/2&&lastIndex>=0);
+    assert.ok(first+lastIndex*spacing<level.size[1]/2-2);
+    assert.ok(first+(lastIndex+1)*spacing>=level.size[1]/2-2);
+    assert.equal(side,level.style==='double'?6:0);
+    assert.ok(y>0&&y<level.height);
+  }
+});

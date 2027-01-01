@@ -70,6 +70,8 @@ When a collection fits a level's reachable shelves, every paper is placed as bef
 
 ## Graphics and hardware compatibility
 
+**Dust** toggles a single depth-tested point draw with a shared 63 KiB seed buffer. Low, Balanced and High draw up to 480, 1,280 and 2,304 motes respectively. The lantern and spines share the same light falloff. Pendant placement comes from the room and jewel light follows each scholar. Reduced motion freezes drift, glints and lantern flicker. The browser test checks pixel brightness, motion and restored depth writes.
+
 | Preset | Geometry detail | Render target cap | Pixel budget | Max DPR |
 | --- | --- | ---: | ---: | ---: |
 | Low | Individual leather-coloured spines; full cover inspector; simpler NPC meshes | 30 FPS | 450,000 | 1.0 |

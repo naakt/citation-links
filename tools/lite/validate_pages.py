@@ -94,6 +94,7 @@ LITE_FILES = {
     'play/library-mode/character-art.mjs',
     'play/library-mode/content-manifest.json',
     'play/library-mode/content.mjs',
+    'play/library-mode/dust.mjs',
     'play/library-mode/engine.mjs',
     'play/library-mode/graphics.mjs',
     'play/library-mode/index.html',
