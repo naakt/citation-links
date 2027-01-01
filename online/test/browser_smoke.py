@@ -500,9 +500,17 @@ def main(url):
             guide.locator("#quick-start").click()
             expect(guide.get_by_role("timer")).to_be_visible()
             account = guest.new_page()
+            account_requests = []
+            account.on("request", lambda req: account_requests.append(req.url))
             account.goto(url+"account.html")
             expect(account.locator("#resume-activity")).to_have_attribute("href", "./solo.html")
             expect(account.locator("#resume-activity")).to_contain_text("Resume race")
+            expect(account.locator("#collection")).to_have_attribute("title", re.compile(".+"))
+            assert url+"recent-scores" not in account_requests
+            account.goto(url+"account.html#recent-scores")
+            expect(account.locator("#recent li").first).to_be_visible()
+            assert account_requests.count(url+"recent-scores") == 1
+            assert url+"race" not in account_requests
             account.close()
             explorer.locator("#quick-start").click()
             expect(explorer.get_by_role("link", name="Return to your current game")).to_have_attribute("href", "./solo.html")

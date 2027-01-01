@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Load Online score history when the player opens it, without fetching a live citation route.
+
 - Limit private VPS rooms to six players including the host and show occupancy in the lobby.
 
 - In Between papers, keep the latest search and endpoints after returning from a paper. Reload waits for Find path after an endpoint or direction changes.
