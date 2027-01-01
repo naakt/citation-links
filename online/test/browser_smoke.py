@@ -1,7 +1,7 @@
 """Disposable loopback online UI smoke. Browser profiles cannot share cookies."""
 import re
 import sys
-from browser_entry import check_main_menu, check_quick_start_recovery
+from browser_entry import check_blocked_explorer_return, check_main_menu, check_quick_start_recovery
 from browser_rooms import (
     check_duplicate_move, check_unavailable_invitation, check_full_room_feedback, check_busy_invitation, check_shared_challenge_recovery
 )
@@ -451,6 +451,7 @@ def main(url):
             expect(d.locator("#privacy-status")).to_contain_text("No active online identity")
             check_quick_start_recovery(browser, url)
             check_main_menu(browser, url)
+            check_blocked_explorer_return(browser, url)
             check_shared_challenge_recovery(b.context.new_page(), url, shared, shared_id)
 
             check_navigation_contrast(b, url)

@@ -38,6 +38,8 @@
 
 - Return to the main menu from the Research Race Online banner on every Online page. The account page links to the active paper explorer and labels the Lite practice and bibliography links.
 
+- Return directly to an active Online race or multiplayer room from the explorer’s conflict message.
+
 - Carry the current explorer mode across when switching from Online to Lite.
 
 - Prepare a 123,990-paper Online catalogue with 991,607 citations and 35,000 playable links.

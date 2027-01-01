@@ -21,7 +21,7 @@ async function identify() {
   if(!player)throw Error('Enable first-party cookies to play online.');
   return {player,state:null};
 }
-function activityLink(mode){
+export function activityLink(mode){
   return ['solo','custom','multiplayer'].includes(mode)?'./'+mode+'.html':null;
 }
 function bindResume(session){
