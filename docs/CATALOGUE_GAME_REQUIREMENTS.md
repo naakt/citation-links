@@ -1,6 +1,10 @@
 # Proposed acceptance criteria for the VPS citation catalogue
 
-The online game currently builds its race graph in Node from a bundled JSON file. The proposed importer emits a stream of works, aliases and directed citation edges. Two deliverables connect these components. They are a workstation-built SQLite release and a game reader that can verify moves without loading the graph into memory. This proposal is for implementation review. [Offline ingestion and schema in PR #104](https://github.com/naakt/citation-links/pull/104) · [Online rollout in PR #101](https://github.com/naakt/citation-links/pull/101)
+**Historical proposal.** The shipped builder prepares a verified SQLite catalogue off-host. Online loads a bounded playable edition of up to 5,000 papers and 35,000 links. Full-catalogue indexed move validation remains a separate research and capacity decision.
+
+For any follow-up, pin the catalogue revision and choose the paper with the highest combined in/out degree, breaking ties by paper ID. Record the ID and degree. Run cold and warm neighbor reads for that paper and replay identical timestamped moves for six players in a private room. Compare p95 move latency and peak RSS under the deployed one-CPU and memory limits before proposing a change to the live move path.
+
+The original requirements follow for historical reference.
 
 ## Build a versioned catalogue on a workstation
 
