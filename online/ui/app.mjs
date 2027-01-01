@@ -1,25 +1,12 @@
 import {openGuide} from './guide.mjs';
 import {randomChallenge,maxPredictedHops,filterLinks,pageSlice} from '/play/core.mjs';
-import {CITATION_VIEWS,citationContext,fogOppositeDirection} from '/play/citation-views.mjs';
+import {citationCard,CITATION_VIEWS,citationContext,fogOppositeDirection} from '/play/citation-views.mjs';
 import {routeGraph,renderRouteGraph,createGraphViewport} from '/play/route-graph.mjs';
 import {projection} from './projection.mjs';
-import {THEME_KEY,LAYOUT_KEY,normalizeTheme,normalizeLayout,readPreference,savePreference} from './preferences.mjs';
+import {bindAppearance} from './preferences.mjs';
 const $=id=>document.getElementById(id);
 let playerName;
-function appearance(){
-  const theme=$('theme'),layout=$('layout'),root=document.documentElement;
-  let storage;try{storage=localStorage;}catch{}
-  theme.value=readPreference(storage,THEME_KEY,normalizeTheme);
-  layout.value=readPreference(storage,LAYOUT_KEY,normalizeLayout);
-  function apply(){
-    if(theme.value==='system')delete root.dataset.theme;else root.dataset.theme=theme.value;
-    if(layout.value==='auto')delete root.dataset.layout;else root.dataset.layout=layout.value;
-  }
-  theme.onchange=()=>{savePreference(storage,THEME_KEY,theme.value,normalizeTheme);apply();};
-  layout.onchange=()=>{savePreference(storage,LAYOUT_KEY,layout.value,normalizeLayout);apply();};
-  apply();
-}
-appearance();
+bindAppearance($('theme'),$('layout'));
 async function api(path,body) {
   const response=await fetch('./'+path,{
     // Same-origin only. Explicit same-origin referrer policy preserves the
@@ -66,6 +53,7 @@ function element(tag,text){
 }
 function action(label,fn){
   const button=element('button',label);
+  button.className='secondary';
   button.onclick=fn;
   return button;
 }
@@ -208,9 +196,13 @@ function renderChoices(panel,serverRace,submit){
   const select=element('select','');select.id='race-view';
   const modes=locked?['fog']:['list','metro','dungeon','graph',...(serverRace.presentation==='tree'?['tree']:[])];
   replaceOptions(select,modes.map(m=>[m,CITATION_VIEWS[m]?.label??'Classic list']),viewMode);
-  select.disabled=locked;panel.append(label,select);
+  select.disabled=locked;
+  const viewControl=element('div','');
+  viewControl.className='citation-view-control';
+  viewControl.append(label,select);
+  panel.append(viewControl);
   const search=element('input','');search.type='search';search.placeholder='Search title, author or year';search.setAttribute('aria-label','Filter reachable papers');
-  const controls=element('p',''),field=element('div','');field.className='online-choices';
+  const controls=element('p',''),field=element('div','');field.className='links online-choices';
   const paging=element('div','');paging.className='online-paging';
   let index=0,inspect=null,preview=null,previewToken=0;
   function clear(){inspect=null;preview=null;previewToken++;draw();}
@@ -223,9 +215,10 @@ function renderChoices(panel,serverRace,submit){
     }catch(error){if(token===previewToken&&field.isConnected){preview=null;draw();report(error);}}
   }
   function card({paper,relation}){
-    const b=action('',()=>submit(paper.id));b.className='choice link-button'+(paper.goal?' is-target':'');
-    b.dataset.paperId=paper.id;
-    b.append(element('strong',(paper.goal?'Destination · ':'')+paper.title),element('small',[paper.authors,paper.year].filter(Boolean).join(' · ')),element('small',relation));return b;
+    const b=citationCard(paper,[paper.authors,paper.year].filter(Boolean).join(' · '),relation,paper.goal);
+    b.classList.add('choice');
+    b.onclick=()=>submit(paper.id);
+    return b;
   }
   function draw(){
     search.hidden=locked;
@@ -288,10 +281,12 @@ function render({race,recent,room,waiting}){
   lastRace=key;
   clearInterval(clock);
   $('recent').replaceChildren(...recent.map(r=>element('li',r.points+' points · '+r.hops+' hops · '+r.status+' · v'+r.formula+(r.ranked?'':' · custom'))));
+  const wasChoosing=$('race').contains(document.activeElement);
   const panel=$('race');
   panel.replaceChildren();
   updateRoute(race);
 
+  $('screen-title').textContent=!race?'Online Play':['running','starting'].includes(race.status)?'Race in progress':'Race summary';
   if(!race)return;
   const {id,sequence}=race;
   if(race.status==='starting'){
@@ -307,40 +302,65 @@ function render({race,recent,room,waiting}){
     tick();
     return;
   }
-  panel.append(element('h2','Destination'),element('p',race.destination),
-    element('p',race.hops+(race.hops===1?' hop':' hops')+(race.minimum===null?' · shortest hidden':' · shortest '+race.minimum)+(race.hopBudget===null?'':' · budget '+race.hopBudget)+(race.ranked?' · ranked':' · custom')));
+  const objective=element('section','');
+  objective.className='panel online-objective target';
+  const label=element('p','Destination');
+  label.className='route-label';
+  objective.append(label,element('h2',race.destination));
+  const metrics=element('div','');
+  metrics.className='metric-strip';
+  function metric(label,value){
+    const cell=element('div',''),readout=element('strong',value);
+    cell.append(element('span',label),readout);
+    metrics.append(cell);
+    return readout;
+  }
+  const time=race.status==='running'?metric('Time left',''):null;
+  if(time)time.setAttribute('role','timer');
+  metric('Hops taken',race.hops+(race.hops===1?' hop':' hops'));
+  metric('Shortest route',race.minimum===null?'Hidden':String(race.minimum));
+  if(race.hopBudget!==null)metric('Hop budget',String(race.hopBudget));
+  objective.append(element('small',race.ranked?'ranked':'custom'));
+  panel.append(objective,metrics);
+  const content=element('section','');
+  content.className='panel current-panel';
+  panel.append(content);
   if(race.status!=='running'){
     if($('rankings').open)refreshLeaderboard().catch(report);
     if($('progress').open)refreshProgress().catch(report);
-    panel.append(element('h2',({complete:'Finished',quit:'Quit',timeout:'Time expired',resolved:'Auto-resolved',failed:'Hop budget exhausted'})[race.status]),
+    content.append(element('h2',({complete:'Finished',quit:'Quit',timeout:'Time expired',resolved:'Auto-resolved',failed:'Hop budget exhausted'})[race.status]),
       element('p',race.points===null?'Unscored':race.points+' points'));
-    if(race.cost)panel.append(element('p','Time reward '+race.cost.timeReward+'/400 · prediction credit +'+race.cost.predictionCredit+' · prediction penalty −'+race.cost.predictionPenalty));
+    if(race.cost)content.append(element('p','Time reward '+race.cost.timeReward+'/400 · prediction credit +'+race.cost.predictionCredit+' · prediction penalty −'+race.cost.predictionPenalty));
     if(race.solution){
       const route=element('ol','');
       route.append(...race.solution.map(title=>element('li',title)));
-      panel.append(route);
+      content.append(route);
     }
     return;
   }
-  const time=element('strong','');
   const end=performance.now()+race.remaining;
   const tick=()=>{
     const seconds=Math.max(0,Math.ceil((end-performance.now())/1000));
-    time.textContent=seconds+' seconds left';
+    time.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
     if(!seconds){clearInterval(clock);play();}
   };
   clock=setInterval(tick,500);
   tick();
-  panel.append(time,element('h2','Current paper'),element('p',race.current),element('h2','Choose a citation'));
-  if(race.prediction!==null)panel.append(element('p','Predicted '+race.prediction+' hops'));
-  if(race.hint>0)panel.append(action('Link hint (−50 points)',()=>play({id,sequence,action:'hint'})));
-  if(race.backtrack)panel.append(action('Return along your route',()=>play({id,sequence,action:'backtrack'})));
-  if(race.rescue)panel.append(element('p','Rescue narrowed the choices (−150 points).'));
-  renderChoices(panel,race,destination=>play({id,sequence,action:'move',destination}));
-  if(race.resolve!==null)panel.append(action('Auto-resolve ('+race.resolve+' points)',()=>{
+  const currentLabel=element('p','Current paper');
+  currentLabel.className='route-label';
+  const currentTitle=element('h2',race.current);
+  currentTitle.tabIndex=-1;
+  content.append(currentLabel,currentTitle,element('h3','Choose a citation'));
+  if(race.prediction!==null)content.append(element('p','Predicted '+race.prediction+' hops'));
+  if(race.hint>0)content.append(action('Link hint (−50 points)',()=>play({id,sequence,action:'hint'})));
+  if(race.backtrack)content.append(action('Return along your route',()=>play({id,sequence,action:'backtrack'})));
+  if(race.rescue)content.append(element('p','Rescue narrowed the choices (−150 points).'));
+  renderChoices(content,race,destination=>play({id,sequence,action:'move',destination}));
+  if(wasChoosing)currentTitle.focus();
+  if(race.resolve!==null)content.append(action('Auto-resolve ('+race.resolve+' points)',()=>{
     if(confirm('End this race and see the solution?'))play({id,sequence,action:'resolve'});
   }));
-  panel.append(action('Quit race',()=>{if(confirm('Quit without scoring?'))play({id,sequence,action:'quit'});}));
+  content.append(action('Quit race',()=>{if(confirm('Quit without scoring?'))play({id,sequence,action:'quit'});}));
 }
 
 boot().catch(report);

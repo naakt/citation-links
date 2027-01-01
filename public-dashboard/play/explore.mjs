@@ -1,3 +1,4 @@
+import {bindExplorerZoom} from './explore-zoom.mjs';
 import {readThemePreference,THEME_KEY} from './core.mjs';
 import {fetchExplorationManifest,fetchExplorationGraph,hubDegrees,rankHubs,hubPage,hubLayout,HUB_PAGE_SIZE} from './explore-core.mjs';
 const $=id=>document.getElementById(id);
@@ -17,8 +18,6 @@ theme();
 window.addEventListener('storage',e=>{if(e.key===null||e.key===THEME_KEY)theme();});
 let entries=[],model=null,degrees=[],ranked=[],page=0,controller=null,generation=0;
 let pinned=null,current=null,rendered=null,groups=new Map(),listButtons=new Map(),lines=[];
-let zoom=0;
-const ZOOM_LABELS=['Fit','150%','200%','300%'];
 const direction=()=>$('explore-direction').value;
 const lock=locked=>{for(const id of ['explore-direction','explore-minimum'])$(id).disabled=locked;};
 function status(message,retry=false){$('explore-status').textContent=message;$('explore-retry').hidden=!retry;}
@@ -58,18 +57,7 @@ function edgePath(a,b,reciprocal){
   const end=[b.x+(mx-b.x)/bd*(b.radius+6),b.y+(my-b.y)/bd*(b.radius+6)];
   return 'M '+start.join(' ')+' Q '+mx+' '+my+' '+end.join(' ');
 }
-function setZoom(next){
-  const graph=$('explore-graph'),viewport=graph.parentElement;
-  const fractionX=(viewport.scrollLeft+viewport.clientWidth/2)/Math.max(1,viewport.scrollWidth);
-  const fractionY=(viewport.scrollTop+viewport.clientHeight/2)/Math.max(1,viewport.scrollHeight);
-  zoom=Math.max(0,Math.min(ZOOM_LABELS.length-1,next));
-  graph.dataset.zoom=String(zoom);
-  $('explore-zoom-level').textContent=ZOOM_LABELS[zoom];
-  $('explore-zoom-out').disabled=zoom===0;$('explore-zoom-in').disabled=zoom===ZOOM_LABELS.length-1;
-  $('explore-zoom-fit').disabled=zoom===0;
-  viewport.scrollLeft=zoom?Math.max(0,fractionX*viewport.scrollWidth-viewport.clientWidth/2):0;
-  viewport.scrollTop=zoom?Math.max(0,fractionY*viewport.scrollHeight-viewport.clientHeight/2):0;
-}
+const resetZoom=bindExplorerZoom($('explore-graph'),'explore');
 function drawGraph(result){
   clearDetails();groups=new Map();listButtons=new Map();lines=[];rendered=result;
   const chart=$('explore-graph'),list=$('explore-list');chart.replaceChildren();list.replaceChildren();
@@ -102,7 +90,7 @@ function drawGraph(result){
     li.append(button);list.append(li);
   }
   list.start=result.index*HUB_PAGE_SIZE+1;
-  setZoom(0);
+  resetZoom();
 }
 function renderPage(){
   const result=hubPage(model,ranked,page);page=result.index;
@@ -157,8 +145,5 @@ $('explore-direction').addEventListener('change',filter);
 $('explore-minimum').addEventListener('input',filter);
 $('explore-prev').addEventListener('click',()=>{page--;renderPage();});
 $('explore-next').addEventListener('click',()=>{page++;renderPage();});
-$('explore-zoom-in').addEventListener('click',()=>setZoom(zoom+1));
-$('explore-zoom-out').addEventListener('click',()=>setZoom(zoom-1));
-$('explore-zoom-fit').addEventListener('click',()=>setZoom(0));
 $('explore-retry').addEventListener('click',()=>entries.length?loadGraph():init());
 init();

@@ -31,6 +31,8 @@ Open **Local Play**, then **Other game modes**, and select a card. All five mode
 
 Change **Citation view** in race review or during play, except Fog Atlas is chosen and locked before the race. Its gallery entry defaults the final-paper hint off; title search and cursor ghosts are unavailable. Quick Play and new Custom races start in Classic list. The view selection is tab-local; guided practice and cursor ghosts use Classic list. Fog Atlas hides information and Branching Tree provides extra inspection; both use the same local scoring rules (scores are not evidence of equivalent assistance).
 
+On the VPS, **Online Play → Explore citations** opens these race views or the active edition’s untimed explorer. In the explorer, select a node or paper title to follow its connections.
+
 ## Local play and validation
 
 Requires Python 3 and a current browser; CI uses Node.js 24. No npm dependencies, accounts, API keys, or backend are needed.

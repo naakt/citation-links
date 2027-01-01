@@ -1,3 +1,4 @@
+import {bindExplorerZoom} from './explore-zoom.mjs';
 import {readThemePreference,THEME_KEY} from './core.mjs';
 import {fetchExplorationManifest,fetchExplorationGraph,paperSearchIndex,paperSearchPage,paperConnections,paperConnectionPage,paperConnectionLayout} from './explore-core.mjs';
 const $=id=>document.getElementById(id);
@@ -16,10 +17,9 @@ function theme(){
 theme();
 window.addEventListener('storage',e=>{if(e.key===null||e.key===THEME_KEY)theme();});
 
-let entries=[],model=null,index=[],searchPage=0,connections=null,graphPage=0,zoom=0;
+let entries=[],model=null,index=[],searchPage=0,connections=null,graphPage=0;
 let controller=null,generation=0,requestedPaper=null,currentNeighbor=null,pinnedNeighbor=null;
 let nodeElements=new Map(),edgeElements=[];
-const labels=['Fit','150%','200%','300%'];
 const meta=p=>[p.authors||'Authors unavailable',p.year||'Year unavailable'].join(' · ');
 const relation=n=>n.outgoing&&n.incoming?'Reciprocal: each paper cites the other.':n.outgoing?'Outgoing reference: the selected paper cites this paper.':'Incoming citation: this paper cites the selected paper.';
 function status(message,retry=false){$('paper-status').textContent=message;$('paper-retry').hidden=!retry;}
@@ -62,15 +62,7 @@ function selectPaper(id,focus=false){
   writeLocation(id);renderConnections();
   if(focus){$('paper-center-title').focus({preventScroll:true});$('paper-center-title').scrollIntoView({block:'start'});}
 }
-function setZoom(next){
-  const graph=$('paper-network'),viewport=graph.parentElement;
-  const x=(viewport.scrollLeft+viewport.clientWidth/2)/Math.max(1,viewport.scrollWidth),y=(viewport.scrollTop+viewport.clientHeight/2)/Math.max(1,viewport.scrollHeight);
-  zoom=Math.max(0,Math.min(labels.length-1,next));graph.dataset.zoom=String(zoom);
-  $('paper-zoom-level').textContent=labels[zoom];$('paper-zoom-out').disabled=zoom===0;
-  $('paper-zoom-in').disabled=zoom===labels.length-1;$('paper-zoom-fit').disabled=zoom===0;
-  viewport.scrollLeft=zoom?Math.max(0,x*viewport.scrollWidth-viewport.clientWidth/2):0;
-  viewport.scrollTop=zoom?Math.max(0,y*viewport.scrollHeight-viewport.clientHeight/2):0;
-}
+const resetZoom=bindExplorerZoom($('paper-network'),'paper');
 function curve(a,b,reciprocal){
   const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),shift=reciprocal?33:0;
   const mx=(a.x+b.x)/2-dy/d*shift,my=(a.y+b.y)/2+dx/d*shift;
@@ -121,7 +113,7 @@ function drawNetwork(result){
     g.addEventListener('click',e=>{showNeighbor(node,true);if(e.pointerType==='touch'||e.pointerType==='pen')$('paper-neighbor').scrollIntoView({block:'nearest'});});
     g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showNeighbor(node,true);}});
   }
-  setZoom(0);
+  resetZoom();
 }
 function drawList(result,direction){
   const list=$('paper-'+direction+'-list'),empty=$('paper-'+direction+'-empty');
@@ -178,8 +170,5 @@ $('paper-search-next').addEventListener('click',()=>{searchPage++;renderSearch()
 $('paper-graph-prev').addEventListener('click',()=>{graphPage--;renderConnections();});
 $('paper-graph-next').addEventListener('click',()=>{graphPage++;renderConnections();});
 $('paper-neighbor-open').addEventListener('click',()=>{if(currentNeighbor)selectPaper(currentNeighbor.id,true);});
-$('paper-zoom-in').addEventListener('click',()=>setZoom(zoom+1));
-$('paper-zoom-out').addEventListener('click',()=>setZoom(zoom-1));
-$('paper-zoom-fit').addEventListener('click',()=>setZoom(0));
 $('paper-retry').addEventListener('click',()=>entries.length?loadGraph():init());
 init();
