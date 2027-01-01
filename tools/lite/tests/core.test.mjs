@@ -715,7 +715,21 @@ test('achievement milestones deduplicate challenges, paper visits and UTC days; 
   assert.ok(clearAchievements(storage));assert.equal(achievementProgress(readAchievements(storage)).filter(a=>a.unlocked).length,0);
 });
 
-import {GHOST_KEY,readGhosts,bestGhost,recordGhost,ghostHopCount,ghostSplit,clearGhosts} from '../../../shared/play/ghost.mjs';
+import {GHOST_KEY,readGhosts,bestGhost,recordGhost,ghostHopCount,ghostSplit,clearGhosts} from '../../../lite/play/ghost.mjs';
+test('Lite reads an existing timing record and keeps its public pace helpers',async()=>{
+  const legacy=await import('../../../lite/play/ghost.mjs');
+  const shared=await import('../../../shared/play/pace.mjs');
+  const version='arxiv-'+'1'.repeat(24), challenge='c-'+'2'.repeat(20);
+  const key=[version,challenge,300,'on','standard'].join('|');
+  const record={key,times:[110,110,310],manualHints:0,rescueUsed:false};
+  const storage={getItem:name=>name==='research-race-lite-ghosts-v1'
+    ?JSON.stringify({schemaVersion:1,records:[record]}):null};
+  assert.equal(legacy.ghostScope,shared.ghostScope);
+  assert.equal(legacy.ghostHopCount,shared.ghostHopCount);
+  assert.equal(shared.ghostScope(version,challenge,300,true),key);
+  assert.deepEqual(legacy.bestGhost(storage,version,challenge,300,true),record);
+  assert.equal(shared.ghostHopCount(record,110),2);
+});
 test('ghost snapshots retain fastest times, isolate exact scope and reveal only timed hop counts',()=>{
   const [entry,m]=models.find(([e])=>e.corpus==='arxiv'),ch=[...m.challenges.values()][0];
   const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
