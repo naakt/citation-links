@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Start a ranked race or create a private room directly from the online lobby. Share a room link by native share, clipboard or manual copy.
+- Open Solo Race, Multiplayer Room or Custom Races on dedicated pages. Share private room invitations from Multiplayer Room using native share, clipboard or manual copy.
 
 - Page through six Dungeon doors with Left and Right, or enable scaling to show up to 24 citations per page.
 

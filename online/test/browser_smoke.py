@@ -27,6 +27,8 @@ def main(url):
                     print("Online boot status:", page.locator("#message").inner_text(), "page errors:", errors, "HTTP failures:", failed_http)
                     raise
                 expect(page.locator("input[type=password]")).to_have_count(0)
+                expect(page.locator("main a")).to_have_count(4)  # Guide and the three modes.
+                expect(page.locator("main button, main select, main input, main details")).to_have_count(0)
                 choices = page.locator("#menu > a")
                 expect(choices).to_have_count(3)
                 for index, name in enumerate(("Solo Race", "Multiplayer Room", "Custom Races")):
@@ -96,12 +98,14 @@ def main(url):
                 page.locator("#leave").click()
                 expect(page.locator("#setup")).to_be_visible()
             a.goto(url)
-            a.locator("#quick").click()
+            a.get_by_role("link",name="Solo Race",exact=True).click()
+            a.locator("#start").click()
             expect(a).to_have_url(url+"solo.html")
             expect(a.get_by_role("timer")).to_be_visible()
             a.get_by_role("button", name="Quit race").click()
             a.goto(url)
-            a.locator("#friends").click()
+            a.get_by_role("link",name="Multiplayer Room",exact=True).click()
+            a.locator("#create").click()
             expect(a.locator("#invite-link")).to_be_visible()
             link = a.locator("#invite-link").input_value()
             assert link.startswith(url+"multiplayer.html#join=")

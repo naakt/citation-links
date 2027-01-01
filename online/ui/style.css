@@ -44,5 +44,3 @@ html[data-layout="mobile"] .online .explore-visual { grid-template-columns: minm
 .guide-steps { padding-left: 1.75rem; }
 .guide-steps li { padding: .65rem; }
 .guide-steps li:focus { outline: 2px solid var(--shell-focus); outline-offset: 3px; }
-
-.lobby-shortcuts { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-block:1rem; }
