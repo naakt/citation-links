@@ -59,12 +59,14 @@ function showLoading(message){
   $('load-state').textContent=message;
   $('load-state').hidden=false;
   $('retry').hidden=true;
+  $('library-exit').hidden=true;
   $('pause-message').textContent=message;
 }
 function fail(message){
   closePage();
   showLoading(message);
   $('retry').hidden=false;
+  $('library-exit').hidden=false;
 }
 function choiceText(i){return catalog.papers[i].title}
 function button(text,action,attrs={}){const b=document.createElement('button');b.type='button';b.textContent=text;for(let [k,v] of Object.entries(attrs))b.setAttribute(k,v);b.addEventListener('click',action);return b}

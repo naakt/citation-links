@@ -123,6 +123,24 @@ def run():
                 "--no-sandbox",
             ])
             url = f"http://127.0.0.1:{server.server_port}/project/play/library-mode/"
+            with browser.new_context() as cold:
+                menu=cold.new_page()
+                assets=[]
+                menu.on("request",lambda req:assets.append(req.url))
+                menu.goto(url+"../#other-game-modes")
+                expect(menu.locator("#open-library")).to_be_visible()
+                assert not [u for u in assets if "/library-mode/" in u and not u.endswith(".css")],assets
+                menu.add_init_script("""const context=HTMLCanvasElement.prototype.getContext;
+                    HTMLCanvasElement.prototype.getContext=function(type,...args){
+                      return /webgl/i.test(type)?null:context.call(this,type,...args);
+                    }""")
+                menu.locator("#open-library").press("Enter")
+                expect(menu.locator("#retry")).to_be_visible(timeout=30000)
+                menu.locator("#retry").focus()
+                menu.keyboard.press("Tab")
+                expect(menu.locator("#library-exit")).to_be_focused()
+                menu.keyboard.press("Enter")
+                expect(menu.locator("#modes")).to_be_visible()
             page = browser.new_page(viewport={"width": 1180, "height": 800})
             errors = []
             page.on("pageerror", lambda err: errors.append(str(err)))
