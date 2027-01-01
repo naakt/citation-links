@@ -4,6 +4,37 @@ import sys
 import time
 from playwright.sync_api import sync_playwright, expect
 
+def check_duplicate_move(page, url):
+    # Hold the move request in transit. Both clicks
+    # reach the real UI before it can render the next station.
+    held = []
+    requests = []
+    def hold_move(route):
+        if route.request.post_data_json.get("action") == "move":
+            requests.append(route.request.post_data_json)
+            if len(requests) == 1:
+                held.append(route)
+                return
+        route.continue_()
+    page.route(url+"race", hold_move)
+    try:
+        choice = page.locator(".choice:not(.is-target)").first
+        choice.evaluate("b=>{b.click(); b.click();}")
+        expect(page.locator("#race-action-status")).to_have_text("Confirming hop…")
+        page.wait_for_function("document.querySelector('#race-action-status')?.textContent.length > 0")
+        assert held
+        held[0].fulfill(response=held[0].fetch())
+        expect(page.locator(".metric-strip")).to_contain_text("1 hop")
+        # A subsequent legitimate action must work. Its response is also a
+        # synchronization point after the first request queue drains.
+        page.get_by_role("button", name="Quit race").click()
+        expect(page.locator("#setup")).to_be_visible()
+        assert len(requests) == 1
+        expect(page.locator("#message")).not_to_contain_text("Refresh")
+    finally:
+        page.unroute(url+"race", hold_move)
+
+
 def check_unavailable_invitation(page, url):
     invite = url+"multiplayer.html#join=0000000000000000"
     page.goto(invite)
@@ -407,8 +438,7 @@ def main(url):
             a.locator("#start").click()
             expect(a).to_have_url(url+"solo.html")
             expect(a.get_by_role("timer")).to_be_visible()
-            a.get_by_role("button", name="Quit race").click()
-            expect(a.locator("#setup")).to_be_visible()
+            check_duplicate_move(a, url)
             a.goto(url)
             a.get_by_role("link",name="Multiplayer Room",exact=True).click()
             a.locator("#create").click()

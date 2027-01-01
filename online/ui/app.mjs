@@ -15,7 +15,7 @@ function paceFor(race){
   }
   return paceRequest;
 }
-let busy=false,clock,poll,queued,lastRace,invite,inQueue=false;
+let activeRequest=null,clock,poll,queued,lastRace,invite,inQueue=false;
 function element(tag,text){
   const el=document.createElement(tag);
   el.textContent=text;
@@ -44,13 +44,21 @@ async function explainJoinConflict(joinUrl){
   $('message').textContent='This room may have started or closed. Try again or ask the host for a new link.';
 }
 async function play(input={action:'state'}){
-  if(busy){
-    if(input.action!=='state')queued=input;
+  const raceAction=input.sequence!==undefined;
+  if(raceAction){
+    const race=currentState?.race;
+    if(race?.id!==input.id||race.sequence!==input.sequence||race.status!=='running')return;
+    if(activeRequest?.sequence!==undefined||queued?.sequence!==undefined)return;
+    const status=$('race-action-status');
+    if(status)status.textContent=input.action==='move'||input.action==='backtrack'?'Confirming hop…':'Updating race…';
+  }
+  if(activeRequest){
+    if(input.action!=='state'&&queued?.sequence===undefined)queued=input;
     return;
   }
   const requestUrl=location.href;
   clearTimeout(poll);
-  busy=true;
+  activeRequest=input;
   try{
     const state=await api('race',input);
     if(input.action!=='state'||!lastRace)$('message').textContent='';
@@ -74,6 +82,8 @@ async function play(input={action:'state'}){
         $('message').replaceChildren(notice,' ',back);
         back.focus();
       }
+    }else if(raceAction&&error.status===409){
+      queued={action:'state'};
     }else if(input.action==='join'&&error.status===409){
       await explainJoinConflict(requestUrl);
     }else{
@@ -81,8 +91,12 @@ async function play(input={action:'state'}){
       $('message').append(' ',action('Refresh',()=>location.reload()));
     }
     if(inQueue && !document.hidden)poll=setTimeout(()=>play({action:'queue-pulse'}),5000);
-   }finally{
-    busy=false;
+  }finally{
+    if(raceAction){
+      const status=$('race-action-status');
+      if(status)status.textContent='';
+    }
+    activeRequest=null;
     if(queued){
       const next=queued;
       queued=null;
@@ -509,7 +523,10 @@ function render(state){
   if(race.unreachable)content.append(element('p',race.backtrack?'Dead end. Return along your route to try a different citation.':'The destination is unreachable under these rules.'));
   const next=element('h3',race.choices.length===1?'Follow the only link':'Choose a citation');
   next.id='next-citation';next.tabIndex=-1;
-  content.append(next);
+  const actionStatus=element('span','');
+  actionStatus.id='race-action-status';
+  actionStatus.setAttribute('role','status');
+  content.append(next,actionStatus);
   if(race.prediction!==null)content.append(element('p','Predicted '+race.prediction+' hops'));
   if(race.backtrack)content.append(action('Return along your route',()=>play({id,sequence,action:'backtrack'})));
   if(race.rescue)content.append(element('p','Rescue narrowed the choices (−150 points).'));
