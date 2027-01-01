@@ -934,11 +934,11 @@ function raceTour(focus=false,feedback){
   showTour({progress:'Step '+(step+2)+' of 6',title:card?'Choose '+title.replace(/^Demo: /,''):'Find '+title.replace(/^Demo: /,''),message,primary,
     secondary:card?[input]:[],focus:focus?(action.search&&!touch()?input:primary):null,feedback});
 }
-async function practiceStart(){
+async function practiceStart(returnEntry=entry){
   if(view==='race'||loading||practice)return;
-  if(!prePractice&&entry)prePractice={version:entry.id,challenge:selected?.id??null,duration:currentDuration(),targetHint:currentHint(),shuffleCap:$('shuffle-max').value,returnView:view==='menu'?'menu':view==='help'?'help':'setup',returnStep:setupStep,modifier:currentModifier(),predictionDraft:$('prediction-guess').value};
+  if(!prePractice&&returnEntry)prePractice={version:returnEntry.id,challenge:selected?.id??null,duration:currentDuration(),targetHint:currentHint(),shuffleCap:$('shuffle-max').value,returnView:view==='menu'?'menu':view==='help'?'help':'setup',returnStep:setupStep,modifier:currentModifier(),predictionDraft:$('prediction-guess').value};
   guardRaceHistory();clearTour();$('modifier-select').value='standard';practice=true;step=-1;display('setup');const demo=entries.find(e=>e.corpus==='demo'&&e.active);
-  if(!demo){practice=false;notice('No practice snapshot is published.',true);lockSetup();return;}
+  if(!demo){await returnHome();notice('No practice snapshot is published.',true);return;}
   if(!await loadVersion(demo.id)){practice=false;returnHome();return;}
   const canned=[...model.challenges.values()].find(c=>c.start===PRACTICE_ROUTE[0]&&c.target===PRACTICE_ROUTE.at(-1)&&c.direction==='both');
   if(!canned){practice=false;notice('The canned practice route is missing.',true);lockSetup();return;}
@@ -1463,7 +1463,7 @@ $('duration-select').addEventListener('change',()=>{updateBest();renderGhostSetu
 $('hint-select').addEventListener('change',()=>{closeCopy(false);renderGhostSetup();renderPredictionSetup();if(view==='setup'&&setupStep==='challenge')setSetupStep('challenge',{focus:false});});
 $('start-button').addEventListener('click',startRace);
 $('share-button').addEventListener('click',()=>copyText(urlFor(),'Challenge link copied. Friends will open the same dataset version, path, time limit, modifier and final-paper hint setting.'));
-$('practice-button').addEventListener('click',practiceStart);$('guided-start').addEventListener('click',practiceStart);
+$('practice-button').addEventListener('click',()=>practiceStart());$('guided-start').addEventListener('click',()=>practiceStart());
 $('tutorial-button').addEventListener('click',async()=>{if(view==='race'||practice)return;if(view==='results')await returnHome();navigateIdle('help');});
 $('filter').addEventListener('input',()=>{
   visibleLimit=60;
@@ -1595,6 +1595,14 @@ async function init(){
     const record=pinned&&entries.find(e=>e.id===pinned.version);
     if(pinned&&!record){notice('Shared snapshot no longer available. A current dataset is selected instead; choose a fresh challenge.',true);pinned=null;}
     if(pinned){$('modifier-select').value=pinned.modifier||'standard';$('duration-select').value=String(pinned.duration);$('hint-select').value=pinned.targetHint?'on':'off';}
+    const guideUrl=new URL(location.href);
+    if(!saved && initialScreen==='help' && view==='help' && guideUrl.searchParams.get('practice')==='guided'){
+      guideUrl.searchParams.delete('practice');
+      writeIdleHistory(guideUrl,'help');
+      loading=false;
+      await practiceStart(defaultEntry);
+      return;
+    }
     const loadInitial=()=>loadVersion(record?.id||defaultEntry.id,pinned?.challenge);
     let loaded;
     if((onlineMenu==='play'||onlineMenu==='returning') && view==='menu' && !saved && !pinned){
@@ -1612,11 +1620,6 @@ async function init(){
       if(view!=='race'){clearCheckpoint();if(view==='setup')writeIdleHistory(location.href,'setup',setupStep);}
     }
     const entryUrl=new URL(location.href);
-    if(loaded && initialScreen==='help' && entryUrl.searchParams.get('practice')==='guided'){
-      entryUrl.searchParams.delete('practice');
-      history.replaceState(history.state,'',entryUrl);
-      await practiceStart();
-    }
     if(loaded&&initialScreen==='setup'&&entryUrl.searchParams.get('open')==='ghost'&&selected){
       setSetupStep('challenge',{focus:false});
       $('ghost-setup').open=true;$('ghost-setup').querySelector('summary').focus();

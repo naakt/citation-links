@@ -97,6 +97,21 @@ def lending_log(page):
         page.locator("#setup-log").click()
     expect(page.locator("#leaderboard")).to_be_visible()
 
+def check_direct_guided_practice(browser, url, manifest, academic):
+    demo = next(dataset for dataset in manifest["datasets"] if dataset["active"] and dataset["corpus"] == "demo")
+    with browser.new_context() as context:
+        page = context.new_page()
+        downloads = []
+        page.on("request", lambda request: downloads.append(request.url) if "/play/datasets/" in request.url else None)
+        page.goto(url + "?practice=guided#how-to-play")
+        expect(page.locator("#tour-title")).to_have_text("Start the practice race")
+        assert downloads == [url + demo["file"]], downloads
+        page.locator("#tour-exit").click()
+        expect(page.locator("#help-title")).to_be_visible()
+        expect(page.locator("#dataset-select")).to_have_value(academic["id"])
+        assert downloads == [url + demo["file"], url + academic["file"]], downloads
+
+
 def check_book_loader(browser, url):
     page = browser.new_page()
     pending = []
@@ -774,6 +789,7 @@ def main():
                 check_fog_discovery(browser,url,entry,graph)
                 check_layout_modes(browser,url)
                 measure_first_race(browser,url)
+                check_direct_guided_practice(browser,url,manifest,entry)
                 check_book_loader(browser,url)
                 explore_hubs(browser,url,entry,graph,manifest)
                 explore_papers(browser,url,entry,graph,manifest)

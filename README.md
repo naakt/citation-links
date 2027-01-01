@@ -24,7 +24,7 @@ The main menu opens at `/play/`. Choose **Local Play** for a browser race or **O
 | --- | --- |
 | **Quick Play** | Start a random five-minute Standard race in Classic list. |
 | **Custom race** | Select a collection, challenge, time limit and optional rules. |
-| **Guided practice** | Learn in four fictional hops, without scoring. |
+| **Guided practice** | Learn in four fictional hops, without scoring. The practice link in the Online guide opens the demo directly. |
 | **[Explore citation links](https://naakt.github.io/citation-links/play/explore.html)** | Browse citation hubs, [individual papers](https://naakt.github.io/citation-links/play/paper.html) and [paths between papers](https://naakt.github.io/citation-links/play/between.html) without a timer. |
 
 Reach the target in as few hops as possible. Completed races earn a score based on path efficiency, time, hints and optional predictions. Review the route in a research dossier, compare local scores and achievements, or use your own bibliography. See the [complete gameplay guide](docs/GAMEPLAY.md) for all rules, modifiers and features.

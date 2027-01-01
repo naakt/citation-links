@@ -36,6 +36,8 @@
 
 - In Between papers, keep the latest search and endpoints after returning from a paper. Reload waits for Find path after an endpoint or direction changes.
 
+- Load only the fictional demo when entering Lite guided practice from the Online guide.
+
 - Return to the main menu from the Research Race Online banner on every Online page. The account page links to the active paper explorer and labels the Lite practice and bibliography links.
 
 - Carry the current explorer mode across when switching from Online to Lite.
