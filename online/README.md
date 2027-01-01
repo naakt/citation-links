@@ -24,7 +24,7 @@ The shared Lite engine calculates v6 points including detours and rescue. Quit a
 ## Private multiplayer
 
 1. On the HTTPS VPS, have 2–8 players open `/online/` in separate browser profiles.
-2. Open **Multiplayer Room**, select **Create private room** and share the 16-character code privately. Others enter it under **Join room**. Anyone with the code can join before launch.
+2. Open **Multiplayer Room**, select **Create private room** and share the invitation link. Guests open it and select **Join room**. Manual room codes also work on the Multiplayer Room page.
 3. Check the roster and choose **Start group race**. Only the host can start. Leaving as host before launch closes the room. Waiting rooms expire after 15 minutes.
 4. Every player starts on the same paper with the same destination and server deadline. Standings refresh about every 3 seconds (10 seconds in a background tab), so start visibility can vary by that interval plus network delay. Reload to reconnect. Other members see your generated title, hop count, status and points, never your route.
 5. The highest score wins. Equal scores tie. Unscored players appear last. After quitting or finishing, wait for the remaining players or the five-minute deadline before leaving. The final roster reflects remaining members and expires 15 minutes after launch. Personal results persist separately.

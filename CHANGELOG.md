@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Organize source into `shared/`, `lite/`, and `online/` so contributors can find the owner of a rule, screen or asset. Preserve existing Pages and VPS URLs.
+- Open Solo Race, Multiplayer Room or Custom Races on dedicated pages. Share private room invitations from Multiplayer Room using native share, clipboard or manual copy.
 
 - Page through six Dungeon doors with Left and Right, or enable scaling to show up to 24 citations per page.
 
@@ -214,6 +214,9 @@
 - Require all-PR validation of the merge revision, add tracked-file and redacted secret scanning, pin workflow dependencies, and align dashboard and game browser policies.
 
 - Harden public-statistics and dataset validation, including a fail-closed nonempty-statistics publication gate and synthetic privacy regression tests.
+
+- Organize source into `shared/`, `lite/`, and `online/` so contributors can find the owner of a rule, screen or asset. Preserve existing Pages and VPS URLs.
+
 
 ## 0.1.1 — 2026-12-20
 
