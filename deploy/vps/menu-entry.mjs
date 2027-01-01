@@ -97,9 +97,9 @@ export function addOnlineEntry(returning){
   };
   label();
   const edition=document.querySelector('#brand-menu small');
-  const localEdition=edition.textContent, localTitle=document.title;
+  const localEdition=edition?.textContent, localTitle=document.title;
   function showMenuEdition(){
-    edition.textContent=menu.hidden?localEdition:'ONLINE';
+    if(edition)edition.textContent=menu.hidden?localEdition:'ONLINE';
     document.title=menu.hidden?localTitle:'Main menu · Research Race Online';
   }
   showMenuEdition();

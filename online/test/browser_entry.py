@@ -83,6 +83,13 @@ def check_main_menu(browser, url):
     expect(c.locator("#brand-menu small")).to_have_text("ONLINE")
     expect(c).to_have_title("Main menu · Research Race Online")
 
+    c.go_back()
+    expect(c.locator("#brand-menu small")).to_have_text("LITE")
+    expect(c).to_have_title("Research Race Lite — Citation Racing")
+    c.go_forward()
+    expect(c.locator("#brand-menu small")).to_have_text("ONLINE")
+    expect(c).to_have_title("Main menu · Research Race Online")
+
     # Open a pin in a cold menu with both the default and an alternate snapshot.
     public = Path(__file__).resolve().parents[2] / "shared" / "play"
     manifest = json.loads((public / "manifest.json").read_text())
