@@ -1,19 +1,22 @@
 import {formatTime} from '/play/core.mjs';
-import {$,api,identity,report} from './page.mjs';
+import {$,api,report} from './api.mjs';
+import {startPage} from './page.mjs';
+
+const session=startPage();
 function element(tag,text){
   const el=document.createElement(tag);
   el.textContent=text;
   return el;
 }
 async function refreshLeaderboard(){
-  await identity;
+  await session;
   const rows=await api('leaderboard');
   $('leaderboard').replaceChildren(...rows.map(r=>element('li',r.name+' · '+r.points+' points · '+r.hops+' hops')));
   if(!rows.length)$('leaderboard').append(element('li','No completed races yet.'));
 }
 $('rankings').ontoggle=()=>{if($('rankings').open)refreshLeaderboard().catch(report);};
 async function refreshProgress(){
-  await identity;
+  await session;
   const {career,achievements}=await api('progress');
   $('career').textContent=career.rank+' · '+career.xp+' XP · '+career.challenges+' distinct challenges'+(career.next?' · '+career.remaining+' XP to '+career.next:'');
   $('badges').replaceChildren(...achievements.map(a=>element('li',a.title+' · '+a.value+'/'+a.goal+(a.unlocked?' · Unlocked':'')+' — '+a.description)));
@@ -21,7 +24,7 @@ async function refreshProgress(){
 $('progress').ontoggle=()=>{if($('progress').open)refreshProgress().catch(report);};
 
 async function loadAccount(){
-  await identity;
+  await session;
   // Native disclosures can be opened before this module has finished loading.
   for(const panel of document.querySelectorAll('details[open]'))panel.ontoggle?.();
   const {catalogVersion}=await api('health');
@@ -33,7 +36,7 @@ async function showRecentScores(){
   if(!$('recent-scores').open||recentRequested)return;
   recentRequested=true;
   try{
-    await identity;
+    await session;
     const recent=await api('recent-scores');
     $('recent').replaceChildren(...recent.map(r=>element('li',r.points+' points · '+r.hops+' hops · '+r.status+(r.ranked?'':' · unranked'))));
     if(!recent.length)$('recent').append(element('li','No recent scores yet.'));
@@ -47,7 +50,7 @@ loadAccount().catch(report);
 $('records').ontoggle=async()=>{
   if(!$('records').open)return;
   try{
-    await identity;
+    await session;
     const rows=await api('personal-records');
     $('record-list').replaceChildren(...rows.map(r=>element('li',r.start+' → '+r.target+' · '+r.finishes+' finishes · best '+r.best+' points · fastest '+formatTime(r.fastest,true)+' · slowest '+formatTime(r.slowest,true))));
     if(!rows.length)$('record-list').append(element('li','Complete a ranked race to set a record.'));

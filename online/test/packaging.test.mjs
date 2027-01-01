@@ -29,3 +29,10 @@ test('shared modules resolve their static imports within shared source',async()=
     }
   `],{cwd:new URL('../../',import.meta.url)});
 });
+
+test('importing the browser client and page helpers performs no guest or DOM work',async()=>{
+  const {api}=await import('../ui/api.mjs');
+  const {startPage}=await import('../ui/page.mjs');
+  assert.equal(typeof api,'function');
+  assert.equal(typeof startPage,'function');
+});

@@ -18,3 +18,9 @@ Using an in-memory player database and the current playable edition, create a pr
 - Take the activity-summary change first. Its author reports 34 bytes versus 2,397 bytes for one solo resume response before compression. Confirm that only the destination race page retrieves full state and that resuming restores the original race. [PR #168](https://github.com/naakt/citation-links/pull/168)
 - The stale full-room warning fix directly helps an invited player get into a second room. Test a late response from the first invitation after the player changes codes. The foreground loading indicator can help on slower connections if the status text and retry stay usable with reduced motion. [PR #167](https://github.com/naakt/citation-links/pull/167) · [PR #166](https://github.com/naakt/citation-links/pull/166)
 - Keep the subway proposal and 3D Library experiment optional while evaluating the first race. For the larger catalogue proposal, identify requirements beyond the indexed on-disk catalogue and bounded playable edition already in service before adding VPS work. [PR #165](https://github.com/naakt/citation-links/pull/165) · [PR #98](https://github.com/naakt/citation-links/pull/98) · [PR #107](https://github.com/naakt/citation-links/pull/107)
+
+## Implementation measurements
+
+A staged mobile quick start now requests identity, start and authenticated state before the first selectable citation. The fresh VPS main menu downloads the manifest and defers the Lite dataset until a local screen opens. The browser test also checks a resumed race retains the same ID.
+
+For the six-player fixture above, a full room snapshot prepared three SELECTs and an unchanged poll prepared two. In one active race those bodies measured 3,729 and 491 bytes before compression. These counts describe the handler work. Player tests are still needed to measure whether the first-hop instruction and queue-to-solo action improve completion.

@@ -1,8 +1,11 @@
 import {shareFragment,parseFragment,MODIFIERS,noLinkHelp,randomChallenge,maxPredictedHops,filterLinks,pageSlice} from '/play/core.mjs';
 import {citationDirection,citationCard,CITATION_VIEWS,citationContext,fogOppositeDirection} from '/play/citation-views.mjs';
-import {$,api,identity,report,arrivalState} from './page.mjs';
+import {$,api,report} from './api.mjs';
+import {startPage} from './page.mjs';
 import {ghostHopCount} from '/play/pace.mjs';
 import {projection} from './projection.mjs';
+
+const session=startPage();
 let playerName;
 const mode=location.pathname.split('/').pop().replace('.html','');
 const pageTitle=$('screen-title').textContent;
@@ -572,9 +575,10 @@ function render(state){
 window.addEventListener('pageshow', event=>{if(event.persisted && playerName)play();});
 
 async function boot(){
-  playerName=await identity;
+  const {player,state}=await session;
+  playerName=player;
   $('home').hidden=false;
-  if(arrivalState)render(arrivalState);
+  if(state)render(state);
   else await play();
   if(mode==='custom')setupCustom();
 }
