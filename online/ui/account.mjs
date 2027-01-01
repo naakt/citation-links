@@ -5,12 +5,14 @@ function element(tag,text){
   return el;
 }
 async function refreshLeaderboard(){
+  await identity;
   const rows=await api('leaderboard');
   $('leaderboard').replaceChildren(...rows.map(r=>element('li',r.name+' · '+r.points+' points · '+r.hops+' hops')));
   if(!rows.length)$('leaderboard').append(element('li','No completed races yet.'));
 }
 $('rankings').ontoggle=()=>{if($('rankings').open)refreshLeaderboard().catch(report);};
 async function refreshProgress(){
+  await identity;
   const {career,achievements}=await api('progress');
   $('career').textContent=career.rank+' · '+career.xp+' XP · '+career.challenges+' distinct challenges'+(career.next?' · '+career.remaining+' XP to '+career.next:'');
   $('badges').replaceChildren(...achievements.map(a=>element('li',a.title+' · '+a.value+'/'+a.goal+(a.unlocked?' · Unlocked':'')+' — '+a.description)));
@@ -19,6 +21,8 @@ $('progress').ontoggle=()=>{if($('progress').open)refreshProgress().catch(report
 
 async function loadAccount(){
   await identity;
+  // Native disclosures can be opened before this module has finished loading.
+  for(const panel of document.querySelectorAll('details[open]'))panel.ontoggle?.();
   const {catalogVersion}=await api('health');
   $('collection').textContent=catalogVersion.startsWith('computer-')?'Active scholarly catalogue edition':'Bundled arXiv research collection';
   $('collection').title=catalogVersion;

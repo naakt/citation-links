@@ -34,4 +34,8 @@ export function bindAppearance(themeControl, layoutControl) {
     if ([null, THEME_KEY, LAYOUT_KEY].includes(event.key)) load();
   });
   load();
+  if(themeControl && layoutControl){
+    themeControl.disabled=false;
+    layoutControl.disabled=false;
+  }
 }

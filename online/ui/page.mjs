@@ -5,6 +5,7 @@ export async function api(path,body) {
   const response=await fetch('./'+path,{
     // Same-origin only. Explicit same-origin referrer policy preserves the
     // browser's Origin on POST despite the site's no-referrer default.
+    keepalive:body?.action==='quit'||body?.action==='leave',
     mode:'same-origin',credentials:'same-origin',referrerPolicy:'same-origin',
     ...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})
   });
