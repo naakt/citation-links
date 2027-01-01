@@ -34,6 +34,23 @@ def check_solo_citation_layout(page, url):
         if field.locator(".choice").count()>=2:
             first,second=[field.locator(".choice").nth(i).bounding_box() for i in range(2)]
             assert (abs(first["y"]-second["y"])<1)==(columns==2)
+    page.set_viewport_size({"width":320,"height":700})
+    heading=page.locator(".current-panel h2")
+    heading.evaluate("el=>el.textContent+=' '+el.textContent.repeat(4)")
+    controls.locator("#race-view").focus()
+    requests=[]
+    def record_hint(request):
+        if request.url==url+"race" and request.post_data_json.get("action")=="hint":
+            requests.append(request)
+    page.on("request",record_hint)
+    try:
+        for _ in range(12):
+            page.keyboard.press("Tab")
+            if field.locator(".choice:focus").count():break
+        expect(field.locator(".choice:focus")).to_be_in_viewport()
+        assert not requests
+    finally:
+        page.remove_listener("request",record_hint)
     controls.locator("#race-view").select_option("metro")
     expect(page.locator(".citation-subway")).to_be_visible()
     controls.locator("#race-view").select_option("list")
@@ -86,6 +103,53 @@ def check_first_mobile_choice(page, url):
         expect(page.locator("#setup")).to_be_visible()
 
 
+def check_duplicate_return_titles(page,url):
+    page.goto(url+"solo.html")
+    page.locator("#start").click()
+    choice=page.locator(".choice:not(.is-target)").first
+    previous=choice.get_attribute("data-paper-id")
+    with page.expect_response(lambda r:r.url==url+"race" and r.request.post_data_json.get("action")=="move") as moved:
+        choice.click()
+    race=moved.value.json()["race"]
+    start=race["route"]["trail"][0]
+    search=page.get_by_role("searchbox")
+    if search.is_visible():
+        search.fill(next(p["title"] for p in race["choices"] if p["id"]==start))
+    page.locator(f'[data-paper-id="{start}"]').click()
+    expect(page.locator(".metric-strip")).to_contain_text("2 hops")
+    def identical_titles(route):
+        if route.request.post_data_json.get("action")!="state":
+            return route.continue_()
+        response=route.fetch()
+        state=response.json()
+        choices=state["race"]["choices"]
+        if len(choices)==1:
+            # Give a sparse catalogue a display-only namesake. The actual
+            # returned ID must still be accepted by the unmodified race API.
+            choices.insert(0,{**choices[0],"id":"fixture-namesake"})
+        assert len({paper["id"] for paper in choices}) >= 2
+        for paper in choices:
+            paper["title"]="Same paper title"
+        route.fulfill(response=response,json=state)
+    page.route(url+"race",identical_titles)
+    page.reload()
+    tools=page.locator("#citation-tools")
+    if tools.evaluate("el=>el.tagName==='DETAILS' && !el.open"): tools.locator("summary").click()
+    page.locator("#race-view").select_option("metro")
+    card=page.locator(f'.choice[data-paper-id="{previous}"]')
+    while not card.count():
+        page.get_by_role("button",name="Next →").click()
+    expect(card).to_contain_text("Return to the paper you just left")
+    expect(card.locator("strong")).to_have_text("Same paper title")
+    with page.expect_response(lambda r:r.url==url+"race" and r.request.post_data_json.get("action")=="move") as returned:
+        card.click()
+    result=returned.value.json()["race"]
+    assert result["currentId"]==previous and result["hops"]==3
+    page.locator("#race-view").select_option("list")
+    page.locator("#race-view").select_option("metro")
+    expect(page.get_by_text("Return to the paper you just left",exact=False)).to_have_count(0)
+
+
 def check_navigation_contrast(page, url):
     page.goto(url+"how-to-play.html")
     for theme in ("light", "dark"):
@@ -136,6 +200,8 @@ def main(url):
                 page=phone.new_page()
                 page.on("dialog",lambda dialog:dialog.accept())
                 check_first_mobile_choice(page,url)
+            with browser.new_context(ignore_https_errors=True) as return_context:
+                check_duplicate_return_titles(return_context.new_page(),url)
             check_book_loader(browser, url)
             # Run this navigation sequence apart from the other explorer scenarios.
             with browser.new_context(ignore_https_errors=True) as path_context:
