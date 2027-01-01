@@ -531,7 +531,9 @@ function render(state){
   if(race.currentMeta){
     const details=element('details','');
     details.append(element('summary','Paper details'),element('p',race.currentMeta));
-    paperActions.append(details);
+    const desktopMeta=element('p',race.currentMeta);
+    desktopMeta.className='desktop-paper-meta';
+    paperActions.append(desktopMeta,details);
   }
   const skip=element('a','See choices ↓');
   skip.href='#next-citation';skip.className='choices-shortcut';

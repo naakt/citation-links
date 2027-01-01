@@ -73,8 +73,15 @@ def check_first_mobile_choice(page, url):
             assert box["y"]>=-1 and box["y"]+box["height"]<=height+1,(width,box)
         details=page.get_by_text("Paper details",exact=True)
         details.click()
-        expect(page.get_by_text("Sannara Ek, François Portet, Philippe Lalanda · 2023",exact=True)).to_be_visible()
+        expect(page.locator(".paper-actions details").get_by_text("Sannara Ek, François Portet, Philippe Lalanda · 2023",exact=True)).to_be_visible()
         details.click()
+        page.evaluate("""()=>{document.documentElement.style.fontSize='150%';
+            const title=document.querySelector('.current-panel h2');title.textContent+=' '+title.textContent.repeat(4)}""")
+        page.locator(".choices-shortcut").focus()
+        page.keyboard.press("Enter")
+        expect(first).to_be_focused()
+        expect(first).to_be_in_viewport()
+        expect(first).to_be_enabled()
         page.get_by_role("button",name="Quit race").click()
         expect(page.locator("#setup")).to_be_visible()
 
