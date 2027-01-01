@@ -77,7 +77,7 @@ class PublicHostingTest(unittest.TestCase):
             data[origin+path] = r(status=404)
         if online:
             data.update({
-                origin+"/online/": r("Research Race Online"),
+                origin+"/online/": r('Research Race Online <a href="./solo.html">Solo</a><a href="./custom.html">Custom</a><a href="./multiplayer.html">Multiplayer</a>'),
                 origin+"/online/solo.html": r('id="start"'),
                 origin+"/online/multiplayer.html": r('id="join"'),
                 origin+"/online/custom.html": r('id="custom-start"'),
@@ -113,6 +113,7 @@ class PublicHostingTest(unittest.TestCase):
             (origin+"/", Response("", 302, IP, origin+"/online/", "")),
             (origin+"/online/health", Response('{"ok":true,"catalogVersion":"wrong"}', 200, IP, "", "")),
             (origin+"/online/privacy-info", Response('{"contact":null}', 200, IP, "", "")),
+            (origin+"/online/", Response('Research Race Online <a href="./solo.html">Solo</a><a href="./custom.html">Custom</a>', 200, IP, "", "text/html")),
             (origin+"/online/solo.html", Response("Fallback menu", 200, IP, "", "text/html")),
             (origin+"/online/app.mjs", Response("Fallback menu", 200, IP, "", "text/html")),
             (origin+"/.git/config", Response("", 200, IP, "", "")),

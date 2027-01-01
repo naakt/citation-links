@@ -9,7 +9,10 @@ case "$root" in /play/|/online/) ;; *) echo "Invalid expected root"; exit 2;; es
 require_marker() {
     # Use the same one-MiB response bound as the direct public verifier.
     body=$(python3 "$(dirname "$0")/bounded_get.py" "$origin$1") || return $?
-    printf '%s\n' "$body" | grep -Fq "$2"
+    shift
+    for marker do
+        printf '%s\n' "$body" | grep -Fq "$marker" || return 1
+    done
 }
 require_marker /play/ 'id="menu-play"'
 curl -fsS --max-time 15 "$origin/play/app.mjs" >/dev/null
@@ -19,7 +22,7 @@ printf '%s\n' "$headers" | grep -iq '^content-type: .*javascript'
 redirect=$(curl -sS --max-time 15 -o /dev/null -w '%{redirect_url}' "$origin/")
 test "$redirect" = "$origin$root"
 if [ "$online" = 1 ] || [ "$root" = /online/ ]; then
-    require_marker /online/ 'solo.html'
+    require_marker /online/ 'href="./solo.html"' 'href="./multiplayer.html"' 'href="./custom.html"'
     require_marker /online/solo.html 'id="start"'
     require_marker /online/multiplayer.html 'id="join"'
     require_marker /online/custom.html 'id="custom-start"'
