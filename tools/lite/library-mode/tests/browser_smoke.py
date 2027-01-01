@@ -24,10 +24,35 @@ def ready(page):
     assert page.locator("#scene").evaluate("(el) => el.width > 0 && el.height > 0")
     assert page.locator("#scene").evaluate("(el) => {const gl=el.getContext('webgl');return !!gl && gl.getError() === gl.NO_ERROR;}")
 
+def pause(page, section="view-settings"):
+    if not page.locator("#pause-menu").is_visible():
+        page.locator("#pause").click()
+    expect(page.locator("#pause-menu")).to_be_visible()
+    group = page.locator("#" + section)
+    if not group.evaluate("el => el.open"):
+        group.locator("summary").click()
+
+def resume(page):
+    page.locator("#resume").click()
+    expect(page.locator("#pause-menu")).to_be_hidden()
+    expect(page.locator("#pause")).to_be_visible()
+
+def player_marker(page, marker):
+    page.keyboard.press("m")
+    expect(page.locator("#map")).to_be_visible()
+    page.wait_for_function("() => document.querySelector('#map').getContext('2d').getImageData(0,0,1,1).data[3] === 255")
+    coords = page.evaluate(marker)
+    page.keyboard.press("Escape")
+    expect(page.locator("#journal")).to_be_hidden()
+    return coords
+
 def retrieve(page, hops):
-    if page.locator("#walk").is_enabled():
+    page.locator("#open-journal").click()
+    if page.locator("#walk").is_visible():
         page.locator("#walk").click()
-    expect(page.locator("#route-distance")).to_contain_text("At the shelf", timeout=90000)
+    else:
+        page.keyboard.press("Escape")
+    expect(page.locator("#interaction-prompt")).to_have_text("Inspect paper", timeout=90000)
     page.locator("#scene").focus()
     page.keyboard.press("e")
     expect(page.locator("#retrieve")).to_be_enabled(timeout=5000)
@@ -37,6 +62,46 @@ def retrieve(page, hops):
     page.keyboard.press("e")
     expect(page.locator("#hop-count")).to_have_text(str(hops))
     expect(page.locator("#trail li")).to_have_count(hops + 1)
+
+
+# Measure completed frames, not just JavaScript submission time. This is a
+# comparative diagnostic on the runner's software GPU, not an FPS requirement.
+def report_smoothing(page):
+    print("WebGL AA comparison", page.evaluate("""async () => {
+        const {Renderer}=await import('./renderer.mjs');
+        const {makeLayout}=await import('./levels.mjs');
+        const {validateLevels}=await import('./content.mjs');
+        const {PROFILES}=await import('./graphics.mjs');
+        const level=validateLevels(await (await fetch('./levels.json')).json())[0];
+        const layout=makeLayout(level),pixel=new Uint8Array(4),results=[];
+        const game={level,layout,player:{pos:[0,0,8],speed:0,phase:0},
+            age:0,npcs:[],looseBooks:[],falling:[],history:[],trace:[],
+            assignments:{slots:new Map()},markers:()=>[],routeOn:false,selected:null,dust:true};
+        for(const antialias of [false,true]){
+            const canvas=document.createElement('canvas');
+            const gl=canvas.getContext('webgl',{alpha:false,antialias});
+            if(!gl)continue;
+            const renderer=new Renderer(canvas);
+            renderer.rect={width:480,height:270};
+            for(const [name,profile] of Object.entries(PROFILES)){
+                renderer.setProfile(profile);
+                renderer.quality=1;
+                renderer.upload(level,layout);
+                const times=[];
+                for(let i=0;i<7;i++){
+                    game.age=i/60;
+                    const start=performance.now();
+                    renderer.render(game,'first',.12+i*.005,.08,1/60,true,8.5);
+                    gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+                    if(i>=2)times.push(performance.now()-start);
+                }
+                if(gl.getError()!==gl.NO_ERROR)throw Error('GL error during AA test');
+                results.push({name,aa:renderer.antialias,medianMs:Math.round(times.sort((a,b)=>a-b)[2])});
+            }
+            renderer.destroy();
+        }
+        return results;
+    }"""), flush=True)
 
 def run():
     temp = TemporaryDirectory()
@@ -56,20 +121,46 @@ def run():
             page = browser.new_page(viewport={"width": 1180, "height": 800})
             errors = []
             page.on("pageerror", lambda err: errors.append(str(err)))
-            page.add_init_script("Math.random = () => 0.271828;")
+            page.add_init_script("""Math.random = () => 0.271828;
+                window.gameDraws=0;
+                const draw=WebGLRenderingContext.prototype.drawArrays;
+                WebGLRenderingContext.prototype.drawArrays=function(...args){
+                    if(this.canvas.id==='scene')window.gameDraws++;
+                    return draw.apply(this,args);
+                };""")
             page.goto(url + "../#other-game-modes")
             page.locator("#open-library").click()
             page.wait_for_url(url)
             ready(page)
-            page.locator("#npc-0").click()
+            assert page.locator("#scene").bounding_box() == {"x":0,"y":0,"width":1180,"height":800}
+            for selector in ("#map", "#camera", "#journal", "#level", "#npc-name", "#npc-labels", "#crosshair"):
+                expect(page.locator(selector)).to_be_hidden()
+            expect(page.locator("#interaction-prompt")).to_have_text("Ask for a clue")
+            page.locator("#interact").click()
             expect(page.locator("#npc-name")).to_contain_text("Mira")
             expect(page.locator("#npc-hint")).to_contain_text("stack")
             expect(page.locator("#hop-count")).to_have_text("0")
             page.locator("#close-dialog").click()
+            page.keyboard.press("Escape")
+            expect(page.locator("#pause-menu")).to_be_visible()
+            draws = page.evaluate("window.gameDraws")
+            assert draws > 0
+            page.keyboard.down("w")
+            page.wait_for_timeout(340)
+            page.keyboard.up("w")
+            assert page.evaluate("window.gameDraws") == draws, "Pause should stop drawing"
+            pause(page)
+            # Compare the game's actual attributes against the driver's supported ones.
+            assert page.evaluate("""() => {
+                const probe=document.createElement('canvas').getContext('webgl',{alpha:false,antialias:true});
+                const game=document.getElementById('scene').getContext('webgl').getContextAttributes();
+                return !game.preserveDrawingBuffer&&(!probe?.getContextAttributes().antialias||game.antialias);
+            }""")
+            report_smoothing(page)
             # Scrubbing switches to a fixed preview. A change to light alone
             # never advances the current game or reassigns a book.
             expect(page.locator("#time-mode")).to_have_value("cycle")
-            title = page.locator("#next-title").inner_text()
+            title = page.locator("#next-title").text_content()
             page.locator("#hour").focus()
             page.keyboard.press("Home")
             expect(page.locator("#time-mode")).to_have_value("fixed")
@@ -189,19 +280,22 @@ def run():
             assert page.locator("#level option").count() >= 7
             assert page.locator("#camera option").evaluate_all("(els) => els.map(el => el.value)") == ["first", "third"]
             page.locator("#camera").select_option("third")
-            expect(page.locator("#crosshair")).to_be_hidden()
+            expect(page.locator("#camera")).to_have_value("third")
             page.locator("#camera").select_option("first")
-            expect(page.locator("#crosshair")).to_be_visible()
+            expect(page.locator("#camera")).to_have_value("first")
+            page.keyboard.press("Escape")
+            expect(page.locator("#pause-menu")).to_be_hidden()
             # WASD changes the map's player-marker position; mouse drag changes view.
             marker = """() => {let c=document.querySelector('#map'), d=c.getContext('2d').getImageData(0,0,c.width,c.height).data, x=0,y=0,n=0; for(let i=0;i<d.length;i+=4) if(d[i]===255&&d[i+1]===255&&d[i+2]===255&&d[i+3]===255){x+=(i/4)%c.width;y+=Math.floor(i/4/c.width);n++;} return [Math.round(x/Math.max(1,n)),Math.round(y/Math.max(1,n))];}"""
             page.wait_for_timeout(350)
-            start = page.evaluate(marker)
+            start = player_marker(page, marker)
             page.locator("#scene").focus()
             page.keyboard.down("w")
             page.wait_for_timeout(1300)
             page.keyboard.up("w")
             page.wait_for_timeout(450)
-            assert page.evaluate(marker) != start, "WASD should move the player marker"
+            assert player_marker(page, marker) != start, "WASD should move the player marker"
+            pause(page)
             page.locator("#route-toggle").click()
             expect(page.locator("#route-toggle")).to_have_attribute("aria-pressed", "false")
             page.locator("#route-toggle").click()
@@ -213,9 +307,12 @@ def run():
             expect(page.locator("#dust-toggle")).to_have_attribute("aria-pressed", "true")
             page.locator("#effects-toggle").click()
             expect(page.locator("#effects-toggle")).to_have_attribute("aria-pressed", "false")
+            resume(page)
             retrieve(page, 0)
             # Changing graphics must not reset the current paper, hop count or trail.
             current = page.locator("#current-paper").inner_text()
+            page.keyboard.press("Escape")
+            pause(page)
             page.locator("#graphics").select_option("low")
             ready(page)
             page.wait_for_function("document.querySelector('#scene').width * document.querySelector('#scene').height <= 450000")
@@ -225,26 +322,40 @@ def run():
             ready(page)
             expect(page.locator("#current-paper")).to_have_text(current)
             expect(page.locator("#hop-count")).to_have_text("0")
+            resume(page)
+            page.keyboard.press("j")
             expect(page.locator("#choices .choice").first).to_be_visible()
+            if page.locator("#filter").is_visible():
+                page.locator("#filter").fill("no-such-paper-QXZZ")
+                expect(page.locator("#choices")).to_contain_text("No matching citations")
+                page.locator("#filter").fill("")
             page.locator("#choices .choice").first.click()
             retrieve(page, 1)
             assert not errors, errors
+            page.keyboard.press("Escape")
+            pause(page)
             page.locator("#graphics").select_option("balanced")
             ready(page)
             expect(page.locator("#hop-count")).to_have_text("1")
             # Verify all declared levels can be selected and rendered; no download or navigation.
             labels = page.locator("#level option").all_text_contents()
             for index in range(len(labels)):
+                pause(page,"journey-settings")
                 page.locator("#level").select_option(str(index))
                 ready(page)
                 expect(page.locator("#level-name")).to_contain_text(labels[index].split(" · ")[0])
             assert not errors, errors
+            page.close()
             # Touch-friendly responsive layout and reduced-motion default.
             mobile = browser.new_page(viewport={"width": 360, "height": 780},
                                       is_mobile=True, has_touch=True, reduced_motion="reduce", device_scale_factor=3)
             mobile.on("pageerror", lambda err: errors.append(str(err)))
             mobile.goto(url)
             ready(mobile)
+            expect(mobile.locator("#stick")).to_be_hidden()
+            expect(mobile.locator("#graphics")).to_be_hidden()
+            mobile.locator("#pause").tap()
+            pause(mobile)
             expect(mobile.locator("#time-mode")).to_have_value("fixed")
             expect(mobile.locator("#clock")).to_have_text("08:30")
             expect(mobile.locator("#effects-toggle")).to_have_attribute("aria-pressed", "false")
@@ -253,8 +364,22 @@ def run():
             ready(mobile)
             assert mobile.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
             mobile.locator("#camera").select_option("third")
-            expect(mobile.locator("#crosshair")).to_be_hidden()
-            expect(mobile.locator('[data-move="w"]')).to_be_visible()
+            resume(mobile)
+            start = player_marker(mobile, marker)
+            touch = mobile.context.new_cdp_session(mobile)
+            def swipe(event, points):
+                touch.send("Input.dispatchTouchEvent", {"type":event,"touchPoints":points})
+            swipe("touchStart", [{"x":90,"y":530}])
+            swipe("touchMove", [{"x":90,"y":440}])
+            expect(mobile.locator("#stick")).to_be_visible()
+            mobile.wait_for_timeout(1200)
+            swipe("touchEnd", [])
+            expect(mobile.locator("#stick")).to_be_hidden()
+            assert player_marker(mobile, marker) != start
+            mobile.locator("#open-journal").tap()
+            expect(mobile.locator("#journal")).to_be_visible()
+            assert mobile.locator("#journal").evaluate("el => el.scrollWidth <= el.clientWidth")
+            mobile.close()
             assert not errors, errors
             # A second, large pack and a new level are discovered from data only.
             # Synthetic records exist solely in the intercepted test response.
@@ -282,11 +407,13 @@ def run():
             expect(fixture.locator("#level option")).to_have_count(len(levels["levels"]))
             expect(fixture.locator("#catalogue option")).to_have_count(len(manifest["catalogues"]))
             assert not requests, "Non-selected catalogue should not download"
+            pause(fixture,"journey-settings")
             fixture.locator("#catalogue").select_option("qa-pack")
             ready(fixture)
             expect(fixture.locator("#catalog-info")).to_contain_text("Large collection")
             expect(fixture.locator("#next-title")).to_have_text("Test mathematical paper 0")
             assert requests == ["qa-pack"], requests
+            pause(fixture,"journey-settings")
             fixture.locator("#level").select_option(str(len(levels["levels"])-1))
             ready(fixture)
             expect(fixture.locator("#level-name")).to_contain_text("Test Research Annex")

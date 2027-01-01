@@ -11,7 +11,9 @@ export function resolveProfile(mode,hints={}){
 }
 export function renderSize(cssWidth,cssHeight,dpr,profile,scale=1,maxDimension=4096){
   const w=Math.max(1,cssWidth||1),h=Math.max(1,cssHeight||1),limit=Math.max(1,maxDimension||4096);
-  const ratio=Math.min(Math.max(.01,Math.min(dpr||1,profile.maxDpr)*scale),Math.sqrt(profile.pixels/(w*h)),limit/w,limit/h);
+  // Scale the capped result so a busy GPU can recover even on a 4K display.
+  const ceiling=Math.min(Math.max(.01,Math.min(dpr||1,profile.maxDpr)),Math.sqrt(profile.pixels/(w*h)),limit/w,limit/h);
+  const ratio=ceiling*Math.max(profile.minScale,Math.min(1,scale));
   return [Math.max(1,Math.floor(w*ratio)),Math.max(1,Math.floor(h*ratio))];
 }
 export class AdaptiveQuality{
@@ -25,4 +27,22 @@ export class AdaptiveQuality{
     if(this.fast>=180){this.scale=Math.min(1,this.scale+.06);this.fast=0}
     return this.scale;
   }
+}
+
+// WebGL implementations can decline multisampling or refuse the context.
+export function gameContext(canvas){
+  const options={alpha:false,preserveDrawingBuffer:false,powerPreference:'default'};
+  return canvas.getContext('webgl',{...options,antialias:true})||
+    canvas.getContext('webgl',{...options,antialias:false});
+}
+
+// The three atlases have power-of-two dimensions for WebGL 1. Build these
+// levels at upload time, never in the render loop.
+export function filterAtlas(gl){
+  const target=gl.TEXTURE_2D;
+  gl.generateMipmap(target);
+  gl.texParameteri(target,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(target,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(target,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(target,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
 }

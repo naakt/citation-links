@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {bookArt,decorativeTitle,CLASSICS,FICTIONALS,BINDINGS,ORNAMENTS,CHARACTER_STYLES} from '../../../../lite/play/library-mode/art-data.mjs';
-import {spineUV,ATLAS_COLS,ATLAS_ROWS,CELL_H,CELL_W} from '../../../../lite/play/library-mode/art-textures.mjs';
+import {SPINE_SIZE,spineUV,ATLAS_COLS,ATLAS_ROWS,CELL_H,CELL_W} from '../../../../lite/play/library-mode/art-textures.mjs';
 import {playerModel,characterDetail,writePlayer,writeTome} from '../../../../lite/play/library-mode/character-art.mjs';
 import {buildScholar,STRIDE,JOINTS} from '../../../../lite/play/library-mode/scholars.mjs';
 import {poseScholar} from '../../../../lite/play/library-mode/scholar-motion.mjs';
@@ -13,7 +13,7 @@ import {buildCatalog,LibraryGame,stackCode} from '../../../../lite/play/library-
 const read=p=>JSON.parse(fs.readFileSync(new URL('../../../../lite/play/library-mode/'+p,import.meta.url)));
 test('48 stable original bindings, bounded UVs and explicit decorative provenance',()=>{
  const styles=new Set(),titles=new Set();for(let i=0;i<5000;i++){const a=bookArt(i),b=decorativeTitle(i),uv=spineUV(i);assert.deepEqual(a,bookArt(i));assert.deepEqual(b,decorativeTitle(i));styles.add(a.index);titles.add(b.title);assert.ok(a.index>=0&&a.index<ATLAS_COLS*ATLAS_ROWS);assert.ok(uv.flat().every(x=>x>0&&x<1));assert.ok(b.kind==='classic'?CLASSICS.some(c=>c.title===b.title):FICTIONALS.includes(b.title))}
- assert.equal(styles.size,BINDINGS.length*ORNAMENTS.length);assert.equal(titles.size,CLASSICS.length+FICTIONALS.length);assert.equal(ATLAS_COLS*CELL_W*ATLAS_ROWS*CELL_H*4,1572864);
+ assert.equal(styles.size,BINDINGS.length*ORNAMENTS.length);assert.equal(titles.size,CLASSICS.length+FICTIONALS.length);assert.equal(SPINE_SIZE,512);assert.ok(SPINE_SIZE**2*4/3<ATLAS_COLS*CELL_W*ATLAS_ROWS*CELL_H);
 });
 test('all seven rooms have one bounded atlas mesh, identical pickable slots, and decorative-only works',()=>{
  const levels=validateLevels(read('levels.json')),catalog=buildCatalog(read('catalog.json'));for(const l of levels){const layout=makeLayout(l),uv=buildSpineArtMesh(layout);assert.equal(uv.byteLength,layout.spines.length*120);assert.ok(uv.every(Number.isFinite));const g=new LibraryGame(l,layout,catalog,catalog.challenges[0],219);const decorative=layout.spines.find(f=>g.bookAtUid(f.book.uid).paperIndex===undefined).book;assert.equal(g.bookAtUid(decorative.uid),decorative);assert.equal(g.retrieve(decorative),false);assert.equal(g.current,null);assert.ok(g.selectedBook.title);assert.equal(catalog.papers[g.selectedBook.paperIndex].title,catalog.papers[g.challenge.start].title);assert.ok(layout.spines.some(f=>f.book.kind==='classic'))}

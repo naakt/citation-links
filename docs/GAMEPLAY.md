@@ -41,12 +41,14 @@ On narrow panels, dungeon exits use a roomy two-column layout; branch inspection
 
 ### 3D Library Mode
 
-Choose **Local Play → Other game modes → 3D Library Mode**. This untimed hunt uses the public arXiv collection and has no leaderboard. Pick a library and use **WASD** or the on-screen arrows to move. Drag to look around. Switch between first and third person at any time. **Dust** toggles the drifting specks, including the ones in the stained-glass light shafts.
+Choose **Local Play → Other game modes → 3D Library Mode**. This untimed hunt uses the public arXiv collection and has no leaderboard. Walk with **WASD** or the arrow keys. Drag to look around, or turn with **Q** and **R**. On a touchscreen, drag on the left to walk or on the right to look. Tap a book to inspect it.
+
+The book icon or **J** opens your research journal. **M** opens the floor plan. Use the pause icon or **Esc** to pause. **View & lighting** holds the first- and third-person cameras, graphics, route, lantern, dust, falling books and time settings. **Libraries & challenges** lets you change rooms or start over. **Esc** also closes an open page or clue.
 
 **Day cycle** starts at 08:30 and completes a full day in 12 minutes of play. Morning light comes from the east and evening light from the west. Select **Local time** to follow your device clock. Drag the time slider or focus it and use the arrow keys to switch to **Fixed time**. The clock setting carries across rooms and leaves the paper trail intact. Reduced motion starts at fixed 08:30 and keeps the dust still.
 
-1. Follow the cyan trail or choose **Walk route**. At the shelf, press **E** to inspect the starting book and **E** again to retrieve it. The start costs zero hops.
-2. Select a connected paper. The rules show whether you can follow only references or also citing papers. Nearby scholars give clues when you click their names. Mira knows the row, Theo the call number and Sofia the year.
+1. Follow the cyan trail or choose **Walk route** in the journal. At the shelf, press **E** to inspect the starting book and **E** again to retrieve it. The start costs zero hops.
+2. Select a connected paper. The rules show whether you can follow only references or also citing papers. Face a nearby scholar and press **E** or tap them to ask for a clue. Mira knows the row, Theo the call number and Sofia the year.
 3. Retrieve the selected book to add a hop. Amber marks your trail and violet marks the target. When no route remains, **Retrace to previous paper** lets you walk back along your last hop. That return also counts.
 4. Reach the target to finish. Changing rooms, starting a new challenge or leaving the page ends the current hunt.
 
