@@ -378,7 +378,11 @@ def main(url):
             for page in (a, b):
                 page.goto(url)
                 page.get_by_role("link",name="Multiplayer Room",exact=True).click()
+            expect(a.locator("#queue-count")).to_have_text("0 players waiting at last check.")
             a.locator("#enqueue").click()
+            expect(a.locator("#queue-count")).to_have_text("1 player waiting at last check (including you).")
+            b.reload()
+            expect(b.locator("#queue-count")).to_have_text("1 player waiting at last check.")
             expect(a.locator("#queue-status")).to_be_visible()
             a.locator("#dequeue").click()
             expect(a.locator("#queue-status")).to_be_hidden()

@@ -330,15 +330,25 @@ export function raceRequest(db,player,input,now=Date.now()){
         const nextHost=members(db,code)[0].player;
         db.prepare('UPDATE rooms SET host=? WHERE code=?').run(nextHost,code);
       }
-    }else if(action==='state')exact(input,'action');
-    else{
+    }else if(action==='state'){
+      if(Object.hasOwn(input,'includeQueueCount')){
+        exact(input,'action','includeQueueCount');
+        requireThat(input.includeQueueCount===true);
+      }else exact(input,'action');
+    }else{
       requireThat(row && room?.phase!=='waiting',409);
       act(db,row,input,now);
     }
     const recent=recentScores(db,player);
     const next=standings(db,player,now);
     const waiting=isWaiting(db,player,now);
-    return {race:waiting||next?.phase==='waiting'?null:view(current(db,player,now),now),recent,room:next,waiting};
+    const race=waiting||next?.phase==='waiting'?null:view(current(db,player,now),now);
+    const response={race,recent,room:next,waiting};
+    const showQueue=input.includeQueueCount||['enqueue','dequeue','queue-pulse','leave'].includes(action);
+    if(showQueue&&!next&&race?.status!=='running'&&race?.status!=='starting'){
+      response.queueCount=db.prepare('SELECT count(*) AS n FROM waiting WHERE expires>?').get(now).n;
+    }
+    return response;
   };
   // Synchronous single-process reads need no write lock or WAL transaction.
   return input.action==='state'?work():atomic(db,work);

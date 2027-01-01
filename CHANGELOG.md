@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Show the anonymous 1v1 queue size when opening Multiplayer and during existing queue updates.
+
 - Show a full-room message and a link back to multiplayer options when a private room reaches six players.
 
 - Keep an Online room invitation available to retry when another tab has an active game.

@@ -43,7 +43,7 @@ async function explainJoinConflict(joinUrl){
   }
   $('message').textContent='This room may have started or closed. Try again or ask the host for a new link.';
 }
-async function play(input={action:'state'}){
+async function play(input=mode==='multiplayer'?{action:'state',includeQueueCount:true}:{action:'state'}){
   if(busy){
     if(input.action!=='state')queued=input;
     return;
@@ -368,6 +368,13 @@ function render(state){
   }
   inQueue=waiting;
   if(mode==='multiplayer'){
+    const count=$('queue-count');
+    count.hidden=!Number.isInteger(state.queueCount);
+    if(!count.hidden){
+      const label=state.queueCount===1?'player':'players';
+      const text=state.queueCount+' '+label+' waiting at last check'+(waiting?' (including you).':'.');
+      if(count.textContent!==text)count.textContent=text;
+    }
     $('queue-status').hidden=$('dequeue').hidden=!waiting;
     $('queue-status').textContent=waiting?'Waiting for another anonymous player. Keep this tab open.':'';
     $('enqueue').hidden=$('private').hidden=!!waiting;
