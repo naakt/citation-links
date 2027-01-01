@@ -12,6 +12,7 @@ FROM caddy:2-alpine
 RUN chown root:root /usr/bin/caddy && mkdir -p /data/caddy /config/caddy \
     && chown -R 10001:10001 /data /config
 COPY --from=build /site/play/ /srv/play/
+COPY deploy/vps/menu-entry.mjs /srv/play/vps-menu-entry.mjs
 COPY deploy/vps/Caddyfile /etc/caddy/Caddyfile
 USER 10001:10001
 EXPOSE 8080 8443

@@ -33,6 +33,8 @@ Select **Review my route** after a race, or open the latest dossier from your pl
 4. Every player starts on the same paper with the same destination and server deadline. Standings refresh about every 3 seconds (10 seconds in a background tab), so start visibility can vary by that interval plus network delay. Reload to reconnect. Other members see your generated title, hop count, status and points, never your route.
 5. The highest score wins. Equal scores tie. Unscored players appear last. After quitting or finishing, wait for the remaining players or the five-minute deadline before leaving. The final roster reflects remaining members and expires 15 minutes after launch. Personal results persist separately.
 
+After a private round, players can mark themselves ready or cancel. The host can start the next round in the same room with at least two ready players including the host. Players who sit out keep their result.
+
 This is a single-server game for small groups. There is no public matchmaking directory, rating system, public room listing or chat. To smoke-test a deployment, use two independent browser profiles, join one room, compare destinations, make a move, reload and verify that only the moving player's hop count changed. Quit both races, leave and check that Lite still opens at `/play/` without contacting the online API.
 
 
@@ -58,7 +60,7 @@ Optionally configure `CITATION_CATALOG` through the production read-only catalog
 
 ## Active-edition exploration
 
-Open **Explore Citations/DataSet** from the six-choice main menu, then open the online catalogue. Browse citation hubs, inspect a paper's incoming and outgoing citations, or select two papers and a citation direction to compute the shortest path and one-hop neighbors. The graph starts fitted; zoom and pages show more detail. This is a separate, untimed activity. Finish or leave your current race or waiting/private room first. The authenticated read-only POST endpoint is limited to the bounded active edition, not the full catalogue, with a 4 KiB input limit, 30 requests/minute per identity and 12/second globally. The public Lite explorer remains independent.
+Select **Explore papers and citations** on the player account page to open the active edition. The Online wordmark returns to Online Play. You can also reach the catalogue from **Explore Citations/DataSet** on the six-choice main menu. Browse citation hubs, inspect a paper's incoming and outgoing citations, or select two papers and a citation direction to compute the shortest path and one-hop neighbors. The graph starts fitted; zoom and pages show more detail. This is a separate, untimed activity. Finish or leave your current race or waiting/private room first. The authenticated read-only POST endpoint is limited to the bounded active edition, not the full catalogue, with a 4 KiB input limit, 30 requests/minute per identity and 12/second globally. The public Lite explorer remains independent.
 
 ## Player privacy and deletion
 

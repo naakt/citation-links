@@ -32,6 +32,26 @@ def check_shared_challenge_recovery(page, url, shared, challenge):
     expect(page.locator("#custom-start")).to_be_enabled()
     expect(page.get_by_role("timer")).to_have_count(0)
 
+def check_navigation_contrast(page, url):
+    page.goto(url+"how-to-play.html")
+    for theme in ("light", "dark"):
+        page.emulate_media(color_scheme=theme)
+        for link in page.locator(".online-back, .guide-steps a").all():
+            link.focus()
+            ratio = link.evaluate(r"""el => {
+                const luminance = css => {
+                    const rgb = css.match(/\d+/g).slice(0,3).map(n => Number(n)/255)
+                        .map(n => n <= .04045 ? n/12.92 : ((n+.055)/1.055)**2.4);
+                    return rgb[0]*.2126 + rgb[1]*.7152 + rgb[2]*.0722;
+                };
+                let bg = el;
+                while (getComputedStyle(bg).backgroundColor === 'rgba(0, 0, 0, 0)') bg = bg.parentElement;
+                const a=luminance(getComputedStyle(el).color), b=luminance(getComputedStyle(bg).backgroundColor);
+                return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+            }""")
+            assert ratio >= 4.5, (theme, link.inner_text(), ratio)
+    page.emulate_media(color_scheme="light")
+
 def check_paper_history(page, url):
     page.goto(url+"explore.html#paper")
     expect(page.get_by_role("button", name="Inspect paper").first).to_be_visible()
@@ -42,15 +62,20 @@ def check_paper_history(page, url):
     page.locator("#search-next").click()
     expect(page.locator("#search-page")).to_contain_text("2 /")
     before = page.locator("#search-results strong").all_text_contents()
-    page.get_by_role("button", name="Inspect paper").first.click()
-    expect(page.locator("#result-title")).to_have_text(before[0])
+    choice = page.get_by_role("button", name="Inspect paper").nth(2)
+    choice.focus()
+    prior_scroll = page.evaluate("scrollY")
+    choice.press("Enter")
+    expect(page.locator("#result-title")).to_have_text(before[2])
     bookmark = page.url
     page.go_back()
+    expect(choice).to_be_focused()
+    assert abs(page.evaluate("scrollY") - prior_scroll) < 3
     expect(page.locator("#query")).to_have_value("a")
     expect(page.locator("#search-page")).to_contain_text("2 /")
     assert page.locator("#search-results strong").all_text_contents() == before
     page.go_forward()
-    expect(page.locator("#result-title")).to_have_text(before[0])
+    expect(page.locator("#result-title")).to_have_text(before[2])
     retired = re.sub(r"edition=[^&]+", "edition=retired-edition", bookmark)
     page.goto(retired)
     expect(page.locator("#explore-status")).to_contain_text("edition has changed")
@@ -81,7 +106,15 @@ def main(url):
                     print("Online boot status:", page.locator("#message").inner_text(), "page errors:", errors, "HTTP failures:", failed_http)
                     raise
                 expect(page.locator("input[type=password]")).to_have_count(0)
-                expect(page.locator("main a")).to_have_count(4)  # Guide and the three modes.
+                expect(page.locator("main a")).to_have_count(4)
+                page.locator("#welcome").click()
+                page.get_by_role("link", name="Explore papers and citations").click()
+                expect(page).to_have_url(url + "explore.html")
+                for path in ("explore.html", "privacy.html", "solo.html"):
+                    if not page.url.endswith(path):
+                        page.goto(url + path)
+                    page.get_by_role("link", name="Research Race Online main menu", exact=True).click()
+                    expect(page).to_have_url(url)
                 expect(page.locator("main button, main select, main input, main details")).to_have_count(0)
                 choices = page.locator("#menu > a")
                 expect(choices).to_have_count(3)
@@ -207,6 +240,14 @@ def main(url):
             expect(a.locator(".race-destination")).to_have_text(b.locator(".race-destination").inner_text())
             for page in (a, b):
                 page.get_by_role("button", name="Quit race").click()
+            for page in (a,b):
+                expect(page.locator("#rematch-panel")).to_be_visible(timeout=15000)
+                page.locator("#ready").click()
+            expect(a.locator("#ready-count")).to_have_text("2 of 2 ready", timeout=15000)
+            a.locator("#rematch").click()
+            for page in (a,b):
+                expect(page.locator(".choice").first).to_be_visible(timeout=15000)
+                page.get_by_role("button", name="Quit race").click()
             for page in (a, b):
                 expect(page.locator("#phase")).to_have_text("Final scores",timeout=15000)
                 page.locator("#leave").click()
@@ -319,9 +360,14 @@ def main(url):
             assert a.evaluate("document.documentElement.scrollWidth <= innerWidth")
             node = a.locator("#explore-graph .hub-node").first
             node.focus()
-            node.press("Enter")
+            node.press("ArrowRight")
+            second = a.locator("#explore-graph .hub-node").nth(1)
+            expect(second).to_be_focused()
+            second.press("Tab")
+            expect(a.locator("#node-open")).to_be_focused()
+            second.focus()
             title = a.locator("#node-title").inner_text()
-            a.locator("#node-open").click()
+            second.press("Enter")
             expect(a.locator("#result-title")).to_have_text(title)
             assert "#paper?edition=" in a.url
             a.reload()
@@ -338,13 +384,13 @@ def main(url):
             expect(a.locator("#result-title")).to_contain_text("shortest path")
             expect(a.locator("#explore-graph .hub-node").first).to_be_visible()
             a.goto(url+"how-to-play.html")
-            a.get_by_role("link", name="Try the four-hop guided race").click()
+            a.get_by_role("link", name="Try the four-hop guided race in Lite").click()
             expect(a.get_by_text("Start the practice race", exact=True)).to_be_visible()
             a.locator("#start-button").click()
             expect(a.get_by_text("Step 2 of 6", exact=True)).to_be_visible()
             a.goto(url+"account.html")
             a.locator("#settings summary").click()
-            a.get_by_role("link", name="My browser bibliography").click()
+            a.get_by_role("link", name="My Lite bibliography").click()
             expect(a.locator("#bibliography-details")).to_have_attribute("open", "")
             expect(a.locator("#bibliography-details > summary")).to_be_focused()
             # Start directly from help or exploration. Another tab cannot replace the race.
@@ -379,6 +425,22 @@ def main(url):
             expect(d.locator("#privacy-status")).to_contain_text("Online data deleted")
             d.reload()
             expect(d.locator("#privacy-status")).to_contain_text("No active online identity")
+            # The online-enabled main menu can start or resume without visiting a mode page.
+            start_guest = browser.new_context(ignore_https_errors=True)
+            landing = start_guest.new_page()
+            landing.goto(url.replace("/online/", "/play/"))
+            landing.get_by_role("button", name="Play a 5-minute race").click()
+            expect(landing.get_by_role("timer")).to_be_visible()
+            race_id = landing.evaluate("""async()=> (await (await fetch('./race',{
+                method:'POST',headers:{'Content-Type':'application/json'},referrerPolicy:'same-origin',
+                body:JSON.stringify({action:'state'})})).json()).race.id""")
+            landing.goto(url.replace("/online/", "/play/"))
+            landing.get_by_role("button", name="Resume race").click()
+            expect(landing.get_by_role("timer")).to_be_visible()
+            assert landing.evaluate("""async()=> (await (await fetch('./race',{
+                method:'POST',headers:{'Content-Type':'application/json'},referrerPolicy:'same-origin',
+                body:JSON.stringify({action:'state'})})).json()).race.id""") == race_id
+            start_guest.close()
             c = browser.new_context(ignore_https_errors=True).new_page()
             urls = []
             c.on("request", lambda r: urls.append(r.url))
@@ -387,6 +449,7 @@ def main(url):
             assert not any("/online/" in request for request in urls)
             check_shared_challenge_recovery(b.context.new_page(), url, shared, shared_id)
 
+            check_navigation_contrast(b, url)
             check_paper_history(a, url)
             assert not errors, errors
             print("Online mobile/desktop queue, isolation, resume, scores and Lite smoke passed")

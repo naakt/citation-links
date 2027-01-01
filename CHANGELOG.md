@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Keep the Online logo within Online Play, link directly to the active paper explorer, and label links to Lite practice and bibliography.
+
+- Prepare a 123,990-paper Online catalogue with 991,607 citations and 35,000 playable links.
+
 - Send “Choose a challenge” to the Online play menu, give the walkthrough link its own row, and shade guided practice in Reading Room green.
 
 - Keep a custom race’s pace comparison on reconnect, resume daily challenges on the Solo Race page, and reuse reachability results between moves.
@@ -12,15 +16,21 @@
 
 - Restore the Online paper search and results page with Back, and offer a way to recover when a bookmarked paper is unavailable.
 
+- Open catalogue graph nodes with Enter, browse with arrow keys, and restore the focused paper and scroll position when returning to explorer results. Show citation direction on each race choice.
+
 - Page through six Dungeon doors with Left and Right, or enable scaling to show up to 24 citations per page.
 
 - Require a new challenge selection when a shared Online race link is invalid or retired.
 
 - Show hop history during races and add a separate confirmation button beneath the Branching Tree preview.
 
+- Play another private race in the same room with the friends who mark themselves ready.
+
 - Expand Fog Atlas rows and columns for papers with more than ten playable citations. Tiles show mock compass bearings in Lite and online races.
 
 - Open catalogue hubs and paper choices immediately, bookmark a paper in its edition, and reach guided practice and browser bibliography settings directly from online play.
+
+- Start a five-minute ranked race or resume the current game from the main menu on an online-enabled VPS.
 
 - Use the Lite reading-room controls throughout online play and citation exploration. Inspect a graph node, zoom its neighborhood, or follow a paper from any explorer result.
 
