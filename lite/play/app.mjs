@@ -402,6 +402,7 @@ document.addEventListener('keydown',event=>{
   event.preventDefault();targets[next]?.focus();
 });
 function lockSetup(){
+  $('page-loading').hidden=!loading;
   $('quick-play').disabled=loading||practice||!baseEntry||view!=='setup';
   const blocked=loading||!model||!selected;
   $('preview-papers').hidden=blocked;

@@ -22,7 +22,12 @@ let controller=null,generation=0,requestedPaper=null,currentNeighbor=null,pinned
 let nodeElements=new Map(),edgeElements=[];
 const meta=p=>[p.authors||'Authors unavailable',p.year||'Year unavailable'].join(' · ');
 const relation=n=>n.outgoing&&n.incoming?'Reciprocal: each paper cites the other.':n.outgoing?'Outgoing reference: the selected paper cites this paper.':'Incoming citation: this paper cites the selected paper.';
-function status(message,retry=false){$('paper-status').textContent=message;$('paper-retry').hidden=!retry;}
+function status(message,{loading=false,retry=false}={}){
+  const line=$('paper-status');
+  line.classList.toggle('book-loading',loading);
+  line.textContent=message;
+  $('paper-retry').hidden=!retry;
+}
 function writeLocation(id=null){
   const url=new URL(location.href);
   url.search='';
@@ -140,17 +145,17 @@ async function loadGraph(){
   controller?.abort();controller=new AbortController();const gen=++generation;
   const entry=entries.find(x=>x.id===$('paper-dataset').value);if(!entry)return;
   model=null;index=[];searchPage=0;clearSelection();$('paper-search').disabled=true;$('paper-search-results').hidden=true;
-  status('Loading and verifying snapshot…');
+  status('Loading and verifying snapshot…',{loading:true});
   try{
     const next=await fetchExplorationGraph(entry,controller.signal);if(gen!==generation)return;
     model=next;index=paperSearchIndex(model);$('paper-search').disabled=false;
     status(entry.paperCount+' papers · '+entry.edgeCount+' citation links'+(entry.corpus==='demo'?' · Fictional practice':entry.active?' · Verified snapshot':' · Archived snapshot'));
     renderSearch();$('paper-search-results').open=true;
     if(requestedPaper){if(model.papers.has(requestedPaper))selectPaper(requestedPaper);else{$('paper-selection-message').textContent='The requested paper is not in this collection. Choose another paper.';requestedPaper=null;writeLocation();}}
-  }catch(err){if(gen!==generation)return;model=null;clearSelection();$('paper-search').disabled=true;$('paper-search-results').hidden=true;status(err.message||'Snapshot unavailable.',true);}
+  }catch(err){if(gen!==generation)return;model=null;clearSelection();$('paper-search').disabled=true;$('paper-search-results').hidden=true;status(err.message||'Snapshot unavailable.',{retry:true});}
 }
 async function init(){
-  $('paper-dataset').disabled=true;$('paper-search').disabled=true;status('Loading catalogue…');
+  $('paper-dataset').disabled=true;$('paper-search').disabled=true;status('Loading catalogue…',{loading:true});
   try{
     entries=await fetchExplorationManifest();
     const select=$('paper-dataset');select.replaceChildren();
@@ -160,7 +165,7 @@ async function init(){
     select.value=selected.id;requestedPaper=!requested||requested===selected.id?params.get('paper'):null;
     if(requested&&requested!==selected.id)$('paper-selection-message').textContent='The requested collection is unavailable. Showing the active collection.';
     select.disabled=false;await loadGraph();
-  }catch(err){status(err.message||'Catalogue unavailable.',true);}
+  }catch(err){status(err.message||'Catalogue unavailable.',{retry:true});}
 }
 $('paper-dataset').addEventListener('change',()=>{requestedPaper=null;$('paper-search').value='';$('paper-selection-message').textContent='';writeLocation();loadGraph();});
 $('paper-search').addEventListener('input',()=>{searchPage=0;$('paper-search-results').open=true;renderSearch();});
