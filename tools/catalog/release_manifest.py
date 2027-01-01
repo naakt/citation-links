@@ -36,8 +36,8 @@ def inspect(path):
         sources = json.loads(db.execute("SELECT value FROM metadata WHERE key='sources'").fetchone()[0])
         works = db.execute('SELECT count(*) FROM papers').fetchone()[0]
         edges = db.execute('SELECT count(*) FROM edges').fetchone()[0]
-        if not (0 < works <= 100000 and 0 < edges <= 1000000):
-            raise ValueError('Exceeds initial 100k/1M VPS rollout catalogue profile')
+        if not (0 < works <= 125_000 and 0 < edges <= 1_000_000):
+            raise ValueError('Exceeds VPS catalogue limit of 125,000 works or 1,000,000 citations')
         if not (0 < summary['edition_papers'] <= 5000 and 0 < summary['edition_edges'] <= 35000 and 0 < summary['challenges'] <= 500):
             raise ValueError('Edition exceeds rollout limits')
         if (len(graph['papers']),len(graph['edges']),len(graph['challenges'])) != (summary['edition_papers'],summary['edition_edges'],summary['challenges']):

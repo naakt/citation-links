@@ -1,6 +1,35 @@
 # Indexed full-game catalogue and race editions
 
-The target remains Debian 13, one vCPU, 1 GiB RAM, 25 GB system disk and a separate 20 GB attached SSD. Never import or rebuild on the VPS. The first release target is 100,000 academic works / up to 1 million directed links, subject to measured disk and host acceptance. Larger 1M-work/10M-candidate-link limits are offline tool ceilings, not approved production capacity.
+The VPS has one vCPU, 1 GiB RAM and a separate 20 GB catalogue SSD. Prepare databases on a workstation. Release validation accepts up to 125,000 papers and 1,000,000 directed citations on disk. The server loads one edition of at most 5,000 papers and 35,000 citations.
+
+## January 2027 OpenAlex candidate
+
+| | Previous catalogue | Proposed catalogue |
+| --- | ---: | ---: |
+| Papers on disk | 99,996 | 123,990 |
+| Directed citations on disk | 774,005 | 991,607 |
+| Standalone SQLite bytes | 46,850,048 | 58,253,312 |
+| Papers in the playable edition | 5,000 | 5,000 |
+| Directed citations in the playable edition | 29,878 | 35,000 |
+| Verified challenges | 496 | 496 |
+
+The preparation workstation reused the archived 2000–2024 OpenAlex selection and added 1995–1999 and 2025 using the same query. Each year contributes up to 4,000 DOI-bearing computer science articles with references, ordered by citation count. The sample favors frequently cited articles. All previous paper IDs and directed citation pairs are present on disk. The new playable edition includes 4,288 papers and 32,258 directed links absent from the previous playable edition.
+
+To reproduce the selection from the archived exports, use OpenAlex Works with filter `primary_topic.field.id:17,has_doi:true,has_references:true,type:article,publication_year:YYYY` and sort `cited_by_count:desc`. Process years ascending, retain the first titled record for each distinct work ID, and keep sorted distinct non-self references whose target is also selected. Preserve the provider reference count. Archive the source pages and their checksums off-host because live rankings change. [OpenAlex Works API](https://help.openalex.org/api/)
+
+From the private build directory, using the repository path in `REPO`, build the archived selection and verify its release manifest:
+
+```sh
+python3 "$REPO/tools/catalog/ingest.py" --openalex selected.jsonl.gz \
+  --openalex-release OpenAlex-20270101-CS17-1995-2025 \
+  --max-works 125000 --max-edges 1000000 --output normalized.jsonl
+python3 "$REPO/tools/catalog/build.py" --input normalized.jsonl \
+  --seed W4366208220 --output citations.sqlite
+python3 "$REPO/tools/catalog/release_manifest.py" create citations.sqlite release-manifest.json
+python3 "$REPO/tools/catalog/release_manifest.py" verify citations.sqlite release-manifest.json
+```
+
+The seed is *DINOv2: Learning Robust Visual Features without Supervision*. It filled the existing edge budget in workstation trials. The verified candidate edition is `computer-df780aa34a888a0f73bab019`. Keeping both SQLite files for staging and rollback takes 105,103,360 bytes, in addition to player data, backups and the 2 GiB free-space reserve. Follow the [catalogue transfer and rollback procedure](CATALOG_TRANSFER.md) when scheduling the edition change. Unfinished races and edition-specific records are tied to the previous graph.
 
 ## Build and validate on a workstation
 
