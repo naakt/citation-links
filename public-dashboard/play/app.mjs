@@ -130,6 +130,7 @@ const touch=()=>interaction==='touch';
 let graphText=null,graphTextPage=0;
 let graphOpen=false,loadAbort=null,linkFrame=0,lastLinkRender=null,lastGraphRender=null;
 let linkRenderRevision=0;
+let fogGrid={};
 let citationPreference='list',citationState=null,alternateChoices=null,fogRace=false,fogReturnDirection=null;
 function setCitationPreference(requested){
   // Fog must be chosen before the race; switching views would disclose the map.
@@ -961,6 +962,7 @@ function startRace(){
   raceSaveEpoch=readPolicy(storage)?.epoch??null;raceStartDate=new Date();activeGhost=$('ghost-enabled').checked?setupGhost():null;
   activeVisual=chosenVisual;visualOpacity=['20','30','45'].includes($('visual-opacity').value)?$('visual-opacity').value:'30';
   race={...race,visualGhost:!!activeVisual};
+  fogGrid={};
   fogRace=!practice&&citationPreference==='fog';fogReturnDirection=null;
   visualRecorder=!practice&&!fogRace&&!activeVisual&&$('visual-record').checked&&visualScope()&&supportsLocalWrites(locks)&&maySave(storage,raceSaveEpoch)?createVisualRecorder(model,race.duration):null;
   $('visual-record').checked=false;
@@ -1169,11 +1171,12 @@ function renderLinks(){
   alternateChoices=null;
   if(mode!=='list'){
     if(citationState?.race!==race||citationState.query!==query||citationState.mode!==mode)citationState={race,query,mode,page:0,inspect:null};
-    const ctx=citationContext(model,race,filtered,mode,citationState.page);
+    const ctx=citationContext(model,race,filtered,mode,citationState.page,fogGrid);
     citationState.page=ctx.page.index;
     const rerender=(changes,focus)=>{Object.assign(citationState,changes);renderLinks();if(focus)(links.querySelector(focus)||links.querySelector('[data-paper-id], [data-inspect-id]'))?.focus();};
     links.replaceChildren();
     CITATION_VIEWS[mode].render(links,ctx,{card:renderChoiceCard,inspect:citationState.inspect,returnDirection:fogReturnDirection,
+      resize:(size,key)=>{fogGrid=size;rerender({page:0},'[data-atlas-size="'+key+'"]');},
       page:(index,side)=>rerender({page:index,inspect:null},'[data-citation-page="'+side+'"]:not(:disabled)' ),
       select:id=>rerender({inspect:id},'[data-preview-commit]'),
       clear:()=>rerender({inspect:null},'[data-inspect-id]')});

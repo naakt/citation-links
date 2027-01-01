@@ -29,18 +29,39 @@ const FOG_DIRECTIONS=Object.freeze({
   west:['W','West','←','east'],east:['E','East','→','west'],
   southwest:['SW','Southwest','↙','northeast'],south:['S','South','↓','north'],southeast:['SE','Southeast','↘','northwest'],
 });
-const FOG_GRID=Object.freeze(['northwest','north','northeast','west','center','east','southwest','south','southeast']);
-const FOG_PRIORITY=Object.freeze(['north','east','south','west','northeast','southeast','southwest','northwest']);
+const FOG_PRIORITY=['north','east','south','west','northeast','southeast','southwest','northwest'];
+const FOG_SIZES=[3,5,7];
 export function fogOppositeDirection(direction){return Object.hasOwn(FOG_DIRECTIONS,direction)?FOG_DIRECTIONS[direction][3]:null;}
-/** Local graph neighborhood, not a globally embeddable spatial graph.
- * Keep a legal return opposite the entry direction; fill other slots in a
- * deterministic cardinal-first order, leaving empty cells non-interactive. */
-export function fogCompass(page,returnDirection=null){
-  const slots=new Map();
-  if(page.pinned)slots.set(fogOppositeDirection(returnDirection)?returnDirection:'west',page.pinned);
-  const free=FOG_PRIORITY.filter(direction=>!slots.has(direction));
-  for(const [i,item] of page.items.entries())if(i<free.length)slots.set(free[i],item);
-  return FOG_GRID.map(direction=>({direction,item:slots.get(direction)??null}));
+export function fogDimensions(count,requested={}){
+  const valid=value=>count>10 && FOG_SIZES.includes(value)?value:3;
+  const rows=valid(requested.rows),columns=valid(requested.columns);
+  const expanded=rows>3 || columns>3;
+  // The outer corners of an expanded chart mark its fog boundary.
+  return {rows,columns,expanded,capacity:rows*columns-1-(expanded?4:0)};
+}
+export function fogCompass(page,returnDirection=null,dimensions=fogDimensions(0)){
+  const {rows,columns,expanded}=dimensions;
+  const cells=[];
+  for(let row=0;row<rows;row++){
+    for(let column=0;column<columns;column++){
+      const x=column-(columns-1)/2,y=(rows-1)/2-row;
+      const vertical=y>0?'north':y<0?'south':'';
+      const horizontal=x>0?'east':x<0?'west':'';
+      const direction=vertical+horizontal || 'center';
+      const bearing=direction==='center'?null:(Math.round(Math.atan2(x,y)*180/Math.PI)+360)%360;
+      const boundary=expanded && Math.abs(x)===(columns-1)/2 && Math.abs(y)===(rows-1)/2;
+      cells.push({row,column,direction,bearing,boundary,distance:x*x+y*y,item:null});
+    }
+  }
+  const slots=cells.filter(c=>c.direction!=='center' && !c.boundary)
+    .sort((a,b)=>a.distance-b.distance || FOG_PRIORITY.indexOf(a.direction)-FOG_PRIORITY.indexOf(b.direction));
+  if(page.pinned){
+    const pinned=slots.find(c=>c.direction===(fogOppositeDirection(returnDirection)?returnDirection:'west'));
+    pinned.item=page.pinned;
+  }
+  const free=slots.filter(c=>!c.item);
+  page.items.forEach((item,i)=>{if(free[i])free[i].item=item;});
+  return cells;
 }
 function fogHash(from,id){
   let hash=2166136261;
@@ -69,11 +90,12 @@ export function citationPage(filtered,index,size,pin=null){
 export function activeCitationView(requested,{practice=false,visual=false}={}){
   return !practice&&!visual&&Object.hasOwn(CITATION_VIEWS,requested)?requested:'list';
 }
-export function citationContext(model,race,filtered,mode,index=0){
+export function citationContext(model,race,filtered,mode,index=0,requestedGrid={}){
   const memory=raceMemory(race),config=CITATION_VIEWS[mode];
   const ordered=mode==='fog'?fogOrder(filtered,race):filtered;
-  const page=citationPage(ordered,index,config?.size??60,config?.pinPrevious?memory.previous:null);
-  return {model,race,filtered,memory,page,current:model.papers.get(race.current)};
+  const grid=mode==='fog'?fogDimensions(filtered.length,requestedGrid):null;
+  const page=citationPage(ordered,index,grid?.capacity??config?.size??60,config?.pinPrevious?memory.previous:null);
+  return {model,race,filtered,memory,page,grid,current:model.papers.get(race.current)};
 }
 function marker(ctx,id){return id===ctx.memory.previous?'↶ Previous paper':ctx.memory.seen.has(id)?'✓ Visited':'Unvisited';}
 function card(ctx,ui,item){const b=ui.card(item),seen=ctx.memory.seen.has(item.paper.id);b.append(el('small',marker(ctx,item.paper.id),'citation-visit'+(seen?'':' citation-unvisited')));if(seen)b.classList.add('citation-visited');return b;}
@@ -112,7 +134,24 @@ function routeMemory(ctx,cls='citation-route'){
 function fogAtlas(root,ctx,ui){
   const grid=el('div',undefined,'citation-atlas');
   grid.setAttribute('role','group');grid.setAttribute('aria-label','Fog Atlas citation compass');
-  for(const {direction,item} of fogCompass(ctx.page,ui.returnDirection)){
+  const {rows,columns,expanded}=ctx.grid;
+  grid.style.setProperty('--atlas-columns',columns);
+  grid.dataset.expanded=String(expanded);
+  if(ctx.filtered.length>10){
+    const settings=el('div',undefined,'atlas-settings');
+    for(const [key,label] of [['rows','Rows'],['columns','Columns']]){
+      const wrapper=el('label',label),select=el('select');
+      select.dataset.atlasSize=key;select.setAttribute('aria-label',label);
+      for(const size of FOG_SIZES){
+        const option=el('option',String(size));option.value=String(size);select.append(option);
+      }
+      select.value=String(ctx.grid[key]);
+      select.onchange=()=>ui.resize({...ctx.grid,[key]:Number(select.value)},key);
+      wrapper.append(select);settings.append(wrapper);
+    }
+    root.append(settings);
+  }
+  for(const {row,column,direction,bearing,item} of fogCompass(ctx.page,ui.returnDirection,ctx.grid)){
     if(direction==='center'){
       const current=el('div',undefined,'citation-atlas-tile citation-atlas-current');
       current.dataset.atlasCenter='true';
@@ -128,10 +167,10 @@ function fogAtlas(root,ctx,ui){
     const visited=fogVisited(ctx.race,item.paper.id),target=ctx.race.targetHint&&item.paper.id===ctx.race.challenge.target;
     const previous=item.paper.id===ctx.memory.previous,relation=item.relation==='Reference'?'Reference':item.relation==='Citing paper'?'Citing paper':'Mutual citation';
     const tile=el('button',undefined,'link-button citation-atlas-link'+(visited?' citation-atlas-known citation-visited':'')+(previous?' citation-atlas-return':'')+(target?' is-target':''));
-    tile.type='button';tile.dataset.paperId=item.paper.id;tile.dataset.atlasDirection=direction;
+    tile.type='button';tile.dataset.row=row;tile.dataset.column=column;tile.dataset.paperId=item.paper.id;tile.dataset.atlasDirection=direction;
     if(!visited)tile.dataset.atlasFrontier='true';
-    tile.setAttribute('aria-label',label+': '+item.paper.title+' · '+relation+' · '+marker(ctx,item.paper.id)+(target?' · Target':''));
-    tile.append(el('span',arrow+' '+short,'citation-compass'),el('strong',item.paper.title,'citation-atlas-paper'),el('small',relation,'relation'),el('small',marker(ctx,item.paper.id)+(target?' · TARGET':''),'citation-visit'+(visited?'':' citation-unvisited')));
+    tile.setAttribute('aria-label',label+' '+bearing+' degrees (mock bearing): '+item.paper.title+' · '+relation+' · '+marker(ctx,item.paper.id)+(target?' · Target':''));
+    tile.append(el('span',arrow+' '+short+' · '+bearing+'°','citation-compass'),el('strong',item.paper.title,'citation-atlas-paper'),el('small',relation,'relation'),el('small',marker(ctx,item.paper.id)+(target?' · TARGET':''),'citation-visit'+(visited?'':' citation-unvisited')));
     grid.append(tile);
   }
   grid.addEventListener('keydown',event=>{
@@ -140,9 +179,24 @@ function fogAtlas(root,ctx,ui){
       {ArrowUp:'north',ArrowRight:'east',ArrowDown:'south',ArrowLeft:'west'}[event.key];
     if(!direction)return;
     event.preventDefault();
+    if(expanded){
+      const current=event.target.closest('button[data-row]');
+      if(!current)return;
+      const dx=Number(direction.includes('east'))-Number(direction.includes('west'));
+      const dy=Number(direction.includes('south'))-Number(direction.includes('north'));
+      let row=Number(current.dataset.row)+dy,column=Number(current.dataset.column)+dx;
+      while(row>=0 && row<rows && column>=0 && column<columns){
+        const next=grid.querySelector('button[data-row="'+row+'"][data-column="'+column+'"]');
+        if(next){next.focus();break;}
+        row+=dy;column+=dx;
+      }
+      return;
+    }
     const tile=grid.querySelector('button[data-atlas-direction="'+direction+'"]');if(tile&&!event.repeat)tile.click();
   });
-  root.append(el('p','Tap a compass tile or use arrow keys to travel. Diagonals: click, Enter or number pad. The next ring appears only after a hop.','muted small'),paging(ctx,ui),grid,routeMemory(ctx));
+  const frame=el('div',undefined,'atlas-frame');frame.append(grid);
+  const instruction=expanded?'Scroll to explore the chart. Arrows focus a tile. Enter follows it.':'Tap a tile or use arrow keys to travel. Use the number pad for diagonals.';
+  root.append(el('p',instruction+' Mock bearings show tile positions. Shaded cells are fog.','muted small'),paging(ctx,ui),frame,routeMemory(ctx));
 }
 function subway(root,ctx,ui){
   const journey=routeMemory(ctx,'citation-subway-history');

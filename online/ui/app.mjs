@@ -84,6 +84,7 @@ async function play(input={action:'state'}){
 $('start').onclick=()=>play({action:'start'});
 $('daily').onclick=()=>play({action:'daily'});
 $('guide-start').onclick=openGuide;
+let fogGrid={};
 let viewMode='list',viewRaceId=null,returnDirection=null;
 function setupView(){
   const view=$('citation-view').value;
@@ -188,7 +189,7 @@ function updateRoute(race){
 }
 function renderChoices(panel,serverRace,submit){
   const data=projection(serverRace),{choices,race,model}=data;
-  if(viewRaceId!==serverRace.id){viewRaceId=serverRace.id;viewMode=serverRace.presentation;returnDirection=null;}
+  if(viewRaceId!==serverRace.id){viewRaceId=serverRace.id;fogGrid={};viewMode=serverRace.presentation;returnDirection=null;}
   const locked=serverRace.presentation==='fog';
   if(locked)viewMode='fog';
   const label=element('label','Citation view');label.htmlFor='race-view';
@@ -225,8 +226,9 @@ function renderChoices(panel,serverRace,submit){
     controls.textContent=filtered.length+' of '+choices.length+' legal links';
     field.dataset.citationView=viewMode;field.replaceChildren();paging.hidden=true;
     if(viewMode!=='list'){
-      const ctx=citationContext(model,race,filtered,viewMode,index);index=ctx.page.index;
+      const ctx=citationContext(model,race,filtered,viewMode,index,fogGrid);index=ctx.page.index;
       CITATION_VIEWS[viewMode].render(field,ctx,{card,page:n=>{index=n;clear();},returnDirection,
+        resize:(size,key)=>{fogGrid=size;index=0;clear();field.querySelector('[data-atlas-size="'+key+'"]')?.focus();},
         canInspect:serverRace.canInspect,inspect,select:inspectChoice,clear,preview:id=>id===inspect?preview:null});
       if(!filtered.length&&viewMode!=='fog')field.append(element('p','No matching legal links.'));
     }else{
