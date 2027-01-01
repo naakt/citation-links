@@ -53,6 +53,17 @@ function updateSelection(){
   $('end-paper').textContent='Destination: '+(endPaper?.title??'not selected');
   $('path-go').disabled=!startPaper||!endPaper;
 }
+// Keep the Back entry current after the player returns from inspecting a paper.
+function updatePathHistory(changes){
+  const saved=history.state?.exploration;
+  if(currentMode()!=='path'||!saved||Object.keys(changes).every(key=>saved[key]===changes[key]))return;
+  history.replaceState({exploration:{...saved,...changes,origin:null,paperId:null,y:window.scrollY,graphX:0}},'');
+}
+function changePath(){
+  invalidateResult();
+  updateSelection();
+  updatePathHistory({startPaper,endPaper,direction:$('direction').value,action:null,resultPage,segment});
+}
 let searchPageCount=0;
 function updateSearchPaging(loading=false){
   $('search-prev').disabled=loading||searchPageCount===0||searchPage===0;
@@ -72,6 +83,8 @@ async function search(query=lastQuery,page=searchPage){
   searchPageCount=data.count;
   if(mode==='paper'&&!paperPin()){
     history.replaceState({paperSearch:{query:lastQuery,page:searchPage}},'');
+  }else if(mode==='path'){
+    updatePathHistory({lastQuery,draft:$('query').value,searchPage});
   }
   $('search-results').replaceChildren(...data.items.map(p=>{
     const row=el('div');row.className='explore-paper';row.append(el('strong',p.title),el('p',metadata(p)));
@@ -80,7 +93,7 @@ async function search(query=lastQuery,page=searchPage){
       inspect.dataset.paperId=p.id;
       row.append(inspect);
     }
-    else row.append(button('Use as start',()=>{if(busy)return;startPaper=p;invalidateResult();updateSelection();}),button('Use as destination',()=>{if(busy)return;endPaper=p;invalidateResult();updateSelection();}));
+    else row.append(button('Use as start',()=>{if(busy)return;startPaper=p;changePath();}),button('Use as destination',()=>{if(busy)return;endPaper=p;changePath();}));
     return row;
   }));
   if(!data.total)$('search-results').append(el('p','No matching papers.'));
@@ -166,6 +179,7 @@ async function show(action){
   resultAction=action;$('explore-result').hidden=false;
   $('segment-controls').hidden=action!=='path'||!data.reachable;
   const list=$('explore-list');list.replaceChildren();list.start=1;
+  if(action==='path')updatePathHistory({action,resultPage:data.index??0,segment:data.segment??0});
   if(action==='path'&&!data.reachable){$('result-title').textContent='No valid path';$('result-detail').textContent='No route exists in this citation direction.';$('explore-graph').replaceChildren();$('network-view').hidden=true;$('result-prev').disabled=$('result-next').disabled=true;$('result-page').textContent='';return;}
   resultPage=data.index;const pages=data.count;
   $('result-page').textContent=(resultPage+1)+' / '+pages;
@@ -244,7 +258,8 @@ async function mode(load=true){
   }
 }
 window.addEventListener('hashchange',()=>{if(!$('explorer').hidden)mode();});
-$('direction').onchange=invalidateResult;$('minimum').onchange=invalidateResult;
+$('direction').onchange=()=>{if(currentMode()==='path')changePath();else invalidateResult();};
+$('minimum').onchange=invalidateResult;
 $('search-form').onsubmit=e=>{
   e.preventDefault();
   controller?.abort();controller=null;busy=false;
