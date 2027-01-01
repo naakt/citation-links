@@ -68,11 +68,22 @@ def check_path_edits_after_back(page, url):
     page.get_by_role("button", name="Use as destination").nth(1).click()
     page.locator("#path-go").click()
     node = page.locator("#explore-graph .hub-node").first
+    page.locator("#explore-zoom-in").click()
+    page.locator("#explore-zoom-in").click()
+    node.focus()
+    viewport = page.locator("#explore-graph").locator("..")
+    viewport.evaluate("el => el.scrollTo(82, 91)")
+    offsets = viewport.evaluate("el => [el.scrollLeft, el.scrollTop]")
+    assert offsets[0] > 0
     node.press("Enter")
     expect(page).to_have_url(re.compile(r"#paper\?"))
+    expect(page.locator("#result-title")).to_be_focused()
+    expect(page.locator("#explore-zoom-level")).to_have_text("Fit")
     expect(switch).to_have_attribute("href", "/play/paper.html")
     page.go_back()
     expect(node).to_be_focused()
+    expect(page.locator("#explore-zoom-level")).to_have_text("200%")
+    assert viewport.evaluate("el => [el.scrollLeft, el.scrollTop]") == offsets
     expect(switch).to_have_attribute("href", "/play/between.html")
 
     query = page.locator("#query")

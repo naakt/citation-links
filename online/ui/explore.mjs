@@ -4,7 +4,8 @@ import {$} from './api.mjs';
 import {startPage} from './page.mjs';
 
 const session=startPage();
-const resetZoom=bindExplorerZoom($('explore-graph'),'explore');
+const graph=$('explore-graph'), graphViewport=graph.parentElement;
+const setGraphZoom=bindExplorerZoom(graph,'explore');
 const headings={hubs:'Research catalogue',paper:'Find a paper',path:'Choose start and destination'};
 const liteExplorers={hubs:'/play/explore.html',paper:'/play/paper.html',path:'/play/between.html'};
 function currentMode(){
@@ -52,7 +53,8 @@ async function openPaper(paper,origin='explore-graph'){
   const fragment='#paper?'+new URLSearchParams({edition:activeVersion,id:paper.id});
   const switching=currentMode()!=='paper';
   if(location.hash!==fragment){
-    history.replaceState({exploration:{...explorationState(),origin,paperId:paper.id,graphX:$('explore-graph').parentElement.scrollLeft}},'');
+    history.replaceState({exploration:{...explorationState(),origin,paperId:paper.id,
+      graphZoom:Number(graph.dataset.zoom||0),graphX:graphViewport.scrollLeft,graphY:graphViewport.scrollTop}},'');
     history.pushState(null,'',fragment);
   }
   if(switching)mode(false);
@@ -119,7 +121,6 @@ const ns='http://www.w3.org/2000/svg';
 function svg(tag,attrs={},text){const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=text;return n;}
 function diagram(layout,edges,numberFor,nodeDescription){
   const byId=new Map(layout.nodes.map(n=>[n.id,n]));
-  const graph=$('explore-graph');
   graph.replaceChildren();
   graph.setAttribute('viewBox','0 0 '+layout.width+' '+layout.height);
   $('network-view').hidden=!layout.nodes.length;
@@ -174,7 +175,7 @@ function diagram(layout,edges,numberFor,nodeDescription){
     controls.push(group);
     graph.append(group);
   }
-  resetZoom();
+  setGraphZoom();
 }
 async function show(action){
   const mode=currentMode(),direction=$('direction').value,revisionAtStart=revision;
@@ -266,8 +267,11 @@ async function mode(load=true){
     if(activeVersion!==saved.edition){status('The catalogue edition has changed. Choose a paper from the new results.');return;}
     const source=$(saved.origin)?.querySelector('[data-paper-id="'+CSS.escape(saved.paperId)+'"]');
     history.replaceState({...history.state,exploration:saved},'');
+    if(saved.origin && !$('explore-result').hidden){
+      if(saved.graphZoom)setGraphZoom(saved.graphZoom);
+      graphViewport.scrollTo(saved.graphX??0,saved.graphY??0);
+    }
     source?.focus({preventScroll:true});
-    $('explore-graph').parentElement.scrollLeft=saved.graphX;
     window.scrollTo(0,saved.y);
   }else if(m==='hubs')show('hubs');
   else if(pin){
