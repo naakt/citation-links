@@ -57,6 +57,8 @@ def check_main_menu(browser, url):
     landing.on("request", record_menu_read)
     landing.get_by_role("link", name="Research Race Online — return to main menu").click()
     expect(landing).to_have_url(url.replace("/online/", "/play/"))
+    expect(landing.locator("#brand-menu small")).to_have_text("ONLINE")
+    expect(landing).to_have_title("Main menu · Research Race Online")
     landing.get_by_role("button", name="Resume race").click()
     expect(landing.get_by_role("timer")).to_be_visible()
     assert landing.evaluate("""async()=> (await (await fetch('./race',{
@@ -71,9 +73,15 @@ def check_main_menu(browser, url):
     c.goto(url.replace("/online/", "/play/"))
     expect(c.locator("#menu-play")).to_be_visible()
     assert not any("/online/" in request for request in urls)
+    expect(c.locator("#brand-menu small")).to_have_text("ONLINE")
     c.locator("#menu-play").click()
     expect(c.locator("#quick-play")).to_be_enabled()
+    expect(c.locator("#brand-menu small")).to_have_text("LITE")
+    expect(c).to_have_title("Research Race Lite — Citation Racing")
     assert any("/play/datasets/" in u for u in urls)
+    c.locator("#setup-menu").click()
+    expect(c.locator("#brand-menu small")).to_have_text("ONLINE")
+    expect(c).to_have_title("Main menu · Research Race Online")
 
     # Open a pin in a cold menu with both the default and an alternate snapshot.
     public = Path(__file__).resolve().parents[2] / "shared" / "play"

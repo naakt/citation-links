@@ -96,7 +96,17 @@ export function addOnlineEntry(returning){
     }
   };
   label();
-  new MutationObserver(refresh).observe(menu,{attributes:true,attributeFilter:['hidden']});
+  const edition=document.querySelector('#brand-menu small');
+  const localEdition=edition.textContent, localTitle=document.title;
+  function showMenuEdition(){
+    edition.textContent=menu.hidden?localEdition:'ONLINE';
+    document.title=menu.hidden?localTitle:'Main menu · Research Race Online';
+  }
+  showMenuEdition();
+  new MutationObserver(()=>{
+    showMenuEdition();
+    refresh();
+  }).observe(menu,{attributes:true,attributeFilter:['hidden']});
   window.addEventListener('pageshow',()=>{starting=false;button.disabled=false;refresh();});
   window.addEventListener('focus',refresh);
   refresh();

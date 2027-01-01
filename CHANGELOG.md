@@ -20,6 +20,8 @@
 
 - Keep an Online room invitation available to retry when another tab has an active game.
 
+- Show Research Race Online in the header and browser tab on the Online-enabled VPS main menu. Local Play keeps its Lite label.
+
 - Use the small Online activity summary to show and confirm Resume on the shared main menu.
 
 - Load Online score history when the player opens it, without fetching a live citation route.
