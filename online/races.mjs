@@ -1,15 +1,16 @@
 import {readFileSync} from 'node:fs';
 import {randomUUID,randomBytes,createHash} from 'node:crypto';
-import {COST_VERSION,graphModel,shortest,newRace,expire,move,legalRaceLinks,completedRaceCost,
-  racePoints,resolveRace,resolvePoints,canResolve,randomChallenge,manualHintRemovalCount,useLinkHint,backtrackTarget,backtrack,dailyChallenge} from '../public-dashboard/play/core.mjs';
+import {report,paperCitationCounts,safeLink,raceCanReach,COST_VERSION,graphModel,shortest,newRace,expire,move,legalRaceLinks,completedRaceCost,
+  racePoints,resolveRace,resolvePoints,canResolve,randomChallenge,manualHintRemovalCount,useLinkHint,backtrackTarget,backtrack,dailyChallenge} from '../shared/play/core.mjs';
 import {requireThat} from './identity.mjs';
-import {branchPreview,canInspectBranches} from '../public-dashboard/play/citation-views.mjs';
+import {branchPreview,canInspectBranches} from '../shared/play/citation-views.mjs';
 import {createCatalog,random} from './options.mjs';
 import {loadCatalog} from './catalog.mjs';
+import {ghostScope} from '../shared/play/pace.mjs';
 import {initProgress,updateProgress} from './progress.mjs';
 
 function bundledGraph(){
-  const play=new URL('../public-dashboard/play/',import.meta.url);
+  const play=new URL('../shared/play/',import.meta.url);
   const manifest=JSON.parse(readFileSync(new URL('manifest.json',play)));
   const dataset=manifest.datasets.find(d=>d.active && d.corpus==='arxiv');
   const bytes=readFileSync(new URL(dataset.file,play));
@@ -59,10 +60,18 @@ export function initRaces(db) {
   `);
   // Preserve old scores and old sessions; custom runs cannot enter the standard board.
   if(!db.prepare('PRAGMA table_info(results)').all().some(c=>c.name==='ranked'))db.exec('ALTER TABLE results ADD COLUMN ranked INTEGER NOT NULL DEFAULT 1');
+  if(!db.prepare('PRAGMA table_info(results)').all().some(c=>c.name==='pace_scope')){
+    atomic(db,()=>{
+      db.exec('ALTER TABLE results ADD COLUMN pace_scope TEXT');
+      db.exec('ALTER TABLE results ADD COLUMN split_times TEXT');
+    });
+  }
   initProgress(db);
 }
 export function start(db,player,challenge,now,config=null) {
   const race={...(config?newRace(model,challenge,config.duration,now,config.targetHint,config.linkHints,config.predictedHops,config.modifier):newRace(model,challenge,300,now,true,true)),ranked:!config,presentation:config?.view??'list'};
+  race.mode=config && !config.daily?'custom':'solo';
+  race.paceEnabled=config?.paceEnabled===true;
   db.prepare('INSERT OR REPLACE INTO races VALUES (?,?,?,?,?)')
     .run(player,randomUUID(),version,0,JSON.stringify(race));
 }
@@ -102,6 +111,11 @@ export function act(db,row,input,now) {
     updateProgress(db,player,version,next,model);
     db.prepare('INSERT INTO results (id,player,version,formula,challenge,points,hops,elapsed,finished,status,ranked) VALUES (?,?,?,?,?,?,?,?,?,?,?)').run(id,player,version,COST_VERSION,
       next.challenge.id,points(next),next.moves.length,now-next.startAt,now,next.status,Number(next.ranked!==false));
+    if(next.status==='complete' && next.moves.length<=256){
+      const scope=ghostScope(version,next.challenge.id,next.duration,next.targetHint,next.modifier);
+      db.prepare('UPDATE results SET pace_scope=?,split_times=? WHERE id=?')
+        .run(scope,JSON.stringify(next.moves.map(m=>m.totalMs)),id);
+    }
     // Keep at most the latest 20 results and the best eligible result.
     db.prepare(`DELETE FROM results WHERE player=? AND id NOT IN (
       SELECT id FROM results WHERE player=? ORDER BY finished DESC,id DESC LIMIT 20
@@ -116,6 +130,16 @@ export function points(race){
   const cost=completedRaceCost(race);
   return cost?racePoints(cost):null;
 }
+// One result per active race keeps repeated state reads off the graph traversal path.
+const reachabilityByRace=new Map();
+function isUnreachable(row){
+  const cached=reachabilityByRace.get(row.id);
+  if(cached?.sequence===row.sequence)return cached.unreachable;
+  const unreachable=!raceCanReach(model,row.race);
+  if(!cached && reachabilityByRace.size>=64)reachabilityByRace.delete(reachabilityByRace.keys().next().value);
+  reachabilityByRace.set(row.id,{sequence:row.sequence,unreachable});
+  return unreachable;
+}
 export function view(row,now){
   if(!row)return null;
   const {race,id,sequence}=row;
@@ -128,13 +152,29 @@ export function view(row,now){
   const trail=[race.challenge.start,...race.moves.map(m=>m.to)];
   const route={trail,papers:[...new Set(trail)].map(id=>({id,title:title(id)})),
     returns:race.moves.flatMap((m,i)=>m.backtrack?[i+1]:[]),target:race.status!=='running'||race.targetHint?target:null};
-  return {id,sequence,route,status:race.status,remaining:Math.max(0,race.deadline-(race.endAt??now)),
+  return {id,sequence,route,status:race.status,duration:race.duration,remaining:Math.max(0,race.deadline-(race.endAt??now)),
     current:title(race.current),destination:title(target),currentId:race.current,targetId:route.target,catalogVersion:version,hops:race.moves.length,
     minimum:race.modifier==='blind'&&race.status==='running'?null:race.challenge.minHops,choices,points:points(race),rescue:race.rescueUsed,
     ranked:race.ranked!==false,presentation:race.presentation??'list',modifier:race.modifier,
+    currentMeta:[model.papers.get(race.current).authors,model.papers.get(race.current).year].filter(Boolean).join(' · '),
+    unreachable:race.status==='running'&&isUnreachable(row),
+    mode:race.mode??(race.ranked===false?'custom':'solo'),paceEnabled:race.paceEnabled===true,
     canInspect:race.ranked===false&&race.presentation==='tree'&&canInspectBranches(race),prediction:race.predictedHops,hopBudget:race.hopBudget,
     hint:manualHintRemovalCount(model,race),backtrack:backtrackTarget(model,race)!==null,cost:completedRaceCost(race),
     resolve:canResolve(race)?resolvePoints(race):null,solution:race.solution?.map(title)};
+}
+// A dossier belongs to the authenticated player and the currently loaded edition.
+export function latestDossier(db,player,now=Date.now()){
+  const row=current(db,player,now);
+  if(!row||row.race.status==='running')return null;
+  const {race}=row;
+  const summary=report(model,race,now);
+  const papers=summary.papers.map(p=>({id:p.id,title:p.title,authors:p.authors,year:p.year,
+    url:safeLink(p),counts:paperCitationCounts(model,p.id)}));
+  return {...summary,papers,version,challenge:race.challenge.id,minimum:race.challenge.minHops,
+    destination:model.papers.get(race.challenge.target).title,target:race.challenge.target,
+    modifier:race.modifier,duration:race.duration,targetHint:race.targetHint,points:points(race),
+    cost:completedRaceCost(race),prediction:race.predictedHops,solution:race.solution?.map(id=>model.papers.get(id).title)};
 }
 const rules=version+'-'+COST_VERSION;
 function members(db,code){
@@ -218,13 +258,14 @@ export function raceRequest(db,player,input,now=Date.now()){
       requireThat(!room && !isWaiting(db,player,now) && row?.race.status!=='running',409);
       if(action==='start'){
         requireCapacity(db,1,now);
+        if(input.settings && Object.hasOwn(input.settings,'edition'))requireThat(input.settings.edition===version,409);
         const config=Object.hasOwn(input,'settings')?catalog.configure(input.settings):null;
         start(db,player,config?.challenge??choose(),now,config);
       }
       else if(action==='daily'){
         requireCapacity(db,1,now);
         const challenge=dailyChallenge(version,[...model.challenges.values()],new Date(now));
-        start(db,player,challenge,now,{duration:300,targetHint:true,linkHints:true,predictedHops:null,modifier:'standard',view:'list'});
+        start(db,player,challenge,now,{daily:true,duration:300,targetHint:true,linkHints:true,predictedHops:null,modifier:'standard',view:'list'});
       }else{
         const invite=action==='create'?randomBytes(8).toString('hex'):code;
         requireThat(typeof invite==='string' && /^[a-f0-9]{16}$/.test(invite));
@@ -276,6 +317,27 @@ export function leaderboard(db){
     SELECT name,points,hops,elapsed FROM best WHERE rank=1
     ORDER BY points DESC,elapsed,finished,name LIMIT 20
   `).all(version,COST_VERSION);
+}
+
+// Keep comparisons within the existing result retention window and current edition.
+export function personalRecords(db,player){
+  return db.prepare(`SELECT challenge,COUNT(*) AS finishes,MAX(points) AS best,
+    MIN(elapsed) AS fastest,MAX(elapsed) AS slowest FROM results
+    WHERE player=? AND version=? AND formula=? AND status='complete' AND ranked=1
+    GROUP BY challenge ORDER BY MAX(finished) DESC,challenge`).all(player,version,COST_VERSION).map(row=>{
+      const c=model.challenges.get(row.challenge);
+      return {...row,start:model.papers.get(c.start).title,target:model.papers.get(c.target).title};
+    });
+}
+export function personalPace(db,player,now=Date.now()){
+  const row=current(db,player,now);
+  if(!row||row.race.status!=='running'||row.race.ranked!==false||row.race.modifier==='blind')return null;
+  const r=row.race;
+  const scope=ghostScope(version,r.challenge.id,r.duration,r.targetHint,r.modifier);
+  const best=db.prepare(`SELECT split_times FROM results WHERE player=? AND version=? AND
+    formula=? AND status='complete' AND pace_scope=? ORDER BY elapsed,hops,id LIMIT 1`)
+    .get(player,version,COST_VERSION,scope);
+  return {id:row.id,times:best?JSON.parse(best.split_times):[]};
 }
 
 function hasCapacity(db,additional,now){

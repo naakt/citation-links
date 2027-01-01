@@ -43,4 +43,17 @@ html[data-layout="mobile"] .online .explore-visual { grid-template-columns: minm
 .online .current-panel > h3 { margin-block: 1rem .5rem; }
 .guide-steps { padding-left: 1.75rem; }
 .guide-steps li { padding: .65rem; }
-.guide-steps li:focus { outline: 2px solid var(--shell-focus); outline-offset: 3px; }
+.guide-steps li[tabindex="-1"]:focus { background: var(--notice-bg); color: var(--notice-ink); outline: 2px solid var(--success); outline-offset: 3px; }
+
+.choices-shortcut { display:none; }
+html[data-layout="mobile"] .race-destination { position:sticky; top:0; z-index:2; max-height:25svh; overflow:auto; background:var(--panel); color:var(--text); padding:.5rem; }
+html[data-layout="mobile"] .choices-shortcut { display:inline-block; padding:.45rem; }
+html[data-layout="mobile"] #next-citation { scroll-margin-block-start:26svh; }
+@media (max-width:760px) {
+  html:not([data-layout]) .race-destination { position:sticky; top:0; z-index:2; max-height:25svh; overflow:auto; background:var(--panel); color:var(--text); padding:.5rem; }
+  html:not([data-layout]) .choices-shortcut { display:inline-block; padding:.45rem; }
+  html:not([data-layout]) #next-citation { scroll-margin-block-start:26svh; }
+}
+.dossier-section { margin-block:1rem; }
+.dossier-section summary { cursor:pointer; padding-block:.7rem; font-weight:700; }
+.dossier-section li { margin-block:.5rem; overflow-wrap:anywhere; }

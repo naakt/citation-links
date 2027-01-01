@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {identities} from '../identity.mjs';
 import {initRaces,current,raceRequest,model} from '../races.mjs';
-import {shortest,racePoints,completedRaceCost} from '../../public-dashboard/play/core.mjs';
+import {shortest,racePoints,completedRaceCost} from '../../shared/play/core.mjs';
 
 test('authoritative clock, owner, legal moves, sequence, one finish and timeout',t=>{
   const {db}=identities(':memory:');
@@ -35,7 +35,7 @@ test('authoritative clock, owner, legal moves, sequence, one finish and timeout'
 
 test('server board only shows each guest’s best completed score on current rules',async t=>{
   const {leaderboard,version}=await import('../races.mjs');
-  const {COST_VERSION}=await import('../../public-dashboard/play/core.mjs');
+  const {COST_VERSION}=await import('../../shared/play/core.mjs');
   const {db}=identities(':memory:');
   t.after(()=>db.close());
   initRaces(db);

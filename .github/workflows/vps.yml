@@ -7,7 +7,8 @@ on:
       - deploy/vps/**
       - online/**
       - tools/catalog/**
-      - public-dashboard/**
+      - lite/**
+      - shared/**
       - tools/lite/**
       - .github/workflows/vps.yml
   workflow_dispatch:

@@ -728,8 +728,9 @@ def main():
         # Keep the independent VPS download-cap regression off the Pages site.
         vps=Path(temp)/"vps"
         vps.mkdir()
-        for name in ("index.html","style.css","dashboard.js"):
-            shutil.copyfile(ROOT/"public-dashboard"/name,vps/name)
+        for name in ("index.html","dashboard.js"):
+            shutil.copyfile(ROOT/"online"/"dashboard"/name,vps/name)
+        shutil.copyfile(ROOT/"shared/style.css",vps/"style.css")
         server=ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=temp))
         threading.Thread(target=server.serve_forever,daemon=True).start()
         url=f"http://127.0.0.1:{server.server_port}/project-name/play/"
@@ -818,9 +819,15 @@ def main():
                 expect(page.locator("#menu")).to_be_visible()
                 page.locator("#menu-help").click()
                 expect(page.locator("#help")).to_be_visible()
+                expect(page.get_by_role("link", name="Choose a challenge")).to_have_attribute("href", "./online.html")
+                walkthrough = page.get_by_role("link", name="Start online walkthrough")
+                description = page.locator(".tutorial-panel p").last.bounding_box()
+                assert walkthrough.bounding_box()["y"] >= description["y"] + description["height"] + 12
                 expect(page.locator("#guided-start")).to_be_enabled()
                 page.locator("#guided-start").click()
                 expect(page.locator("#tour-popup")).to_be_visible()
+                expect(page.locator("#tour-shade")).to_have_css("background-color", "rgba(25, 59, 50, 0.78)")
+                expect(page.locator("#tour-shade")).to_have_css("backdrop-filter", "none")
                 expect(page.locator("#race")).to_be_hidden()
                 page.locator("#tour-exit").click()
                 expect(page.locator("#help")).to_be_visible()

@@ -1,5 +1,5 @@
 /** Browser-local paper collection. No network requests or inferred citations. */
-import {graphModel} from './core.mjs';
+import {graphModel} from '../../shared/play/core.mjs';
 export const BIB_KEY='research-race-lite-bibliography-v1';
 export const MAX_LOCAL_PAPERS=100, MAX_LOCAL_EDGES=500;
 const MAX_CHARS=250000;

@@ -13,6 +13,8 @@ Opening /online/ automatically creates a random title and opaque 256-bit bearer 
 
 A single Node 24 process owns the SQLite database. Keep both prior images and back up the private attached-SSD state directory before upgrades; use the [native SQLite snapshot procedure](../deploy/vps/README.md#sqlite-backup-and-recovery) instead of copying a live database or its WAL files. Restore only to a compatible release. The unpublished account-proposal schema is intentionally incompatible; do not reuse a test database from that proposal. No external API or database port. Provide an operator contact for privacy and deletion requests before public launch. No import of Lite progress. Disabling ONLINE requires explicitly stopping the old online service with the two-file Compose project.
 
+The [Lite and online parity review](../docs/ONLINE_PARITY.md) lists the available play, sharing and exploration flows and how their data is retained.
+
 ## Server-scored races
 
 The online race uses the same citation cards and alternative view renderers as Lite. In the online explorer, switch between Citation hubs, Paper connections and Between papers. Focus or tap a node for details, then choose **Explore this paper** to follow its connections.
@@ -20,6 +22,8 @@ The online race uses the same citation cards and alternative view renderers as L
 The online lobby at `/online/` links to Solo Race, Multiplayer Room and Custom Races. How to Play Online explains the modes and includes a practice hop. Choose Solo Race for five-minute Quick Play, or reopen a race page in the same browser to resume. The server verifies the active race-edition graph digest, selects a solvable two-way challenge and validates each move, player, race ID and sequence inside a SQLite transaction. The clock includes network delay. A graph or scoring version change invalidates unfinished races. Only one active run per anonymous player is supported.
 
 The shared Lite engine calculates v6 points including detours and rescue. Quit and timeout are unscored. The UI shows the last five scores and a read-only top 20 board across both solo and group races for the active graph and scoring formula. The board uses each title’s best completed score (ties ordered by elapsed time, then finish time and title); resolved, quit and expired races are not ranked. SQLite retains up to 20 recent results plus the current best result per title for at most 30 days. Expired identities and dependent data are removed by minute maintenance; the latest route is retained until replaced or identity expiry. Provide a contact for deletion before inviting users. No endpoint accepts browser scores or imports Lite progress. Legal-move verification cannot rule out route solvers or automation.
+
+Select **Review my route** after a race, or open the latest dossier from your player account. It includes the score calculation, elapsed and per-hop timings, visited papers and a downloadable report. The next race replaces the previous dossier.
 
 ## Private multiplayer
 
@@ -46,6 +50,8 @@ The initial profile is bounded to 5,000 active anonymous identities, 64 active r
 
 Use the online menu to select a feasible challenge from the active curated arXiv collection. Custom settings are validated server-side; the authoritative clock and legal transitions determine results. Custom scores do not enter the standard leaderboard. Quick Play and anonymous/private multiplayer retain uniform rules. Backup the database before upgrading; rollback to a pre-custom-races binary requires restoring the matching pre-upgrade backup.
 
+Copy a challenge link from Custom Races to share an edition, challenge, timer, modifier, citation view and hints. Opening it selects those settings for review. Each player starts their own timer. The maximum shuffle length only limits random draws.
+
 ## Full scholarly catalogue
 
 Optionally configure `CITATION_CATALOG` through the production read-only catalogue overlay. The server verifies the immutable edition digest, loads only the bounded edition, and uses the existing version-scoped authoritative race engine. Without the option, the bundled Lite starter remains the test/default graph. See [catalogue storage](../docs/CATALOG_SQLITE.md).
@@ -57,3 +63,9 @@ Open **Explore Citations/DataSet** from the six-choice main menu, then open the 
 ## Player privacy and deletion
 
 Settings links to the online privacy page. It can delete the current cookie identity, its server scores and progress without user-supplied names or credentials; host-owned rooms close. Separate Lite browser data and older backup copies are not erased by this endpoint. Configure PUBLIC_PRIVACY_CONTACT_URL to a public HTTPS contact page (no query/credentials) and document the operator’s actual logging and backup retention before public launch.
+
+Opening a broken or retired custom-race link leaves the challenge unselected. Choose a challenge or use Shuffle to enable Start and Copy. Opening another shared link in the same tab loads its settings.
+
+In the paper explorer, Back restores the submitted search and results page after inspecting a paper. If a bookmarked paper disappears from the current edition, use the search form to find it again.
+
+Under **My challenge records**, ranked finishes in the current retention window show best score and fastest and slowest time. In Custom Races, enable the optional pace comparison to see the hop count of your fastest retained finish under the same edition, challenge, timer, modifier and final-paper hint. Pace stores up to 256 split times with a completed result. Older results still count toward records. Blind Navigation hides the live comparison.

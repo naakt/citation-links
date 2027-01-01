@@ -1,5 +1,8 @@
 # Research Race Lite container
 
+The Caddy image serves the static game assembled off-host from `lite/` and `shared/`. The Node image packages the Online server and UI from `online/` with its named shared dependencies. Run the existing release commands from the same directories described below.
+
+
 Build from the repository root with Docker Engine and its Compose plugin. The build reuses Lite's source checks and copies only the game and published graphs into Caddy. The root redirects to the menu. The optional recorded walkthrough redirects to GitHub Pages. Guided practice runs locally.
 
 For a local preview on a dedicated test host, run the following in one shell.

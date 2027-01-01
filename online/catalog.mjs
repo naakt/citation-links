@@ -3,7 +3,7 @@
 import {DatabaseSync} from 'node:sqlite';
 import {statSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {graphModel,shortest} from '../public-dashboard/play/core.mjs';
+import {graphModel,shortest} from '../shared/play/core.mjs';
 
 export function loadCatalog(file) {
   const stat=statSync(file);

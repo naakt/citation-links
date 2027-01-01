@@ -10,7 +10,7 @@
 
 ## Implementation and scope
 
-- Entry point: `public-dashboard/play/explore.html`, linked from the public dashboard and game menu. The static page is independent of the race app and uses its theme, graph model and bounded response reader.
+- Entry point: `lite/play/explore.html`, linked from the public dashboard and game menu. The static page is independent of the race app and uses its theme, graph model and bounded response reader.
 - `explore-core.mjs`: validates public-only manifest paths/counts/hash/byte budgets, verifies immutable downloads, calculates distinct degree in O(V + E), ranks by selected degree and title/id tie-break, and builds 24-node induced graph pages with actual citation directions.
 - `explore.mjs` / `explore.css`: input validation, abortable catalogue switching, load/error/retry states, responsive fitted graph with 150%, 200%, 300% and Fit zoom controls and local scrolling, pointer/focus/keyboard details, selected-node edge highlighting, ranked-list access, and no new dependencies or storage writes.
 - Full-snapshot degrees never depend on the displayed subgraph. At minimum four in both directions, the currently published interdisciplinary arXiv snapshot has 12 matching hubs and 23 directed edges between them; the archive has four hubs and three edges, and fictional practice has no qualifying hubs. Results change with the selected snapshot, threshold and direction.

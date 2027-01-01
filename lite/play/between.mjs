@@ -1,6 +1,6 @@
-import {bindExplorerZoom} from './explore-zoom.mjs';
-import {readThemePreference,THEME_KEY} from './core.mjs';
-import {fetchExplorationManifest,fetchExplorationGraph,paperSearchIndex,paperSearchPage,citationRouteNeighborhood,citationRouteSegment,citationRoutePage,citationRouteLayout} from './explore-core.mjs';
+import {bindExplorerZoom} from '../../shared/play/explore-zoom.mjs';
+import {readThemePreference,THEME_KEY} from '../../shared/play/core.mjs';
+import {fetchExplorationManifest,fetchExplorationGraph,paperSearchIndex,paperSearchPage,citationRouteNeighborhood,citationRouteSegment,citationRoutePage,citationRouteLayout} from '../../shared/play/explore-core.mjs';
 const $=id=>document.getElementById(id);
 const NS='http://www.w3.org/2000/svg';
 function svg(tag,attrs={}){

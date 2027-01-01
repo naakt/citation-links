@@ -1,8 +1,20 @@
-# Academic Citation · Research Race Lite
+# Academic Citation · Research Race
 
-A static academic citation racing game: follow real citation links from a start paper to a target before time runs out.
+Follow real citation links from a start paper to a target before time runs out. Play locally in the GitHub Pages Lite edition or race with other players in the VPS-hosted Online edition.
 
 **[Play Research Race](https://naakt.github.io/citation-links/play/)** · **[Other game modes](https://naakt.github.io/citation-links/play/#other-game-modes)** · [Watch the walkthrough](https://naakt.github.io/citation-links/walkthrough.html)
+
+## Where to make a change
+
+| Directory | Owner and contents |
+| --- | --- |
+| [shared/](shared/) | Both editions. Race rules, graph queries and rendering, common styles, and versioned public datasets and pace-comparison helpers. |
+| [lite/](lite/) | GitHub Pages game. Browser entry points, local race history, saved timing ghosts, private bibliography, walkthrough and Pages landing page. |
+| [online/](online/) | VPS game. HTTP server, guest identity, SQLite, multiplayer rooms, server-controlled rankings and Online UI. The public statistics snapshot lives in `online/dashboard/`. |
+| [tools/lite/](tools/lite/) | Static-site assembly, public dataset validation and Lite tests. |
+| [tools/catalog/](tools/catalog/) and [deploy/vps/](deploy/vps/) | Off-host preparation of the Online catalogue and VPS build, release and recovery tools. |
+
+For a rule or visual change that affects both games, edit the shared source and run both editions’ tests. Preview Lite with the staged-site command below. The build assembles `lite/` and `shared/` at their published URLs, including `/play/`. Caddy serves that same static game alongside the Online service at `/online/`.
 
 ## Core game
 
@@ -47,7 +59,7 @@ git pull --ff-only
 python3 tools/lite/validate_pages.py
 node --test tools/lite/tests/core.test.mjs
 python3 -m unittest discover -s tools/lite/tests -p 'test_*.py'
-for file in public-dashboard/play/*.mjs public-dashboard/dashboard.js; do node --check "$file" || exit 1; done
+for file in lite/play/*.mjs shared/play/*.mjs online/dashboard/dashboard.js; do node --check "$file" || exit 1; done
 ```
 
 Browser QA (required in Pages CI):

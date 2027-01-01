@@ -1,5 +1,5 @@
 /** A local replay proves rule consistency, NOT who played or real elapsed time. */
-import {COST_VERSION,DURATIONS,validModifier,newRace,move,backtrack,useLinkHint,completedRaceCost,modifiedChallenge,shortest} from './core.mjs';
+import {COST_VERSION,DURATIONS,validModifier,newRace,move,backtrack,useLinkHint,completedRaceCost,modifiedChallenge,shortest} from '../../shared/play/core.mjs';
 
 export const EVIDENCE_VERSION=1;
 export const MAX_EVIDENCE_HOPS=1024;

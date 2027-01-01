@@ -1,15 +1,16 @@
-import {citationCard,CITATION_VIEWS,activeCitationView,citationContext,fogOppositeDirection} from './citation-views.mjs';
+import {safeLink} from '../../shared/play/core.mjs';
+import {citationCard,CITATION_VIEWS,activeCitationView,citationContext,fogOppositeDirection} from '../../shared/play/citation-views.mjs';
 import {LAYOUT_KEY,readLayout,POLICY_KEY,LOCAL_KEYS,readPolicy,rotatePolicy,maySave,withLocalWrite,supportsLocalWrites,purgePrivateResults,inventory,exportLocalState} from './local-state.mjs';
 import {makeRaceEvidence} from './race-evidence.mjs';
 import {EVIDENCE_KEY,EVIDENCE_FORMAT_KEY,memoryStorage,readEvidence,sealLegacyEvidence,saveEvidence,clearEvidenceCategory,clearLocalEvidence,clearAllEvidence,projectEvidenceAsync} from './evidence-store.mjs';
-import {pageSlice,MODIFIERS,validModifier,modifiedChallenge,modifierChallenges,raceCanReach} from './core.mjs';
+import {pageSlice,MODIFIERS,validModifier,modifiedChallenge,modifierChallenges,raceCanReach} from '../../shared/play/core.mjs';
 import {bestGhost,ghostHopCount,ghostSplit,clearGhosts,ghostScope} from './ghost.mjs';
 import {VISUAL_GHOST_KEY,createVisualRecorder,bestVisualGhost,saveVisualGhost,clearVisualGhosts,visualPointAt} from './visual-ghost.mjs';
-import {readAchievements,achievementProgress,clearAchievements} from './achievements.mjs';
-import {readProgression,careerProgress,clearProgression} from './progression.mjs';
-import {canResolve,resolveRace,resolvePoints,racePoints,EXTRA_HOP_COST,DURATIONS,THEME_KEY,normalizeTheme,readThemePreference,saveThemePreference,VERSION_RE,graphModel,paperCitationCounts,linked,shortest,newRace,expire,move,backtrackTarget,backtrack,report,formatTime,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,readLeaderboard,personalRecords,favoritePaper,clearLeaderboard,raceCost,completedRaceCost,COST_LIMIT,PRACTICE_ROUTE,PRACTICE_STEPS,raceLinks,canReach,readBounded,legalRaceLinks,manualHintRemovalCount,useLinkHint,rescueActive,rescueThreshold,assistancePenalty,MANUAL_HINT_COST,RESCUE_COST} from './core.mjs';
-import {routeGraph,renderRouteGraph,createGraphViewport} from './route-graph.mjs';
-import {maxPredictedHops,validHopPrediction,hopPredictionOutcome,PREDICTION_EXACT_CREDIT,PREDICTION_ERROR_COST,PREDICTION_MAX_PENALTY} from './core.mjs';
+import {readAchievements,achievementProgress,clearAchievements} from '../../shared/play/achievements.mjs';
+import {readProgression,careerProgress,clearProgression} from '../../shared/play/progression.mjs';
+import {canResolve,resolveRace,resolvePoints,racePoints,EXTRA_HOP_COST,DURATIONS,THEME_KEY,normalizeTheme,readThemePreference,saveThemePreference,VERSION_RE,graphModel,paperCitationCounts,linked,shortest,newRace,expire,move,backtrackTarget,backtrack,report,formatTime,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,readLeaderboard,personalRecords,favoritePaper,clearLeaderboard,raceCost,completedRaceCost,COST_LIMIT,PRACTICE_ROUTE,PRACTICE_STEPS,raceLinks,canReach,readBounded,legalRaceLinks,manualHintRemovalCount,useLinkHint,rescueActive,rescueThreshold,assistancePenalty,MANUAL_HINT_COST,RESCUE_COST} from '../../shared/play/core.mjs';
+import {routeGraph,renderRouteGraph,createGraphViewport} from '../../shared/play/route-graph.mjs';
+import {maxPredictedHops,validHopPrediction,hopPredictionOutcome,PREDICTION_EXACT_CREDIT,PREDICTION_ERROR_COST,PREDICTION_MAX_PENALTY} from '../../shared/play/core.mjs';
 import {BIB_KEY,readBibliography,saveBibliography,clearBibliography,addLocalPaper,removeLocalPaper,addLocalCitation,removeLocalCitation,buildLocalCollection} from './bibliography.mjs';
 const $=id=>document.getElementById(id);
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -328,7 +329,6 @@ $('setup-next').addEventListener('click',()=>{if(view==='setup'&&!loading&&selec
 $('challenge-back').addEventListener('click',()=>{if(!practice)setSetupStep('catalogue',{historyMode:'push'});});
 $('menu-help').addEventListener('click',()=>navigateIdle('help'));
 $('menu-settings').addEventListener('click',()=>navigateIdle('settings'));
-$('help-play').addEventListener('click',()=>{setCitationPreference('list');navigateIdle('setup');});
 for(const id of ['main-menu-button','modes-back','help-back','settings-back','settings-done','setup-menu'])$(id).addEventListener('click',goMenu);
 $('brand-menu').addEventListener('click',event=>{event.preventDefault();goMenu();});
 function clearTourTargets(){
@@ -1230,17 +1230,6 @@ function resultText(){
   const returned=returns?'Backtracks: '+returns+' (included in hops and time)\n':'';
   return 'Research Race Lite — '+entry.title+'\n'+model.papers.get(selected.start).title+' → '+model.papers.get(selected.target).title+'\n'+(race.status==='complete'?'Finished':race.status==='resolved'?'Auto-resolved':race.status==='failed'?'Hop budget exhausted':'Time expired')+': '+formatTime(r.elapsedMs,true)+' · '+r.hops+' hops · limit '+race.duration/60+' min\n'+'Modifier: '+MODIFIERS[race.modifier].label+'\n'+'Final-paper hint: '+hintLabel(race.targetHint)+'\nLink assistance: '+helpLabel(race)+'\n'+costText+predicted+returned+(entry.corpus==='demo'?'Fictional practice; unranked.\n':'')+(entry.corpus==='local'?'Browser-measured, unverified personal collection; no shareable challenge link.':'Browser-measured, unverified. Compare identical pinned challenges, modifiers and time limits.\n'+urlFor());
 }
-function safeLink(p){
-  if(typeof p.url!=='string'||/[%\\]/.test(p.url)||/(?:^|\/)\.{1,2}(?:\/|$)/.test(p.url))return null;
-  try{
-    const u=new URL(p.url);
-    if(u.protocol!=='https:'||u.port||u.username||u.password||u.search||u.hash)return null;
-    const doi=/^\/10\.[0-9]{4,9}\/[A-Za-z0-9._;()/:+\-]+$/;
-    const arxiv=/^\/abs\/(?:[0-9]{4}\.[0-9]{4,5}|[a-z-]+(?:\.[a-z-]+)?\/[0-9]{7})$/i;
-    if((u.hostname==='doi.org'&&doi.test(u.pathname))||(u.hostname==='arxiv.org'&&arxiv.test(u.pathname))||(u.hostname==='openalex.org'&&/^\/W[0-9]+$/.test(u.pathname)))return u.href;
-  }catch{}
-  return null;
-}
 function renderReportPage(kind){
   if(!reportSnapshot||view!=='results')return;
   const r=reportSnapshot,isAcademic=['arxiv','computer','local'].includes(model.data.corpus);
@@ -1539,6 +1528,17 @@ async function init(){
     const loaded=await loadVersion(record?.id||defaultEntry.id,pinned?.challenge);
     if(pinned&&loaded&&selected?.id===pinned.challenge&&view==='setup'){setSetupStep('challenge',{focus:false,updateHash:false});writeIdleHistory(location.href,'setup','challenge');}
     if(baseEntry)await prepareBibliography();else bibMessage('No academic base collection is available.',true);
+    const entryUrl=new URL(location.href);
+    if(loaded && initialScreen==='help' && entryUrl.searchParams.get('practice')==='guided'){
+      entryUrl.searchParams.delete('practice');
+      history.replaceState(history.state,'',entryUrl);
+      await practiceStart();
+    }
+    const panel={bibliography:'bibliography-details',privacy:'privacy-details'}[entryUrl.searchParams.get('open')];
+    if(initialScreen==='settings' && typeof panel==='string'){
+      $(panel).open=true;
+      $(panel).querySelector('summary').focus();
+    }
   }catch(e){loading=false;lockSetup();notice(e.message+' — try reloading the page.',true);}
 }
 init();

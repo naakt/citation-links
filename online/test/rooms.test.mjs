@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {identities} from '../identity.mjs';
 import {initRaces,current,raceRequest,model} from '../races.mjs';
-import {shortest} from '../../public-dashboard/play/core.mjs';
+import {shortest} from '../../shared/play/core.mjs';
 
 function fixture(t){
   const {db}=identities(':memory:');

@@ -14,6 +14,7 @@ import subprocess
 import tempfile
 import threading
 
+from validate_pages import stage_pages
 from walkthrough_media import verify_media
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -101,15 +102,17 @@ def run_ffmpeg(*args):
 def capture(work):
     from playwright.sync_api import Error, sync_playwright, expect
 
-    manifest = json.loads((ROOT / "public-dashboard/play/manifest.json").read_text())
+    site = work / "site"
+    stage_pages(site)
+    manifest = json.loads((site / "play/manifest.json").read_text())
     entry = next(e for e in manifest["datasets"] if e["active"] and e["corpus"] == "arxiv")
-    graph = json.loads((ROOT / "public-dashboard/play" / entry["file"]).read_text())
+    graph = json.loads((site / "play" / entry["file"]).read_text())
     challenge = next(c for c in graph["challenges"] if c["direction"] == "both" and c["minHops"] == 3)
     titles = {paper["id"]: paper["title"] for paper in graph["papers"]}
     route = shortest_route(graph, challenge)
     assert len(route) == 3
 
-    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=ROOT / "public-dashboard"))
+    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=site))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{server.server_port}/play/"
     scenes = []

@@ -199,16 +199,16 @@ From the repository root:
 python3 tools/lite/validate_pages.py
 node --test tools/lite/tests/core.test.mjs
 python3 -m unittest discover -s tools/lite/tests -p 'test_*.py'
-node --check public-dashboard/play/app.mjs
-node --check public-dashboard/play/route-graph.mjs
-node --check public-dashboard/play/explore-core.mjs
-node --check public-dashboard/play/explore.mjs
-node --check public-dashboard/play/bibliography.mjs
-node --check public-dashboard/play/progression.mjs
-node --check public-dashboard/play/achievements.mjs
-node --check public-dashboard/play/ghost.mjs
-node --check public-dashboard/play/core.mjs
-node --check public-dashboard/dashboard.js
+node --check lite/play/app.mjs
+node --check shared/play/route-graph.mjs
+node --check shared/play/explore-core.mjs
+node --check lite/play/explore.mjs
+node --check lite/play/bibliography.mjs
+node --check shared/play/progression.mjs
+node --check shared/play/achievements.mjs
+node --check lite/play/ghost.mjs
+node --check shared/play/core.mjs
+node --check online/dashboard/dashboard.js
 ```
 
 Optional browser integration (the GitHub Pages workflow requires it):

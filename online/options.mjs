@@ -1,5 +1,5 @@
 import {randomInt} from 'node:crypto';
-import {DURATIONS,MODIFIERS,modifiedChallenge,randomChallenge,availableHopLengths,validHopPrediction,validModifier} from '../public-dashboard/play/core.mjs';
+import {DURATIONS,MODIFIERS,modifiedChallenge,randomChallenge,availableHopLengths,validHopPrediction,validModifier} from '../shared/play/core.mjs';
 import {requireThat} from './identity.mjs';
 
 export const PRESENTATIONS=Object.freeze(['list','fog','metro','dungeon','graph','tree']);
@@ -22,17 +22,19 @@ export function createCatalog(model){
   function configure(settings){
     requireThat(settings && typeof settings==='object' && !Array.isArray(settings));
     const keys=['modifier','duration','maxHops','challenge','targetHint','linkHints','predictedHops'];
-    requireThat(Object.keys(settings).length===keys.length+Number(Object.hasOwn(settings,'view'))&&keys.every(k=>Object.hasOwn(settings,k)));
-    const {modifier,duration,maxHops,challenge,targetHint,linkHints,predictedHops,view='list'}=settings;
-    requireThat(PRESENTATIONS.includes(view));
+    const optional=['view','edition','paceEnabled'];
+    requireThat(keys.every(k=>Object.hasOwn(settings,k)) &&
+      Object.keys(settings).every(k=>keys.includes(k)||optional.includes(k)));
+    const {modifier,duration,maxHops,challenge,targetHint,linkHints,predictedHops,view='list',paceEnabled=false}=settings;
+    requireThat(PRESENTATIONS.includes(view) && typeof paceEnabled==='boolean');
     requireThat(validModifier(modifier)&&DURATIONS.includes(duration)&&Number.isSafeInteger(maxHops)&&maxHops>=2&&maxHops<=model.papers.size&&
       (challenge===null||typeof challenge==='string')&&typeof targetHint==='boolean'&&typeof linkHints==='boolean');
     const eligible=groups.get(modifier).filter(c=>c.minHops<=maxHops);
-    const chosen=challenge===null?randomChallenge(eligible,null,maxHops,random):eligible.find(c=>c.id===challenge);
+    const chosen=challenge===null?randomChallenge(eligible,null,maxHops,random):groups.get(modifier).find(c=>c.id===challenge);
     requireThat(chosen && (challenge!==null||predictedHops===null)&&validHopPrediction(predictedHops,chosen.minHops)&&
       (predictedHops===null||linkHints)&&
       (modifier!=='limited'||predictedHops===null||predictedHops<=chosen.minHops+2));
-    return {challenge:model.challenges.get(chosen.id),duration,targetHint,linkHints,predictedHops,modifier,view,ranked:false};
+    return {challenge:model.challenges.get(chosen.id),duration,targetHint,linkHints,predictedHops,modifier,view,paceEnabled,ranked:false};
   }
   return {options,configure};
 }

@@ -4,7 +4,7 @@ import {pathToFileURL} from 'node:url';
 import {performance} from 'node:perf_hooks';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {model} from '../races.mjs';
-import {shortest} from '../../public-dashboard/play/core.mjs';
+import {shortest} from '../../shared/play/core.mjs';
 
 export function loadStages(value='5,10,20'){
   assert.match(value,/^(?:[2-9]|1[0-9]|20)(?:,(?:[2-9]|1[0-9]|20)){0,2}$/,'Use one to three stages, 2–20 clients each');
