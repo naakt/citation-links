@@ -180,11 +180,14 @@ $('route-toggle').ontoggle=()=>{if($('route-toggle').open){drawGraph();viewport.
 $('route-prev').onclick=()=>{routePage--;drawTimeline();};
 $('route-next').onclick=()=>{routePage++;drawTimeline();};
 function updateRoute(race){
+  const previousLength=routeState?.route.trail.length??0;
+  const wasLatest=routePage===Math.max(0,Math.ceil(previousLength/20)-1);
   routeState=race?.route?race:null;$('route-review').hidden=!routeState;
   if(!routeState)return;
   $('route-toggle').hidden=race.presentation==='fog'&&race.status==='running';
   if($('route-toggle').hidden)$('route-toggle').open=false;
-  if(routeId!==race.id){routeId=race.id;routePage=0;$('route-toggle').open=false;$('timeline').open=false;}
+  if(routeId!==race.id){routeId=race.id;routePage=0;$('route-toggle').open=false;}
+  if(wasLatest || routeState.route.trail.length<previousLength)routePage=Math.floor((routeState.route.trail.length-1)/20);
   drawTimeline();drawGraph();
 }
 function renderChoices(panel,serverRace,submit){
@@ -208,10 +211,15 @@ function renderChoices(panel,serverRace,submit){
   function clear(){inspect=null;preview=null;previewToken++;draw();}
   async function inspectChoice(candidate){
     inspect=candidate;preview={pending:true};const token=++previewToken;draw();
+    field.querySelector('[data-preview-commit]')?.focus();
     try{
       const {preview:result}=await api('race',{action:'preview',id:serverRace.id,sequence:serverRace.sequence,destination:candidate});
       if(token!==previewToken||!field.isConnected||result.id!==serverRace.id||result.sequence!==serverRace.sequence||result.candidate!==inspect)return;
+      const focused=document.activeElement;
+      const focusSelector=focused?.hasAttribute('data-preview-commit')?'[data-preview-commit]':
+        focused?.hasAttribute('data-preview-cancel')?'[data-preview-cancel]':null;
       preview={total:result.total,items:result.choices.map(paper=>({paper}))};draw();
+      if(focusSelector)field.querySelector(focusSelector)?.focus({preventScroll:true});
     }catch(error){if(token===previewToken&&field.isConnected){preview=null;draw();report(error);}}
   }
   function card({paper,relation}){

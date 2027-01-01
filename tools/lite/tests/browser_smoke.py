@@ -636,6 +636,8 @@ def check_alternative_views(browser,url,entry,graph,challenge):
                     if mode=="tree":
                         expect(inspect).to_be_visible()
                         inspect.click()
+                        expect(card).to_have_accessible_name("Confirm selection and follow citation →")
+                        expect(page.locator("#route-list li")).to_have_count(i+1)
                         expect(page.locator("#hop-count")).to_have_text(str(i))
                         if page.locator("#links").bounding_box()["width"]<=520 and page.locator(".citation-tree-siblings button").count():
                             preview=page.locator(".citation-tree-next").bounding_box()
@@ -981,12 +983,10 @@ def main():
                 page.locator("#start-button").click()
                 expect(page.locator("#current-title")).to_be_visible()
                 expect(page.locator("#current-meta")).to_be_hidden()
-                expect(page.locator("#route-list")).to_be_hidden()
+                expect(page.locator("#route-list")).to_be_visible()
                 expand(page,"paper-notes")
-                expand(page,"hop-history")
                 expect(page.locator("#route-list li").first).to_be_visible()
                 page.locator("#paper-notes summary").click()
-                page.locator("#hop-history summary").click()
                 relation=page.locator("#links .relation").first
                 expect(relation).to_have_text(re.compile(r"^(Cited by the current paper|Cites the current paper|These papers cite each other)"))
                 if challenge["direction"]=="references":
