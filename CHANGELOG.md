@@ -4,6 +4,8 @@
 
 - Limit private VPS rooms to six players including the host and show occupancy in the lobby.
 
+- In Between papers, keep the latest search and endpoints after returning from a paper. Reload waits for Find path after an endpoint or direction changes.
+
 - Keep the Online logo within Online Play, link directly to the active paper explorer, and label links to Lite practice and bibliography.
 
 - Prepare a 123,990-paper Online catalogue with 991,607 citations and 35,000 playable links.
