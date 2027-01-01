@@ -60,7 +60,7 @@ stack() {
     docker compose --env-file /dev/null -p citation-lite -f deploy/vps/compose.yaml "$@"
 }
 verify() {
-    sh deploy/vps/check.sh "$ONLINE_ORIGIN" "$HOME_PATH" || return 1
+    sh deploy/vps/check.sh "$ONLINE_ORIGIN" "$HOME_PATH" "${ONLINE:-0}" || return 1
     if [ "${ONLINE:-0}" = 1 ]; then
         version=
         if [ "${CATALOG:-0}" = 1 ]; then version=$CATALOG_VERSION; fi

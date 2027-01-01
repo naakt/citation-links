@@ -126,6 +126,14 @@ def verify(domain, address, online, catalog_version=None):
         home = get("/online/")
         require(home.status == 200 and "Research Race Online" in home.body,
                 "Online game unavailable")
+        for page, control in (("solo", "start"), ("multiplayer", "join"), ("custom", "custom-start")):
+            require(f'href="./{page}.html"' in home.body, f"Online lobby missing {page} link")
+            response = get(f"/online/{page}.html")
+            require(response.status == 200 and f'id="{control}"' in response.body,
+                    f"Online {page} entry unavailable")
+        app = get("/online/app.mjs")
+        require(app.status == 200 and "javascript" in app.content_type.lower(),
+                "Online race module unavailable or incorrect MIME type")
         health = get("/online/health")
         require(health.status == 200, "Online health unavailable")
         expected_version = catalog_version if catalog_version is not None else bundled_version()

@@ -44,6 +44,8 @@ done
 
 fi
 
+python3 deploy/vps/test_chunked_marker.py
+
 # Exercise release decisions offline. Never start the production project in CI.
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -72,9 +74,17 @@ case "$*" in
     *redirect_url*) printf https://game.example.org/play/;;
     *http_code*) printf 404;;
     *manifest.json*) echo '"datasets"';;
+    *online/solo.html*) echo "${SOLO_PAGE:-id=\"start\"}";;
+    *online/multiplayer.html*) echo 'id="join"';;
+    *online/custom.html*) echo 'id="custom-start"';;
+    *online/app.mjs*) echo "${RACE_MIME:-text/javascript}";;
+    *online/) echo 'href="./solo.html" href="./custom.html"'; [ "${MISSING_MULTIPLAYER:-0}" = 1 ] || echo 'href="./multiplayer.html"';;
     *core.mjs*) echo 'Content-Type: text/javascript';;
     *play/) echo 'id="menu-play"';;
 esac
+if [ -n "${SHORT_TRANSFER_PATH:-}" ]; then
+    case "$*" in *"$SHORT_TRANSFER_PATH") exit 18;; esac
+fi
 MOCK
 cat > "$work/df" <<'MOCK'
 #!/bin/sh
@@ -82,6 +92,18 @@ printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\nmock 20000000
 MOCK
 chmod +x "$work/docker" "$work/curl" "$work/df"
 export PATH="$work:$PATH"
+sh deploy/vps/check.sh https://game.example.org /play/ 1
+if MISSING_MULTIPLAYER=1 sh deploy/vps/check.sh https://game.example.org /play/ 1; then exit 1; fi
+if SOLO_PAGE=fallback sh deploy/vps/check.sh https://game.example.org /play/ 1; then exit 1; fi
+if RACE_MIME=text/html sh deploy/vps/check.sh https://game.example.org /play/ 1; then exit 1; fi
+# Curl can return useful-looking headers or a partial body and still fail.
+for path in /play/core.mjs /online/solo.html /online/app.mjs; do
+    if SHORT_TRANSFER_PATH="$path" sh deploy/vps/check.sh https://game.example.org /play/ 1; then
+        echo "Incomplete transfer accepted for $path" >&2
+        exit 1
+    fi
+done
+SOLO_PAGE=fallback sh deploy/vps/check.sh https://game.example.org /play/ 0
 mkdir -p "$RELEASE_LOCK_DIR"
 (
     flock -n 8

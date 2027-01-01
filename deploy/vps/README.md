@@ -1,6 +1,6 @@
-# Research Race Lite container
+# Research Race VPS deployment
 
-The Caddy image serves the static game assembled off-host from `lite/` and `shared/`. The Node image packages the Online server and UI from `online/` with its named shared dependencies. Run the existing release commands from the same directories described below.
+The Caddy image serves the static game assembled off-host from `lite/` and `shared/`. The Node image packages the Online server and UI from `online/` with its named shared dependencies. The Online image includes the browser modules in `online/ui/`, including the lobby entry point, race UI and API client, and the server modules in `online/`. Caddy serves the shared citation renderer from `/play/`. The release artifact contains both images tagged with the reviewed Git revision. The production profile is selected through the host environment.
 
 
 Build from the repository root with Docker Engine and its Compose plugin. The build reuses Lite's source checks and copies only the game and published graphs into Caddy. The root redirects to the menu. The optional recorded walkthrough redirects to GitHub Pages. Guided practice runs locally.
@@ -56,6 +56,8 @@ git status --short
 
 The displayed revision must match and the status must be empty. Use a separate root-owned checkout, since deployment runs code from it as root.
 
+Before planning a combined release, export the same approved profile used by the running service. Prepare the [attached state mount](#prepare-attached-ssd-before-online-deployment) for `ONLINE=1`. For an external edition, also use `CATALOG=1` and the approved [catalogue version](#optional-full-scholarly-catalogue). The default without these variables is the static Lite profile.
+
 ### 3. Install Docker and inspect the plan
 
 The installation script uses the [official Docker Debian repository](https://docs.docker.com/engine/install/debian/) on fresh hosts. It stops on conflicting packages or apt files. If Docker already exists, confirm the daemon, Buildx and a Compose plugin with `up --wait` support are available.
@@ -86,7 +88,9 @@ sh deploy/vps/release.sh verify "$DOMAIN"
 docker ps --filter label=com.docker.compose.project=citation-lite
 ```
 
-Expect a healthy container and a successful HTTPS check. The script checks the redirect, menu, JavaScript MIME type, manifest and exclusion of dashboard files. From another network open the HTTPS root, start a Custom race, confirm both paper titles and the settings block, and open the explorer. Scores stay in each browser. Changing hostnames does not transfer saved data.
+The static profile verifies the root redirect to `/play/`, the shared menu, manifest, JavaScript MIME type and excluded files. For the combined service, use the Online profile and attached state mount described below for every release command, including verification. The Online checks also read the Solo, Multiplayer and Custom pages and the browser race module. They do not create a player or start a race.
+
+After the combined release, open Online Play from the shared menu and start a Solo race. Follow a citation, switch views, and reload to confirm the same race resumes. Check desktop and phone layouts in the browser suite on a disposable stack. Online scores and rooms use the mounted server database. Lite scores use browser storage.
 
 ### Troubleshooting
 
