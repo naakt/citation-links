@@ -90,12 +90,14 @@ export function citationPage(filtered,index,size,pin=null){
 export function activeCitationView(requested,{practice=false,visual=false}={}){
   return !practice&&!visual&&Object.hasOwn(CITATION_VIEWS,requested)?requested:'list';
 }
-export function citationContext(model,race,filtered,mode,index=0,requestedGrid={}){
+export function citationContext(model,race,filtered,mode,index=0,viewSettings={}){
   const memory=raceMemory(race),config=CITATION_VIEWS[mode];
   const ordered=mode==='fog'?fogOrder(filtered,race):filtered;
-  const grid=mode==='fog'?fogDimensions(filtered.length,requestedGrid):null;
-  const page=citationPage(ordered,index,grid?.capacity??config?.size??60,config?.pinPrevious?memory.previous:null);
-  return {model,race,filtered,memory,page,grid,current:model.papers.get(race.current)};
+  const grid=mode==='fog'?fogDimensions(filtered.length,viewSettings):null;
+  const dungeonScaled=mode==='dungeon' && viewSettings.dungeonScaled===true;
+  const capacity=dungeonScaled?24:grid?.capacity??config?.size??60;
+  const page=citationPage(ordered,index,capacity,config?.pinPrevious?memory.previous:null);
+  return {model,race,filtered,memory,page,grid,dungeonScaled,current:model.papers.get(race.current)};
 }
 function marker(ctx,id){return id===ctx.memory.previous?'↶ Previous paper':ctx.memory.seen.has(id)?'✓ Visited':'Unvisited';}
 function card(ctx,ui,item){const b=ui.card(item),seen=ctx.memory.seen.has(item.paper.id);b.append(el('small',marker(ctx,item.paper.id),'citation-visit'+(seen?'':' citation-unvisited')));if(seen)b.classList.add('citation-visited');return b;}
@@ -146,7 +148,7 @@ function fogAtlas(root,ctx,ui){
         const option=el('option',String(size));option.value=String(size);select.append(option);
       }
       select.value=String(ctx.grid[key]);
-      select.onchange=()=>ui.resize({...ctx.grid,[key]:Number(select.value)},key);
+      select.onchange=()=>ui.changeLayout({[key]:Number(select.value)},'[data-atlas-size="'+key+'"]');
       wrapper.append(select);settings.append(wrapper);
     }
     root.append(settings);
@@ -282,28 +284,33 @@ function branchingTree(root,ctx,ui){
 }
 
 function retroDungeon(root,ctx,ui){
-  const grid=el('div',undefined,'citation-dungeon');
-  grid.setAttribute('role','group');grid.setAttribute('aria-label','Citation dungeon exits');
-  const directions=['north','east','south','west'],glyphs=['↑','→','↓','←'];
-  const slots=ctx.page.items.map((item,i)=>({item,direction:directions[i]}));
-  if(ctx.page.pinned)slots.push({item:ctx.page.pinned,direction:'west'});
+  const room=el('section',undefined,'dungeon-room');
+  room.tabIndex=0;room.dataset.dungeonPages='true';room.setAttribute('aria-label','Citation dungeon pages');
+  const label=el('label',undefined,'dungeon-scale'),toggle=el('input');
+  toggle.type='checkbox';toggle.checked=ctx.dungeonScaled;toggle.dataset.dungeonScale='true';
+  toggle.onchange=()=>ui.changeLayout({dungeonScaled:toggle.checked},'[data-dungeon-scale]');
+  label.append(toggle,document.createTextNode('Scale to more doors'));
+  const help=el('p',(ctx.dungeonScaled?'Up to 24 doors':'Up to 6 doors')+' per page. Use ← and → to change pages. Click a door or press Enter to follow it.','muted small');
+  const grid=el('div',undefined,'citation-dungeon');grid.dataset.scaled=String(ctx.dungeonScaled);
   const center=el('div',undefined,'citation-dungeon-center');
   center.append(el('strong','@ YOU ARE HERE'),el('span',ctx.current.title));grid.append(center);
-  for(const {item,direction} of slots){
-    const door=card(ctx,ui,item);door.classList.add('citation-door',direction);door.dataset.door=direction;
+  for(const [i,item] of ctx.page.visible.entries()){
+    const door=card(ctx,ui,item);door.classList.add('citation-door');door.dataset.door=String(i+1);
     const entry=item.paper.id===ctx.memory.previous;
     if(entry)door.classList.add('citation-entry-door');
-    door.prepend(el('span',entry?'↶ ENTRY DOOR':glyphs[directions.indexOf(direction)]+' '+(item.relation==='Reference'?'[R]':item.relation==='Citing paper'?'[C]':'[B]'),'citation-door-glyph'));
-    grid.append(door);
+    const glyph=entry?'↶ ENTRY DOOR':(item.relation==='Reference'?'[R]':item.relation==='Citing paper'?'[C]':'[B]')+' DOOR '+(i+1);
+    door.prepend(el('span',glyph,'citation-door-glyph'));grid.append(door);
   }
-  grid.addEventListener('keydown',event=>{
-    const dir={ArrowUp:'north',ArrowRight:'east',ArrowDown:'south',ArrowLeft:'west'}[event.key];
-    if(!dir||event.altKey||event.ctrlKey||event.metaKey)return;
-    const door=grid.querySelector('[data-door="'+dir+'"]');if(door){event.preventDefault();if(!event.repeat)door.click();}
+  room.addEventListener('keydown',event=>{
+    if(event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target.matches('input:not([type="checkbox"])'))return;
+    if(event.key!=='ArrowLeft' && event.key!=='ArrowRight')return;
+    event.preventDefault();
+    const next=ctx.page.index+(event.key==='ArrowRight'?1:-1);
+    if(!event.repeat && next>=0 && next<ctx.page.pages)ui.page(next,'dungeon');
   });
   const previous=ctx.memory.previous;
-  if(previous&&!ctx.page.pinned)root.append(el('p','↶ Arrived from '+ctx.model.papers.get(previous).title+' · not a displayed legal exit','muted small'));
-  root.append(paging(ctx,ui),grid,el('p','Tap a door or focus it and use an arrow key. Page or filter exits; ↶ marks the previous paper.','muted small'));
+  if(previous&&!ctx.page.pinned)room.append(el('p','↶ Arrived from '+ctx.model.papers.get(previous).title+' · not a displayed legal exit','muted small'));
+  room.append(label,help,paging(ctx,ui),grid);root.append(room);
 }
 
 function knowledgeGraph(root,ctx,ui){
@@ -322,6 +329,6 @@ export const CITATION_VIEWS=Object.freeze({
   fog:Object.freeze({label:'Fog Atlas',description:'Travel through a compass grid of citation tiles; reveal each new neighborhood as you explore.',size:8,pinPrevious:true,render:fogAtlas}),
   metro:Object.freeze({label:'Subway Transit',description:'Ride citation lines and trace your journey through past stations.',size:6,render:subway}),
   tree:Object.freeze({label:'Branching Tree',description:'Inspect possible onward links before committing your next hop.',size:6,render:branchingTree}),
-  dungeon:Object.freeze({label:'Retro TUI Dungeon',description:'Navigate terminal-style rooms and marked return doors.',size:4,pinPrevious:true,render:retroDungeon}),
+  dungeon:Object.freeze({label:'Retro TUI Dungeon',description:'Navigate terminal-style rooms and marked return doors.',size:6,pinPrevious:true,render:retroDungeon}),
   graph:Object.freeze({label:'Knowledge Graph',description:'Explore linked paper nodes and spot previously visited connections.',size:4,render:knowledgeGraph}),
 });

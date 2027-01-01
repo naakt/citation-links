@@ -57,7 +57,8 @@ html[data-layout="mobile"] .online .explore-visual { grid-template-columns: minm
 .online.walking{padding-bottom:100vh}
 .online #view-picker label{color:var(--shell-text)}
 
-.online #welcome{width:max-content;overflow-wrap:anywhere}
+.online #account{min-width:0;max-width:48%}
+.online #welcome{max-width:100%;overflow-wrap:anywhere}
 .online button.guide-link{background:transparent;border:0;color:var(--shell-accent)}
 @media(max-height:500px) and (min-width:500px){#guide{width:min(35rem,calc(100vw - 24px));padding:10px 14px}}
 
