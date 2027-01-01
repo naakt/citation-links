@@ -120,6 +120,7 @@ LITE_FILES = {
 SHARED_FILES = {
     'style.css', 'play/style.css', 'play/explore.css', 'play/manifest.json',
     'play/citation-views.mjs', 'play/core.mjs', 'play/route-graph.mjs',
+    'play/public-snapshots.mjs',
     'play/explore-core.mjs', 'play/explore-zoom.mjs', 'play/progression.mjs',
     'play/achievements.mjs', 'play/pace.mjs',
 }

@@ -455,6 +455,23 @@ def explore_between(browser,url,entry,graph,manifest):
     context.close()
     print("Between-paper shortest path, one-hop edge fidelity, paging, keyboard, mobile zoom, unreachable and storage isolation passed.")
 
+def check_deferred_menu(browser, url, entry):
+    with browser.new_context() as context:
+        page=context.new_page()
+        downloads=[]
+        page.on("request", lambda r: downloads.append(r.url) if "/play/datasets/" in r.url else None)
+        page.goto(url)
+        expect(page.locator("#menu-leaderboard")).to_be_enabled()
+        assert downloads==[],downloads
+        page.locator("#menu-play").click()
+        expect(page.locator("#setup-next")).to_be_enabled()
+        assert downloads==[url+entry["file"]],downloads
+        page.locator("#setup-menu").click()
+        page.locator("#menu-play").click()
+        expect(page.locator("#setup-next")).to_be_enabled()
+        assert downloads==[url+entry["file"]],downloads
+
+
 def check_layout_modes(browser, url):
     context=browser.new_context(viewport={"width":1280,"height":920},has_touch=True,is_mobile=True)
     try:
@@ -833,6 +850,7 @@ def main():
                 check_alternative_views(browser,url,entry,graph,challenge)
                 check_fog_discovery(browser,url,entry,graph)
                 check_layout_modes(browser,url)
+                check_deferred_menu(browser,url,entry)
                 measure_first_race(browser,url)
                 check_direct_guided_practice(browser,url,manifest,entry)
                 check_book_loader(browser,url)

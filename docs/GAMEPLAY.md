@@ -181,9 +181,9 @@ Limited Hops ends without a score if the budget is exhausted before reaching the
 
 Completed real-paper runs are replayed against the pinned citation graph before any local score, XP, achievement or ghost is recorded. Illegal links, backtracks, timing, predictions and assistance are rejected; exceptionally long runs (over 1,024 hops) remain reviewable but cannot be verified for rewards. Browser-local verification is a consistency check, not proof of identity or actual play. All new local XP, achievements, leaderboards and ghosts are rebuilt from bounded, replayable completion evidence. Older aggregate-only scores and career values are kept as separately labeled, unverified archives; they cannot be promoted into the validated totals. A category reset clears that category independently; Clear all verified evidence removes all new race history and legacy reward stores without deleting bibliography or theme. Clearing a bibliography removes its local race evidence. A versioned SHA-256 hash chain detects accidental and casual changes to race evidence; it does not authenticate a browser owner who can recompute hashes. Supported browsers serialize local ledger writes across tabs using Web Locks; the UI disables unsafe saving on browsers without Web Locks. No accounts, cookies, secrets or server calls are required. Large evidence histories are rebuilt in time-sliced, browser-local batches; only a complete projection of the current ledger is displayed. See [performance QA](PERFORMANCE_QA.md).
 
-### Optional future ranked server (not active in Lite)
+### Online and the optional ranked server reference
 
-The repository includes an isolated, tested [ranked server reference](RANKED_SERVER_REFERENCE.md). It requires real server-provided authentication, trusted pinned datasets and atomic session transactions, rejects spoofed/out-of-order actions, and measures time and computes score on the server. It is not imported or published by Lite. No live backend, identity provider, cookie, token or registration is included.
+The separate [Online edition](../online/README.md) runs on the VPS and supports ranked races. GitHub Pages runs Lite. The repository also includes an isolated, tested [ranked server reference](RANKED_SERVER_REFERENCE.md). It requires real server-provided authentication, trusted pinned datasets and atomic session transactions, rejects spoofed/out-of-order actions, and measures time and computes score on the server. It is not imported or published by Lite. The Pages game works without signing in. The separate Online service uses a guest cookie.
 
 ## Repository security
 
@@ -193,7 +193,7 @@ See the [owner security and publication checklist](SECURITY_OWNER_CHECKLIST.md) 
 
 ### 1. Get the code
 
-Install Git, Python 3 and a current browser. Node.js 22 (CI pins 22.23.5) is required for JavaScript validation, but not gameplay. The static game has no build step, npm dependencies, database, API keys or server configuration.
+Install Git, Python 3 and a current browser. Node.js 24 is required for JavaScript validation, but not gameplay. The static game has no build step, npm dependencies, database, API keys or server configuration.
 
 ```bash
 git clone https://github.com/naakt/citation-links.git
@@ -267,7 +267,7 @@ Long results use paginated timelines and reading dossiers; **Download complete d
 
 Use **Text route graph** for a keyboard-readable representation of travelled directions and options. Both themes support keyboard focus and responsive layouts; see the [accessibility checks](LITE.md#accessibility-and-record-scope).
 
-Browser Back/Forward navigates idle screens; it asks before leaving an active race. Reloading discards unfinished races without a score.
+Browser Back/Forward navigates idle screens; it asks before leaving an active race. An eligible race can resume after reloading the same tab, with the original deadline. Reloading without a valid checkpoint ends the unfinished race without a score.
 
 ## Self-host Lite on Debian 13
 
