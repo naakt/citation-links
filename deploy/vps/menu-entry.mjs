@@ -2,6 +2,9 @@
 export function addOnlineEntry(returning){
   const menu=document.getElementById('menu');
   const choices=menu.querySelector('.menu-options');
+  const explorer=document.getElementById('menu-explore');
+  explorer.href='/online/explore.html';
+  explorer.querySelector('strong').textContent='Explore Online papers';
   document.querySelector('#menu-leaderboard strong').textContent='Local scores and history';
   const onlineScores=document.createElement('a');
   onlineScores.href='/online/account.html#recent-scores';

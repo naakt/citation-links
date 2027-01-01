@@ -69,8 +69,18 @@ def check_main_menu(browser, url):
     urls = []
     c.on("request", lambda r: urls.append(r.url))
     c.goto(url.replace("/online/", "/play/"))
-    expect(c.locator("#menu-play")).to_be_visible()
-    assert not any("/online/" in request for request in urls)
+    for visit in ("fresh", "returning"):
+        explorer = c.get_by_role("link", name="Explore Online papers")
+        expect(explorer).to_have_attribute("href", "/online/explore.html")
+        if visit == "fresh":
+            assert not any(u.startswith(url) for u in urls), urls
+        explorer.focus()
+        explorer.press("Enter")
+        expect(c).to_have_url(url+"explore.html")
+        expect(c.locator("#explore-result")).to_be_visible()
+        expect(c.get_by_role("link", name="Explore in Lite")).to_have_attribute("href", "/play/explore.html")
+        assert not any("/play/datasets/" in u for u in urls), urls
+        c.get_by_role("link", name="Research Race Online — return to main menu").click()
     c.locator("#menu-play").click()
     expect(c.locator("#quick-play")).to_be_enabled()
     assert any("/play/datasets/" in u for u in urls)

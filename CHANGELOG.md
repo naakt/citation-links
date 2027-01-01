@@ -38,6 +38,8 @@
 
 - Return to the main menu from the Research Race Online banner on every Online page. The account page links to the active paper explorer and labels the Lite practice and bibliography links.
 
+- Open the active Online paper catalogue directly from the VPS main menu. The static menu labels its browser catalogue as Lite.
+
 - Carry the current explorer mode across when switching from Online to Lite.
 
 - Prepare a 123,990-paper Online catalogue with 991,607 citations and 35,000 playable links.

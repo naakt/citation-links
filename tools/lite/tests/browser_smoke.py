@@ -46,7 +46,7 @@ def path_for(graph, challenge):
 
 def check_menu_layout(page):
     items=page.locator("#menu .menu-options > *")
-    labels=["Local Play","Online Play","How to Play","Scores and history","Settings","Explore Citations/DataSet"]
+    labels=["Local Play","Online Play","How to Play","Scores and history","Settings","Explore papers in Lite"]
     expect(items).to_have_count(len(labels))
     for index,label in enumerate(labels):
         expect(items.nth(index)).to_have_accessible_name(label)

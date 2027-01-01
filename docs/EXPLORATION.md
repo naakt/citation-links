@@ -25,7 +25,7 @@
 
 ## Landing page discovery
 
-Both the public dashboard root and the Lite game main menu now expose an explicitly labelled **Explore citation hubs** link beside Play. Direct path: `/citation-links/play/explore.html`. This remains a separate untimed page. Browser smoke tests follow both links on the nested Pages path and check visibility, tap area and narrow-screen layout.
+Choose **Explore citation hubs** on the public dashboard or **Explore papers in Lite** on the Lite main menu. Direct path: `/citation-links/play/explore.html`. This remains a separate untimed page. Browser smoke tests follow both links on the nested Pages path and check visibility, tap area and narrow-screen layout.
 
 ## Integration with code-audit follow-ups
 
