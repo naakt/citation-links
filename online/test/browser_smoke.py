@@ -34,6 +34,23 @@ def check_solo_citation_layout(page, url):
         if field.locator(".choice").count()>=2:
             first,second=[field.locator(".choice").nth(i).bounding_box() for i in range(2)]
             assert (abs(first["y"]-second["y"])<1)==(columns==2)
+    page.set_viewport_size({"width":320,"height":700})
+    heading=page.locator(".current-panel h2")
+    heading.evaluate("el=>el.textContent+=' '+el.textContent.repeat(4)")
+    controls.locator("#race-view").focus()
+    requests=[]
+    def record_hint(request):
+        if request.url==url+"race" and request.post_data_json.get("action")=="hint":
+            requests.append(request)
+    page.on("request",record_hint)
+    try:
+        for _ in range(12):
+            page.keyboard.press("Tab")
+            if field.locator(".choice:focus").count():break
+        expect(field.locator(".choice:focus")).to_be_in_viewport()
+        assert not requests
+    finally:
+        page.remove_listener("request",record_hint)
     controls.locator("#race-view").select_option("metro")
     expect(page.locator(".citation-subway")).to_be_visible()
     controls.locator("#race-view").select_option("list")
