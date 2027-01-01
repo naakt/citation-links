@@ -1,6 +1,7 @@
 """Disposable loopback online UI smoke. Browser profiles cannot share cookies."""
 import re
 import sys
+import time
 from playwright.sync_api import sync_playwright, expect
 
 def check_unavailable_invitation(page, url):
@@ -107,6 +108,12 @@ def check_search_page_retry(page, url):
     previous.click()
     expect(counter).to_contain_text("2 /")
     assert page.locator("#search-results strong").all_text_contents() == titles
+
+def pace_explorer_request(route):
+    # The two automated journeys share the production limit of 12 explorer reads per second.
+    time.sleep(0.12)
+    route.continue_()
+
 
 def check_first_route_history(page, url):
     page.goto(url+"explore.html#path")
@@ -234,7 +241,9 @@ def main(url):
         try:
             # Run this navigation sequence apart from the other explorer scenarios.
             with browser.new_context(ignore_https_errors=True) as path_context:
+                path_context.route("**/online/explore", pace_explorer_request)
                 check_first_route_history(path_context.new_page(), url)
+                path_context.route("**/online/explore", pace_explorer_request)
                 check_path_edits_after_back(path_context.new_page(), url)
             a = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, ignore_https_errors=True).new_page()
             b = browser.new_context(viewport={"width": 1280, "height": 900}, ignore_https_errors=True).new_page()
