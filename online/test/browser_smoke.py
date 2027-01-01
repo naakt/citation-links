@@ -3,6 +3,31 @@ import re
 import sys
 from playwright.sync_api import sync_playwright, expect
 
+def check_paper_history(page, url):
+    page.goto(url+"explore.html#paper")
+    expect(page.get_by_role("button", name="Inspect paper").first).to_be_visible()
+    # Returning to the results restores the submitted query and page.
+    page.locator("#query").fill("a")
+    page.locator("#search-form button").click()
+    expect(page.locator("#search-next")).to_be_enabled()
+    page.locator("#search-next").click()
+    expect(page.locator("#search-page")).to_contain_text("2 /")
+    before = page.locator("#search-results strong").all_text_contents()
+    page.get_by_role("button", name="Inspect paper").first.click()
+    expect(page.locator("#result-title")).to_have_text(before[0])
+    bookmark = page.url
+    page.go_back()
+    expect(page.locator("#query")).to_have_value("a")
+    expect(page.locator("#search-page")).to_contain_text("2 /")
+    assert page.locator("#search-results strong").all_text_contents() == before
+    page.go_forward()
+    expect(page.locator("#result-title")).to_have_text(before[0])
+    retired = re.sub(r"edition=[^&]+", "edition=retired-edition", bookmark)
+    page.goto(retired)
+    expect(page.locator("#explore-status")).to_contain_text("edition has changed")
+    page.goto(re.sub(r"id=[^&]+", "id=retired-paper", retired))
+    expect(page.locator("#explore-status")).to_contain_text("Search the current edition")
+
 def main(url):
     assert url.startswith("https://localhost:") and url.endswith("/online/")
     with sync_playwright() as pw:
@@ -247,27 +272,6 @@ def main(url):
             a.get_by_role("button", name="Inspect paper").first.click()
             expect(a.locator("#result-detail")).to_contain_text("outgoing")
             expect(a.locator("#explore-graph .hub-node").first).to_be_visible()
-            # Returning to the results restores the submitted query and page.
-            a.locator("#query").fill("a")
-            a.locator("#search-form button").click()
-            expect(a.locator("#search-next")).to_be_enabled()
-            a.locator("#search-next").click()
-            expect(a.locator("#search-page")).to_contain_text("2 /")
-            before = a.locator("#search-results strong").all_text_contents()
-            a.get_by_role("button", name="Inspect paper").first.click()
-            expect(a.locator("#result-title")).to_have_text(before[0])
-            bookmark = a.url
-            a.go_back()
-            expect(a.locator("#query")).to_have_value("a")
-            expect(a.locator("#search-page")).to_contain_text("2 /")
-            assert a.locator("#search-results strong").all_text_contents() == before
-            a.go_forward()
-            expect(a.locator("#result-title")).to_have_text(before[0])
-            retired = re.sub(r"edition=[^&]+", "edition=retired-edition", bookmark)
-            a.goto(retired)
-            expect(a.locator("#explore-status")).to_contain_text("edition has changed")
-            a.goto(re.sub(r"id=[^&]+", "id=retired-paper", retired))
-            expect(a.locator("#explore-status")).to_contain_text("Search the current edition")
             a.get_by_role("link", name="Between papers").click()
             a.get_by_role("button", name="Use as start").first.click()
             a.get_by_role("button", name="Use as destination").nth(1).click()
@@ -322,6 +326,7 @@ def main(url):
             c.goto(url.replace("/online/", "/play/"))
             expect(c.locator("#menu-play")).to_be_visible()
             assert not any("/online/" in request for request in urls)
+            check_paper_history(a, url)
             assert not errors, errors
             print("Online mobile/desktop queue, isolation, resume, scores and Lite smoke passed")
         finally:
