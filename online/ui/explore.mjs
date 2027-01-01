@@ -1,6 +1,9 @@
 import {hubLayout,paperConnectionLayout,citationRouteLayout} from '/play/explore-core.mjs';
 import {bindExplorerZoom} from '/play/explore-zoom.mjs';
-import {$,identity} from './page.mjs';
+import {$} from './api.mjs';
+import {startPage} from './page.mjs';
+
+const session=startPage();
 const resetZoom=bindExplorerZoom($('explore-graph'),'explore');
 const headings={hubs:'Research catalogue',paper:'Find a paper',path:'Choose start and destination'};
 const liteExplorers={hubs:'/play/explore.html',paper:'/play/paper.html',path:'/play/between.html'};
@@ -301,7 +304,7 @@ $('segment-prev').onclick=()=>{if(busy)return;segment=Math.max(0,segment-1);resu
 async function openExplorer(){
   $('lite-explorer').href=liteExplorers[currentMode()];
   try{
-    await identity;
+    await session;
     $('explorer').hidden=false;
     mode();
   }catch(error){status(error.message);}
