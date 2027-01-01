@@ -20,7 +20,7 @@
       <div class="splash-stage">
         <div class="splash-content">
           <h1 id="menu-title" tabindex="-1">Research<br>Race<span>.</span></h1>
-          <p class="splash-lead">Follow citations from one paper to another.</p>
+          <p class="splash-lead">Reach the destination in as few links as you can.<br><a href="./?practice=guided#how-to-play" id="menu-guide">Try a guided race</a></p>
           <nav class="menu-options" aria-label="Game menu">
             <button type="button" class="menu-choice menu-primary" id="menu-play"><span><strong>Local Play</strong></span><span class="menu-arrow" aria-hidden="true">→</span></button>
             <a href="./online.html" class="menu-choice" id="menu-online"><span><strong>Online Play</strong></span><span class="menu-arrow" aria-hidden="true">→</span></a>
@@ -55,15 +55,17 @@
         <article class="panel">
           <h2>Find the connection</h2>
           <ol class="steps help-steps">
-            <li><strong>Choose a race.</strong> Play a Solo Race, race friends in a Multiplayer Room, or set your own rules in Custom Races.</li>
+            <li><strong>Choose a race.</strong> Try a two-hop race in Local Play or choose your own papers. Each link you follow counts as one hop.</li>
             <li><strong>Read your destination.</strong> Compare it with your starting paper and look for a topic or author they might share.</li>
             <li><strong>Follow citations.</strong> Select a linked paper to move one hop. Keep following connections until you reach the destination or time runs out.</li>
           </ol>
-          <a class="secondary wide" id="help-play" href="./online.html">Choose a challenge <span aria-hidden="true">→</span></a>
+          <button type="button" class="secondary wide" id="help-play">Choose a local challenge <span aria-hidden="true">→</span></button>
+          <p>Online Play creates a guest name in this browser for solo races and multiplayer rooms.</p>
+          <a href="./online.html">Open Online Play</a>
         </article>
         <article class="panel tutorial-panel">
           <h2>Guided practice</h2>
-          <p class="muted">Try a four-hop walkthrough using fictional papers. The Santa hat highlights the next step. Practice does not affect your leaderboard.</p>
+          <p class="muted">Try a four-hop walkthrough using fictional papers. Follow the highlighted steps. You have 15 minutes. There is no score to save.</p>
           <button type="button" class="primary wide" id="guided-start" disabled>Start guided tutorial <span aria-hidden="true">→</span></button>
           <h3>Playing online?</h3>
           <p class="muted">Practice a citation hop and see how to enter a room or set up a race.</p>
@@ -113,7 +115,9 @@
     <section id="setup" aria-label="Race setup" hidden>
       <div id="catalogue-step" aria-labelledby="setup-title">
         <div class="screen-heading setup-heading"><div><p class="setup-step-label">Step 1 of 2</p><h1 id="setup-title" tabindex="-1">Choose a challenge</h1></div><button type="button" class="ghost" id="setup-menu">← Main menu</button></div>
-        <div class="actions local-play-actions"><button type="button" class="secondary" id="quick-play" disabled>Quick Play · 5 min</button><button type="button" class="secondary" id="menu-modes">Other game modes</button></div>
+        <div class="actions local-play-actions">
+          <button type="button" class="primary" id="first-race" disabled>Try a two-hop race</button>
+          <button type="button" class="secondary" id="quick-play" disabled>Start a random 5-minute race</button><button type="button" class="secondary" id="menu-modes">Other game modes</button></div>
         <div class="setup-grid wizard-grid">
           <article class="panel challenge-panel">
             <label for="dataset-select">Paper collection</label><select id="dataset-select" disabled><option>Loading collections…</option></select>
@@ -143,6 +147,7 @@
       </div>
       <div id="challenge-step" aria-labelledby="challenge-title" hidden>
         <div class="screen-heading setup-heading"><div><p class="setup-step-label">Step 2 of 2</p><h1 id="challenge-title" tabindex="-1">Your challenge</h1></div><button type="button" class="ghost" id="challenge-back">← Change challenge</button></div>
+        <p class="notice" id="starter-tip" hidden></p>
         <div class="setup-grid wizard-grid">
           <article class="panel challenge-panel">
             <ul class="challenge-papers" aria-label="Challenge papers" id="papers">
@@ -255,7 +260,13 @@
     </section>
     <section id="results" hidden aria-labelledby="results-title"><div class="race-head"><div><p class="eyebrow">RACE SUMMARY</p><h1 id="results-title" tabindex="-1"></h1><p id="result-caption" class="muted"></p><p id="result-mode" class="muted small"></p></div><button type="button" class="secondary" id="home-button">New challenge</button></div>
       <button type="button" class="primary" id="review-button" hidden>Review my route →</button>
-      <article class="panel" id="solution-panel" hidden><h2>One shortest route from the start</h2><ol id="solution"></ol></article><div id="report-content"><div class="metric-strip"><div><span>ELAPSED</span><strong id="result-time">—</strong></div><div><span>HOPS</span><strong id="result-hops">—</strong></div><div><span>AVERAGE HOP</span><strong id="result-average">—</strong></div></div>
+      <article class="panel" id="solution-panel" hidden><h2>One shortest route from the start</h2><ol id="solution"></ol></article><div id="report-content">
+        <section class="panel" id="route-lesson" hidden>
+          <h2 id="lesson-title">How these papers connect</h2>
+          <p id="lesson-text"></p>
+          <button type="button" class="primary" id="next-starter" hidden></button>
+        </section>
+        <div class="metric-strip"><div><span>ELAPSED</span><strong id="result-time">—</strong></div><div><span>HOPS</span><strong id="result-hops">—</strong></div><div><span>AVERAGE HOP</span><strong id="result-average">—</strong></div></div>
       <section class="panel cost-panel" aria-labelledby="cost-heading">
         <div class="section-head"><div><h2 id="cost-heading">Race score</h2><p class="muted small">Higher is better. Each extra hop costs 50 points on top of the route penalty.</p></div><strong id="result-cost" class="cost-total">—</strong></div>
         <details class="disclosure" id="score-details"><summary>Score breakdown</summary><div id="cost-breakdown" class="cost-breakdown" hidden>

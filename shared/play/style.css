@@ -412,6 +412,9 @@ a.menu-choice{text-decoration:none}
   .archive-shelf{border-bottom-width:3px}
 }
 .splash-lead{margin:18px 0 24px}
+#menu-guide{display:inline-flex;align-items:center;min-height:44px;color:var(--shell-accent);font-weight:700}
+#route-lesson{margin-block:14px;overflow-wrap:anywhere}
+#next-starter{max-width:100%;white-space:normal}
 .menu-options{gap:7px}
 .menu-choice{min-height:48px;padding:10px 16px}
 .menu-choice.menu-primary{min-height:60px}

@@ -210,7 +210,7 @@ def capture(work):
                         page.locator("#graph-back").click()
             expect(page.locator("#results")).to_be_visible()
             expect(page.locator("#result-hops")).to_have_text(str(len(route)))
-            shot("08  RACE COMPLETE", "Review elapsed time, hops and Race Cost. Lower cost is better.", 6, top=True)
+            shot("08  RACE COMPLETE", "Review your time, hops and score. Higher scores are better.", 6, top=True)
             # A graph opened during the race stays open on the results screen.
             # Only toggle if needed; a second click would hide the desired graph.
             if not page.locator("#results-graph-panel").is_visible():

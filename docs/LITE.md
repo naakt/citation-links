@@ -2,6 +2,10 @@
 
 The static edition lives at `lite/play/`. It requires no server, accounts or API keys. Share a challenge URL with friends; everyone plays the same immutable dataset version, directed citation rule, start, target, time limit and initial hint setting independently. Results and scores are client-measured and can be modified; do not use them to award competitive prizes. The full Debian/SQLite version remains independent.
 
+## Two-hop starters
+
+Choose **Local Play → Try a two-hop race**. Lite checks two-way, two-hop challenges in the current public graph with two or three opening links. The first exercise accepts any opening on an optimal path. In the follow-up exactly one opening is optimal. The preferred examples use RITA and ProofNet. If a replacement dataset lacks either, the game checks for equivalents or leaves normal selection available. No graph, identifier, score or sharing format changes.
+
 ## Visual walkthrough
 
 The README embeds a complete animated walkthrough and links to the captioned MP4 player at `/citation-links/walkthrough.html`. The current public collection is used in a fresh localhost Chromium context; the scripted three-hop race navigates the actual game UI. The highlighted control and captions are composited in a separate band. No player accounts, private library, existing browser records, audio, external assets or real user session are captured. Generated MP4/GIF files are not tracked in Git. The Pages validation job generates and verifies the media, uploads the exact two-file artifact, then deployment verifies its hash and strict final public allowlist. Locally, install Chromium with the pinned browser requirements and install FFmpeg (including ffprobe, libx264 and DejaVu Sans fonts); run `.lite-test-env/bin/python tools/lite/record_walkthrough.py --output .test-run/walkthrough` in an empty output directory.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Offer two real two-hop races after unscored guided practice. Explain one citation or detour in Standard results, keep local help in Lite and label the random start explicitly.
+
 - Give Library Mode the full viewport. Show one action in reach, move citations and the floor plan into a journal, and group settings in a pause menu. Smooth edges with native WebGL anti-aliasing and prefiltered textures. Stop rendering while paused and scale resolution inside each graphics budget.
 
 - Cast volumetric light through tall stained-glass windows in all seven libraries. Illuminated dust, floor patterns and pendant lighting follow an accelerated day, local clock or fixed time. Reduced motion starts with the sun and dust still.
