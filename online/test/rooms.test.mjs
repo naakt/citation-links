@@ -11,7 +11,7 @@ function fixture(t){
   for(let n=1;n<=9;n++)db.prepare("INSERT INTO players VALUES (?, ?, 9999999999999)").run('user'+n,'hash'+n);
   let now=1000;
   const send=(n,action='state',fields={})=>raceRequest(db,'user'+n,{action,...fields},now);
-  return {send,advance:ms=>{now+=ms;},read:n=>current(db,'user'+n,now).race};
+  return {db,send,advance:ms=>{now+=ms;},read:n=>current(db,'user'+n,now).race};
 }
 
 test('private lobby access, cap, host departure and expiry',t=>{
@@ -20,8 +20,13 @@ test('private lobby access, cap, host departure and expiry',t=>{
   assert.equal(send(2).room,null);
   assert.throws(()=>send(1,'launch',{code}));
   assert.throws(()=>send(2,'join',{code:'invalid'}));
-  for(let n=2;n<=8;n++)send(n,'join',{code});
-  assert.throws(()=>send(9,'join',{code}));
+  for(let n=2;n<=6;n++)send(n,'join',{code});
+  assert.equal(send(1).room.capacity,6);
+  assert.throws(()=>send(7,'join',{code}),{status:409});
+  assert.equal(send(7).room,null);
+  assert.equal(send(1).room.players.length,6);
+  send(6,'leave',{code});
+  assert.equal(send(7,'join',{code}).room.players.length,6);
   assert.throws(()=>send(2,'launch',{code}));
   assert.throws(()=>send(2,'start'));
   send(1,'leave',{code});
@@ -29,6 +34,17 @@ test('private lobby access, cap, host departure and expiry',t=>{
   send(2,'create');
   advance(900000);
   assert.equal(send(2).room,null);
+});
+
+test('six can launch and an older oversized lobby must shrink before launch',t=>{
+  const {db,send}=fixture(t);
+  const {code}=send(1,'create').room;
+  for(let n=2;n<=6;n++)send(n,'join',{code});
+  db.prepare('INSERT INTO members VALUES (?,?)').run('user7',code);
+  assert.throws(()=>send(1,'launch',{code}),{status:409});
+  send(7,'leave',{code});
+  assert.equal(send(1,'launch',{code}).room.players.length,6);
+  for(let n=1;n<=6;n++)assert.equal(send(n).race.status,'running');
 });
 
 test('one challenge and clock, separate progress, ranked results, timeout and exit',t=>{

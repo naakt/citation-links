@@ -180,6 +180,7 @@ export function latestDossier(db,player,now=Date.now()){
     cost:completedRaceCost(race),prediction:race.predictedHops,solution:race.solution?.map(id=>model.papers.get(id).title)};
 }
 const rules=version+'-'+COST_VERSION;
+const privateRoomCapacity=6;
 function members(db,code){
   return db.prepare('SELECT player FROM members WHERE code=? ORDER BY player').all(code);
 }
@@ -197,7 +198,7 @@ function standings(db,player,now){
   const ready=finished && host!==null
     ? db.prepare('SELECT player FROM rematch_ready JOIN members USING(player) WHERE code=? ORDER BY player').all(code).map(r=>r.player)
     : [];
-  return {code,host,ready,kind:host===null?'queue':'private',players,phase:finished?'finished':phase};
+  return {code,host,ready,...(host===null?{}:{capacity:privateRoomCapacity}),kind:host===null?'queue':'private',players,phase:finished?'finished':phase};
 }
 // A single bounded, opt-in FIFO queue. No public room list, names while
 // waiting, ratings, chat, user-selected opponents, or joinable invite code.
@@ -280,12 +281,12 @@ export function raceRequest(db,player,input,now=Date.now()){
           db.prepare("INSERT INTO rooms VALUES (?,?,'waiting',?,?)").run(invite,player,now+900000,rules);
         }
         requireThat(db.prepare("SELECT 1 FROM rooms WHERE code=? AND phase='waiting'").get(invite)
-          && members(db,invite).length<8,409);
+          && members(db,invite).length<privateRoomCapacity,409);
         db.prepare('INSERT INTO members VALUES (?,?)').run(player,invite);
       }
     }else if(action==='launch'){
       exact(input,'action','code');
-      requireThat(room && room.code===code && room.phase==='waiting' && room.host===player && room.players.length>=2,409);
+      requireThat(room && room.code===code && room.phase==='waiting' && room.host===player && room.players.length>=2 && room.players.length<=privateRoomCapacity,409);
       requireCapacity(db,room.players.length,now);
       const challenge=choose();
       for(const {name} of room.players)start(db,name,challenge,now);
@@ -298,7 +299,7 @@ export function raceRequest(db,player,input,now=Date.now()){
         if(input.ready)db.prepare('INSERT OR IGNORE INTO rematch_ready(player) VALUES (?)').run(player);
         else db.prepare('DELETE FROM rematch_ready WHERE player=?').run(player);
       }else{
-        requireThat(player===room.host && room.ready.includes(player) && room.ready.length>=2,409);
+        requireThat(player===room.host && room.ready.includes(player) && room.ready.length>=2 && room.ready.length<=privateRoomCapacity,409);
         requireCapacity(db,room.ready.length,now);
         const challenge=choose();
         for(const {name} of room.players){
