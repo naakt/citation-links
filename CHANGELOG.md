@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Show hop history during races and add a separate confirmation button beneath the Branching Tree preview.
+
 - Open the VPS and Pages at the six-choice Lite menu. Local Play includes quick and custom races, and Online Play opens a lobby with Solo Race, Multiplayer Room, Custom Race and a citation-view dropdown. The player name opens account controls at the top right. How to Play includes an online walkthrough with a highlighted practice hop.
 
 - Support direct HTTPS on the assigned public IPv4, including clients that omit SNI and verification of the standard public redirect.

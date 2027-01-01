@@ -621,7 +621,7 @@ html[data-layout="desktop"] .race-grid .sidebar>.target{display:block}
 .citation-earlier[open] summary::before{content:"▾"}
 .citation-earlier .citation-stops{margin-bottom:8px}
 .citation-stops li{min-width:0}
-.citation-tree-focus{grid-template-areas:"left middle right" "preview preview preview";align-items:start}
+.citation-tree-focus{grid-template-areas:"left middle right" "preview preview preview" "actions actions actions";align-items:start}
 .citation-tree-middle{grid-area:middle;min-width:0}
 .citation-tree-siblings.left{grid-area:left}
 .citation-tree-siblings.right{grid-area:right}
@@ -636,7 +636,7 @@ html[data-layout="desktop"] .race-grid .sidebar>.target{display:block}
 .citation-pages>span{text-align:center}
 .citation-pages button{white-space:normal;overflow-wrap:anywhere;min-width:0}
 @container(max-width:520px){
-  .citation-tree-focus{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"middle middle" "preview preview" "left right"}
+  .citation-tree-focus{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"middle middle" "preview preview" "actions actions" "left right"}
   .citation-tree-middle{grid-column:auto;grid-row:auto}
   .citation-tree-focus .link-button{padding:10px}
   .citation-dungeon{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"current current" "north east" "west south"}
@@ -646,7 +646,7 @@ html[data-layout="desktop"] .race-grid .sidebar>.target{display:block}
 }
 @container(max-width:350px){
   .citation-tree-options,.citation-tree-next{grid-template-columns:minmax(0,1fr)}
-  .citation-tree-focus{grid-template-columns:minmax(0,1fr);grid-template-areas:"middle" "preview" "left" "right"}
+  .citation-tree-focus{grid-template-columns:minmax(0,1fr);grid-template-areas:"middle" "preview" "actions" "left" "right"}
   .citation-knowledge-graph{gap:10px;justify-items:stretch}
   .citation-graph-center{grid-row:1;width:100%}
   .citation-knowledge-graph .citation-graph-center::before,.citation-knowledge-graph .citation-graph-center::after,.citation-node-row::after{display:none}
@@ -665,3 +665,6 @@ html[data-layout="desktop"] .race-grid .sidebar>.target{display:block}
 .citation-page-jump input{min-width:0;text-align:center;padding:8px}
 
 .local-play-actions{margin-bottom:1rem}
+
+.citation-tree-actions{grid-area:actions;display:flex;flex-wrap:wrap;gap:8px}
+.citation-tree-actions button{min-height:44px;white-space:normal}

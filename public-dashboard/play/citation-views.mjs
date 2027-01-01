@@ -185,13 +185,13 @@ function branchingTree(root,ctx,ui){
   if(!picked){
     const choices=el('div',undefined,'citation-tree-options');
     for(const item of ctx.page.visible)choices.append(inspect(item));
-    root.append(el('p','Inspect a choice before committing a hop.','muted small'),choices);return;
+    root.append(el('p','Select a citation to inspect its onward links, then confirm to take one hop.','muted small'),choices);return;
   }
   const other=ctx.page.visible.filter(x=>x!==picked),split=Math.ceil(other.length/2),focus=el('div',undefined,'citation-tree-focus');
   const siblings=(items,side)=>{const col=el('div',undefined,'citation-tree-siblings '+side);for(const item of items)col.append(inspect(item,true));return col;};
   const middle=el('div',undefined,'citation-tree-middle');
-  const commit=card(ctx,ui,picked);commit.dataset.previewCommit='true';commit.append(el('small','Travel to this paper →','relation'));
-  middle.append(el('span','↓ Inspecting · no hop yet','muted small'),commit,button('Close preview',ui.clear));
+  const selected=el('strong',picked.paper.title);selected.id='tree-selected-paper';
+  middle.append(el('span','Selected citation','muted small'),selected);
   focus.append(middle);
   root.append(focus);
   // The online edition supplies a server-authorized preview instead of a client graph.
@@ -209,6 +209,13 @@ function branchingTree(root,ctx,ui){
     if(!branches.length)preview.append(el('p','No onward choice in this preview.','muted small'));
     focus.append(preview);
   }
+  const actions=el('div',undefined,'citation-tree-actions');
+  const confirm=ui.card(picked);
+  confirm.dataset.previewCommit='true';confirm.className='primary';
+  confirm.replaceChildren(document.createTextNode('Confirm selection and follow citation →'));
+  confirm.setAttribute('aria-describedby',selected.id);
+  const cancel=button('Choose a different citation',ui.clear);cancel.dataset.previewCancel='true';
+  actions.append(confirm,cancel);focus.append(actions);
   focus.append(siblings(other.slice(0,split),'left'),siblings(other.slice(split),'right'));
 }
 
