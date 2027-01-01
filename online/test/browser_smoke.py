@@ -108,6 +108,35 @@ def check_search_page_retry(page, url):
     expect(counter).to_contain_text("2 /")
     assert page.locator("#search-results strong").all_text_contents() == titles
 
+def check_first_route_history(page, url):
+    page.goto(url+"explore.html#path")
+    page.get_by_role("button", name="Use as start").first.click()
+    page.get_by_role("button", name="Use as destination").nth(1).click()
+    start = page.locator("#start-paper").inner_text()
+    end = page.locator("#end-paper").inner_text()
+    page.locator("#path-go").click()
+    expect(page.locator("#explore-result")).to_be_visible()
+    title = page.locator("#result-title").inner_text()
+    page.locator("header a[href^='/play/']").click()
+    expect(page).to_have_url(re.compile(r"/play/"))
+    page.go_back()
+    expect(page.locator("#start-paper")).to_have_text(start)
+    expect(page.locator("#end-paper")).to_have_text(end)
+    expect(page.locator("#explore-result")).to_be_visible()
+    expect(page.locator("#result-title")).to_have_text(title)
+
+    # A previous edition's endpoints cannot be replayed against a new graph.
+    page.evaluate("history.replaceState({exploration:{...history.state.exploration,edition:'retired'}},'')")
+    actions = []
+    page.on("request", lambda r: actions.append(r.post_data_json["action"])
+            if r.method == "POST" and r.url.endswith("/online/explore") else None)
+    page.reload()
+    expect(page.locator("#explore-status")).to_contain_text("catalogue edition has changed")
+    expect(page.locator("#path-go")).to_be_disabled()
+    expect(page.locator("#explore-result")).to_be_hidden()
+    assert actions == ["search"], actions
+
+
 def check_path_edits_after_back(page, url):
     page.goto(url+"explore.html#path")
     switch = page.get_by_role("link", name="Explore in Lite")
@@ -205,6 +234,7 @@ def main(url):
         try:
             # Run this navigation sequence apart from the other explorer scenarios.
             with browser.new_context(ignore_https_errors=True) as path_context:
+                check_first_route_history(path_context.new_page(), url)
                 check_path_edits_after_back(path_context.new_page(), url)
             a = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, ignore_https_errors=True).new_page()
             b = browser.new_context(viewport={"width": 1280, "height": 900}, ignore_https_errors=True).new_page()
