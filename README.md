@@ -47,6 +47,8 @@ Change **Citation view** in race review or during play, except Fog Atlas is chos
 
 On the VPS, **Online Play → Explore citations** opens these race views or the active edition’s untimed explorer. In the explorer, select a node or paper title to follow its connections.
 
+With automatic saving enabled, reloading the same tab resumes a local race with its original deadline. The temporary checkpoint contains paper IDs and move timings and stays in the tab’s session storage. Guided tutorials, active cursor recordings and runs beyond the 1,024-hop replay limit use the browser’s leave warning instead.
+
 ## Local play and validation
 
 Requires Python 3 and a current browser; CI uses Node.js 24. No npm dependencies, accounts, API keys, or backend are needed.

@@ -5,7 +5,7 @@ import {pathToFileURL} from 'node:url';
 import {identities, requireThat, clearGuestCookie} from './identity.mjs';
 
 import {limiter} from './limits.mjs';
-import {latestDossier} from './races.mjs';
+import {currentActivity,latestDossier} from './races.mjs';
 import {progressView} from './progress.mjs';
 import {createExplorer,canExplore} from './explore.mjs';
 
@@ -93,6 +93,9 @@ export function createApp({file,origin,privacyContact=process.env.PUBLIC_PRIVACY
       if(req.method==='GET' && path.startsWith('/options?modifier=')){
         requireThat(player,401);
         return send({...catalog.options(path.slice('/options?modifier='.length)),version});
+      }
+      if(req.method==='GET' && path==='/activity'){
+        requireThat(player,401);return send(currentActivity(db,player));
       }
       if(req.method==='GET' && path==='/dossier'){
         requireThat(player,401);return send({dossier:latestDossier(db,player)});

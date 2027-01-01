@@ -2,6 +2,11 @@
 export function addOnlineEntry(returning){
   const menu=document.getElementById('menu');
   const choices=menu.querySelector('.menu-options');
+  document.querySelector('#menu-leaderboard strong').textContent='Local scores and history';
+  const onlineScores=document.createElement('a');
+  onlineScores.href='/online/account.html#recent-scores';
+  onlineScores.textContent='Online scores and settings';
+  document.getElementById('leaderboard-back').after(onlineScores);
   const button=document.createElement('button');
   button.type='button';
   button.className='menu-choice menu-primary';

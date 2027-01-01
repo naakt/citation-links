@@ -90,7 +90,7 @@ LITE_FILES = {
     'index.html', 'walkthrough.html', 'play/index.html', 'play/online.html',
     'play/online-guide.html', 'play/catalogue.html', 'play/explore.html',
     'play/explore.mjs', 'play/paper.html', 'play/paper.mjs', 'play/between.html',
-    'play/between.mjs', 'play/app.mjs', 'play/bibliography.mjs', 'play/race-evidence.mjs',
+    'play/between.mjs', 'play/app.mjs', 'play/bibliography.mjs', 'play/race-evidence.mjs', 'play/race-checkpoint.mjs',
     'play/evidence-store.mjs', 'play/ghost.mjs', 'play/visual-ghost.mjs', 'play/local-state.mjs',
 }
 SHARED_FILES = {
