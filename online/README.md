@@ -82,3 +82,9 @@ Under **My challenge records**, ranked finishes in the current retention window 
 The browser API client in [api.mjs](ui/api.mjs) can be imported without creating a guest. Game entry points call `startPage()` in [page.mjs](ui/page.mjs) to initialize the theme, guest and navigation. The privacy page uses the client directly so viewing or reloading it after deletion keeps the identity cleared.
 
 [Race commands](races.mjs) own the SQLite transaction for a move, queue switch or rematch. [Room operations](rooms.mjs) project the roster and update rematch membership within that transaction. [Race state](race-state.mjs) decodes the versioned row, applies the deadline and computes points for both views. The Online browser suite starts in [browser_smoke.py](test/browser_smoke.py) and runs the room and explorer journeys from their adjacent modules.
+
+### Measuring race admission
+
+Run `node online/test/benchmark-capacity.mjs` with the bundled edition and Node 24. This uses two disposable SQLite databases with the same 5,000 races. There are 64 active races, 35 expired sessions and 4,901 completed runs. The benchmark checks the count 60 times and writes four transitions per active race. Compare the read and update distributions and WAL bytes. These timings isolate SQLite operations. Run the VPS load test separately to measure end-to-end behavior.
+
+The index includes the edition and deadline only for running races. A deadline equal to the request time has already expired. The existing limit of 64 simultaneous races and the transaction around admission remain in force.
