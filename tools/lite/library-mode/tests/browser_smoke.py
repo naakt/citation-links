@@ -363,6 +363,37 @@ def run():
             assert not errors, errors
             assert "scene-worker.mjs" in server.module_requests, "Expected worker scene generation"
             assert server.module_requests.count("renderer.mjs") == 1, server.module_requests
+            # The worker transfers the Float32Array; browsers without Worker
+            # build the same upload buffer after yielding to the event loop.
+            sizes=page.evaluate("""async()=>{
+              const {createScene}=await import('./scene-loader.mjs');
+              const {validateLevels}=await import('./content.mjs');
+              const level=validateLevels(await (await fetch('./levels.json')).json())[0];
+              const sizes=[];
+              for(const detail of ['low','high']){
+                const run=()=>createScene(level,detail,new AbortController().signal,true);
+                const worker=(await run()).mesh,original=window.Worker;
+                let local;
+                try{window.Worker=undefined;local=(await run()).mesh}finally{window.Worker=original}
+                if(worker.length!==local.length||worker.byteLength!==local.byteLength||
+                    !worker.every((value,i)=>value===local[i]))throw Error('Different scene meshes');
+                sizes.push({detail,vertices:worker.length/7,bytes:worker.byteLength});
+              }
+              return sizes;
+            }""")
+            print("Worker/fallback mesh comparison",sizes,flush=True)
+            assert all(s["vertices"]>0 for s in sizes)
+            # Same document and cache policy, two navigations. Record actual
+            # resource timing separately for transfer bytes and request count.
+            for phase in ("cold","warm"):
+                if phase=="cold":
+                    stats=browser.new_context()
+                    sample=stats.new_page()
+                sample.goto(url)
+                ready(sample)
+                print(phase, sample.evaluate("""()=>{const r=performance.getEntriesByType('resource');
+                    return {resourceCount:r.length,transferBytes:r.reduce((n,e)=>n+e.transferSize,0)}}"""),flush=True)
+            stats.close()
             page.close()
             # Touch-friendly responsive layout and reduced-motion default.
             mobile = browser.new_page(viewport={"width": 360, "height": 780},
