@@ -288,8 +288,10 @@ export function raceRequest(db,player,input,now=Date.now()){
           requireThat(db.prepare('SELECT count(*) AS n FROM rooms').get().n<16,503);
           db.prepare("INSERT INTO rooms VALUES (?,?,'waiting',?,?)").run(invite,player,now+900000,rules);
         }
-        requireThat(db.prepare("SELECT 1 FROM rooms WHERE code=? AND phase='waiting'").get(invite)
-          && members(db,invite).length<privateRoomCapacity,409);
+        requireThat(db.prepare("SELECT 1 FROM rooms WHERE code=? AND phase='waiting'").get(invite),409);
+        if(members(db,invite).length>=privateRoomCapacity){
+          throw Object.assign(new Error('This multiplayer room is full. All '+privateRoomCapacity+' seats are taken.'),{status:429,code:'room_full'});
+        }
         db.prepare('INSERT INTO members VALUES (?,?)').run(player,invite);
       }
     }else if(action==='launch'){

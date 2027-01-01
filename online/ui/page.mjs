@@ -10,7 +10,7 @@ export async function api(path,body) {
     ...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})
   });
   if(!response.ok){
-    const conflict=body?.action==='join'?'Check the code. The room may be full, started or expired.':
+    const conflict=body?.action==='join'?'Check the code. The room may have started or closed.':
       path==='race'?'Race changed. Refresh to continue.':'Request conflicts with current state.';
     const messages={
       401:'Your browser identity expired. Refresh to continue.',
@@ -20,6 +20,13 @@ export async function api(path,body) {
     };
     const error=new Error(messages[response.status] || 'Request failed. Check your details and retry.');
     error.status=response.status;
+    if(path==='race'&&body?.action==='join'&&response.status===429){
+      const detail=await response.json().catch(()=>null);
+      if(detail?.code==='room_full'){
+        error.code=detail.code;
+        error.message=detail.message||'This multiplayer room is full.';
+      }
+    }
     throw error;
   }
   return response.json();

@@ -140,7 +140,12 @@ export function createApp({file,origin,privacyContact=process.env.PUBLIC_PRIVACY
     } catch (error) {
       res.statusCode=error.status||500;
       if(!error.status)console.error('Online request failed',error.code??'internal');
-      send({error:res.statusCode});
+      const body={error:res.statusCode};
+      if(error.status===429&&error.code==='room_full'){
+        body.code=error.code;
+        body.message=error.message;
+      }
+      send(body);
     }
   });
   server.maxConnections=96;

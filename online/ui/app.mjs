@@ -41,7 +41,7 @@ async function explainJoinConflict(joinUrl){
     $('message').textContent='Finish or leave your current activity, then try joining this room again.';
     return;
   }
-  $('message').textContent='This room may be full, already racing, or closed. Try again or ask the host for a new link.';
+  $('message').textContent='This room may have started or closed. Try again or ask the host for a new link.';
 }
 async function play(input={action:'state'}){
   if(busy){
@@ -56,7 +56,25 @@ async function play(input={action:'state'}){
     if(input.action!=='state'||!lastRace)$('message').textContent='';
     render(state);
   }catch(error){
-    if(input.action==='join'&&error.status===409){
+    if(error.code==='room_full'){
+      if(location.href===requestUrl){
+        const back=element('a','Back to multiplayer options');
+        back.href='./multiplayer.html';
+        back.onclick=event=>{
+          if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+          event.preventDefault();
+          dismissInvite();
+          $('code').value='';
+          $('message').replaceChildren();
+          $('enqueue').focus();
+        };
+        const notice=element('span',error.message+' (HTTP 429)');
+        notice.id='room-full-notice';
+        back.setAttribute('aria-describedby',notice.id);
+        $('message').replaceChildren(notice,' ',back);
+        back.focus();
+      }
+    }else if(input.action==='join'&&error.status===409){
       await explainJoinConflict(requestUrl);
     }else{
       report(error);
