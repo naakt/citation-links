@@ -36,7 +36,7 @@
 
 - Let Online players refresh and resume the same race if its first state read fails.
 
-- Show the previous paper after each Online hop and let riders review their travelled route during the race.
+- Show the previous paper after each Online hop. The complete timeline is available in the post-race dossier.
 
 - In Between papers, keep the latest search and endpoints after returning from a paper. Reload waits for Find path after an endpoint or direction changes.
 

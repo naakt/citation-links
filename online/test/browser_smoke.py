@@ -50,11 +50,14 @@ def check_solo_citation_layout(page, url):
     field.locator(f'button[data-paper-id="{race["currentId"]}"]').click()
     expect(page.locator(".previous-paper")).to_have_text("From "+title)
     page.reload()
-    history=page.locator(".travelled-route")
-    expect(history.locator("ol")).to_have_count(0)
-    history.locator("summary").click()
-    expect(history.locator("li")).to_have_text([race["current"],title,race["current"]])
-    expect(history.locator("[aria-current=step]")).to_have_text(race["current"])
+    expect(page.locator(".previous-paper")).to_have_text("From "+title)
+    expect(page.get_by_text("View route",exact=True)).to_have_count(0)
+    page.once("dialog",lambda dialog:dialog.accept())
+    page.get_by_role("button",name="Quit race").click()
+    page.get_by_role("link",name="Review my route").click()
+    expect(page.locator("#timeline li")).to_have_count(2)
+    expect(page.locator("#timeline li").nth(0)).to_contain_text(race["current"]+" → "+title)
+    expect(page.locator("#timeline li").nth(1)).to_contain_text(title+" → "+race["current"])
 
 
 
