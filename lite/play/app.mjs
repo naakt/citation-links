@@ -1227,7 +1227,7 @@ function renderLinks(){
     const ctx=citationContext(model,race,filtered,mode,citationState.page,viewSettings);
     citationState.page=ctx.page.index;
     const rerender=(changes,focus)=>{Object.assign(citationState,changes);renderLinks();if(focus)(links.querySelector(focus)||links.querySelector('[data-paper-id], [data-inspect-id]'))?.focus();};
-    links.replaceChildren();
+    if(mode!=='metro')links.replaceChildren();
     CITATION_VIEWS[mode].render(links,ctx,{card:renderChoiceCard,inspect:citationState.inspect,returnDirection:fogReturnDirection,
       changeLayout:(settings,focus)=>{Object.assign(viewSettings,settings);rerender({page:0},focus);},
       page:(index,side)=>rerender({page:index,inspect:null},side==='dungeon'?'[data-dungeon-pages]':'[data-citation-page="'+side+'"]:not(:disabled)' ),

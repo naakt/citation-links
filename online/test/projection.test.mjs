@@ -26,3 +26,30 @@ test('server projection includes only own route and legal frontier; reciprocal t
   assert.equal(dossier.papers[0].counts.references,model.outgoing.get(from).size);
   assert.equal(latestDossier(db,'another-player',now+1000),null);
 });
+
+test('Online names the engine return through a two-paper dead end',t=>{
+  const {db}=identities(':memory:');t.after(()=>db.close());initRaces(db);
+  db.prepare('INSERT INTO players VALUES (?,?,?)').run('guest','hash',9999999999999);
+  // A verified references-only challenge and side branch in the bundled edition.
+  const challenge='c-c54ebfec94442319f2e4';
+  const settings={challenge,modifier:'standard',view:'metro',duration:300,maxHops:2,
+    targetHint:true,linkHints:false,predictedHops:null};
+  let now=1000;
+  let {race}=raceRequest(db,'guest',{action:'start',settings},now);
+  const start=race.currentId;
+  assert.equal(race.backtrackTarget,null);
+  function act(action,extra={}){
+    race=raceRequest(db,'guest',{action,id:race.id,sequence:race.sequence,...extra},++now).race;
+  }
+  act('move',{destination:'ARXIV:2106.03535'});
+  act('move',{destination:'ARXIV:1710.10903'});
+  act('backtrack');
+  assert.equal(race.backtrack,true);
+  assert.notEqual(race.backtrackTarget,race.route.trail.at(-2));
+  assert.equal(race.backtrackTarget,start);
+  assert.ok(race.route.papers.some(p=>p.id===race.backtrackTarget));
+  act('backtrack');
+  assert.equal(race.currentId,start);
+  assert.equal(race.hops,4);
+  assert.equal(race.backtrackTarget,null);
+});

@@ -504,6 +504,17 @@ def main(url):
             for mode,selector in (("metro",".citation-subway"),("dungeon",".citation-dungeon"),("graph",".citation-knowledge-graph"),("list",".online-choices")):
                 a.locator("#race-view").select_option(mode)
                 expect(a.locator(selector)).to_be_visible()
+                if mode=="metro":
+                    history=a.locator(".citation-subway-history")
+                    original=history.element_handle()
+                    search=a.get_by_role("searchbox")
+                    search.fill("no-such-departure-0000")
+                    expect(a.get_by_role("button",name="Clear filter")).to_be_visible()
+                    expect(search).to_be_focused()
+                    a.get_by_role("button",name="Clear filter").click()
+                    expect(search).to_be_focused()
+                    assert original.evaluate("node=>node===document.querySelector('.citation-subway-history')")
+                    expect(a.get_by_role("button",name="Clear filter")).to_have_count(0)
                 if mode=="dungeon":
                     doors=a.locator(".citation-dungeon [data-door]")
                     assert 0<doors.count()<=6

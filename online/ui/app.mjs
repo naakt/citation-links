@@ -323,14 +323,17 @@ function renderChoices(panel,serverRace,submit){
     search.hidden=locked||choices.length===1&&!search.value;
     const filtered=locked?choices:filterLinks(choices,search.value);
     controls.textContent=filtered.length+' of '+choices.length+' legal links';
-    field.dataset.citationView=viewMode;field.replaceChildren();paging.hidden=true;
-    if(!filtered.length && search.value){
-      const reset=action('Clear filter',()=>{search.value='';index=0;clear();search.focus();});
-      field.append(reset);
-    }
+    field.dataset.citationView=viewMode;
+    if(viewMode!=='metro')field.replaceChildren();
+    paging.hidden=true;
     if(viewMode!=='list'){
       const ctx=citationContext(model,race,filtered,viewMode,index,viewSettings);index=ctx.page.index;
-      CITATION_VIEWS[viewMode].render(field,ctx,{card,page:(n,side)=>{index=n;clear();if(side==='dungeon')field.querySelector('[data-dungeon-pages]')?.focus();},returnDirection,
+      CITATION_VIEWS[viewMode].render(field,ctx,{card,page:(n,side)=>{
+        index=n;
+        clear();
+        const selector=side==='dungeon'?'[data-dungeon-pages]':'[data-citation-page="'+side+'"]:enabled';
+        (field.querySelector(selector)??field.querySelector('[data-paper-id]'))?.focus({preventScroll:true});
+      },returnDirection,
         changeLayout:(settings,focus)=>{Object.assign(viewSettings,settings);index=0;clear();field.querySelector(focus)?.focus();},
         canInspect:serverRace.canInspect,inspect,select:inspectChoice,clear,preview:id=>id===inspect?preview:null});
       if(!filtered.length&&viewMode!=='fog')field.append(element('p','No matching legal links.'));
@@ -340,6 +343,10 @@ function renderChoices(panel,serverRace,submit){
       const prev=action('Previous',()=>{index--;draw();}),next=action('Next',()=>{index++;draw();});
       prev.disabled=index===0;next.disabled=index===page.pages-1;
       paging.replaceChildren(prev,element('span','Page '+(index+1)+' of '+page.pages),next);paging.hidden=page.pages<2;
+    }
+    if(!filtered.length && search.value){
+      const reset=action('Clear filter',()=>{search.value='';index=0;clear();search.focus();});
+      field.append(reset);
     }
   }
   // Fog uses the shared compass's delegated click/keyboard behavior. No local move.
@@ -511,7 +518,11 @@ function render(state){
   next.id='next-citation';next.tabIndex=-1;
   content.append(next);
   if(race.prediction!==null)content.append(element('p','Predicted '+race.prediction+' hops'));
-  if(race.backtrack)content.append(action('Return along your route',()=>play({id,sequence,action:'backtrack'})));
+  if(race.backtrack){
+    const target=race.route.papers.find(paper=>paper.id===race.backtrackTarget);
+    const label=target?'Retrace route to '+target.title+' · 1 hop':'Return along your route · 1 hop';
+    content.append(action(label,()=>play({id,sequence,action:'backtrack'})));
+  }
   if(race.rescue)content.append(element('p','Rescue narrowed the choices (−150 points).'));
   renderChoices(content,race,destination=>play({id,sequence,action:'move',destination}));
   if(firstRunningFrame){

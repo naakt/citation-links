@@ -1385,6 +1385,37 @@ test('alternate citation views use legal, bounded pages and preserve route histo
   assert.equal(CITATION_VIEWS.fog.size,8);
 });
 
+test('a subway return names the last departure and closes once, including after reload',()=>{
+  const trail=['A','B','C','A','C','D','C','D'];
+  const race={challenge:{start:trail[0]},status:'running',moves:[]};
+  const expected=[null,null,'C',null,null,'D',null];
+  for(let i=1;i<trail.length;i++){
+    race.moves.push({from:trail[i-1],to:trail[i]});
+    assert.equal(citationMemory(structuredClone(race),2).reverseTo,expected[i-1]);
+  }
+  race.moves.pop();
+  assert.equal(citationMemory({...race,status:'timeout'}).reverseTo,null);
+  race.moves.at(-1).backtrack=true;
+  assert.equal(citationMemory(race).reverseTo,null);
+});
+
+test('viewing a subway loop preserves the scored race, assistance and legal choices',()=>{
+  let classic=newRace(practice,c,300,0);
+  let metro=structuredClone(classic);
+  const trail=[PRACTICE_ROUTE[1],c.start,...PRACTICE_ROUTE.slice(1)];
+  for(const [index,to] of trail.entries()){
+    const ctx=citationContext(practice,metro,legalRaceLinks(practice,metro),'metro',0);
+    if(index===2)assert.equal(ctx.memory.reverseTo,PRACTICE_ROUTE[1]);
+    assert.deepEqual(ctx.filtered,legalRaceLinks(practice,classic));
+    const at=(index+1)*1000;
+    classic=move(practice,classic,to,at);
+    metro=move(practice,metro,to,at);
+  }
+  assert.equal(metro.status,'complete');
+  assert.deepEqual(metro,classic);
+  assert.deepEqual(completedRaceCost(metro),completedRaceCost(classic));
+});
+
 test('Subway Transit exposes bounded legal pages without changing race state',()=>{const r=newRace(practice,c,300,0);const items=legalRaceLinks(practice,r);const before=JSON.stringify(r);const ctx=citationContext(practice,r,items,'metro',0);assert.ok(ctx.page.visible.every(x=>items.includes(x)));assert.ok(ctx.page.visible.length<=6);assert.equal(activeCitationView('metro'),'metro');assert.equal(JSON.stringify(r),before);});
 
 test('Branching Tree exposes bounded legal pages without changing race state',()=>{const r=newRace(practice,c,300,0);const items=legalRaceLinks(practice,r);const before=JSON.stringify(r);const ctx=citationContext(practice,r,items,'tree',0);assert.ok(ctx.page.visible.every(x=>items.includes(x)));assert.ok(ctx.page.visible.length<=6);assert.equal(activeCitationView('tree'),'tree');assert.equal(JSON.stringify(r),before);});

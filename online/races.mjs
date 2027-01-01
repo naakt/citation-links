@@ -152,6 +152,7 @@ export function view(row,now){
   const choices=race.status==='running'?legalRaceLinks(model,race).map(({paper,relation})=>({
     id:paper.id,title:paper.title,authors:paper.authors,year:paper.year,relation,goal:race.targetHint&&paper.id===target
   })).sort((a,b)=>Number(b.goal)-Number(a.goal)):[];
+  const returnTo=backtrackTarget(model,race);
   const trail=[race.challenge.start,...race.moves.map(m=>m.to)];
   const route={trail,papers:[...new Set(trail)].map(id=>({id,title:title(id)})),
     returns:race.moves.flatMap((m,i)=>m.backtrack?[i+1]:[]),target:race.status!=='running'||race.targetHint?target:null};
@@ -163,7 +164,7 @@ export function view(row,now){
     unreachable:race.status==='running'&&isUnreachable(row),
     mode:race.mode??(race.ranked===false?'custom':'solo'),paceEnabled:race.paceEnabled===true,
     canInspect:race.ranked===false&&race.presentation==='tree'&&canInspectBranches(race),prediction:race.predictedHops,hopBudget:race.hopBudget,
-    hint:manualHintRemovalCount(model,race),backtrack:backtrackTarget(model,race)!==null,cost:completedRaceCost(race),
+    hint:manualHintRemovalCount(model,race),backtrack:returnTo!==null,backtrackTarget:returnTo,cost:completedRaceCost(race),
     resolve:canResolve(race)?resolvePoints(race):null,solution:race.solution?.map(title)};
 }
 // A dossier belongs to the authenticated player and the currently loaded edition.

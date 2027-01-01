@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Show the hop cost of a return in Subway Transit, retain the journey while filtering departures, and name the Online dead-end return destination.
+
 - Show a full-room message and a link back to multiplayer options when a private room reaches six players.
 
 - Keep an Online room invitation available to retry when another tab has an active game.
