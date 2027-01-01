@@ -1517,6 +1517,10 @@ async function init(){
   display(initialScreen||'setup');writeIdleHistory(location.href,initialScreen||'setup','catalogue');renderCareer();renderPrivacy();loading=true;lockSetup();refreshScores();
   try{
     const r=await fetch('./manifest.json',{cache:'no-cache'});if(!r.ok)throw Error('Could not load the public manifest');
+    const onlineMenu=r.headers.get('X-Race-Menu');
+    if(onlineMenu==='play'||onlineMenu==='returning'){
+      import('./vps-menu-entry.mjs').then(module=>module.addOnlineEntry(onlineMenu==='returning')).catch(()=>{});
+    }
     entries=validateManifest(JSON.parse(new TextDecoder().decode(await readBounded(r,65536))));
     const defaultEntry=entries.find(e=>e.active&&e.corpus==='arxiv')||entries.find(e=>e.active&&e.corpus!=='demo')||entries.find(e=>e.active);
     baseEntry=defaultEntry?.corpus!=='demo'?defaultEntry:null;

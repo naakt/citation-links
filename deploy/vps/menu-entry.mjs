@@ -1,0 +1,87 @@
+// Loaded by the shared landing page only when the online overlay advertises itself.
+export function addOnlineEntry(returning){
+  const menu=document.getElementById('menu');
+  const choices=menu.querySelector('.menu-options');
+  const button=document.createElement('button');
+  button.type='button';
+  button.className='menu-choice menu-primary wide';
+  const status=document.createElement('p');
+  status.setAttribute('role','status');
+  status.hidden=true;
+  choices.before(button,status);
+  let destination=null, revision=0, starting=false;
+
+  async function post(path,body){
+    const response=await fetch('/online/'+path,{
+      method:'POST',credentials:'same-origin',mode:'same-origin',referrerPolicy:'same-origin',
+      headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+    });
+    if(!response.ok)throw Object.assign(new Error('Online play is unavailable.'),{status:response.status});
+    return response.json();
+  }
+  function activity({room,waiting,race}){
+    if(room||waiting)return '/online/multiplayer.html';
+    if(race?.status==='running'||race?.status==='starting')return race.mode==='custom'?'/online/custom.html':'/online/solo.html';
+    return null;
+  }
+  function label(){
+    button.textContent=destination?'Resume race':'Play a 5-minute race';
+    if(destination==='/online/multiplayer.html')button.textContent='Return to your room';
+  }
+  function message(text){
+    status.textContent=text;
+    status.hidden=!text;
+  }
+  async function refresh(){
+    if(!returning||menu.hidden||starting)return;
+    const token=++revision;
+    try{
+      const state=await post('race',{action:'state'});
+      if(token===revision){destination=activity(state);label();}
+    }catch(error){
+      if(token===revision&&error.status===401){destination=null;label();}
+    }
+  }
+  button.onclick=async()=>{
+    if(starting)return;
+    starting=true;
+    ++revision;
+    button.disabled=true;
+    message('');
+    let navigating=false;
+    try{
+      if(destination){
+        destination=activity(await post('race',{action:'state'}));
+        if(destination){navigating=true;location.assign(destination);return;}
+        label();
+        message('Your previous game has ended. You can start a new race.');
+      }else{
+        await post('identity',{});
+        returning=true;
+        try{
+          await post('race',{action:'start'});
+          navigating=true;
+          location.assign('/online/solo.html');
+          return;
+        }catch(error){
+          if(error.status!==409)throw error;
+          destination=activity(await post('race',{action:'state'}));
+          if(!destination)throw error;
+          navigating=true;
+          location.assign(destination);
+          return;
+        }
+      }
+    }catch(error){
+      if(error.status===401){destination=null;label();}
+      message(error.status===429?'Please wait a minute before trying again.':'Could not open your race. Try again or choose Online Play.');
+    }finally{
+      if(!navigating){starting=false;button.disabled=false;}
+    }
+  };
+  label();
+  new MutationObserver(refresh).observe(menu,{attributes:true,attributeFilter:['hidden']});
+  window.addEventListener('pageshow',()=>{starting=false;button.disabled=false;refresh();});
+  window.addEventListener('focus',refresh);
+  refresh();
+}

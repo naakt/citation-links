@@ -22,6 +22,8 @@
 
 - Open catalogue hubs and paper choices immediately, bookmark a paper in its edition, and reach guided practice and browser bibliography settings directly from online play.
 
+- Start a five-minute ranked race or resume the current game from the main menu on an online-enabled VPS.
+
 - Use the Lite reading-room controls throughout online play and citation exploration. Inspect a graph node, zoom its neighborhood, or follow a paper from any explorer result.
 
 - Open the VPS and Pages at the six-choice Lite menu. Local Play includes quick and custom races, and Online Play opens a lobby with Solo Race, Multiplayer Room, Custom Race and a citation-view dropdown. The player name opens account controls at the top right. How to Play includes an online walkthrough with a highlighted practice hop.

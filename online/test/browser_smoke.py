@@ -379,6 +379,22 @@ def main(url):
             expect(d.locator("#privacy-status")).to_contain_text("Online data deleted")
             d.reload()
             expect(d.locator("#privacy-status")).to_contain_text("No active online identity")
+            # The online-enabled main menu can start or resume without visiting a mode page.
+            start_guest = browser.new_context(ignore_https_errors=True)
+            landing = start_guest.new_page()
+            landing.goto(url.replace("/online/", "/play/"))
+            landing.get_by_role("button", name="Play a 5-minute race").click()
+            expect(landing.get_by_role("timer")).to_be_visible()
+            race_id = landing.evaluate("""async()=> (await (await fetch('./race',{
+                method:'POST',headers:{'Content-Type':'application/json'},referrerPolicy:'same-origin',
+                body:JSON.stringify({action:'state'})})).json()).race.id""")
+            landing.goto(url.replace("/online/", "/play/"))
+            landing.get_by_role("button", name="Resume race").click()
+            expect(landing.get_by_role("timer")).to_be_visible()
+            assert landing.evaluate("""async()=> (await (await fetch('./race',{
+                method:'POST',headers:{'Content-Type':'application/json'},referrerPolicy:'same-origin',
+                body:JSON.stringify({action:'state'})})).json()).race.id""") == race_id
+            start_guest.close()
             c = browser.new_context(ignore_https_errors=True).new_page()
             urls = []
             c.on("request", lambda r: urls.append(r.url))

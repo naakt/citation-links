@@ -6,3 +6,4 @@
 !tools/lite/dataset.py
 !tools/lite/public_text.py
 !deploy/vps/Caddyfile
+!deploy/vps/menu-entry.mjs
