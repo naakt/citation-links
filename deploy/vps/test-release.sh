@@ -71,6 +71,9 @@ case "$*" in
     *core.mjs*) echo 'Content-Type: text/javascript';;
     *play/) echo 'id="menu-play"';;
 esac
+if [ -n "${SHORT_TRANSFER_PATH:-}" ]; then
+    case "$*" in *"$SHORT_TRANSFER_PATH") exit 18;; esac
+fi
 MOCK
 cat > "$work/df" <<'MOCK'
 #!/bin/sh
@@ -81,6 +84,13 @@ export PATH="$work:$PATH"
 sh deploy/vps/check.sh https://game.example.org /play/ 1
 if SOLO_PAGE=fallback sh deploy/vps/check.sh https://game.example.org /play/ 1; then exit 1; fi
 if RACE_MIME=text/html sh deploy/vps/check.sh https://game.example.org /play/ 1; then exit 1; fi
+# Curl can return useful-looking headers or a partial body and still fail.
+for path in /play/core.mjs /online/solo.html /online/app.mjs; do
+    if SHORT_TRANSFER_PATH="$path" sh deploy/vps/check.sh https://game.example.org /play/ 1; then
+        echo "Incomplete transfer accepted for $path" >&2
+        exit 1
+    fi
+done
 SOLO_PAGE=fallback sh deploy/vps/check.sh https://game.example.org /play/ 0
 mkdir -p "$RELEASE_LOCK_DIR"
 (
