@@ -34,6 +34,23 @@ def check_solo_citation_layout(page, url):
         if field.locator(".choice").count()>=2:
             first,second=[field.locator(".choice").nth(i).bounding_box() for i in range(2)]
             assert (abs(first["y"]-second["y"])<1)==(columns==2)
+    # The saved Mobile preference also applies to a wide, already-open race.
+    race_requests = []
+    page.on("request", lambda r: race_requests.append(r.method) if r.url == url+"race" else None)
+    settings = page.context.new_page()
+    settings.goto(url+"account.html")
+    settings.locator("#settings summary").click()
+    layout = settings.get_by_label("Game layout")
+    layout.select_option("mobile")
+    expect(page.locator("html")).to_have_attribute("data-layout", "mobile")
+    assert len(field.evaluate("el=>getComputedStyle(el).gridTemplateColumns.split(' ')")) == 1
+    layout.select_option("auto")
+    expect(page.locator("html")).not_to_have_attribute("data-layout", "mobile")
+    assert len(field.evaluate("el=>getComputedStyle(el).gridTemplateColumns.split(' ')")) == 2
+    settings.close()
+    assert not race_requests, race_requests
+    expect(page.locator(".current-panel h2")).to_have_text(race["current"])
+    expect(page.locator(".race-destination h2")).to_have_text(race["destination"])
     controls.locator("#race-view").select_option("metro")
     expect(page.locator(".citation-subway")).to_be_visible()
     controls.locator("#race-view").select_option("list")
