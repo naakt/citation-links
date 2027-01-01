@@ -44,6 +44,11 @@ export function initRaces(db) {
       player TEXT PRIMARY KEY REFERENCES players(name), id TEXT UNIQUE, version TEXT,
       sequence INTEGER, state TEXT
     );
+    -- Expiry depends on the request clock. Keep it as a range lookup so
+    -- an idle player frees a slot without needing a background update.
+    CREATE INDEX IF NOT EXISTS race_deadlines
+      ON races(version,json_extract(state,'$.deadline'))
+      WHERE json_extract(state,'$.status')='running';
     CREATE TABLE IF NOT EXISTS results(
       id TEXT PRIMARY KEY, player TEXT REFERENCES players(name), version TEXT, formula INTEGER,
       challenge TEXT, points INTEGER, hops INTEGER, elapsed INTEGER, finished INTEGER, status TEXT
@@ -380,10 +385,12 @@ export function personalPace(db,player,now=Date.now()){
   return {id:row.id,times:best?JSON.parse(best.split_times):[]};
 }
 
+export const activeRaceCountSQL=`SELECT count(*) AS n FROM races
+  WHERE version=? AND json_extract(state,'$.status')='running'
+    AND json_extract(state,'$.deadline')>?`;
+
 function hasCapacity(db,additional,now){
-  const count=db.prepare(`SELECT count(*) AS n FROM races
-    WHERE version=? AND json_extract(state,'$.status')='running'
-      AND json_extract(state,'$.deadline')>?`).get(version,now).n;
+  const count=db.prepare(activeRaceCountSQL).get(version,now).n;
   return count+additional<=64;
 }
 function requireCapacity(db,additional,now){requireThat(hasCapacity(db,additional,now),503);}

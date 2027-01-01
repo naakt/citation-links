@@ -172,6 +172,8 @@ The API deliberately uses bounded, foreground-only queue lease requests and low-
 
 ## SQLite backup and recovery
 
+Before rolling out the active-race index, back up the player database and test startup on a disposable restore. The first startup builds `race_deadlines` over running races. Allow space and time for a scan of existing race JSON. Run the staging start and move tests, then check SQLite integrity and WAL growth before production. An older image can ignore the additional index. No public dataset or score migration is needed.
+
 Backups contain temporary player identities (token hashes), ranks and race routes and must be treated as private. They are never published, checked into Git or served by Caddy. The native SQLite backup API copies committed pages including WAL contents while races remain available; the helper verifies SQLite quick_check and foreign keys before producing a snapshot. It uses a short-lived second Node process with a 64 MiB old-space cap under the existing container memory limit, not a new server. Run in a low-traffic window and monitor resource usage. The host wrapper refuses an unmounted disk or wrong container mount, streams the snapshot through the non-root container into a private root-controlled directory, writes a SHA-256 checksum, and retains roughly seven days of local snapshots after a successful backup.
 
 ```sh
