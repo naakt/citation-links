@@ -384,6 +384,33 @@ def main(url):
             a.reload()
             expect(a.locator("#result-title")).to_have_text(title)
             expect(a.get_by_role("link", name="Paper connections")).to_have_attribute("aria-current", "page")
+            # Center activation keeps the current graph. A neighbor still opens once.
+            if a.locator("#result-next").is_enabled():
+                a.locator("#result-next").click()
+                expect(a.locator("#result-page")).to_contain_text("2 /")
+            current_page = a.locator("#result-page").inner_text()
+            a.locator("#explore-zoom-in").click()
+            center = a.locator("#explore-graph .hub-node").filter(has=a.locator("circle.focus"))
+            center.focus()
+            reads = []
+            def record_paper_read(request):
+                if request.url == url+"explore" and request.method == "POST":
+                    reads.append(request.post_data_json)
+            a.on("request", record_paper_read)
+            for key in ("Enter", "Space"):
+                center.press(key)
+                expect(center).to_be_focused()
+                expect(a.locator("#node-title")).to_have_text(title)
+                expect(a.locator("#result-page")).to_have_text(current_page)
+                expect(a.locator("#explore-zoom-level")).to_have_text("150%")
+            center.press("ArrowRight")
+            neighbor = a.locator("#explore-graph .hub-node:focus")
+            neighbor_id = neighbor.get_attribute("data-paper-id")
+            neighbor_title = a.locator("#node-title").inner_text()
+            neighbor.press("Enter")
+            expect(a.locator("#result-title")).to_have_text(neighbor_title)
+            a.remove_listener("request", record_paper_read)
+            assert [(r["action"], r["id"]) for r in reads] == [("paper", neighbor_id)], reads
             a.locator("#search-form button").click()
             a.get_by_role("button", name="Inspect paper").first.click()
             expect(a.locator("#result-detail")).to_contain_text("outgoing")

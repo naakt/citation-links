@@ -162,7 +162,8 @@ function diagram(layout,edges,numberFor,nodeDescription){
     group.addEventListener('keydown',event=>{
       if(event.key==='Enter'||event.key===' '){
         event.preventDefault();
-        openPaper(node.paper);
+        if(node.center)inspect();
+        else openPaper(node.paper);
         return;
       }
       const step={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[event.key];
