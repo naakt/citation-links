@@ -1,3 +1,4 @@
+import {replayCheckpoint} from '../../../lite/play/race-checkpoint.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -14,6 +15,17 @@ const c=[...practice.challenges.values()].find(c=>c.start===PRACTICE_ROUTE[0]&&c
 test('every shipped challenge including archived shared links has exactly its advertised shortest path',()=>{for(const e of manifest.datasets){const m=graphModel(JSON.parse(readFileSync(new URL(e.file,root),'utf8')));for(const c of m.challenges.values())assert.equal(shortest(m,c.start,c.target,c.direction),c.minHops);}});
 test('directed references do not permit reverse traversal',()=>{assert.equal(linked(practice,'DEMO_2','references').some(x=>x.paper.id==='DEMO_0'),false);assert.equal(linked(practice,'DEMO_2','both').some(x=>x.paper.id==='DEMO_0'),true);});
 test('illegal moves rejected; four legal practice transitions and timing recorded',()=>{let r=newRace(practice,c,300,1000);assert.throws(()=>move(practice,r,'DEMO_7',1001));for(let i=1;i<PRACTICE_ROUTE.length;i++)r=move(practice,r,PRACTICE_ROUTE[i],1000+1200*i);assert.equal(r.status,'complete');const stats=report(practice,r);assert.equal(stats.hops,4);assert.equal(stats.elapsedMs,4800);assert.equal(stats.average,1200);assert.equal(stats.papers.length,5);assert.equal(move(practice,r,'DEMO_6',9999),r);});
+test('local checkpoint replays legal moves and keeps the original deadline across time origins',()=>{
+  const saved={format:1,costVersion:newRace(practice,c,180,0).costVersion,start:10000,written:11000,challenge:c.id,duration:180,targetHint:true,
+    prediction:null,modifier:'standard',moves:[[PRACTICE_ROUTE[1],500,false]],hints:[]};
+  const restored=replayCheckpoint(saved,practice,11000,800);
+  assert.equal(restored.current,PRACTICE_ROUTE[1]);
+  assert.equal(restored.moves[0].at-restored.startAt,500);
+  assert.equal(restored.deadline+11000,190000);
+  assert.equal(replayCheckpoint(saved,practice,200000,1).status,'timeout');
+  assert.throws(()=>replayCheckpoint({...saved,moves:[['missing',200,false]]},practice,11000,800));
+  assert.throws(()=>replayCheckpoint({...saved,hints:[[2,10]]},practice,11000,800));
+});
 test('timer expiry cannot be bypassed with a late legal move',()=>{const r=newRace(practice,c,180,0);assert.equal(move(practice,r,'DEMO_2',180000).status,'timeout');assert.equal(expire(r,180000).endAt,180000);assert.equal(report(practice,expire(r,180001)).hops,0);});
 test('daily challenge deterministic for UTC date and snapshot; share link round trips',()=>{const list=[...practice.challenges.values()];const day=new Date('2026-04-04T00:01:00Z');assert.equal(dailyChallenge(demo.id,list,day).id,dailyChallenge(demo.id,list,new Date('2026-04-04T23:59:59Z')).id);assert.deepEqual(parseFragment(shareFragment(demo.id,c.id,600)),{version:demo.id,challenge:c.id,duration:600,targetHint:true});assert.throws(()=>parseFragment('#dataset=../../private&challenge=x&seconds=5'));});
 test('Shuffle draws each available hop length with equal probability despite unequal bucket sizes',()=>{
