@@ -6,6 +6,7 @@ from browser_rooms import (
     check_duplicate_move, check_unavailable_invitation, check_full_room_feedback, check_busy_invitation, check_shared_challenge_recovery
 )
 from browser_explorer import (
+    check_path_segment_retry,
     check_hub_page_retry, check_search_page_retry, pace_explorer_request, check_first_route_history, check_path_edits_after_back, check_paper_history
 )
 from playwright.sync_api import sync_playwright, expect
@@ -54,6 +55,8 @@ def main(url):
         errors = []
         failed_http = []
         try:
+            with browser.new_context(ignore_https_errors=True) as segments:
+                check_path_segment_retry(segments.new_page(),url)
             check_book_loader(browser, url)
             # Run this navigation sequence apart from the other explorer scenarios.
             with browser.new_context(ignore_https_errors=True) as path_context:

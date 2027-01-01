@@ -46,6 +46,36 @@ def check_hub_page_retry(page, url):
     assert page.locator("#explore-list li").all_text_contents() == first_page
 
 
+def check_path_segment_retry(page,url):
+    page.goto(url+"explore.html#path")
+    page.get_by_role("button",name="Use as start").first.click()
+    page.get_by_role("button",name="Use as destination").nth(1).click()
+    attempted=[]
+    def segments(route):
+        request=route.request.post_data_json
+        if request.get("action")!="path":return route.continue_()
+        segment=request["segment"]
+        attempted.append(segment)
+        if attempted==[0,1]:return route.fulfill(status=429,json={})
+        papers=[{"id":str(i),"paper":{"id":str(i),"title":"Segment paper "+str(i)},
+                 "step":i,"route":True} for i in range(segment*4,segment*4+5)]
+        route.fulfill(json={"version":"test-edition","reachable":True,"hops":8,"neighborCount":0,
+            "segments":2,"segment":segment,"index":0,"count":1,"path":papers,"items":[],
+            "routeEdges":[{"from":a["id"],"to":b["id"]} for a,b in zip(papers,papers[1:])],"neighborEdges":[]})
+    page.route(url+"explore",segments)
+    page.locator("#path-go").click()
+    expect(page.locator("#segment-page")).to_have_text("1 / 2")
+    before=page.locator("#explore-list li").all_text_contents()
+    page.locator("#segment-next").click()
+    expect(page.locator("#explore-status")).to_contain_text("Wait before requesting another page")
+    expect(page.locator("#segment-page")).to_have_text("1 / 2")
+    assert page.locator("#explore-list li").all_text_contents()==before
+    page.locator("#segment-next").click()
+    expect(page.locator("#segment-page")).to_have_text("2 / 2")
+    assert attempted==[0,1,1]
+    assert page.locator("#explore-list li").all_text_contents()!=before
+
+
 def pace_explorer_request(route):
     # The two automated journeys share the production limit of 12 explorer reads per second.
     time.sleep(0.12)
