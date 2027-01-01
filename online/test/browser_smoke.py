@@ -75,6 +75,8 @@ def check_search_page_retry(page, url):
 
 def check_path_edits_after_back(page, url):
     page.goto(url+"explore.html#path")
+    switch = page.get_by_role("link", name="Explore in Lite")
+    expect(switch).to_have_attribute("href", "/play/between.html")
     starts = page.get_by_role("button", name="Use as start")
     starts.first.click()
     page.get_by_role("button", name="Use as destination").nth(1).click()
@@ -82,8 +84,10 @@ def check_path_edits_after_back(page, url):
     node = page.locator("#explore-graph .hub-node").first
     node.press("Enter")
     expect(page).to_have_url(re.compile(r"#paper\?"))
+    expect(switch).to_have_attribute("href", "/play/paper.html")
     page.go_back()
     expect(node).to_be_focused()
+    expect(switch).to_have_attribute("href", "/play/between.html")
 
     query = page.locator("#query")
     # Use a real title from this edition so the test works with synthetic CI catalogues.
@@ -441,6 +445,7 @@ def main(url):
             expect(a.locator("#race")).to_be_empty()
             a.goto(url+"explore.html#hubs")
             expect(a.locator("#explorer")).to_be_visible()
+            expect(a.get_by_role("link", name="Explore in Lite")).to_have_attribute("href", "/play/explore.html")
             # Hubs are populated immediately on entry.
             expect(a.locator("#explore-graph .hub-node").first).to_be_visible()
             expect(a.locator("#explore-list li").first).to_be_visible()

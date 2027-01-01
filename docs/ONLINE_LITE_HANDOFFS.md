@@ -1,12 +1,12 @@
 # Where Online sends a player to Lite
 
-Reviewed earlier main at `dd14079` and current main at `1791894` (which includes rollout #142) with the main-menu shortcut, explorer navigation and private rematch changes applied together. The combined checkout contained 198 tracked text files, including 57 under `online/`. The scan covered Online's page templates, dashboard, JavaScript navigation, server routes, shared browser modules, VPS configuration and publication path. The destination column describes what opens when a player follows the link.
+The Online game links to Lite from the explorer, guide and account settings. The destinations below are served by the VPS static site. The public dashboard is published separately.
 
 ## Player-facing links
 
-| Source and visible control | Destination | What the player gets | Present on earlier main |
+| Source and visible control | Destination | What the player gets | History (relative to `dd14079`) |
 | --- | --- | --- | --- |
-| [Online explorer](../online/ui/explore.html) · Lite explorer | `/play/explore.html` | Untimed exploration of Lite's selectable browser datasets. The player leaves the server's active-edition explorer. | Yes |
+| [Online explorer](../online/ui/explore.html) · Explore in Lite | `/play/explore.html` (hubs), `/play/paper.html` (paper connections), or `/play/between.html` (between papers) | Opens the same exploration mode in the browser catalogue. The link carries no Online paper IDs, searches or route endpoints. | Previously opened hubs in every mode |
 | [Online guide](../online/ui/how-to-play.html) · Try the four-hop guided race in Lite | `/play/?practice=guided#how-to-play` | Lite's fictional guided practice. The shorter example and walkthrough on the Online guide run within Online. | Rollout addition |
 | [Account settings](../online/ui/account.html) · My Lite bibliography | `/play/?open=bibliography#settings` | The bibliography stored in this browser on this origin. | Rollout addition |
 | Account settings · Export or clear Lite browser data | `/play/?open=privacy#settings` | Lite's local export and clearing controls. Online identity deletion has its own Online page. | Rollout addition |
