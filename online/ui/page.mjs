@@ -1,7 +1,14 @@
 import {bindAppearance} from './preferences.mjs';
 export const $=id=>document.getElementById(id);
 bindAppearance($('theme'),$('layout'));
-export async function api(path,body) {
+let foregroundRequests=0;
+export async function api(path,body,foreground=true){
+  const indicator=foreground&&$('page-loading');
+  if(indicator){foregroundRequests++;indicator.hidden=false;}
+  try{return await request(path,body);}
+  finally{if(indicator&&--foregroundRequests===0)indicator.hidden=true;}
+}
+async function request(path,body) {
   const response=await fetch('./'+path,{
     // Same-origin only. Explicit same-origin referrer policy preserves the
     // browser's Origin on POST despite the site's no-referrer default.
@@ -33,7 +40,23 @@ export async function api(path,body) {
 }
 export function report(error){($('message')??$('explore-status')).textContent=error.message;}
 
+// Only the tab that just started a race can skip the second identity handshake.
+export let arrivalState=null;
 async function identify() {
+  let quickArrival=false;
+  if(location.pathname==='/online/solo.html'){
+    try{
+      quickArrival=sessionStorage.getItem('online-quick-start')==='1';
+      sessionStorage.removeItem('online-quick-start');
+    }catch{}
+  }
+  if(quickArrival){
+    try{
+      arrivalState=await api('race',{action:'state'});
+      $('welcome').textContent='Scores & settings · '+arrivalState.player;
+      return arrivalState.player;
+    }catch(error){if(error.status!==401)throw error;}
+  }
   await api('identity',{});
   const {player}=await api('me');
   if(!player)throw Error('Enable first-party cookies to play online.');
@@ -54,7 +77,7 @@ if(resumeActivity){
     const token=++revision;
     try{
       await identity;
-      const state=await api('activity');
+      const state=await api('activity',undefined,false);
       if(token!==revision)return;
       clearInterval(clock);
       const href=activityLink(state.mode);

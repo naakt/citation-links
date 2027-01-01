@@ -22,7 +22,12 @@ let entries=[],model=null,index=[],controller=null,generation=0,result=null,segm
 let nodeElements=new Map(),listElements=new Map(),edges=[],inspected=null,pinned=null;
 const meta=p=>[p.authors||'Authors unavailable',p.year||'Year unavailable'].join(' · ');
 const control=(key,part)=>$('between-'+key+'-'+part);
-function status(message,retry=false){$('between-status').textContent=message;$('between-retry').hidden=!retry;}
+function status(message,{loading=false,retry=false}={}){
+  const line=$('between-status');
+  line.classList.toggle('book-loading',loading);
+  line.textContent=message;
+  $('between-retry').hidden=!retry;
+}
 function clearResult(){
   result=null;segment=null;$('between-result').hidden=true;$('between-content').hidden=true;
   $('between-network').replaceChildren();$('between-route-list').replaceChildren();$('between-adjacent-list').replaceChildren();
@@ -54,21 +59,21 @@ function resetEndpoints(){
 async function loadGraph(){
   controller?.abort();controller=new AbortController();const gen=++generation;
   const entry=entries.find(x=>x.id===$('between-dataset').value);if(!entry)return;
-  model=null;index=[];clearResult();resetEndpoints();status('Loading and verifying snapshot…');
+  model=null;index=[];clearResult();resetEndpoints();status('Loading and verifying snapshot…',{loading:true});
   try{
     const next=await fetchExplorationGraph(entry,controller.signal);if(gen!==generation)return;
     model=next;index=paperSearchIndex(model);$('between-direction').disabled=false;
     for(const key of ['start','end']){control(key,'search').disabled=false;renderSearch(key);}
     status(entry.paperCount+' papers · '+entry.edgeCount+' citation links'+(entry.corpus==='demo'?' · Fictional practice':entry.active?' · Verified snapshot':' · Archived snapshot'));
-  }catch(err){if(gen!==generation)return;model=null;clearResult();resetEndpoints();status(err.message||'Snapshot unavailable.',true);}
+  }catch(err){if(gen!==generation)return;model=null;clearResult();resetEndpoints();status(err.message||'Snapshot unavailable.',{retry:true});}
 }
 async function init(){
-  $('between-dataset').disabled=true;status('Loading catalogue…');
+  $('between-dataset').disabled=true;status('Loading catalogue…',{loading:true});
   try{
     entries=await fetchExplorationManifest();const select=$('between-dataset');select.replaceChildren();
     for(const entry of entries){const option=el('option',entry.title+(entry.active?'':' (archived snapshot)'));option.value=entry.id;select.append(option);}
     select.value=(entries.find(e=>e.active&&e.corpus!=='demo')||entries.find(e=>e.active)).id;select.disabled=false;await loadGraph();
-  }catch(err){status(err.message||'Catalogue unavailable.',true);}
+  }catch(err){status(err.message||'Catalogue unavailable.',{retry:true});}
 }
 const resetZoom=bindExplorerZoom($('between-network'),'between');
 function nodeLabel(node){return node.route?'Step '+node.step+(node.start?' · Start':'')+(node.end?' · Destination':''):'A'+node.number+' · One-hop alternative';}
