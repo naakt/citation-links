@@ -1,7 +1,7 @@
 /** Optional visual-practice ghosts. Browser-local, not evidence or a score source.
  * Six bytes/sample: 14-bit elapsed 100ms tick + 2-bit kind, 8-bit hop,
  * 14-bit paper ordinal + two 5-bit card-relative coordinates. */
-import {ghostScope} from '../../shared/play/ghost.mjs';
+import {ghostScope} from '../../shared/play/pace.mjs';
 
 export const VISUAL_GHOST_KEY='research-race-lite-visual-ghost-v1';
 export const VISUAL_MAX_RECORDS=8,VISUAL_MAX_CHARS=250000,VISUAL_MAX_SAMPLES=9257,VISUAL_MAX_HOPS=256;

@@ -6,7 +6,7 @@ import {requireThat} from './identity.mjs';
 import {branchPreview,canInspectBranches} from '../shared/play/citation-views.mjs';
 import {createCatalog,random} from './options.mjs';
 import {loadCatalog} from './catalog.mjs';
-import {ghostScope} from '../shared/play/ghost.mjs';
+import {ghostScope} from '../shared/play/pace.mjs';
 import {initProgress,updateProgress} from './progress.mjs';
 
 function bundledGraph(){

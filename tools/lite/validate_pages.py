@@ -91,13 +91,13 @@ LITE_FILES = {
     'play/online-guide.html', 'play/catalogue.html', 'play/explore.html',
     'play/explore.mjs', 'play/paper.html', 'play/paper.mjs', 'play/between.html',
     'play/between.mjs', 'play/app.mjs', 'play/bibliography.mjs', 'play/race-evidence.mjs',
-    'play/evidence-store.mjs', 'play/visual-ghost.mjs', 'play/local-state.mjs',
+    'play/evidence-store.mjs', 'play/ghost.mjs', 'play/visual-ghost.mjs', 'play/local-state.mjs',
 }
 SHARED_FILES = {
     'style.css', 'play/style.css', 'play/explore.css', 'play/manifest.json',
     'play/citation-views.mjs', 'play/core.mjs', 'play/route-graph.mjs',
     'play/explore-core.mjs', 'play/explore-zoom.mjs', 'play/progression.mjs',
-    'play/achievements.mjs', 'play/ghost.mjs',
+    'play/achievements.mjs', 'play/pace.mjs',
 }
 
 

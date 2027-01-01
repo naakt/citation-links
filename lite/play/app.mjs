@@ -4,7 +4,7 @@ import {LAYOUT_KEY,readLayout,POLICY_KEY,LOCAL_KEYS,readPolicy,rotatePolicy,mayS
 import {makeRaceEvidence} from './race-evidence.mjs';
 import {EVIDENCE_KEY,EVIDENCE_FORMAT_KEY,memoryStorage,readEvidence,sealLegacyEvidence,saveEvidence,clearEvidenceCategory,clearLocalEvidence,clearAllEvidence,projectEvidenceAsync} from './evidence-store.mjs';
 import {pageSlice,MODIFIERS,validModifier,modifiedChallenge,modifierChallenges,raceCanReach} from '../../shared/play/core.mjs';
-import {bestGhost,ghostHopCount,ghostSplit,clearGhosts,ghostScope} from '../../shared/play/ghost.mjs';
+import {bestGhost,ghostHopCount,ghostSplit,clearGhosts,ghostScope} from './ghost.mjs';
 import {VISUAL_GHOST_KEY,createVisualRecorder,bestVisualGhost,saveVisualGhost,clearVisualGhosts,visualPointAt} from './visual-ghost.mjs';
 import {readAchievements,achievementProgress,clearAchievements} from '../../shared/play/achievements.mjs';
 import {readProgression,careerProgress,clearProgression} from '../../shared/play/progression.mjs';

@@ -1,7 +1,7 @@
 **
 !online/*.mjs
 !online/ui/**
-!shared/play/ghost.mjs
+!shared/play/pace.mjs
 !shared/play/core.mjs
 !shared/play/manifest.json
 !shared/play/datasets/**

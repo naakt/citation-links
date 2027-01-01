@@ -1,11 +1,8 @@
-import {DURATIONS,VERSION_RE,completedRaceCost,validModifier} from './core.mjs';
+import {completedRaceCost} from '../../shared/play/core.mjs';
+import {ghostScope} from '../../shared/play/pace.mjs';
+export {ghostScope,ghostHopCount} from '../../shared/play/pace.mjs';
 export const GHOST_KEY='research-race-lite-ghosts-v1';
 const MAX_RECORDS=64,MAX_HOPS=256,MAX_CHARS=200000;
-const validVersion=v=>typeof v==='string'&&(VERSION_RE.test(v)&&!v.startsWith('demo-')||/^local-[0-9a-f]{24}$/.test(v));
-export function ghostScope(version,challenge,duration,targetHint,modifier='standard'){
-  if(!validVersion(version)||!/^c-[0-9a-f]{20}$/.test(challenge)||!DURATIONS.includes(duration)||typeof targetHint!=='boolean'||!validModifier(modifier))return null;
-  return version+'|'+challenge+'|'+duration+'|'+(targetHint?'on':'off')+'|'+modifier;
-}
 function decode(item){
   if(!item||typeof item.key!=='string')return null;
   const [version,challenge,duration,hint,modifier,...rest]=item.key.split('|');
@@ -31,8 +28,9 @@ export function bestGhost(storage,version,challenge,duration,targetHint,modifier
 }
 /** Only the elapsed transition timestamps are stored; paper identities are never revealed. */
 export function recordGhost(storage,version,race,model){
-  if(!completedRaceCost(race)||!validVersion(version)||!version.startsWith(model?.data?.corpus+'-')||race.moves.length>MAX_HOPS)return null;
+  if(!completedRaceCost(race)||race.moves.length>MAX_HOPS)return null;
   const key=ghostScope(version,race.challenge.id,race.duration,race.targetHint,race.modifier??'standard');
+  if(!key||!version.startsWith(model?.data?.corpus+'-'))return null;
   const candidate=decode({key,times:race.moves.map(m=>m.totalMs),manualHints:race.manualHints,rescueUsed:race.rescueUsed});
   if(!candidate)return null;
   const records=readGhosts(storage),old=records.find(r=>r.key===key),elapsed=candidate.times.at(-1);
@@ -41,12 +39,6 @@ export function recordGhost(storage,version,race,model){
     storage.setItem(GHOST_KEY,JSON.stringify({schemaVersion:1,records:[candidate,...records.filter(r=>r.key!==key)].slice(0,MAX_RECORDS)}));
     return true;
   }catch{return null;}
-}
-export function ghostHopCount(ghost,elapsed){
-  if(!ghost||!Number.isFinite(elapsed))return 0;
-  let lo=0,hi=ghost.times.length;
-  while(lo<hi){const mid=(lo+hi)>>1;if(ghost.times[mid]<=elapsed)lo=mid+1;else hi=mid;}
-  return lo;
 }
 export function ghostSplit(ghost,race){
   const n=race.moves.length;

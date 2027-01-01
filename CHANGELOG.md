@@ -4,6 +4,8 @@
 
 - Keep a custom race’s pace comparison on reconnect, resume daily challenges on the Solo Race page, and reuse reachability results between moves.
 
+- Keep saved timing ghosts with Lite and ship the shared pace helpers to both games.
+
 - Open Solo Race, Multiplayer Room or Custom Races on dedicated pages. Share private room invitations from Multiplayer Room using native share, clipboard or manual copy.
 
 - Restore the Online paper search and results page with Back, and offer a way to recover when a bookmarked paper is unavailable.

@@ -1,7 +1,7 @@
 import {shareFragment,parseFragment,MODIFIERS,noLinkHelp,randomChallenge,maxPredictedHops,filterLinks,pageSlice} from '/play/core.mjs';
 import {citationCard,CITATION_VIEWS,citationContext,fogOppositeDirection} from '/play/citation-views.mjs';
 import {$,api,identity,report} from './page.mjs';
-import {ghostHopCount} from '/play/ghost.mjs';
+import {ghostHopCount} from '/play/pace.mjs';
 import {projection} from './projection.mjs';
 let playerName;
 const mode=location.pathname.split('/').pop().replace('.html','');

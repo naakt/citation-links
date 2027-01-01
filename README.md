@@ -8,8 +8,8 @@ Follow real citation links from a start paper to a target before time runs out. 
 
 | Directory | Owner and contents |
 | --- | --- |
-| [shared/](shared/) | Both editions. Race rules, graph queries and rendering, common styles, and versioned public datasets. |
-| [lite/](lite/) | GitHub Pages game. Browser entry points, local race history, private bibliography, walkthrough and Pages landing page. |
+| [shared/](shared/) | Both editions. Race rules, graph queries and rendering, common styles, and versioned public datasets and pace-comparison helpers. |
+| [lite/](lite/) | GitHub Pages game. Browser entry points, local race history, saved timing ghosts, private bibliography, walkthrough and Pages landing page. |
 | [online/](online/) | VPS game. HTTP server, guest identity, SQLite, multiplayer rooms, server-controlled rankings and Online UI. The public statistics snapshot lives in `online/dashboard/`. |
 | [tools/lite/](tools/lite/) | Static-site assembly, public dataset validation and Lite tests. |
 | [tools/catalog/](tools/catalog/) and [deploy/vps/](deploy/vps/) | Off-host preparation of the Online catalogue and VPS build, release and recovery tools. |
