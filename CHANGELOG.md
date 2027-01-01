@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Send “Choose a challenge” to the Online play menu, give the walkthrough link its own row, and shade guided practice in Reading Room green.
+
 - Keep a custom race’s pace comparison on reconnect, resume daily challenges on the Solo Race page, and reuse reachability results between moves.
 
 - Open Solo Race, Multiplayer Room or Custom Races on dedicated pages. Share private room invitations from Multiplayer Room using native share, clipboard or manual copy.

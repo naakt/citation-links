@@ -329,7 +329,6 @@ $('setup-next').addEventListener('click',()=>{if(view==='setup'&&!loading&&selec
 $('challenge-back').addEventListener('click',()=>{if(!practice)setSetupStep('catalogue',{historyMode:'push'});});
 $('menu-help').addEventListener('click',()=>navigateIdle('help'));
 $('menu-settings').addEventListener('click',()=>navigateIdle('settings'));
-$('help-play').addEventListener('click',()=>{setCitationPreference('list');navigateIdle('setup');});
 for(const id of ['main-menu-button','modes-back','help-back','settings-back','settings-done','setup-menu'])$(id).addEventListener('click',goMenu);
 $('brand-menu').addEventListener('click',event=>{event.preventDefault();goMenu();});
 function clearTourTargets(){

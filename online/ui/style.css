@@ -43,7 +43,7 @@ html[data-layout="mobile"] .online .explore-visual { grid-template-columns: minm
 .online .current-panel > h3 { margin-block: 1rem .5rem; }
 .guide-steps { padding-left: 1.75rem; }
 .guide-steps li { padding: .65rem; }
-.guide-steps li:focus { outline: 2px solid var(--shell-focus); outline-offset: 3px; }
+.guide-steps li[tabindex="-1"]:focus { background: var(--notice-bg); color: var(--notice-ink); outline: 2px solid var(--success); outline-offset: 3px; }
 
 .choices-shortcut { display:none; }
 html[data-layout="mobile"] .race-destination { position:sticky; top:0; z-index:2; max-height:25svh; overflow:auto; background:var(--panel); color:var(--text); padding:.5rem; }
