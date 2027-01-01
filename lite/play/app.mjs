@@ -1431,8 +1431,8 @@ async function saveCompletedEvidence(finishedEntry,finishedModel,finishedRace,st
   if(!proof){reportSave({result:{reason:'invalid'}});return;}
   try{
     const outcome=await withLocalWrite(locks,async()=>{
-      if(!maySave(storage,epoch))return {skipped:true};
-      if(finishedEntry.corpus==='local'&&storage.getItem(BIB_KEY)!==localRaw)return {skipped:true};
+      if(!maySave(storage,epoch))return {skipped:true,reset:readPolicy(storage)?.save===true};
+      if(finishedEntry.corpus==='local'&&storage.getItem(BIB_KEY)!==localRaw)return {skipped:true,reset:true};
       await refreshProofs();
       const before=careerProgress(readProgression(proofStorage));
       const beforeBadges=new Set(achievementProgress(readAchievements(proofStorage)).filter(x=>x.unlocked).map(x=>x.id));

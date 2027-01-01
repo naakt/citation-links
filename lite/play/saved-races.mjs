@@ -11,7 +11,8 @@ export function capacityText(state,raw){
 }
 
 export function saveReceipt(outcome){
-  if(outcome.skipped)return 'Not saved. Automatic saving is off, or local data changed during the race.';
+  if(outcome.reset)return 'Not saved. Local data was reset or changed during the race. Copy this result to keep it.';
+  if(outcome.skipped)return 'Not saved. Automatic saving is off. Copy this result to keep it.';
   if(outcome.result.ok)return 'Race saved in this browser.';
   switch(outcome.result.reason){
     case 'duplicate':return 'This finish is already saved.';

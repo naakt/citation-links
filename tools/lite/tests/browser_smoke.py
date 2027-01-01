@@ -2179,7 +2179,7 @@ def main():
                 expect(b.locator("#leader-finishes")).to_have_text("0")
                 for hop in route:
                     a.locator(f'[data-paper-id="{hop}"]').click()
-                expect(a.locator("#notice")).to_contain_text("was reset")
+                expect(a.locator("#save-receipt")).to_contain_text("was reset")
                 expect(b.locator("#leader-finishes")).to_have_text("0")
                 concurrent.close()
                 # Idle Back/Forward restores views without auto-starting.

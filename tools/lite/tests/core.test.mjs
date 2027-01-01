@@ -888,6 +888,7 @@ test('storage warnings cover both caps and distinguish opt-out, failed and succe
   assert.equal(historyCapacity(1,MAX_CHARS).full,true);
   assert.match(capacityText({unreadable:true},null),/unavailable/);
   assert.match(saveReceipt({skipped:true}),/Automatic saving is off/);
+  assert.match(saveReceipt({skipped:true,reset:true}),/was reset/);
   assert.match(saveReceipt({result:{reason:'full'}}),/Not saved/);
   assert.match(saveReceipt({result:{ok:true}}),/Race saved/);
 });
