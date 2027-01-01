@@ -30,9 +30,9 @@ class WalkthroughMediaTests(unittest.TestCase):
             self.assertFalse(validate_tracked(MEDIA_NAMES,root=root))
 
     def test_generated_media_requires_explicit_deployment_mode(self):
-        public=Path(__file__).resolve().parents[3]/'public-dashboard'
+        public=Path(__file__).resolve().parents[3]/'lite'
         with tempfile.TemporaryDirectory() as tmp:
-            root=Path(tmp)/'public-dashboard'
+            root=Path(tmp)/'lite'
             shutil.copytree(public,root)
             (root/'walkthrough.mp4').write_bytes(b'\x00\x00\x00\x18ftypisom'+b'\x00'*256)
             with self.assertRaises(ValueError): validate(root)

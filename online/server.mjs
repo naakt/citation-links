@@ -1,17 +1,18 @@
-import {raceRequest,initRaces,leaderboard,maintain,catalog,version,model,forgetPlayer} from './races.mjs';
+import {personalRecords,personalPace,raceRequest,initRaces,leaderboard,maintain,catalog,version,model,forgetPlayer} from './races.mjs';
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {identities, requireThat, clearGuestCookie} from './identity.mjs';
 
 import {limiter} from './limits.mjs';
+import {latestDossier} from './races.mjs';
 import {progressView} from './progress.mjs';
 import {createExplorer,canExplore} from './explore.mjs';
 
 const explore=createExplorer(model,version);
 const assets = new Map([
   ['/page.mjs',['page.mjs','text/javascript']], ['/account.mjs',['account.mjs','text/javascript']], ['/app.mjs',['app.mjs','text/javascript']], ['/guide.mjs',['guide.mjs','text/javascript']],
-  ['/style.css',['style.css','text/css']], ['/preferences.mjs',['preferences.mjs','text/javascript']], ['/projection.mjs',['projection.mjs','text/javascript']], ['/explore.html',['explore.html','text/html']], ['/explore.mjs',['explore.mjs','text/javascript']], ['/privacy.html',['privacy.html','text/html']], ['/privacy.mjs',['privacy.mjs','text/javascript']]
+  ['/style.css',['style.css','text/css']], ['/preferences.mjs',['preferences.mjs','text/javascript']], ['/dossier.mjs',['dossier.mjs','text/javascript']], ['/projection.mjs',['projection.mjs','text/javascript']], ['/explore.html',['explore.html','text/html']], ['/explore.mjs',['explore.mjs','text/javascript']], ['/privacy.html',['privacy.html','text/html']], ['/privacy.mjs',['privacy.mjs','text/javascript']]
 ].map(([path,[name,type]])=>[path,[readFileSync(new URL('./ui/'+name,import.meta.url)),type]]));
 // Assemble fixed HTML pages once at startup. No templates or database reads per visit.
 const readPage=name=>readFileSync(new URL('./ui/'+name+'.html',import.meta.url),'utf8');
@@ -21,6 +22,7 @@ for(const [name,title,script] of [
   ['solo','Solo Race','app'],
   ['multiplayer','Multiplayer Room','app'],
   ['custom','Custom Races','app'],
+  ['dossier','Research dossier','dossier'],
   ['account','Player settings and scores','account'],
   ['how-to-play','How to Play Online','guide'],
 ]){
@@ -90,7 +92,16 @@ export function createApp({file,origin,privacyContact=process.env.PUBLIC_PRIVACY
       if(req.method==='GET' && path==='/privacy-info')return send({contact:privacyContact||null});
       if(req.method==='GET' && path.startsWith('/options?modifier=')){
         requireThat(player,401);
-        return send(catalog.options(path.slice('/options?modifier='.length)));
+        return send({...catalog.options(path.slice('/options?modifier='.length)),version});
+      }
+      if(req.method==='GET' && path==='/dossier'){
+        requireThat(player,401);return send({dossier:latestDossier(db,player)});
+      }
+      if(req.method==='GET' && path==='/personal-records'){
+        requireThat(player,401);return send(personalRecords(db,player));
+      }
+      if(req.method==='GET' && path==='/pace'){
+        requireThat(player,401);return send({pace:personalPace(db,player)});
       }
       if(req.method==='GET' && path==='/progress'){
         requireThat(player,401);return send(progressView(db,player,version));

@@ -2,13 +2,21 @@
 
 ## Unreleased
 
+- Keep a custom race’s pace comparison on reconnect, resume daily challenges on the Solo Race page, and reuse reachability results between moves.
+
 - Open Solo Race, Multiplayer Room or Custom Races on dedicated pages. Share private room invitations from Multiplayer Room using native share, clipboard or manual copy.
 
+- Restore the Online paper search and results page with Back, and offer a way to recover when a bookmarked paper is unavailable.
+
 - Page through six Dungeon doors with Left and Right, or enable scaling to show up to 24 citations per page.
+
+- Require a new challenge selection when a shared Online race link is invalid or retired.
 
 - Show hop history during races and add a separate confirmation button beneath the Branching Tree preview.
 
 - Expand Fog Atlas rows and columns for papers with more than ten playable citations. Tiles show mock compass bearings in Lite and online races.
+
+- Open catalogue hubs and paper choices immediately, bookmark a paper in its edition, and reach guided practice and browser bibliography settings directly from online play.
 
 - Use the Lite reading-room controls throughout online play and citation exploration. Inspect a graph node, zoom its neighborhood, or follow a paper from any explorer result.
 
@@ -214,6 +222,9 @@
 - Require all-PR validation of the merge revision, add tracked-file and redacted secret scanning, pin workflow dependencies, and align dashboard and game browser policies.
 
 - Harden public-statistics and dataset validation, including a fail-closed nonempty-statistics publication gate and synthetic privacy regression tests.
+
+- Organize source into `shared/`, `lite/`, and `online/` so contributors can find the owner of a rule, screen or asset. Preserve existing Pages and VPS URLs.
+
 
 ## 0.1.1 — 2026-12-20
 

@@ -1,5 +1,6 @@
 import copy
 import json
+import re
 import shutil
 import tempfile
 from pathlib import Path
@@ -34,18 +35,46 @@ class PublicationTests(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 stage_pages(output)
 
+    def test_static_imports_and_online_shared_assets_resolve(self):
+        repo = dataset.ROOT
+        with tempfile.TemporaryDirectory() as work:
+            site = Path(work)/'project-name'
+            stage_pages(site)
+            for module in (site/'play').glob('*.mjs'):
+                imports = re.findall(r"""from\s+['"](\.[^'"]+)['"]""", module.read_text())
+                for specifier in imports:
+                    target = (module.parent/specifier).resolve()
+                    self.assertTrue(target.is_relative_to(site) and target.is_file(),
+                                    f'{module.name} imports {specifier}')
+            for page in (repo/'online/ui').iterdir():
+                assets = re.findall(r"""['"]/play/([^'"]+\.(?:mjs|css))['"]""", page.read_text())
+                for name in assets:
+                    self.assertEqual((site/'play'/name).read_bytes(),
+                                     (repo/'shared/play'/name).read_bytes(), name)
+
+    def test_shared_files_have_one_owner_and_are_allowlisted(self):
+        with tempfile.TemporaryDirectory() as work:
+            shared = Path(work)/'shared'
+            shutil.copytree(dataset.ROOT/'shared', shared)
+            for name in ('app.mjs', 'server.mjs'):
+                extra = shared/'play'/name
+                extra.write_text('export const unexpected = true;')
+                with self.subTest(name=name), self.assertRaises(ValueError):
+                    validate(shared=shared)
+                extra.unlink()
+
     def test_existing_tree(self):
         validate()
 
     def test_ranked_reference_cannot_enter_lite_artifact(self):
         repo=Path(__file__).resolve().parents[3]
-        public=repo/'public-dashboard'
+        public=repo/'lite'
         reference=repo/'tools/lite/ranked-reference/verifier.mjs'
         self.assertTrue(reference.is_file())
         for module in (public/'play').glob('*.mjs'):
             self.assertNotIn('ranked-reference',module.read_text(encoding='utf-8'))
         with tempfile.TemporaryDirectory() as work:
-            copied=Path(work)/'public-dashboard'
+            copied=Path(work)/'lite'
             shutil.copytree(public,copied)
             shutil.copy2(reference,copied/'play'/'verifier.mjs')
             with self.assertRaises(ValueError):

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {identities} from '../identity.mjs';
 import {initRaces,raceRequest,current,catalog,model,leaderboard} from '../races.mjs';
-import {shortest,validHopPrediction} from '../../public-dashboard/play/core.mjs';
+import {shortest,validHopPrediction} from '../../shared/play/core.mjs';
 function fixture(t){const {db}=identities(':memory:');t.after(()=>db.close());initRaces(db);db.prepare('INSERT INTO players VALUES (?,?,?)').run('guest','hash',9999999999999);return db;}
 test('catalog advertises only valid bounded choices for each modifier',()=>{
   const {modifiers}=catalog.options('standard');
@@ -14,7 +14,7 @@ test('catalog advertises only valid bounded choices for each modifier',()=>{
 test('custom config rejects forged settings and excludes verified custom points from standard board',t=>{
   const db=fixture(t),c=catalog.options('standard').challenges.find(c=>c.direction==='both');
   const settings={modifier:'standard',duration:180,maxHops:c.minHops,challenge:c.id,targetHint:false,linkHints:true,predictedHops:c.minHops};
-  for(const bad of [{...settings,duration:1},{...settings,predictedHops:99},{...settings,maxHops:1},{...settings,ranked:true},{...settings,challenge:'missing'},{...settings,challenge:null}])assert.throws(()=>raceRequest(db,'guest',{action:'start',settings:bad},1000));
+  for(const bad of [{...settings,edition:'retired-edition'},{...settings,duration:1},{...settings,predictedHops:99},{...settings,maxHops:1},{...settings,ranked:true},{...settings,challenge:'missing'},{...settings,challenge:null}])assert.throws(()=>raceRequest(db,'guest',{action:'start',settings:bad},1000));
   let now=1000,{race}=raceRequest(db,'guest',{action:'start',settings},now);
   assert.equal(race.ranked,false);assert.equal(race.remaining,180000);assert.ok(race.choices.every(c=>!c.goal));
   while(race.status==='running'){now+=1000;const state=current(db,'guest',now).race;const next=race.choices.find(c=>shortest(model,c.id,state.challenge.target,state.challenge.direction)===state.challenge.minHops-race.hops-1);

@@ -1,7 +1,9 @@
 FROM python:3.13-alpine AS build
 WORKDIR /src
-COPY tools/lite/validate_pages.py tools/lite/dataset.py tools/lite/public_text.py tools/lite/pages-index.html tools/lite/
-COPY public-dashboard/ public-dashboard/
+COPY tools/lite/validate_pages.py tools/lite/dataset.py tools/lite/public_text.py tools/lite/
+COPY lite/ lite/
+COPY shared/ shared/
+COPY online/dashboard/ online/dashboard/
 # Reuse the production graph checks and Pages allowlist. No private inputs.
 RUN python tools/lite/validate_pages.py --pages-output /site
 

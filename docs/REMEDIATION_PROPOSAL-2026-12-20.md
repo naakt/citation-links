@@ -53,7 +53,7 @@ No critical finding was confirmed. **Do not publish populated VPS statistics or 
 
 ### S-01 — Fail closed on private content, invalid statistics and small cohorts
 
-**Affected:** `tools/lite/validate_pages.py`, `tools/lite/dataset.py`, `public-dashboard/data/stats.json`, offline VPS statistics export/review procedure, dataset tests, dashboard renderer.
+**Affected:** `tools/lite/validate_pages.py`, `tools/lite/dataset.py`, `online/dashboard/data/stats.json`, offline VPS statistics export/review procedure, dataset tests, dashboard renderer.
 
 **Evidence and impact:** The current validator checks allowed object keys but does not sufficiently validate their contents. An audit fixture with a non-public email-like player value and a one-room aggregation passed validation; an email-like author field in a graph also passed. All fixture data was synthetic, and the shipped dashboard is empty. A future exporter could accidentally place private player information or provider credentials inside otherwise permitted text fields. A low-count aggregate may disclose information about individual races. A valid checksum establishes consistency, not permission to publish.
 
@@ -118,7 +118,7 @@ Mutable action tags can resolve to different code later. Pin GitHub Actions to r
 
 ### S-05 — Consistent browser policy and external navigation
 
-**Affected:** `public-dashboard/index.html`, `public-dashboard/play/index.html`, `public-dashboard/dashboard.js`, `public-dashboard/play/app.mjs`.
+**Affected:** `online/dashboard/index.html`, `lite/play/index.html`, `online/dashboard/dashboard.js`, `lite/play/app.mjs`.
 
 The game has a restrictive meta CSP; the dashboard lacks an equivalent policy. Maintain same-origin scripts/styles/data, safe text DOM rendering, and strict HTTPS/canonical paper links with no opener/referrer leakage. Apply consistent meta CSP and referrer policy to both pages, keeping only required resource allowances. Test the GitHub project subpath; do not add third-party runtime analytics, fonts or scripts merely for convenience. True anti-framing policies such as CSP frame-ancestors require response headers; do not claim a meta tag supplies that protection. If headers are needed later, seek owner approval for a compatible hosting/proxy change.
 
@@ -130,7 +130,7 @@ The audited release site was approximately 83 KiB uncompressed; after PR #3 the 
 
 ### P-01 — Direct adjacency validation and memoized neighbor ordering
 
-**Affected:** `public-dashboard/play/core.mjs` (`linked`, `move`, `shortest`), engine tests.
+**Affected:** `shared/play/core.mjs` (`linked`, `move`, `shortest`), engine tests.
 
 Use the existing outgoing/incoming sets to determine legal moves directly, respecting references-only versus both-directions rules. Cache derived sorted neighbor lists lazily for the immutable graph/version and direction, invalidate by model replacement, and avoid constructing lists only to check membership. Preserve deterministic title/ID ordering and relation labels. Keep shortest-path correctness and graph limits.
 
@@ -138,7 +138,7 @@ Use the existing outgoing/incoming sets to determine legal moves directly, respe
 
 ### P-02 — Search and link rendering
 
-**Affected:** `public-dashboard/play/app.mjs` (`renderLinks`, input and Show more handlers), `core.mjs`.
+**Affected:** `lite/play/app.mjs` (`renderLinks`, input and Show more handlers), `core.mjs`.
 
 PR #3 introduced a centralized filterLinks helper and tests for partial/full-title matching; preserve and build on that helper. Precompute normalized title/author/year search strings per paper, reuse sorted neighbors, debounce user input minimally (do not impede time-sensitive racing), append bounded pages of new results rather than rebuilding all previously visible buttons, delegate click events where safe. Cancel stale filter work on a hop/version/view change. Preserve keyboard access, tutorial gating, deterministic ordering, search counts and target styling.
 
@@ -268,11 +268,11 @@ From the repository root:
 python3 tools/lite/validate_pages.py
 node --test tools/lite/tests/core.test.mjs
 python3 -m unittest discover -s tools/lite/tests -p 'test_*.py'
-node --check public-dashboard/play/app.mjs
-node --check public-dashboard/dashboard.js
+node --check lite/play/app.mjs
+node --check online/dashboard/dashboard.js
 ```
 
-Install Playwright + Chromium in an isolated local test environment, then run `python3 tools/lite/tests/browser_smoke.py`. Existing CI runs the Chromium smoke test before deployment. For manual UI work serve `public-dashboard` locally over localhost and verify the game under a nested project path; test the actual deployed URL after successful release. Do not run network ingestion or use private databases in public CI.
+Install Playwright + Chromium in an isolated local test environment, then run `python3 tools/lite/tests/browser_smoke.py`. Existing CI runs the Chromium smoke test before deployment. For manual UI work serve the staged Pages directory locally over localhost and verify the game under a nested project path; test the actual deployed URL after successful release. Do not run network ingestion or use private databases in public CI.
 
 **Definition of done for each change:** implementation remains within approved scope, regression test(s) demonstrate acceptance, public privacy/secret and graph checks pass, applicable browser/QA tests pass or a blocker is explicitly recorded, docs/changelog are updated, and the PR records exact revision, test evidence, review decision and deployment status. No actual user/private data is needed in public tests.
 

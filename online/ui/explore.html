@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Research Race · Citation explorer</title><link rel="stylesheet" href="/play/style.css"><link rel="stylesheet" href="/play/explore.css"><link rel="stylesheet" href="./style.css"><script type="module" src="./explore.mjs"></script></head>
 <body class="online">
-<header class="topbar"><div class="shell topinner"><a class="wordmark" href="/play/" aria-label="Research Race main menu">RESEARCH<span>RACE</span> <small>ONLINE</small></a><nav aria-label="Main"><a class="ghost" href="./">Online menu</a><a href="/play/explore.html">Lite explorer</a></nav></div></header>
+<header class="topbar"><div class="shell topinner"><a class="wordmark" href="/play/" aria-label="Research Race main menu">RESEARCH<span>RACE</span> <small>ONLINE</small></a><nav aria-label="Main"><a class="ghost" href="./">Online menu</a><a href="/play/explore.html">Lite explorer</a><a href="./account.html" id="welcome">Player account</a></nav></div></header>
 <main class="shell online-shell menu-subscreen">
 <div class="screen-heading"><div><h1>Explore citation links</h1>
 <p class="intro">Browse papers and paths in the active online race edition.</p></div></div>
@@ -13,6 +13,8 @@
   <a class="secondary" href="#paper">Paper connections</a>
   <a class="secondary" href="#path">Between papers</a>
 </nav>
+<button type="button" class="primary" id="quick-start" disabled>Start a five-minute solo race</button>
+<p id="quick-status" role="status"></p>
 <section class="panel explore-controls">
 <h2 id="filter-title">Research catalogue</h2>
 <div id="direction-box"><label for="direction">Citation direction</label><select id="direction"><option value="both">Both directions</option><option value="references">References only</option><option value="citing">Citing papers only</option></select></div>

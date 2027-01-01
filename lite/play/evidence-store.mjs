@@ -1,9 +1,9 @@
 /** Browser-local evidence ledger. Nothing here contacts a server. */
 import {evidenceShape,verifyRaceEvidence} from './race-evidence.mjs';
-import {createScoreProjectionRecorder} from './core.mjs';
-import {recordProgression} from './progression.mjs';
-import {recordAchievements} from './achievements.mjs';
-import {recordGhost} from './ghost.mjs';
+import {createScoreProjectionRecorder} from '../../shared/play/core.mjs';
+import {recordProgression} from '../../shared/play/progression.mjs';
+import {recordAchievements} from '../../shared/play/achievements.mjs';
+import {recordGhost} from '../../shared/play/ghost.mjs';
 export const EVIDENCE_KEY='research-race-lite-evidence-v1';
 export const EVIDENCE_FORMAT_KEY='research-race-lite-evidence-format';
 const GENESIS='0'.repeat(64),HASH=/^[a-f0-9]{64}$/;

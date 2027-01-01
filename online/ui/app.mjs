@@ -1,11 +1,20 @@
-import {randomChallenge,maxPredictedHops,filterLinks,pageSlice} from '/play/core.mjs';
+import {shareFragment,parseFragment,MODIFIERS,noLinkHelp,randomChallenge,maxPredictedHops,filterLinks,pageSlice} from '/play/core.mjs';
 import {citationCard,CITATION_VIEWS,citationContext,fogOppositeDirection} from '/play/citation-views.mjs';
 import {$,api,identity,report} from './page.mjs';
+import {ghostHopCount} from '/play/ghost.mjs';
 import {projection} from './projection.mjs';
 let playerName;
 const mode=location.pathname.split('/').pop().replace('.html','');
 const pageTitle=$('screen-title').textContent;
-let wasRacing=false;
+let wasRacing=false,paceRequest,paceRace;
+function paceFor(race){
+  if(mode!=='custom'||race.ranked||race.modifier==='blind'||!race.paceEnabled)return null;
+  if(paceRace!==race.id){
+    paceRace=race.id;
+    paceRequest=api('pace').then(({pace})=>pace?.id===race.id?pace:null);
+  }
+  return paceRequest;
+}
 let busy=false,clock,poll,queued,lastRace,invite,inQueue=false;
 function element(tag,text){
   const el=document.createElement(tag);
@@ -27,7 +36,7 @@ async function play(input={action:'state'}){
   busy=true;
   try{
     const state=await api('race',input);
-    $('message').textContent='';
+    if(input.action!=='state'||!lastRace)$('message').textContent='';
     render(state);
   }catch(error){
     report(error);
@@ -53,7 +62,40 @@ function setupView(){
   $('view-description').textContent=CITATION_VIEWS[view]?.description??'Search and select a legal citation from the classic list.';
   if(view==='fog')$('target-hint').checked=false;
 }
-let challengeOptions=[],optionsRequest=0;
+let challengeOptions=[],optionsRequest=0,edition;
+let selectionNotice='';
+function setupRules(){
+  const modifier=$('modifier').value;
+  $('rule-description').textContent=MODIFIERS[modifier].description;
+  $('target-hint').disabled=modifier==='hardcore';
+  if($('target-hint').disabled)$('target-hint').checked=false;
+  $('link-hints').disabled=noLinkHelp(modifier);
+  if($('link-hints').disabled)$('link-hints').checked=false;
+}
+function sharedSettings(){
+  const params=new URLSearchParams(location.hash.slice(1));
+  const view=params.get('view')??'list',links=params.get('links')??'on';
+  if(params.getAll('view').length>1||params.getAll('links').length>1||
+    !Array.from($('citation-view').options).some(o=>o.value===view)||!['on','off'].includes(links))throw Error('Invalid shared challenge settings.');
+  params.delete('view');params.delete('links');
+  const pin=parseFragment('#'+params);
+  if(!pin)throw Error('Invalid shared challenge.');
+  return {...pin,view,linkHints:links==='on'};
+}
+async function copyChallenge(){
+  const challenge=selectedChallenge();
+  if(!challenge)return;
+  const url=new URL('./custom.html',location.href);
+  const params=new URLSearchParams(shareFragment(edition,challenge.id,Number($('duration').value),
+    $('target-hint').checked,$('modifier').value).slice(1));
+  params.set('view',$('citation-view').value);params.set('links',$('link-hints').checked?'on':'off');
+  url.hash=params.toString();
+  try{await navigator.clipboard.writeText(url.href);$('message').textContent='Challenge link copied.';}
+  catch{
+    $('copy-label').hidden=$('challenge-url').hidden=false;
+    $('challenge-url').value=url.href;$('challenge-url').focus();$('challenge-url').select();
+  }
+}
 function replaceOptions(select,items,value){
   select.replaceChildren(...items.map(([id,label])=>{const option=element('option',label);option.value=id;return option;}));
   if(items.some(([id])=>String(id)===String(value)))select.value=value;
@@ -63,40 +105,76 @@ function refreshPrediction(){
   const c=selectedChallenge(),p=$('prediction');
   p.value='';p.disabled=!c||!$('link-hints').checked;
   if(c){p.min=c.minHops;p.max=Math.min(maxPredictedHops(c.minHops),$('modifier').value==='limited'?c.minHops+2:Infinity);}
-  $('challenge-info').textContent=c?c.start+' → '+c.target+' · '+c.minHops+' hops · '+c.direction:'No valid challenge under these rules.';
-  $('custom-start').disabled=!c;
+  $('challenge-info').textContent=c?c.start+' → '+c.target+' · '+c.minHops+' hops · '+c.direction:(selectionNotice||'No valid challenge under these rules.');
+  $('share-challenge').disabled=$('custom-start').disabled=!c;
 }
 function fillChallenges(shuffle=false){
   const eligible=challengeOptions.filter(c=>c.minHops<=Number($('cap').value));
   const chosen=shuffle?randomChallenge(eligible,$('challenge').value,Number($('cap').value))?.id:$('challenge').value;
-  replaceOptions($('challenge'),eligible.map(c=>[c.id,c.minHops+' hops · '+c.start+' → '+c.target]),chosen);
+  replaceOptions($('challenge'),challengeOptions.map(c=>[c.id,c.minHops+' hops · '+c.start+' → '+c.target]),chosen);
+  if(selectionNotice){
+    const placeholder=new Option('Choose a challenge','',true,true);
+    placeholder.disabled=true;
+    $('challenge').prepend(placeholder);
+    $('challenge').value='';
+  }
   refreshPrediction();
 }
-async function loadOptions(){
-  const request=++optionsRequest; $('custom-start').disabled=true;
-  const data=await api('options?modifier='+encodeURIComponent($('modifier').value));
+async function loadOptions(pinned=null){
+  const request=++optionsRequest;
+  challengeOptions=[];
+  $('custom-start').disabled=$('share-challenge').disabled=true;
+  $('challenge').replaceChildren();
+  $('challenge-url').hidden=$('copy-label').hidden=true;
+  const modifier=pinned?(pinned.modifier??'standard'):$('modifier').value;
+  const data=await api('options?modifier='+encodeURIComponent(modifier));
   if(request!==optionsRequest)return;
+  edition=data.version;
   challengeOptions=data.challenges;
   replaceOptions($('modifier'),data.modifiers.map(m=>[m.id,m.label]),data.modifier);
   replaceOptions($('cap'),data.hopLengths.map(n=>[n,'Up to '+n+' hops']),data.hopLengths.at(-1));
-  fillChallenges(true);
+  setupRules();
+  if(pinned && (pinned.version!==edition || !challengeOptions.some(c=>c.id===pinned.challenge))){
+    selectionNotice='This shared edition or challenge is unavailable. Choose a challenge or shuffle.';
+  }
+  fillChallenges(!pinned&&!selectionNotice);
+  if(pinned&&!selectionNotice){
+    $('challenge').value=pinned.challenge;
+    $('duration').value=String(pinned.duration);
+    $('citation-view').value=pinned.view;setupView();
+    $('target-hint').checked=pinned.targetHint;
+    $('link-hints').checked=pinned.linkHints;
+    setupRules();refreshPrediction();
+  }
 }
 function setupCustom(){
+  $('share-challenge').onclick=()=>copyChallenge().catch(report);
+  $('custom-form').addEventListener('change',()=>{$('challenge-url').hidden=$('copy-label').hidden=true;});
   $('citation-view').onchange=setupView;
   setupView();
   $('modifier').onchange=()=>loadOptions().catch(report);
-  $('cap').onchange=()=>fillChallenges(true);
-  $('challenge').onchange=refreshPrediction;
+  $('cap').onchange=()=>{$('challenge-url').hidden=$('copy-label').hidden=true;};
+  $('challenge').onchange=()=>{selectionNotice='';refreshPrediction();};
   $('link-hints').onchange=refreshPrediction;
-  $('shuffle').onclick=()=>fillChallenges(true);
+  $('shuffle').onclick=()=>{selectionNotice='';$('challenge-url').hidden=$('copy-label').hidden=true;fillChallenges(true);};
   $('custom-form').onsubmit=event=>{
     event.preventDefault();
     if(!selectedChallenge()||!$('custom-form').reportValidity())return;
-    play({action:'start',settings:{modifier:$('modifier').value,duration:Number($('duration').value),
+    play({action:'start',settings:{edition,modifier:$('modifier').value,duration:Number($('duration').value),
       maxHops:Number($('cap').value),challenge:$('challenge').value,view:$('citation-view').value,targetHint:$('target-hint').checked,
-      linkHints:$('link-hints').checked,predictedHops:$('prediction').disabled||$('prediction').value===''?null:Number($('prediction').value)}});
+      paceEnabled:$('pace-enabled').checked,linkHints:$('link-hints').checked,predictedHops:$('prediction').disabled||$('prediction').value===''?null:Number($('prediction').value)}});
   };
-  loadOptions().catch(report);
+  function openSharedChallenge(){
+    selectionNotice='';
+    let pin;
+    if(location.hash){
+      try{pin=sharedSettings();}
+      catch{selectionNotice='This shared link is invalid. Choose a challenge or shuffle.';}
+    }
+    loadOptions(pin).catch(report);
+  }
+  window.addEventListener('hashchange',openSharedChallenge);
+  openSharedChallenge();
 }
 let currentState;
 function dismissInvite(){
@@ -186,10 +264,14 @@ function renderChoices(panel,serverRace,submit){
     return b;
   }
   function draw(){
-    search.hidden=locked;
+    search.hidden=locked||choices.length===1&&!search.value;
     const filtered=locked?choices:filterLinks(choices,search.value);
     controls.textContent=filtered.length+' of '+choices.length+' legal links';
     field.dataset.citationView=viewMode;field.replaceChildren();paging.hidden=true;
+    if(!filtered.length && search.value){
+      const reset=action('Clear filter',()=>{search.value='';index=0;clear();search.focus();});
+      field.append(reset);
+    }
     if(viewMode!=='list'){
       const ctx=citationContext(model,race,filtered,viewMode,index,viewSettings);index=ctx.page.index;
       CITATION_VIEWS[viewMode].render(field,ctx,{card,page:(n,side)=>{index=n;clear();if(side==='dungeon')field.querySelector('[data-dungeon-pages]')?.focus();},returnDirection,
@@ -267,6 +349,9 @@ function render(state){
     if(wasRacing && race){
       const outcome=({complete:'Finished',quit:'Race ended',timeout:'Time expired',resolved:'Race ended',failed:'Hop budget exhausted'})[race.status];
       $('message').textContent=outcome+(race.points===null?'': ' · '+race.points+' points');
+      const review=element('a','Review my route');
+      review.href='./dossier.html';
+      $('message').append(' · ',review);
     }
     wasRacing=false;
     return;
@@ -288,6 +373,9 @@ function render(state){
   }
   const objective=element('p','Destination · '+race.destination);
   objective.className='race-destination';
+  const skip=element('a','See choices ↓');
+  skip.href='#next-citation';skip.className='choices-shortcut';
+  skip.onclick=event=>{event.preventDefault();$('next-citation').focus();};
   const metrics=element('div','');
   metrics.className='metric-strip';
   function metric(label,value){
@@ -302,14 +390,30 @@ function render(state){
   metric('Shortest route',race.minimum===null?'Hidden':String(race.minimum));
   if(race.hopBudget!==null)metric('Hop budget',String(race.hopBudget));
   objective.append(element('small',race.ranked?' · ranked':' · custom'));
-  panel.append(objective,metrics);
+  panel.append(objective,skip,metrics);
   const content=element('section','');
   content.className='panel current-panel';
   panel.append(content);
+  const request=paceFor(race);
+  let comparison;
+  const paceText=element('p','');
+  if(request){
+    content.append(paceText);
+    request.then(pace=>{
+      if(!paceText.isConnected)return;
+      comparison=pace;
+      if(!pace?.times.length)paceText.textContent='Finish this challenge with these settings to record a pace.';
+    }).catch(()=>{paceText.textContent='Pace unavailable.';paceRace=null;});
+  }
   const end=performance.now()+race.remaining;
   const tick=()=>{
     const seconds=Math.max(0,Math.ceil((end-performance.now())/1000));
     time.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+    if(comparison?.times.length){
+      const elapsed=race.duration*1000-Math.max(0,end-performance.now());
+      const hops=ghostHopCount(comparison,elapsed);
+      paceText.textContent='Your best pace: '+hops+' hops · now: '+race.hops+' hops';
+    }
     if(!seconds){clearInterval(clock);play();}
   };
   clock=setInterval(tick,500);
@@ -318,7 +422,12 @@ function render(state){
   currentLabel.className='route-label';
   const currentTitle=element('h2',race.current);
   currentTitle.tabIndex=-1;
-  content.append(currentLabel,currentTitle,element('h3','Choose a citation'));
+  content.append(currentLabel,currentTitle);
+  if(race.currentMeta)content.append(element('p',race.currentMeta));
+  if(race.unreachable)content.append(element('p',race.backtrack?'Dead end. Return along your route to try a different citation.':'The destination is unreachable under these rules.'));
+  const next=element('h3',race.choices.length===1?'Follow the only link':'Choose a citation');
+  next.id='next-citation';next.tabIndex=-1;
+  content.append(next);
   if(race.prediction!==null)content.append(element('p','Predicted '+race.prediction+' hops'));
   if(race.hint>0)content.append(action('Link hint (−50 points)',()=>play({id,sequence,action:'hint'})));
   if(race.backtrack)content.append(action('Return along your route',()=>play({id,sequence,action:'backtrack'})));

@@ -3,13 +3,17 @@
 <label for="citation-view">Citation view</label><select id="citation-view"><option value="list">Classic list</option><option value="fog">Fog Atlas</option><option value="metro">Subway Transit</option><option value="dungeon">Retro TUI Dungeon</option><option value="graph">Knowledge Graph</option><option value="tree">Branching Tree</option></select>
 <p id="view-description"></p>
 <label for="modifier">Challenge rules</label><select id="modifier"><option value="standard">Standard</option></select>
+<p id="rule-description" class="muted small"></p>
 <label for="cap">Maximum shuffle hops</label><select id="cap"></select>
 <label for="challenge">Challenge</label><select id="challenge"></select>
 <button class="secondary" type="button" id="shuffle">Shuffle challenge</button><p id="challenge-info" role="status"></p>
+<button type="button" class="secondary" id="share-challenge" disabled>Copy challenge link</button>
+<label id="copy-label" for="challenge-url" hidden>Copy this challenge link</label><input id="challenge-url" type="url" readonly hidden>
 <label for="duration">Time limit</label><select id="duration"><option value="180">3 minutes</option><option value="300" selected>5 minutes</option><option value="600">10 minutes</option><option value="900">15 minutes</option></select>
 <label class="online-check"><input id="target-hint" type="checkbox" checked> Final-paper hint</label>
 <label class="online-check"><input id="link-hints" type="checkbox" checked> Link assistance / rescue</label>
 <label for="prediction">Predict total hops (optional)</label><input id="prediction" type="number" step="1" inputmode="numeric">
 <p id="prediction-help">Exact: up to +25 points; every hop off: −25 points, max −150. No monetary stakes.</p>
+<label class="online-check"><input id="pace-enabled" type="checkbox"> Compare hop count with my fastest retained finish (except Blind Navigation)</label>
 <button class="primary wide" id="custom-start" disabled>Start custom race</button>
 </form>

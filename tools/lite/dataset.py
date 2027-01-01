@@ -13,7 +13,7 @@ import tempfile
 from public_text import public_text
 
 ROOT = Path(__file__).resolve().parents[2]
-PLAY = ROOT / 'public-dashboard' / 'play'
+PLAY = ROOT / 'shared' / 'play'
 MAX_PAPERS, MAX_EDGES, MAX_CHALLENGES = 10000, 100000, 500
 MAX_FILE = 10 * 1024 * 1024
 MAX_TOTAL = 50 * 1024 * 1024

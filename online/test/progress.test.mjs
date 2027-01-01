@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {identities} from '../identity.mjs';
 import {initRaces,raceRequest,current,model,version,maintain} from '../races.mjs';
 import {progressView} from '../progress.mjs';
-import {dailyChallenge,shortest} from '../../public-dashboard/play/core.mjs';
+import {dailyChallenge,shortest} from '../../shared/play/core.mjs';
 test('UTC challenge is consistent, progress is private, not farmable and expires with identity',t=>{
   const {db}=identities(':memory:');t.after(()=>db.close());initRaces(db);
   for(const name of ['alice','bob'])db.prepare('INSERT INTO players VALUES (?,?,?)').run(name,name,9999999999999);

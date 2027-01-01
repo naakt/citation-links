@@ -1,5 +1,5 @@
-import {careerProgress,readProgression,recordProgression,PROGRESSION_KEY,eligibleResearchRace} from '../public-dashboard/play/progression.mjs';
-import {achievementProgress,readAchievements,recordAchievements,ACHIEVEMENTS_KEY} from '../public-dashboard/play/achievements.mjs';
+import {careerProgress,readProgression,recordProgression,PROGRESSION_KEY,eligibleResearchRace} from '../shared/play/progression.mjs';
+import {achievementProgress,readAchievements,recordAchievements,ACHIEVEMENTS_KEY} from '../shared/play/achievements.mjs';
 
 // A server-owned storage facade reuses the bounded Lite progression rules.
 // No endpoint accepts XP, badge flags, names, routes or storage payloads.

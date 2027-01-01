@@ -1,0 +1,17 @@
+<p id="empty" hidden>No finished race is available for this edition. <a class="online-back" href="./solo.html">Play a solo race</a></p>
+<section class="panel" id="report" hidden>
+  <h2 id="outcome"></h2><p id="context"></p>
+  <details class="dossier-section" id="breakdown"><summary>Score breakdown</summary><ul id="cost"></ul></details>
+  <details class="dossier-section"><summary>Hop timeline</summary><p id="hop-stats"></p><ol id="timeline"></ol>
+    <div class="online-paging"><button class="secondary" id="timeline-prev">Previous hops</button><span id="timeline-page"></span><button class="secondary" id="timeline-next">Next hops</button></div>
+  </details>
+  <details class="dossier-section"><summary>Reading list</summary><ol id="papers"></ol>
+    <div class="online-paging"><button class="secondary" id="papers-prev">Previous papers</button><span id="papers-page"></span><button class="secondary" id="papers-next">Next papers</button></div>
+  </details>
+  <details class="dossier-section" id="network"><summary>Route graph</summary>
+    <div id="graph" class="graph-scroll" tabindex="0" aria-label="Citation route network"></div>
+    <div id="tools" class="graph-zoom"><button class="secondary" id="zoom-out" aria-label="Zoom out">−</button><span id="scale"></span><button class="secondary" id="zoom-in" aria-label="Zoom in">+</button><button class="secondary" id="fit">Fit</button></div>
+  </details>
+  <details class="dossier-section" id="solution" hidden><summary>Solution</summary><ol id="steps"></ol></details>
+  <button class="secondary" id="download">Download complete dossier</button>
+</section>

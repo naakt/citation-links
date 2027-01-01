@@ -75,8 +75,8 @@ jobs:
         run: |
           node --version
           python3 --version
-          for module in public-dashboard/play/*.mjs; do node --check "$module"; done
-          node --check public-dashboard/dashboard.js
+          for module in lite/play/*.mjs shared/play/*.mjs; do node --check "$module"; done
+          node --check online/dashboard/dashboard.js
       - name: Install browser smoke test dependencies
         run: |
           python3 -m venv .lite-test-env
@@ -165,7 +165,7 @@ jobs:
           python3 tools/lite/walkthrough_media.py "$RUNNER_TEMP/walkthrough-media"
           actual=$(cd "$RUNNER_TEMP/walkthrough-media" && sha256sum walkthrough.mp4 walkthrough-preview.gif | sha256sum | cut -d' ' -f1)
           test "$actual" = "$EXPECTED_MEDIA_HASH"
-          cp "$RUNNER_TEMP/walkthrough-media/walkthrough.mp4" "$RUNNER_TEMP/walkthrough-media/walkthrough-preview.gif" public-dashboard/
+          cp "$RUNNER_TEMP/walkthrough-media/walkthrough.mp4" "$RUNNER_TEMP/walkthrough-media/walkthrough-preview.gif" lite/
           python3 tools/lite/validate_pages.py --generated-walkthrough --pages-output "$RUNNER_TEMP/lite-pages"
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
       - id: upload
