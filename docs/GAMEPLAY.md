@@ -41,7 +41,9 @@ On narrow panels, dungeon exits use a roomy two-column layout; branch inspection
 
 ### 3D Library Mode
 
-Choose **Local Play → Other game modes → 3D Library Mode**. This untimed hunt uses the public arXiv collection and has no leaderboard. Pick a library and use **WASD** or the on-screen arrows to move. Drag to look around. Switch between first and third person at any time. **Dust** toggles the drifting specks lit by lanterns, ceiling lamps and the scholars’ stones. Reduced motion keeps the dust still.
+Choose **Local Play → Other game modes → 3D Library Mode**. This untimed hunt uses the public arXiv collection and has no leaderboard. Pick a library and use **WASD** or the on-screen arrows to move. Drag to look around. Switch between first and third person at any time. **Dust** toggles the drifting specks, including the ones in the stained-glass light shafts.
+
+**Day cycle** starts at 08:30 and completes a full day in 12 minutes of play. Morning light comes from the east and evening light from the west. Select **Local time** to follow your device clock. Drag the time slider or focus it and use the arrow keys to switch to **Fixed time**. The clock setting carries across rooms and leaves the paper trail intact. Reduced motion starts at fixed 08:30 and keeps the dust still.
 
 1. Follow the cyan trail or choose **Walk route**. At the shelf, press **E** to inspect the starting book and **E** again to retrieve it. The start costs zero hops.
 2. Select a connected paper. The rules show whether you can follow only references or also citing papers. Nearby scholars give clues when you click their names. Mira knows the row, Theo the call number and Sofia the year.
