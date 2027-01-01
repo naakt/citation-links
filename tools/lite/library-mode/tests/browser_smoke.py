@@ -66,6 +66,62 @@ def run():
             expect(page.locator("#npc-hint")).to_contain_text("stack")
             expect(page.locator("#hop-count")).to_have_text("0")
             page.locator("#close-dialog").click()
+            # Scrubbing switches to a fixed preview. A change to light alone
+            # never advances the current game or reassigns a book.
+            expect(page.locator("#time-mode")).to_have_value("cycle")
+            title = page.locator("#next-title").inner_text()
+            page.locator("#hour").focus()
+            page.keyboard.press("Home")
+            expect(page.locator("#time-mode")).to_have_value("fixed")
+            expect(page.locator("#clock")).to_have_text("00:00")
+            page.keyboard.press("End")
+            expect(page.locator("#clock")).to_have_text("23:59")
+            page.locator("#time-mode").select_option("local")
+            local_minute = page.evaluate("() => {let d=new Date();return d.getHours()*60+d.getMinutes()}")
+            assert (int(page.locator("#hour").input_value())-local_minute)%1440 in (0, 1, 1439)
+            page.locator("#hour").evaluate("""el => {
+                el.value="510";el.dispatchEvent(new Event('input',{bubbles:true}));
+            }""")
+            expect(page.locator("#clock")).to_have_text("08:30")
+            expect(page.locator("#next-title")).to_have_text(title)
+            expect(page.locator("#hop-count")).to_have_text("0")
+            # Exercise the actual glass, depth-tested beam and moving grains
+            # on a separate framebuffer with a known view of the Paris nave.
+            assert page.evaluate("""async () => {
+                const {Renderer}=await import('./renderer.mjs');
+                const {makeLayout}=await import('./levels.mjs');
+                const {validateLevels}=await import('./content.mjs');
+                const {PROFILES}=await import('./graphics.mjs');
+                const level=validateLevels(await (await fetch('./levels.json')).json()).find(l=>l.key==='paris');
+                const layout=makeLayout(level);
+                const canvas=document.createElement('canvas');
+                canvas.width=320;canvas.height=180;
+                const renderer=new Renderer(canvas,PROFILES.balanced);
+                renderer.rect={width:320,height:180};
+                renderer.upload(level,layout);
+                const {gl,daylight}=renderer;
+                const game={level,layout,player:{pos:[2,0,10],speed:0,phase:0},
+                    age:0,npcs:[],looseBooks:[],falling:[],history:[],trace:[],
+                    assignments:{slots:new Map()},markers:()=>[],routeOn:false,selected:null,dust:false};
+                renderer.render(game,'first',.19,.14,.016,false,8.5);
+                function read(hour,dust,age,still=false){
+                    gl.clearColor(0,0,0,1);
+                    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+                    daylight.update(hour);
+                    daylight.draw(renderer.mat,renderer.cam.eye,{dust,age,reduceMotion:still},180);
+                    const pixels=new Uint8Array(320*180*4);
+                    gl.readPixels(0,0,320,180,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+                    if(gl.getError()!==gl.NO_ERROR||!gl.getParameter(gl.DEPTH_WRITEMASK)||
+                       gl.getParameter(gl.BLEND_DST_RGB)!==gl.ONE_MINUS_SRC_ALPHA)throw Error('Light pass state');
+                    return pixels.filter((_,i)=>i%4!==3);
+                }
+                const dawn=read(6,false,0),sun=read(8.5,false,0),lit=read(8.5,true,0);
+                const later=read(8.5,true,4),still=read(8.5,true,4,true),moon=read(22,false,0);
+                renderer.destroy();
+                const sum=a=>a.reduce((n,x)=>n+x,0);
+                return !sum(dawn)&&sum(sun)>0&&sum(moon)>0&&sum(lit)>sum(sun)
+                    &&lit.some((v,i)=>v!==later[i])&&lit.every((v,i)=>v===still[i]);
+            }"""), "Shaft lighting, time of day, illuminated dust and reduced motion"
             # Render the actual three rigs explicitly, including the near High
             # profile that a random starting viewpoint may otherwise miss.
             assert page.evaluate("""async () => {
@@ -189,6 +245,8 @@ def run():
             mobile.on("pageerror", lambda err: errors.append(str(err)))
             mobile.goto(url)
             ready(mobile)
+            expect(mobile.locator("#time-mode")).to_have_value("fixed")
+            expect(mobile.locator("#clock")).to_have_text("08:30")
             expect(mobile.locator("#effects-toggle")).to_have_attribute("aria-pressed", "false")
             mobile.wait_for_function("document.querySelector('#scene').width * document.querySelector('#scene').height <= 450000")
             mobile.locator("#graphics").select_option("low")

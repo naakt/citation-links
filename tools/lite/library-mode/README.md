@@ -68,9 +68,17 @@ The importer projects the same allowlisted columns, checks all challenges using 
 
 When a collection fits a level's reachable shelves, every paper is placed as before. Larger collections allocate the selected paper and target immediately, preload up to 24 available legal citations after retrieval, and assign further connected papers on selection. Once shelf slots are exhausted, the least-recently-used unpinned placement is recycled (current, target and active selection protected); previously visited IDs, hops, and recent trail history are independent of physical placement. Revisiting an evicted paper gives it a new accessible book. Existing starters retain all placements. Reachable capacities of the original rooms are 316–812, depending on architecture. Recent physical routes, graph distance cache (12 rows), and return history (2,048 papers) are bounded.
 
+## Stained glass and time of day
+
+The clock above the scene starts at 08:30. Day cycle simulates one hour every 30 seconds of active play. Local time uses the device clock. The slider changes the mode to Fixed time. Reduced motion starts at a fixed hour and stops dust drift. Clock changes affect only presentation.
+
+`daylight.mjs` places windows between existing piers and computes a stylized east-to-west sun path with sunrise at 06:00, sunset at 18:00 and cooler moonlight overnight. The model uses no dates, geographic location or network service. `glass.mjs` paints one shared rose and lancet texture. `shafts.mjs` samples the openings and stops rays at the first shelf, column, tabletop, wall or floor. Depth-tested strips approximate single scattering through the air. Soft kernels blend the samples, with a second layer of individual motes and a glass projection on exposed floor cells. Thin details such as mullions and railings have approximate shadows. The simulation does not cast moving character shadows.
+
+The light field reuses typed arrays, updates at most six times per second of active play during a normal cycle and remains cached for fixed lighting and camera motion. Low, Balanced and High sample 5×10, 8×16 and 11×22 points per lit opening. The benchmark reports CPU buffer sizes and median rebuild time separately from static geometry.
+
 ## Graphics and hardware compatibility
 
-**Dust** toggles a single depth-tested point draw with a shared 63 KiB seed buffer. Low, Balanced and High draw up to 480, 1,280 and 2,304 motes respectively. The lantern and spines share the same light falloff. Pendant placement comes from the room and jewel light follows each scholar. Reduced motion freezes drift, glints and lantern flicker. The browser test checks pixel brightness, motion and restored depth writes.
+**Dust** toggles both the shaft grains and the ambient point draw. The ambient layer uses a shared 63 KiB seed buffer. Low, Balanced and High draw up to 480, 1,280 and 2,304 ambient motes respectively. The lantern and spines share the same light falloff. Pendant placement comes from the room and jewel light follows each scholar. Reduced motion freezes drift, glints and lantern flicker. The browser test checks pixel brightness, motion and restored depth writes.
 
 | Preset | Geometry detail | Render target cap | Pixel budget | Max DPR |
 | --- | --- | ---: | ---: | ---: |

@@ -74,6 +74,9 @@ uniform vec3 u_eye;
 uniform vec3 u_sky;
 uniform float u_lantern;
 uniform vec3 u_magic;
+uniform vec3 u_ambient;
+uniform vec3 u_sun;
+uniform vec3 u_beam;
 uniform float u_flare;
 varying vec3 v_world;
 varying vec3 v_normal;
@@ -163,7 +166,9 @@ void main(){
     dye+=vec3(.095,.06,.035)*step(.96,fleck)*detail*(.15+wear);
   }
   vec3 diffuse=vec3(.39,.405,.51)+vec3(.61,.55,.49)*smoothstep(-.2,.7,lit);
-  vec3 base=dye*diffuse;
+  vec3 base=dye*diffuse*mix(vec3(1.),u_ambient,.65);
+  float daylight=max(0.,dot(normal,-u_sun));
+  base+=u_beam*(dye*.74+.22*rim)*daylight;
   base+=dye*vec3(.36,.265,.17)*lamp*(.4+.6*max(0.,dot(normal,eye)));
   base+=vec3(.92,.62,.34)*spec*(.026+.65*shine);
   base+=vec3(.33,.35,.45)*rim*rim*max(.0,normal.y*.68+normal.x*.56+.29);
@@ -186,7 +191,7 @@ export class ScholarRenderer{
     this.program=compile(gl,vertex,fragment);
     this.attributes=['a_pos','a_normal','a_color','a_skin'].map(k=>gl.getAttribLocation(this.program,k));
     this.loc={};
-    for(const k of ['u_view','u_eye','u_sky','u_lantern','u_magic','u_flare','u_step','u_pose[0]'])this.loc[k]=gl.getUniformLocation(this.program,k);
+    for(const k of ['u_view','u_eye','u_sky','u_lantern','u_magic','u_ambient','u_sun','u_beam','u_flare','u_step','u_pose[0]'])this.loc[k]=gl.getUniformLocation(this.program,k);
   }
   mesh(role,detail){
     const key=role+':'+detail;
@@ -199,18 +204,21 @@ export class ScholarRenderer{
     }
     return this.cache.get(key);
   }
-  begin(mat,eye,sky,lamp){
+  begin(mat,eye,sky,lamp,sun){
     const gl=this.gl,l=this.loc;
     gl.useProgram(this.program);gl.uniformMatrix4fv(l.u_view,false,mat);
     gl.uniform3fv(l.u_eye,eye);gl.uniform3fv(l.u_sky,sky.slice(0,3));gl.uniform1f(l.u_lantern,lamp);
+    gl.uniform3fv(l.u_ambient,sun?.ambient??[1,1,1]);
+    gl.uniform3fv(l.u_sun,sun?.direction??[0,-1,0]);
     for(const a of this.attributes)gl.enableVertexAttribArray(a);
   }
-  draw(actor,detail,time,reduced){
+  draw(actor,detail,time,reduced,beam=[0,0,0]){
     const gl=this.gl,m=this.mesh(actor.role,detail);
     gl.bindBuffer(gl.ARRAY_BUFFER,m.positions);
     for(let i=0;i<4;i++)gl.vertexAttribPointer(this.attributes[i],i===3?4:3,gl.FLOAT,false,STRIDE*4,i*12);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.elements);
     gl.uniform3fv(this.loc.u_magic,MAGIC[actor.role]);
+    gl.uniform3fv(this.loc.u_beam,beam);
     gl.uniform1f(this.loc.u_flare,spellLight(actor,time,reduced));
     gl.uniform1f(this.loc.u_step,sin(actor.phase)*min(1,max(0,actor.speed)/1.35));
     gl.uniformMatrix4fv(this.loc['u_pose[0]'],false,poseScholar(this.pose,actor,time,reduced));

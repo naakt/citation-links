@@ -185,6 +185,8 @@ The **Other game modes** screen under **Local Play** at `#other-game-modes` incl
 
 **Local Play → Other game modes → 3D Library Mode** opens `play/library-mode/`. The menu loads only the card styling. The WebGL renderer, worker, rooms and public catalogue load inside the library. Existing timed races, personal bibliographies and Online scores stay separate. Each visit starts an in-memory game.
 
+All daylight calculations run in the browser. The optional local clock uses the device time without requesting a location. The window artwork is generated once per WebGL context. This adds three allowlisted JavaScript modules and no external assets, data changes or hosting services.
+
 Use the same Pages staging command as the rest of Lite. Keep the directory structure, serve modules with a JavaScript MIME type and use HTTPS or localhost. The public file list in `tools/lite/validate_pages.py` explicitly includes the runtime and excludes tests and import tools. For the reviewed source snapshot, hashes, new packs and validation commands see [Library Mode](../tools/lite/library-mode/README.md).
 
 ## 2. Dataset updates

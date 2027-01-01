@@ -1,3 +1,4 @@
+import {LibraryClock} from './daylight.mjs';
 import {distance} from './levels.mjs';
 import {loadManifest,loadLevels,loadCatalogue} from './content.mjs';
 import {createScene} from './scene-loader.mjs';
@@ -7,6 +8,27 @@ import {Renderer} from './renderer.mjs';
 import {bookArt,CHARACTER_STYLES} from './art-data.mjs';
 import {drawBookCover} from './art-textures.mjs';
 const $=id=>document.getElementById(id),scene=$('scene'),map=$('map'),mc=map.getContext('2d');const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clock=new LibraryClock(reduced);
+let lastMinute=-1;
+function showClock(){
+  if(lastMinute===clock.minutes)return;
+  lastMinute=clock.minutes;
+  $('hour').value=String(lastMinute);
+  $('hour').setAttribute('aria-valuetext',clock.label);
+  $('clock').textContent=clock.label;
+}
+$('time-mode').value=clock.mode;
+$('time-mode').addEventListener('change',()=>{
+  clock.mode=$('time-mode').value;
+  clock.advance(0);
+  showClock();
+});
+$('hour').addEventListener('input',()=>{
+  clock.setMinutes(Number($('hour').value));
+  $('time-mode').value=clock.mode;
+  showClock();
+});
+showClock();
 const KEY={w:'w',a:'a',s:'s',d:'d',arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d'};
 const hints={coarse:matchMedia('(pointer: coarse)').matches,memory:navigator.deviceMemory||0,cores:navigator.hardwareConcurrency||0};
 let manifest,LEVELS=[],catalogueId,renderer,catalog,game,levelIndex=0,challengeIndex=0,focus=null,camera='first',yaw=0,pitch=0,targetYaw=0,targetPitch=0,lantern=true,dust=true,effects=!reduced,routeOn=true,keys=new Set(),drag=null,loadRevision=0,last=0,uiTime=0,lastRender=0,nextRender=0,raf=0,page=0,loadedLayout=null,loadedPrepared=null,loadedIndex=-1,loadedDetail=null,accumulator=0,loadController=null,suspended=false,contextLost=false;
@@ -88,12 +110,13 @@ function controls(){let x=0,z=0;for(let k of keys){if(k==='w'){x+=Math.sin(yaw);
 function frame(ts){
  raf=0;if(!game||suspended||contextLost||document.hidden)return;
  const dt=last?Math.min(.2,Math.max(0,(ts-last)/1000)):1/60;last=ts;
+ clock.advance(dt);showClock();
  const auto=game.auto.length>0,cmd=controls();accumulator=Math.min(.2,accumulator+dt);
  while(accumulator>=1/120){game.update(1/120,cmd);accumulator-=1/120}
  if(auto&&game.auto.length&&!drag&&!keys.size){targetYaw=game.player.yaw;targetPitch=0}
  const k=1-Math.exp(-dt*18);yaw+=angleDelta(yaw,targetYaw)*k;pitch+=(targetPitch-pitch)*k;
  const interval=1000/profile.fps;
- if(!lastRender||ts>=nextRender-.8){const elapsed=lastRender?ts-lastRender:interval;lastRender=ts;nextRender=nextRender?Math.max(ts-interval,nextRender)+interval:ts+interval;const start=performance.now();renderer.render(game,camera,yaw,pitch,Math.min(.2,elapsed/1000),lantern);renderer.quality=adaptive.observe(elapsed,performance.now()-start)}
+ if(!lastRender||ts>=nextRender-.8){const elapsed=lastRender?ts-lastRender:interval;lastRender=ts;nextRender=nextRender?Math.max(ts-interval,nextRender)+interval:ts+interval;const start=performance.now();renderer.render(game,camera,yaw,pitch,Math.min(.2,elapsed/1000),lantern,clock.hour);renderer.quality=adaptive.observe(elapsed,performance.now()-start)}
  if(ts-uiTime>100){updateHUD();uiTime=ts}
  raf=requestAnimationFrame(frame)
 }
