@@ -34,6 +34,9 @@ function applyLayout(value){
   const layout=mobile?'mobile':'desktop';
   const previous=document.documentElement.dataset.layout;
   document.documentElement.dataset.layout=layout;
+  if(previous!==layout&&!$('race-tools').contains(document.activeElement)){
+    $('race-tools').open=!mobile;
+  }
   if(previous&&previous!==layout)requestAnimationFrame(()=>{
     for(const viewport of Object.values(graphViewports))viewport.refresh();
   });
@@ -1038,6 +1041,8 @@ function displayRace(){
   savedResult=false;reportSnapshot=null;$('result-career').hidden=true;$('new-achievements').hidden=true;visibleLimit=60;$('filter').value='';clearTour();
   if(practice)step=0;display('race');renderVisualBanner();$('race-title').textContent=practice?'Guided practice':race.visualGhost?'Visual ghost practice':fogRace?'Fog Atlas':'Race in progress';$('race-corpus').textContent=entry.title+(practice?' · fictional':' · '+hintLabel(race.targetHint)+' · '+MODIFIERS[modifier].label);
   $('destination-details').open=false;
+  $('race-tools').open=document.documentElement.dataset.layout!=='mobile';
+  $('race-goal').textContent='Destination. '+model.papers.get(selected.target).title+'. '+directionLabel(race.challenge.direction)+'.';
   $('mobile-target').textContent=model.papers.get(selected.target).title;
   $('race-target').textContent=model.papers.get(selected.target).title;$('race-target-meta').textContent=metadata(model.papers.get(selected.target));$('race-min').textContent=modifier==='blind'?'Hidden':selected.minHops;
   $('race-rule').hidden=modifier==='standard';$('race-rule').textContent=MODIFIERS[modifier].label+' · '+MODIFIERS[modifier].description;
@@ -1163,11 +1168,12 @@ function renderLinkAssist(available){
 }
 function choiceControl(){
   const mode=$('links').dataset.citationView;
+  if(!$('unreachable-warning').hidden){
+    return $('backtrack-button').hidden?$('restart-dead-end'):$('backtrack-button');
+  }
   if(mode==='dungeon'||mode==='fog'){
     const door=$('links').querySelector('[data-paper-id]');
     if(door)return door;
-    if(!$('backtrack-button').hidden)return $('backtrack-button');
-    if(!$('restart-dead-end').closest('#unreachable-warning').hidden)return $('restart-dead-end');
     $('current-title').tabIndex=-1;return $('current-title');
   }
   return $('filter').getClientRects().length?$('filter'):$('links').querySelector('button')||$('filter');
@@ -1176,16 +1182,26 @@ function focusChoices(){choiceControl().focus();}
 function orientAfterHop(){
   if(!touch()){focusChoices();return;}
   const title=$('current-title');title.tabIndex=-1;title.focus({preventScroll:true});
-  if($('links').dataset.citationView==='list')return;
+  // A deep list can leave the next title above the sticky race header.
+  if($('links').dataset.citationView==='list'){
+    const sticky=$('race-sticky');
+    const top=getComputedStyle(sticky).position==='sticky'?sticky.getBoundingClientRect().bottom:0;
+    const rect=title.getBoundingClientRect();
+    if(rect.top>=top&&rect.bottom<=innerHeight)return;
+  }
   // A tapped tile may have been far down the page. Return to the new room
   // with the sticky destination/timer still visible, including landscape.
   const panel=title.closest('.current-panel'),sticky=$('race-sticky');
   const top=getComputedStyle(sticky).position==='sticky'?sticky.getBoundingClientRect().height:0;
   window.scrollBy({top:panel.getBoundingClientRect().top-top-8,behavior:'instant'});
 }
-function renderChoiceCard(item){
+function renderChoiceCard(item,visited=null){
   const {paper:p,relation}=item;const highlighted=race.targetHint&&p.id===race.challenge.target;
   const b=citationCard(p,citationMetadata(p),citationDirection(relation),highlighted);
+  if(visited?.has(p.id)){
+    const label=race.moves.at(-1)?.from===p.id?'Previous paper':'Visited';
+    b.querySelector('.relation').append(' · '+label);
+  }
   if(practice)b.disabled=PRACTICE_STEPS[step]?.value!==p.id;
   return b;
 }
@@ -1211,10 +1227,11 @@ function renderLinks(){
   links.setAttribute('aria-busy','true');
   const all=legalRaceLinks(model,race),mode=fogRace?'fog':activeCitationView(citationPreference,{practice,visual:!!(race.visualGhost||visualRecorder)});
   const fog=mode==='fog';
-  $('filter').hidden=fog;$('filter').disabled=fog;$('filter-label').hidden=fog;
+  $('filter').disabled=fog;
   if(fog)$('filter').value='';
   // A filtered list of one still needs its search field for recovery.
-  const only=!practice&&!race.visualGhost&&all.length===1&&!$('filter').value;
+  const only=!practice&&!race.visualGhost&&!visualRecorder&&all.length===1&&!$('filter').value;
+  $('filter').hidden=$('filter-label').hidden=fog||(mode==='list'&&only);
   $('next-move').textContent=fog?'Explore the frontier':only?'Follow the only link':race.challenge.direction==='references'?'Choose a reference':
     race.challenge.direction==='citing'?'Choose a citing paper':'Choose your next paper';
   $('filter').closest('article').classList.toggle('only-link',only);
@@ -1225,6 +1242,9 @@ function renderLinks(){
   $('link-count').textContent=fog?all.length+' reachable '+(all.length===1?'tile':'tiles'):filtered.length+' of '+all.length+' links';
   const query=$('filter').value;
   $('citation-view-control').hidden=practice||!!(race.visualGhost||visualRecorder);
+  const tools=$('race-tools');
+  tools.hidden=$('citation-view-control').hidden&&$('link-assistance').hidden;
+  if(rescueActive(race)||race.hiddenLinks.length)tools.open=true;
   $('citation-view-select').value=mode;
   $('citation-view-select').disabled=fog;
   $('citation-view-select').querySelector('option[value="fog"]').disabled=!fog;
@@ -1255,7 +1275,8 @@ function renderLinks(){
   const offset=append?lastLinkRender.limit:0;
   if(!append)$('links').replaceChildren();
   lastLinkRender={race,query,limit:visibleLimit};
-  for(const item of filtered.slice(offset,visibleLimit))links.append(renderChoiceCard(item));
+  const visited=new Set([race.challenge.start,...race.moves.map(move=>move.to)]);
+  for(const item of filtered.slice(offset,visibleLimit))links.append(renderChoiceCard(item,visited));
   if(!append)renderEmptyChoices(links,all,filtered);
   $('more-links').hidden=filtered.length<=visibleLimit||practice;
   refreshRouteGraph();renderVisualCursor();

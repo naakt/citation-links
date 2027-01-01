@@ -186,15 +186,20 @@ def capture(work):
                 # Search for a real reachable title, never an injected graph or race.
                 query = titles[paper_id]
                 revision = int(page.locator("#links").get_attribute("data-render-revision"))
-                page.locator("#filter").fill(query)
+                searchable = page.locator("#filter").is_visible()
+                if searchable:
+                    page.locator("#filter").fill(query)
                 # Wait for the application's explicit completion signal, not a
                 # fixed delay or an assumed number of animation frames.
                 def ready():
-                    wait_for_citation_render(page, revision, query)
+                    if searchable:
+                        wait_for_citation_render(page, revision, query)
+                    else:
+                        expect(page.locator("#links [data-paper-id]")).to_have_count(1)
 
                 link = f'[data-paper-id="{paper_id}"]'
                 if i == 0:
-                    shot("05  SEARCH AND SELECT", "Filter reachable papers by title, author or year. Select a match to move.", 6, link, ready=ready)
+                    shot("05  FOLLOW A LINK", "Select the only link or filter a longer list by title, author or year.", 6, link, ready=ready)
                 elif i == 1:
                     shot("06  KEEP CONNECTING", "Each selection counts as one hop. Keep choosing useful citation links.", 5, link, ready=ready)
                 else:
