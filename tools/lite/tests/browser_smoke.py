@@ -52,6 +52,9 @@ def check_menu_layout(page):
         expect(items.nth(index)).to_have_accessible_name(label)
     expect(page.locator("#menu a:visible, #menu button:visible")).to_have_count(7)
     expect(page.locator("#menu-guide")).to_have_attribute("href", "./?practice=guided#how-to-play")
+    guide=page.locator("#menu-guide")
+    assert guide.bounding_box()["height"]>=44
+    assert guide.evaluate("link=>getComputedStyle(link).color===getComputedStyle(document.querySelector('.wordmark span')).color")
     page_width=page.evaluate("document.documentElement.clientWidth")
     footer=page.locator("footer.footer")
     expect(footer).to_have_css("text-align","center")
