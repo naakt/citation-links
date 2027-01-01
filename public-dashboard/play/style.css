@@ -410,8 +410,6 @@ a.menu-choice{text-decoration:none}
 }
 .splash-lead{margin:18px 0 24px}
 .menu-options{gap:7px}
-#first-practice{color:var(--shell-text);min-height:44px;margin-bottom:8px;text-decoration:underline;text-underline-offset:4px}
-#first-practice:focus-visible{outline:2px solid var(--shell-focus);outline-offset:2px}
 .menu-choice{min-height:48px;padding:10px 16px}
 .menu-choice.menu-primary{min-height:60px}
 .menu-choice strong{font-family:inherit;font-size:1rem;font-weight:650}
@@ -665,3 +663,5 @@ html[data-layout="desktop"] .race-grid .sidebar>.target{display:block}
 
 .citation-page-jump{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;max-width:230px;justify-self:center;align-items:center}
 .citation-page-jump input{min-width:0;text-align:center;padding:8px}
+
+.local-play-actions{margin-bottom:1rem}

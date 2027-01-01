@@ -27,7 +27,7 @@ sh deploy/vps/public-release.sh deploy "$DOMAIN" "$DIRECT_PUBLIC_IPV4"
 ```
 
 - Full online game with approved external edition: set `CATALOG=1` and `CATALOG_VERSION` to the exact approved edition ID, after the attached catalogue is verified and installed as documented. Set the same options in the systemd environment. Never represent synthetic QA data as the full catalogue.
-- Lite-only launch: set `ONLINE=0 CATALOG=0`. The root leads to `/play/`; for online launch it leads to `/online/`, with Lite practice still at `/play/`.
+- Lite-only launch: set `ONLINE=0 CATALOG=0`. The root leads to `/play/` for both profiles. Online Play opens the local VPS lobby in the online profile and the hosted online game on static sites.
 - Plan requires matching DNS but does not bind ports. Deploy uses the existing locked release process, mount and resource checks, and preloaded revision-labelled images. It refuses to implicitly switch an active tunnel profile supplied in the environment. No DNS, firewall or Cloudflare setting is changed. The online deploy requires a nonempty HTTPS privacy contact without credentials, query or fragment; the operator must confirm its actual ownership and accessibility.
 - A failed verification may leave services running; troubleshoot or use the existing controlled stop/rollback procedure. Do not announce a successful launch or automate blind retries. Retain the prior compatible image, settings, state and TLS volumes.
 

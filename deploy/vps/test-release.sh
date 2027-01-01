@@ -21,7 +21,7 @@ done
 if EDGE=tunnel sh deploy/vps/release.sh plan 8.8.8.8 >/dev/null 2>&1; then exit 1; fi
 online_plan=$(ONLINE=1 STATE_MOUNT=/srv/citation-test sh deploy/vps/release.sh plan game.example.org)
 printf '%s\n' "$online_plan" | grep -q '/srv/citation-test/players'
-printf '%s\n' "$online_plan" | grep -q 'HOME_PATH: /online/'
+printf '%s\n' "$online_plan" | grep -q 'HOME_PATH: /play/'
 printf '%s\n' "$online_plan" | grep -q 'target: /state'
 printf '%s\n' "$online_plan" | grep -q 'restart: on-failure:3'
 catalog_plan=$(ONLINE=1 CATALOG=1 CATALOG_VERSION=computer-0123456789abcdef01234567 STATE_MOUNT=/srv/citation-test sh deploy/vps/release.sh plan game.example.org)

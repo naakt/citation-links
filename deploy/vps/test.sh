@@ -20,7 +20,7 @@ sh check.sh http://127.0.0.1:18080
 stack exec -T -e SITE_ADDRESS=game.example.org game caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile
 
 # Exercise the optional API via Caddy without exposing an API port.
-export ONLINE_ORIGIN=http://127.0.0.1:18080 HOME_PATH=/online/
+export ONLINE_ORIGIN=http://127.0.0.1:18080 HOME_PATH=/play/
 # CI also exercises the real catalogue mount using a synthetic 100k-work,
 # 1M-edge source. The build is off-host, before constraining the services.
 if [ "${QA_CATALOG:-0}" = 1 ]; then
@@ -40,7 +40,7 @@ stack build online
 stack up -d --no-build --pull never --wait --wait-timeout 90
 curl -fsS "$ONLINE_ORIGIN/online/me" | grep -q '"player":null'
 curl -fsS "$ONLINE_ORIGIN/online/" | grep -q 'Research Race Online'
-sh check.sh "$ONLINE_ORIGIN" /online/
+sh check.sh "$ONLINE_ORIGIN" /play/
 
 # Both containers share one CPU and retain the actual production memory,
 # swap and PID limits. The load driver runs on the test host, not in the VPS.

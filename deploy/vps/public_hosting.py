@@ -90,7 +90,6 @@ def bundled_version():
 def verify(domain, address, online, catalog_version=None):
     ip = dns_check(domain, address)
     origin = "https://" + domain
-    page = "/online/" if online else "/play/"
     if catalog_version is not None:
         require(online and re.fullmatch(r"computer-[a-f0-9]{24}", catalog_version),
                 "Catalogue verification requires the exact approved online edition")
@@ -102,8 +101,8 @@ def verify(domain, address, online, catalog_version=None):
     require(http.status in (301, 302, 307, 308) and http.redirect == origin + "/",
             "HTTP must redirect to public HTTPS on port 443")
     root = get("/")
-    require(root.status in (301, 302, 307, 308) and root.redirect == origin + page,
-            "HTTPS root must redirect to the selected game edition")
+    require(root.status in (301, 302, 307, 308) and root.redirect == origin + "/play/",
+            "HTTPS root must open the play menu")
     lite = get("/play/")
     require(lite.status == 200 and 'id="menu-play"' in lite.body, "Lite fallback unavailable")
     js = get("/play/core.mjs")

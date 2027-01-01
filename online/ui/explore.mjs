@@ -13,7 +13,7 @@ async function request(input){
   if(busy)return null;busy=true;status('Loading…');
   try{
     const response=await fetch('./explore',{method:'POST',credentials:'same-origin',mode:'same-origin',referrerPolicy:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)});
-    if(!response.ok)throw Error(({401:'Open the online menu first to initialize your anonymous identity.',409:'Finish or leave your active race or waiting room before exploring.',429:'Explorer is busy. Wait before requesting another page.'})[response.status]??'Could not explore this selection.');
+    if(!response.ok)throw Error(({401:'Refresh the page to renew your anonymous session.',409:'Finish or leave your active race or waiting room before exploring.',429:'Explorer is busy. Wait before requesting another page.'})[response.status]??'Could not explore this selection.');
     status('');return await response.json();
   }catch(error){status(error.message);return null;}finally{busy=false;}
 }
@@ -101,4 +101,19 @@ $('hubs-go').onclick=()=>{if(busy)return;resultPage=0;show('hubs');};$('path-go'
 $('result-prev').onclick=()=>{if(busy)return;resultPage=Math.max(0,resultPage-1);show(resultAction);};$('result-next').onclick=()=>{if(busy)return;resultPage++;show(resultAction);};
 $('segment-prev').onclick=()=>{if(busy)return;segment=Math.max(0,segment-1);resultPage=0;show('path');};$('segment-next').onclick=()=>{if(busy)return;segment++;resultPage=0;show('path');};
 $('explore-zoom').onclick=()=>{$('explore-zoom').textContent=$('explore-graph').classList.toggle('zoomed')?'Fit graph':'Zoom in';};
-(async()=>{try{const me=await fetch('./me',{credentials:'same-origin',mode:'same-origin'}).then(r=>r.json());if(!me.player){status('Open the online menu first to initialize your anonymous identity.');return;}$('explorer').hidden=false;mode();}catch{status('Could not open explorer.');}})();
+async function openExplorer(){
+  try{
+    const session=await fetch('./identity',{
+      method:'POST',credentials:'same-origin',mode:'same-origin',referrerPolicy:'same-origin',
+      headers:{'Content-Type':'application/json'},body:'{}'
+    });
+    if(!session.ok)throw Error('Could not open an anonymous session. Try again shortly.');
+    const me=await fetch('./me',{credentials:'same-origin',mode:'same-origin'}).then(r=>r.json());
+    if(!me.player)throw Error('Enable first-party cookies to explore the online dataset.');
+    $('explorer').hidden=false;
+    const view=location.hash.slice(1);
+    if(['hubs','paper','path'].includes(view))$('explore-mode').value=view;
+    mode();
+  }catch(error){status(error.message);}
+}
+openExplorer();

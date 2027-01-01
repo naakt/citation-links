@@ -6,6 +6,8 @@ A static academic citation racing game: follow real citation links from a start 
 
 ## Core game
 
+The main menu opens at `/play/`. Choose **Local Play** for a browser race or **Online Play** to join the hosted game. Guided practice is under **How to Play**, and achievements are under **Scores and history**.
+
 | Play option | What you do |
 | --- | --- |
 | **Quick Play** | Start a random five-minute Standard race in Classic list. |
@@ -17,7 +19,7 @@ Reach the target in as few hops as possible. Completed races earn a score based 
 
 ## Other game modes
 
-Open **Other game modes** on the home screen and select a card. All five modes share the existing citation graph, race rules, themes and results. Choose a challenge before starting.
+Open **Local Play**, then **Other game modes**, and select a card. All five modes share the existing citation graph, race rules, themes and results. Choose a challenge before starting.
 
 | Mode | Navigation |
 | --- | --- |

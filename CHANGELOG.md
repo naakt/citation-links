@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Open the VPS and Pages at the six-choice Lite menu. Local Play includes quick and custom races, and Online Play opens a lobby with Solo Race, Multiplayer Room, Custom Race and a citation-view dropdown. The player name opens account controls at the top right. How to Play includes an online walkthrough with a highlighted practice hop.
+
 - Support direct HTTPS on the assigned public IPv4, including clients that omit SNI and verification of the standard public redirect.
 
 - Fix catalogue imports when a long paper title or author list reaches the length limit at a space.

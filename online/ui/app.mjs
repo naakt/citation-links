@@ -1,3 +1,4 @@
+import {openGuide} from './guide.mjs';
 import {randomChallenge,maxPredictedHops,filterLinks,pageSlice} from '/play/core.mjs';
 import {CITATION_VIEWS,citationContext,fogOppositeDirection} from '/play/citation-views.mjs';
 import {routeGraph,renderRouteGraph,createGraphViewport} from '/play/route-graph.mjs';
@@ -42,6 +43,7 @@ async function boot(){
   $('collection').textContent=catalogVersion.startsWith('computer-')?'Active scholarly catalogue edition':'Bundled arXiv research collection';
   $('collection').title=catalogVersion;
   await play();
+  if(location.hash==='#how-to-play' && !$('guide-start').hidden && !$('menu').hidden)openGuide();
 }
 async function refreshLeaderboard(){
   const rows=await api('leaderboard');
@@ -93,7 +95,7 @@ async function play(input={action:'state'}){
 }
 $('start').onclick=()=>play({action:'start'});
 $('daily').onclick=()=>play({action:'daily'});
-const presentModes=['fog','metro','dungeon','graph','tree'];
+$('guide-start').onclick=openGuide;
 let viewMode='list',viewRaceId=null,returnDirection=null;
 function setupView(){
   const view=$('citation-view').value;
@@ -101,15 +103,20 @@ function setupView(){
   if(view==='fog')$('target-hint').checked=false;
 }
 $('citation-view').onchange=setupView;
-for(const mode of presentModes){
-  const card=action('',()=>{
-    $('custom').open=true;$('citation-view').value=mode;setupView();$('citation-view').focus();
-  });card.className='game-mode-card';
-  const art=element('span','');art.className='game-mode-art '+mode;art.setAttribute('aria-hidden','true');
-  for(let i=0;i<(mode==='fog'?9:5);i++)art.append(element('i',''));
-  const desc=element('span',CITATION_VIEWS[mode].description);desc.className='game-mode-description';
-  card.append(art,element('strong',CITATION_VIEWS[mode].label),desc);$('mode-cards').append(card);
-}
+for(const option of $('citation-view').options)$('race-views').append(option.cloneNode(true));
+$('explore-view').onchange=()=>{
+  const selected=$('explore-view').value;
+  if(!selected)return;
+  $('explore-view').value='';
+  if(['hubs','paper','path'].includes(selected)){
+    location.assign('./explore.html#'+selected);
+    return;
+  }
+  $('custom').open=true;
+  $('citation-view').value=selected;
+  setupView();
+  $('citation-view').focus();
+};
 setupView();
 let challengeOptions=[],optionsRequest=0;
 function replaceOptions(select,items,value){
@@ -253,8 +260,9 @@ function render({race,recent,room,waiting}){
   $('create').hidden=$('join').hidden=!!waiting;
   if(waiting && !document.hidden)poll=setTimeout(()=>play({action:'queue-pulse'}),3000);
   $('room').hidden=!room;
-  $('multi').hidden=!!room || race?.status==='running';
-  $('solo').hidden=!!waiting || !!room || ['running','starting'].includes(race?.status);
+  $('menu').hidden=!!room || ['running','starting'].includes(race?.status);
+  $('solo').hidden=$('custom').hidden=$('view-picker').hidden=$('guide-start').hidden=!!waiting;
+  if(waiting)$('multi').open=true;
   document.body.dataset.racing=String(['running','starting'].includes(race?.status));
   if(room){
     invite=room.code;
