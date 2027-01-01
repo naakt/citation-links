@@ -3,7 +3,7 @@ import json
 import subprocess
 import sys
 
-from public_hosting import require, check_anonymous_player, check_catalog_health
+from public_hosting import bundled_version, require, check_anonymous_player, check_catalog_health
 
 
 def read_object(url):
@@ -21,8 +21,7 @@ def read_object(url):
 
 def verify(origin, version):
     check_anonymous_player(read_object(origin + "/online/me"))
-    if version:
-        check_catalog_health(read_object(origin + "/online/health"), version)
+    check_catalog_health(read_object(origin + "/online/health"), version or bundled_version())
 
 
 if __name__ == "__main__":

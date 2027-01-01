@@ -128,5 +128,7 @@ if ONLINE=1 IDENTITY_JSON='{}' sh deploy/vps/release.sh verify game.example.org;
 if ONLINE=1 API_STATUS=302 sh deploy/vps/release.sh verify game.example.org; then exit 1; fi
 if ONLINE=1 CATALOG=1 CATALOG_VERSION=$version HEALTH_OK=false sh deploy/vps/release.sh verify game.example.org; then exit 1; fi
 if ONLINE=1 CATALOG=1 CATALOG_VERSION=$version HEALTH_VERSION=wrong sh deploy/vps/release.sh verify game.example.org; then exit 1; fi
-ONLINE=1 CATALOG=0 SHORT_API_PATH=/online/health sh deploy/vps/release.sh verify game.example.org
+bundled=$(PYTHONPATH=deploy/vps python3 -B -c 'from public_hosting import bundled_version;print(bundled_version())')
+ONLINE=1 CATALOG=0 HEALTH_VERSION=$bundled sh deploy/vps/release.sh verify game.example.org
+if ONLINE=1 CATALOG=0 HEALTH_VERSION=$bundled HEALTH_OK=false sh deploy/vps/release.sh verify game.example.org; then exit 1; fi
 echo 'Release command checks passed'
