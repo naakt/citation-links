@@ -22,7 +22,7 @@ test('private lobby access, cap, host departure and expiry',t=>{
   assert.throws(()=>send(2,'join',{code:'invalid'}));
   for(let n=2;n<=6;n++)send(n,'join',{code});
   assert.equal(send(1).room.capacity,6);
-  assert.throws(()=>send(7,'join',{code}),{status:409});
+  assert.throws(()=>send(7,'join',{code}),{status:429,code:'room_full'});
   assert.equal(send(7).room,null);
   assert.equal(send(1).room.players.length,6);
   send(6,'leave',{code});

@@ -28,7 +28,7 @@ Select **Review my route** after a race, or open the latest dossier from your pl
 ## Private multiplayer
 
 1. On the HTTPS VPS, have 2–6 players open `/online/` in separate browser profiles.
-2. Open **Multiplayer Room**, select **Create private room** and share the invitation link. Guests open it and select **Join room**. If a race in another tab blocks joining, finish or leave it and retry the same invitation. Manual room codes also work on the Multiplayer Room page.
+2. Open **Multiplayer Room**, select **Create private room** and share the invitation link. Guests open it and select **Join room**. If a race in another tab blocks joining, finish or leave it and retry the same invitation. Manual room codes also work on the Multiplayer Room page. When all six seats are taken, either join method returns HTTP 429 with code `room_full`. The player sees a full-room message and a link back to multiplayer options.
 3. Check the roster and choose **Start group race**. Only the host can start. Leaving as host before launch closes the room. Waiting rooms expire after 15 minutes.
 4. Every player starts on the same paper with the same destination and server deadline. Standings refresh about every 3 seconds (10 seconds in a background tab), so start visibility can vary by that interval plus network delay. Reload to reconnect. Other members see your generated title, hop count, status and points, never your route.
 5. The highest score wins. Equal scores tie. Unscored players appear last. After quitting or finishing, wait for the remaining players or the five-minute deadline before leaving. The final roster reflects remaining members and expires 15 minutes after launch. Personal results persist separately.
@@ -60,7 +60,7 @@ Optionally configure `CITATION_CATALOG` through the production read-only catalog
 
 ## Active-edition exploration
 
-Select **Explore papers and citations** on the player account page to open the active edition. The Online wordmark returns to Online Play. You can also reach the catalogue from **Explore Citations/DataSet** on the six-choice main menu. Browse citation hubs, inspect a paper's incoming and outgoing citations, or select two papers and a citation direction to compute the shortest path and one-hop neighbors. The graph starts fitted; zoom and pages show more detail. This is a separate, untimed activity. Finish or leave your current race or waiting/private room first. The authenticated read-only POST endpoint is limited to the bounded active edition, not the full catalogue, with a 4 KiB input limit, 30 requests/minute per identity and 12/second globally. The public Lite explorer remains independent.
+Select **Explore papers and citations** on the player account page to open the active edition. The Research Race Online banner returns to the main menu at `/play/`. You can also reach the catalogue from **Explore Citations/DataSet** on the six-choice main menu. Browse citation hubs, inspect a paper's incoming and outgoing citations, or select two papers and a citation direction to compute the shortest path and one-hop neighbors. The graph starts fitted; zoom and pages show more detail. This is a separate, untimed activity. Finish or leave your current race or waiting/private room first. The authenticated read-only POST endpoint is limited to the bounded active edition, not the full catalogue, with a 4 KiB input limit, 30 requests/minute per identity and 12/second globally. The public Lite explorer remains independent.
 
 ## Player privacy and deletion
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Show a full-room message and a link back to multiplayer options when a private room reaches six players.
+
 - Keep an Online room invitation available to retry when another tab has an active game.
 
 - Load Online score history when the player opens it, without fetching a live citation route.
@@ -12,7 +14,7 @@
 
 - In Between papers, keep the latest search and endpoints after returning from a paper. Reload waits for Find path after an endpoint or direction changes.
 
-- Keep the Online logo within Online Play, link directly to the active paper explorer, and label links to Lite practice and bibliography.
+- Return to the main menu from the Research Race Online banner on every Online page. The account page links to the active paper explorer and labels the Lite practice and bibliography links.
 
 - Carry the current explorer mode across when switching from Online to Lite.
 

@@ -12,9 +12,48 @@ def check_unavailable_invitation(page, url):
     expect(page.locator("#message")).to_contain_text("Could not check your current game")
     expect(page).to_have_url(invite)
     page.locator("#accept-invite").click()
-    expect(page.locator("#message")).to_contain_text("room may be full")
+    expect(page.locator("#message")).to_contain_text("room may have started or closed")
     page.locator("#dismiss-invite").click()
     expect(page.locator("#join")).to_be_visible()
+
+
+def check_full_room_feedback(pw, page, url, invite):
+    options = url+"multiplayer.html"
+    code = invite.split("#join=")[1]
+    origin = url.removesuffix("/online/")
+    guests = []
+    try:
+        # Fill the host's five guest seats in the disposable server without running five extra browsers.
+        for _ in range(5):
+            client = pw.request.new_context(ignore_https_errors=True, extra_http_headers={"Origin":origin})
+            guests.append(client)
+            assert client.post(url+"identity",data={}).ok
+            assert client.post(url+"race",data={"action":"join","code":code}).ok
+        for invited in (True, False):
+            page.goto(invite if invited else options)
+            if not invited:
+                page.locator("#code").fill(code)
+            join = page.locator("#accept-invite" if invited else "#join button")
+            with page.expect_response(lambda r:r.url==url+"race" and r.request.post_data_json.get("action")=="join") as result:
+                join.click()
+            assert result.value.status == 429 and result.value.json()["code"] == "room_full"
+            expect(page.locator("#message")).to_contain_text("This multiplayer room is full. All 6 seats are taken.")
+            back = page.get_by_role("link", name="Back to multiplayer options")
+            expect(back).to_have_attribute("href", "./multiplayer.html")
+            back.click()
+            expect(page).to_have_url(options)
+            expect(page.locator("#enqueue")).to_be_focused()
+            expect(page.locator("#message")).to_be_empty()
+    finally:
+        for client in guests:
+            client.post(url+"race",data={"action":"leave","code":code})
+            client.dispose()
+    # Ordinary traffic throttling also returns 429 and has a different recovery path.
+    page.locator("#code").fill(code)
+    page.route("**/online/race",lambda route:route.fulfill(status=429,json={"error":429}),times=1)
+    page.locator("#join button").click()
+    expect(page.locator("#message")).to_contain_text("Please wait a minute")
+    expect(page.get_by_role("link",name="Back to multiplayer options")).to_have_count(0)
 
 
 def check_busy_invitation(page, url, invite):
@@ -124,7 +163,7 @@ def check_first_route_history(page, url):
     page.locator("#path-go").click()
     expect(page.locator("#explore-result")).to_be_visible()
     title = page.locator("#result-title").inner_text()
-    page.locator("header a[href^='/play/']").click()
+    page.get_by_role("link", name="Explore in Lite", exact=True).click()
     expect(page).to_have_url(re.compile(r"/play/"))
     page.go_back()
     expect(page.locator("#start-paper")).to_have_text(start)
@@ -271,8 +310,11 @@ def main(url):
                 for path in ("explore.html", "privacy.html", "solo.html"):
                     if not page.url.endswith(path):
                         page.goto(url + path)
-                    page.get_by_role("link", name="Research Race Online main menu", exact=True).click()
-                    expect(page).to_have_url(url)
+                    page.get_by_role("link", name="Research Race Online — return to main menu", exact=True).click()
+                    expect(page).to_have_url(url.replace("/online/", "/play/"))
+                    expect(page.locator("#menu-play")).to_be_visible()
+                page.get_by_role("link", name="Online Play", exact=True).click()
+                expect(page).to_have_url(url)
                 expect(page.locator("main button, main select, main input, main details")).to_have_count(0)
                 choices = page.locator("#menu > a")
                 expect(choices).to_have_count(3)
@@ -385,6 +427,7 @@ def main(url):
             expect(a.locator("#invite-link")).to_be_focused()
             assert a.locator("#invite-link").evaluate("el=>el.value.slice(el.selectionStart,el.selectionEnd)") == link
             assert link.startswith(url+"multiplayer.html#join=")
+            check_full_room_feedback(pw, b, url, link)
             check_unavailable_invitation(b, url)
             b.goto(link)
             expect(b.locator("#invitation")).to_be_visible()
@@ -618,7 +661,8 @@ def main(url):
             race_id = landing.evaluate("""async()=> (await (await fetch('./race',{
                 method:'POST',headers:{'Content-Type':'application/json'},referrerPolicy:'same-origin',
                 body:JSON.stringify({action:'state'})})).json()).race.id""")
-            landing.goto(url.replace("/online/", "/play/"))
+            landing.get_by_role("link", name="Research Race Online — return to main menu").click()
+            expect(landing).to_have_url(url.replace("/online/", "/play/"))
             landing.get_by_role("button", name="Resume race").click()
             expect(landing.get_by_role("timer")).to_be_visible()
             assert landing.evaluate("""async()=> (await (await fetch('./race',{
