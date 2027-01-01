@@ -1,4 +1,4 @@
-redir /play/online-guide.html /online/#how-to-play 302
+redir /play/online-guide.html /online/how-to-play.html 302
 redir /play/online.html /online/ 302
 redir /play/catalogue.html /online/explore.html 302
 redir /online /online/ 308

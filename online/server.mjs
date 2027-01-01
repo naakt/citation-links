@@ -10,9 +10,27 @@ import {createExplorer,canExplore} from './explore.mjs';
 
 const explore=createExplorer(model,version);
 const assets = new Map([
-  ['/', ['index.html','text/html']], ['/app.mjs',['app.mjs','text/javascript']], ['/guide.mjs',['guide.mjs','text/javascript']],
+  ['/page.mjs',['page.mjs','text/javascript']], ['/account.mjs',['account.mjs','text/javascript']], ['/app.mjs',['app.mjs','text/javascript']], ['/guide.mjs',['guide.mjs','text/javascript']],
   ['/style.css',['style.css','text/css']], ['/preferences.mjs',['preferences.mjs','text/javascript']], ['/projection.mjs',['projection.mjs','text/javascript']], ['/explore.html',['explore.html','text/html']], ['/explore.mjs',['explore.mjs','text/javascript']], ['/privacy.html',['privacy.html','text/html']], ['/privacy.mjs',['privacy.mjs','text/javascript']]
 ].map(([path,[name,type]])=>[path,[readFileSync(new URL('./ui/'+name,import.meta.url)),type]]));
+// Assemble fixed HTML pages once at startup. No templates or database reads per visit.
+const readPage=name=>readFileSync(new URL('./ui/'+name+'.html',import.meta.url),'utf8');
+const layout=readPage('page'),racePage=readPage('race');
+for(const [name,title,script] of [
+  ['index','Online Play','page'],
+  ['solo','Solo Race','app'],
+  ['multiplayer','Multiplayer Room','app'],
+  ['custom','Custom Races','app'],
+  ['account','Player settings and scores','account'],
+  ['how-to-play','How to Play Online','guide'],
+]){
+  const body=readPage(name);
+  const content=script==='app'?racePage.replace('{{setup}}',()=>body):body;
+  const back=name==='index'?'':'<a class="online-back" href="./">← Online Play</a>';
+  const html=layout.replaceAll('{{title}}',title).replace('{{script}}',script)
+    .replace('{{back}}',back).replace('{{content}}',()=>content);
+  assets.set(name==='index'?'/':'/'+name+'.html',[html,'text/html']);
+}
 async function readInput(req,origin) {
   requireThat(req.headers.origin===origin,403);
   requireThat(req.headers['content-type']==='application/json',415);

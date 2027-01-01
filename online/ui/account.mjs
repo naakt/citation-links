@@ -1,0 +1,28 @@
+import {$,api,identity,report} from './page.mjs';
+function element(tag,text){
+  const el=document.createElement(tag);
+  el.textContent=text;
+  return el;
+}
+async function refreshLeaderboard(){
+  const rows=await api('leaderboard');
+  $('leaderboard').replaceChildren(...rows.map(r=>element('li',r.name+' · '+r.points+' points · '+r.hops+' hops')));
+  if(!rows.length)$('leaderboard').append(element('li','No completed races yet.'));
+}
+$('rankings').ontoggle=()=>{if($('rankings').open)refreshLeaderboard().catch(report);};
+async function refreshProgress(){
+  const {career,achievements}=await api('progress');
+  $('career').textContent=career.rank+' · '+career.xp+' XP · '+career.challenges+' distinct challenges'+(career.next?' · '+career.remaining+' XP to '+career.next:'');
+  $('badges').replaceChildren(...achievements.map(a=>element('li',a.title+' · '+a.value+'/'+a.goal+(a.unlocked?' · Unlocked':'')+' — '+a.description)));
+}
+$('progress').ontoggle=()=>{if($('progress').open)refreshProgress().catch(report);};
+
+async function loadAccount(){
+  await identity;
+  const {catalogVersion}=await api('health');
+  $('collection').textContent=catalogVersion.startsWith('computer-')?'Active scholarly catalogue edition':'Bundled arXiv research collection';
+  $('collection').title=catalogVersion;
+  const {recent}=await api('race',{action:'state'});
+  $('recent').replaceChildren(...recent.map(r=>element('li',r.points+' points · '+r.hops+' hops · '+r.status+(r.ranked?'':' · custom'))));
+}
+loadAccount().catch(report);
