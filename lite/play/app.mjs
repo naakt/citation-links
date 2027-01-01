@@ -9,7 +9,8 @@ import {bestGhost,ghostHopCount,ghostSplit,clearGhosts,ghostScope} from './ghost
 import {VISUAL_GHOST_KEY,createVisualRecorder,bestVisualGhost,saveVisualGhost,clearVisualGhosts,visualPointAt} from './visual-ghost.mjs';
 import {readAchievements,achievementProgress,clearAchievements} from '../../shared/play/achievements.mjs';
 import {readProgression,careerProgress,clearProgression} from '../../shared/play/progression.mjs';
-import {canResolve,resolveRace,resolvePoints,racePoints,EXTRA_HOP_COST,DURATIONS,THEME_KEY,normalizeTheme,readThemePreference,saveThemePreference,VERSION_RE,graphModel,paperCitationCounts,linked,shortest,newRace,expire,move,backtrackTarget,backtrack,report,formatTime,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,readLeaderboard,personalRecords,favoritePaper,clearLeaderboard,raceCost,completedRaceCost,COST_LIMIT,PRACTICE_ROUTE,PRACTICE_STEPS,raceLinks,canReach,readBounded,legalRaceLinks,manualHintRemovalCount,useLinkHint,rescueActive,rescueThreshold,assistancePenalty,MANUAL_HINT_COST,RESCUE_COST} from '../../shared/play/core.mjs';
+import {canResolve,resolveRace,resolvePoints,racePoints,EXTRA_HOP_COST,DURATIONS,THEME_KEY,normalizeTheme,readThemePreference,saveThemePreference,paperCitationCounts,linked,shortest,newRace,expire,move,backtrackTarget,backtrack,report,formatTime,dailyChallenge,randomChallenge,availableHopLengths,shareFragment,parseFragment,readLeaderboard,personalRecords,favoritePaper,clearLeaderboard,raceCost,completedRaceCost,COST_LIMIT,PRACTICE_ROUTE,PRACTICE_STEPS,raceLinks,canReach,legalRaceLinks,manualHintRemovalCount,useLinkHint,rescueActive,rescueThreshold,assistancePenalty,MANUAL_HINT_COST,RESCUE_COST} from '../../shared/play/core.mjs';
+import {readPublicManifest,fetchPublicGraph} from '../../shared/play/public-snapshots.mjs';
 import {routeGraph,renderRouteGraph,createGraphViewport} from '../../shared/play/route-graph.mjs';
 import {maxPredictedHops,validHopPrediction,hopPredictionOutcome,PREDICTION_EXACT_CREDIT,PREDICTION_ERROR_COST,PREDICTION_MAX_PENALTY} from '../../shared/play/core.mjs';
 import {BIB_KEY,readBibliography,saveBibliography,clearBibliography,addLocalPaper,removeLocalPaper,addLocalCitation,removeLocalCitation,buildLocalCollection} from './bibliography.mjs';
@@ -723,31 +724,11 @@ function renderDatasetSelect(chosen){
   }
   if(chosen)list.value=chosen;
 }
-function validateManifest(m){
-  if(m?.schemaVersion!==1||!Array.isArray(m.datasets)||!m.datasets.length||m.datasets.length>60)throw Error('Manifest is unavailable or invalid');
-  const ids=new Set();let total=0;
-  for(const e of m.datasets){
-    if(!VERSION_RE.test(e.id)||ids.has(e.id)||e.file!=='datasets/'+e.id+'.json'||!e.id.startsWith(e.corpus+'-')||!/^([a-f0-9]{64})$/.test(e.sha256)||!e.id.endsWith(e.sha256.slice(0,24))||!Number.isInteger(e.bytes)||e.bytes<=0||e.bytes>10*1024*1024)throw Error('Invalid public dataset entry');
-    if(typeof e.active!=='boolean'||typeof e.title!=='string'||e.title.length>100||!Number.isInteger(e.paperCount)||e.paperCount<3||e.paperCount>10000||!Number.isInteger(e.edgeCount)||e.edgeCount<2||e.edgeCount>100000||!Number.isInteger(e.challengeCount)||e.challengeCount<1||e.challengeCount>500)throw Error('Invalid public dataset counts');
-    total+=e.bytes;if(total>50*1024*1024)throw Error('Manifest exceeds retained dataset budget');
-    ids.add(e.id);
-  }
-  if(!m.datasets.some(e=>e.active))throw Error('No active public collection');
-  return m.datasets;
-}
 async function downloadPublic(chosen,signal){
   if(publicModels.has(chosen.id))return publicModels.get(chosen.id);
   if(chosen.id===baseEntry?.id&&baseData&&baseModel)return {data:baseData,model:baseModel};
-  const response=await fetch('./'+chosen.file,{cache:'force-cache',signal});
-  if(!response.ok)throw Error('Dataset could not be downloaded');
-  const bytes=await readBounded(response,chosen.bytes);
-  if(bytes.byteLength!==chosen.bytes||bytes.byteLength>10*1024*1024)throw Error('Dataset size differs from manifest');
-  if(!globalThis.crypto?.subtle)throw Error('Open the GitHub Pages HTTPS site or localhost to verify the dataset');
-  const actual=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');
-  if(actual!==chosen.sha256)throw Error('Dataset checksum did not match; retry after publication finishes');
-  const data=JSON.parse(new TextDecoder().decode(bytes));
-  const g=graphModel(data);
-  if(data.corpus!==chosen.corpus||g.papers.size!==chosen.paperCount||data.edges.length!==chosen.edgeCount||g.challenges.size!==chosen.challengeCount)throw Error('Dataset contents do not match manifest');
+  const g=await fetchPublicGraph(chosen,signal);
+  const data=g.data;
   if(chosen.id===baseEntry?.id){baseData=data;baseModel=g;}
   const result={data,model:g};publicModels.set(chosen.id,result);return result;
 }
@@ -1593,7 +1574,7 @@ async function init(){
     if(onlineMenu==='play'||onlineMenu==='returning'){
       import('./vps-menu-entry.mjs').then(module=>module.addOnlineEntry(onlineMenu==='returning')).catch(()=>{});
     }
-    entries=validateManifest(JSON.parse(new TextDecoder().decode(await readBounded(r,65536))));
+    entries=await readPublicManifest(r);
     const defaultEntry=entries.find(e=>e.active&&e.corpus==='arxiv')||entries.find(e=>e.active&&e.corpus!=='demo')||entries.find(e=>e.active);
     baseEntry=defaultEntry?.corpus!=='demo'?defaultEntry:null;
     let pinned=null;
@@ -1611,7 +1592,7 @@ async function init(){
     }
     const loadInitial=()=>loadVersion(record?.id||defaultEntry.id,pinned?.challenge);
     let loaded;
-    if((onlineMenu==='play'||onlineMenu==='returning') && view==='menu' && !saved && !pinned){
+    if(view==='menu' && !saved && !pinned){
       // A pinned history entry starts its own snapshot load as the menu opens.
       loading=false;
       lockSetup();

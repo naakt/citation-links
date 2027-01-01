@@ -1150,6 +1150,27 @@ test('batched replay preserves exact rewards across snapshots, modifiers and sco
   }
 });
 
+import {fetchPublicGraph,readPublicManifest,validatePublicManifest} from '../../../shared/play/public-snapshots.mjs';
+test('race and explorer use the same bounded loader for active and pinned snapshots',async t=>{
+  assert.equal(validatePublicManifest,explorationManifest);
+  const archived=manifest.datasets.find(e=>!e.active);
+  const bytes=readFileSync(new URL(archived.file,root));
+  const controller=new AbortController();
+  const get=t.mock.method(globalThis,'fetch',async(path,options)=>{
+    assert.equal(path,'./'+archived.file);
+    assert.equal(options.signal,controller.signal);
+    return new Response(bytes);
+  });
+  assert.equal((await fetchPublicGraph(archived,controller.signal)).papers.size,archived.paperCount);
+  await assert.rejects(fetchPublicGraph({...archived,file:'../private.json'}),/Invalid public dataset/);
+  assert.equal(get.mock.calls.length,1);
+  await assert.rejects(fetchPublicGraph({...archived,paperCount:archived.paperCount+1},controller.signal),/contents/);
+  get.mock.mockImplementation(async()=>new Response(new Uint8Array(bytes.length)));
+  await assert.rejects(fetchPublicGraph(archived),/checksum/);
+  await assert.rejects(readPublicManifest(new Response(' '.repeat(65537))),/exceeds/);
+  await assert.rejects(readPublicManifest(new Response(JSON.stringify({...manifest,datasets:[null]}))),/Invalid public dataset/);
+});
+
 import {hubDegrees,rankHubs,hubPage,hubLayout,HUB_PAGE_SIZE,explorationManifest} from '../../../shared/play/explore-core.mjs';
 test('exploration counts playable distinct neighbors, including reciprocal links only once',()=>{
   const m=graphModel({schemaVersion:1,corpus:'demo',papers:['a','b','c','d','e'].map(id=>({id,title:id})),

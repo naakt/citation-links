@@ -1,5 +1,9 @@
 /** Read-only snapshot exploration. No race state or browser writes. */
-import {VERSION_RE,graphModel,readBounded} from './core.mjs';
+export {
+  validatePublicManifest as explorationManifest,
+  fetchPublicManifest as fetchExplorationManifest,
+  fetchPublicGraph as fetchExplorationGraph
+} from './public-snapshots.mjs';
 
 export const HUB_PAGE_SIZE=24;
 export const HUB_DIRECTIONS=Object.freeze(['both','references','citing']);
@@ -38,45 +42,6 @@ export function hubLayout(nodes,direction){
     const angle=-Math.PI/2+2*Math.PI*(i-offset)/slots+(inner?0:Math.PI/15);
     return {...n,x:cx+Math.cos(angle)*(inner?155:315),y:cy+Math.sin(angle)*(inner?105:210),radius};
   })};
-}
-
-// Validate the same manifest constraints and immutable bytes as the race loader.
-export function explorationManifest(m){
-  if(m?.schemaVersion!==1||!Array.isArray(m.datasets)||!m.datasets.length||m.datasets.length>60)
-    throw Error('Catalogue manifest is unavailable or invalid.');
-  const ids=new Set();let total=0;
-  for(const e of m.datasets){
-    if(!e||!VERSION_RE.test(e.id)||ids.has(e.id)||e.file!=='datasets/'+e.id+'.json'||!e.id.startsWith(e.corpus+'-')||
-      !/^[a-f0-9]{64}$/.test(e.sha256)||!e.id.endsWith(e.sha256.slice(0,24))||
-      !Number.isInteger(e.bytes)||e.bytes<=0||e.bytes>10*1024*1024||
-      typeof e.active!=='boolean'||typeof e.title!=='string'||e.title.length>100||
-      !Number.isInteger(e.paperCount)||e.paperCount<3||e.paperCount>10000||
-      !Number.isInteger(e.edgeCount)||e.edgeCount<2||e.edgeCount>100000||
-      !Number.isInteger(e.challengeCount)||e.challengeCount<1||e.challengeCount>500)
-      throw Error('Invalid public dataset entry.');
-    total+=e.bytes;ids.add(e.id);
-    if(total>50*1024*1024)throw Error('Catalogue exceeds the retained dataset budget.');
-  }
-  if(!m.datasets.some(e=>e.active))throw Error('No active public collection.');
-  return m.datasets;
-}
-export async function fetchExplorationManifest(signal){
-  const r=await fetch('./manifest.json',{cache:'no-cache',signal});
-  if(!r.ok)throw Error('Catalogue could not be downloaded.');
-  return explorationManifest(JSON.parse(new TextDecoder().decode(await readBounded(r,65536))));
-}
-export async function fetchExplorationGraph(entry,signal){
-  const r=await fetch('./'+entry.file,{cache:'force-cache',signal});
-  if(!r.ok)throw Error('Dataset could not be downloaded.');
-  const bytes=await readBounded(r,entry.bytes);
-  if(bytes.byteLength!==entry.bytes)throw Error('Dataset size differs from manifest.');
-  if(!globalThis.crypto?.subtle)throw Error('Use HTTPS or localhost to verify the dataset.');
-  const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');
-  if(hash!==entry.sha256)throw Error('Dataset checksum did not match; retry after publication finishes.');
-  const model=graphModel(JSON.parse(new TextDecoder().decode(bytes)));
-  if(model.data.corpus!==entry.corpus||model.papers.size!==entry.paperCount||model.data.edges.length!==entry.edgeCount||
-    model.challenges.size!==entry.challengeCount)throw Error('Dataset contents do not match manifest.');
-  return model;
 }
 
 // Separate bounded views for an individual paper. Indexing and links stay local

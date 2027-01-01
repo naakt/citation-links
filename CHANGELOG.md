@@ -18,6 +18,8 @@
 
 - Read each room roster once per poll and send fresh standings without repeating unchanged citation choices.
 
+- Verify public snapshots through one shared loader. Defer the graph on the plain Pages menu and preserve direct practice, resume and pinned race entry.
+
 - Defer the Lite dataset on the VPS main menu and reuse the authenticated race state after one-tap Online start.
 
 - Preserve zoom, page and keyboard focus when inspecting the current paper in the Online citation graph.
