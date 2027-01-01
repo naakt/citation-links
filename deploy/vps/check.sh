@@ -13,7 +13,10 @@ get /play/manifest.json | grep -q '"datasets"'
 curl -fsSI --max-time 15 "$origin/play/core.mjs" | grep -iq '^content-type: .*javascript'
 test "$(curl -sS --max-time 15 -o /dev/null -w '%{redirect_url}' "$origin/")" = "$origin$root"
 if [ "$online" = 1 ] || [ "$root" = /online/ ]; then
-    get /online/ | grep -q 'solo.html'
+    lobby=$(get /online/) || exit 1
+    for page in solo multiplayer custom; do
+        printf '%s\n' "$lobby" | grep -Fq "href=\"./$page.html\""
+    done
     get /online/solo.html | grep -q 'id="start"'
     get /online/multiplayer.html | grep -q 'id="join"'
     get /online/custom.html | grep -q 'id="custom-start"'
