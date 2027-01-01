@@ -1,6 +1,7 @@
 """Disposable loopback online UI smoke. Browser profiles cannot share cookies."""
 import re
 import sys
+from browser_entry import check_main_menu, check_quick_start_recovery
 from browser_rooms import (
     check_duplicate_move, check_unavailable_invitation, check_full_room_feedback, check_busy_invitation, check_shared_challenge_recovery
 )
@@ -438,43 +439,8 @@ def main(url):
             expect(d.locator("#privacy-status")).to_contain_text("Online data deleted")
             d.reload()
             expect(d.locator("#privacy-status")).to_contain_text("No active online identity")
-            # The online-enabled main menu can start or resume without visiting a mode page.
-            start_guest = browser.new_context(ignore_https_errors=True)
-            landing = start_guest.new_page()
-            first_requests = []
-            landing.on("request", lambda r: first_requests.append(r.url) if r.resource_type in ("xhr", "fetch") else None)
-            landing.goto(url.replace("/online/", "/play/"))
-            landing.get_by_role("button", name="Play a 5-minute race").click()
-            expect(landing.get_by_role("timer")).to_be_visible()
-            assert not any("/play/datasets/" in u for u in first_requests), first_requests
-            assert [u[len(url):] for u in first_requests if u.startswith(url)] == ["identity", "race", "race"], first_requests
-            race_id = landing.evaluate("""async()=> (await (await fetch('./race',{
-                method:'POST',headers:{'Content-Type':'application/json'},referrerPolicy:'same-origin',
-                body:JSON.stringify({action:'state'})})).json()).race.id""")
-            menu_reads = []
-            def record_menu_read(request):
-                if request.url in (url+"race", url+"activity") and "/play/" in request.frame.url:
-                    menu_reads.append((request.method, request.url))
-            landing.on("request", record_menu_read)
-            landing.get_by_role("link", name="Research Race Online — return to main menu").click()
-            expect(landing).to_have_url(url.replace("/online/", "/play/"))
-            landing.get_by_role("button", name="Resume race").click()
-            expect(landing.get_by_role("timer")).to_be_visible()
-            assert landing.evaluate("""async()=> (await (await fetch('./race',{
-                method:'POST',headers:{'Content-Type':'application/json'},referrerPolicy:'same-origin',
-                body:JSON.stringify({action:'state'})})).json()).race.id""") == race_id
-            assert len(menu_reads) >= 2, menu_reads  # Returning to the menu and confirming Resume.
-            assert all(read == ("GET", url+"activity") for read in menu_reads), menu_reads
-            start_guest.close()
-            c = browser.new_context(ignore_https_errors=True).new_page()
-            urls = []
-            c.on("request", lambda r: urls.append(r.url))
-            c.goto(url.replace("/online/", "/play/"))
-            expect(c.locator("#menu-play")).to_be_visible()
-            assert not any("/online/" in request for request in urls)
-            c.locator("#menu-play").click()
-            expect(c.locator("#quick-play")).to_be_enabled()
-            assert any("/play/datasets/" in u for u in urls)
+            check_quick_start_recovery(browser, url)
+            check_main_menu(browser, url)
             check_shared_challenge_recovery(b.context.new_page(), url, shared, shared_id)
 
             check_navigation_contrast(b, url)
