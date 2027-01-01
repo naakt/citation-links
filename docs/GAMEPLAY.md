@@ -16,10 +16,11 @@ The goal is to reach the destination paper by following genuine citation links b
 
 | Choose | What happens |
 | --- | --- |
-| **New here? Try guided practice** | Follow four highlighted hops with fictional papers. Select **Play** when ready. Practice is unscored. |
-| **Quick Play · 5 min** | Start the timer immediately on a random public challenge with standard rules and the final-paper hint on. |
-| **Custom race** | Choose a challenge, rules and a time limit. Review your challenge before starting. |
-| **Explore citation links** | Browse connected papers and paths without a timer. |
+| **Try a guided race** | Follow four highlighted hops with fictional papers. Select **Play** when ready. Practice is unscored. |
+| **Start a random 5-minute race** | Start the timer immediately on a random public challenge with standard rules and the final-paper hint on. |
+| **Local Play → Try a two-hop race** | Review the papers, try either first link, then try the follow-up with one optimal opening. |
+| **Local Play** | Choose a challenge, rules and a time limit. Review your challenge before starting. |
+| **Explore papers in Lite** | Browse connected papers and paths without a timer. |
 
 ### Choose your layout
 
@@ -27,7 +28,7 @@ Open **Settings → Appearance → Game layout**. **Automatic** follows your scr
 
 ### Alternative citation views
 
-Open **Other game modes** from the main menu to choose one of five illustrated timed race cards. The card opens race setup without starting the timer. You can also change **Citation view** in Custom race review or during play, except Fog Atlas must be selected before the timer starts and remains locked until the race ends. Classic list remains the default for Quick Play and a new Custom race. **Fog Atlas** places the current paper and its legal-link count in the center of a Minesweeper-inspired 3×3 compass. Up to eight surrounding tiles show the titles and citation relations of legal next papers; empty cells are fogged and cannot be selected. Tap or click a tile, use arrow keys when the compass is focused, or select diagonals with Tab/Enter or the number pad. Committing a hop replaces the entire neighborhood, so the onward citations of unvisited papers are hidden until you travel. Visited choices stay marked, and a legal previous paper is pinned in the opposite direction on every page. For more than eight legal choices, page through additional tiles without taking a hop. The live route graph contains only visited papers and the displayed local choices; title search and cursor recording/replay are disabled. The gallery defaults the final-paper highlight off (titles of immediate choices remain visible). Compass directions are local to the current paper, not permanent geography. Fog is a visual exploration constraint, not hidden information at the server: the public snapshot and shared scoring still exist. The selection is tab-local and not encoded in challenge links; guided practice and cursor-ghost recording/playback keep Classic list. Fog Atlas does not accept a switch to another view during its race.
+Open **Local Play → Other game modes** to choose one of five illustrated timed race cards. The card opens race setup without starting the timer. You can also change **Citation view** in Custom race review or during play, except Fog Atlas must be selected before the timer starts and remains locked until the race ends. Classic list remains the default for Quick Play and a new Custom race. **Fog Atlas** places the current paper and its legal-link count in the center of a Minesweeper-inspired 3×3 compass. Up to eight surrounding tiles show the titles and citation relations of legal next papers; empty cells are fogged and cannot be selected. Tap or click a tile, use arrow keys when the compass is focused, or select diagonals with Tab/Enter or the number pad. Committing a hop replaces the entire neighborhood, so the onward citations of unvisited papers are hidden until you travel. Visited choices stay marked, and a legal previous paper is pinned in the opposite direction on every page. For more than eight legal choices, page through additional tiles without taking a hop. The live route graph contains only visited papers and the displayed local choices; title search and cursor recording/replay are disabled. The gallery defaults the final-paper highlight off (titles of immediate choices remain visible). Compass directions are local to the current paper, not permanent geography. Fog is a visual exploration constraint, not hidden information at the server: the public snapshot and shared scoring still exist. The selection is tab-local and not encoded in challenge links; guided practice and cursor-ghost recording/playback keep Classic list. Fog Atlas does not accept a switch to another view during its race.
 
 - **Subway Transit** — Builds a chronological train line of your actual travelled stops and distinguishes references (papers this article cites), citing papers (papers that cite it) and mutual citations. Visited stations remain marked.
 
@@ -54,19 +55,19 @@ The book icon or **J** opens your research journal. **M** opens the floor plan. 
 
 ### Learn with the guided tutorial
 
-1. Select **New here? Try guided practice**. You can also start the tutorial from **How to play** or race setup. A Santa-hat marker highlights each control.
+1. Select **Try a guided race**. You can also start the tutorial from **How to play** or race setup. A Santa-hat marker highlights each control.
 2. Review the two papers, then select **Play** to start the timer. Your current paper is **Demo: Bee Navigation**.
 3. Type *Navigation Algorithms* into **Filter these choices**, or select its outlined card directly. Each selection is one hop, even if you revisit a paper.
 4. Choose **Demo: Neural Networks**, then **Demo: Attention Mechanisms** (search for *attention* if desired). Finally, select **Demo: Transformer Architectures** to reach the destination.
-5. Select **Review my route**. The report shows four hops, elapsed and per-hop timings, a practice score, the reading list and optional graphical route. Use **New challenge** to return to where you started. You can also exit during practice.
+5. Select **Review my route**. The report shows four hops, elapsed and per-hop timings, the reading list and optional graphical route. Choose **Try a two-hop race with real papers** to play independently or **New challenge** to return. You can also exit during practice.
 
-The fictional tutorial is assisted, disables paid link hints, rescue and hop predictions, and never modifies ranked local results.
+The Standard results explain the first detour or show which paper cites which on an optimal route. The tutorial takes up to 15 minutes. The fictional tutorial is assisted, disables paid link hints, rescue and hop predictions, and never modifies ranked local results.
 
 ### Set up a custom race
 
 On phones, tap Destination to read the full title and tap again to collapse it. The timer keeps running. Each choice describes how it connects to the current paper.
 
-1. Select **Custom race**. Choose the active academic collection, fictional practice, or a playable personal bibliography if you have created one. Select a specific challenge, **Daily challenge** (same UTC-day challenge for that snapshot), or **Shuffle**. Choose a 3-, 5-, 10- or 15-minute time limit (five minutes by default). For modifiers or a maximum shuffle hop count, expand **Advanced options**; the standard rules are ready to play. Expand **About this collection** for dataset details. Select **Review challenge**.
+1. Select **Local Play**. Choose the active academic collection, fictional practice, or a playable personal bibliography if you have created one. Select a specific challenge, **Daily challenge** (same UTC-day challenge for that snapshot), or **Shuffle**. Choose a 3-, 5-, 10- or 15-minute time limit (five minutes by default). For modifiers or a maximum shuffle hop count, expand **Advanced options**; the standard rules are ready to play. Expand **About this collection** for dataset details. Select **Review challenge**.
 2. Read the full **Start** and **Destination** titles below the challenge picker. On review, open **Authors and years** for details. **Settings & rules** lists the time limit, shortest route, citation direction and any restrictions. Choose the final-paper hint if desired, then select **Play**. Optional **Hop prediction**, **Personal ghost**, and **Scoring & sharing** panels are collapsed by default; expand only what you need. Use **Change challenge** to return to the catalogue. Open **Scores and history** for saved results. Copying a challenge link or navigating settings never starts a race.
 3. Look at the current paper and destination. The citation list contains only reachable papers: **Cited by the current paper** follows a reference. **Cites the current paper** follows a link in reverse. The challenge determines which directions you can use. Search by title, author or year and choose any legal citation. The search filters adjacent links, not the entire catalogue. Clear a filter if it hides your desired option.
 4. Open **Paper details** for authors and available excerpts, or **Hop history** for earlier moves. Use **Show route graph** to view your journey: solid arrows show actual travel (including cycles), dashed arrows are available next hops. On mobile the entire graph initially fits; tap or use +/− to zoom and **Fit** to reset. If a directed detour becomes unreachable, select **Back to previous paper** to retrace one step; the dead end and return remain in the route graph and transition timeline. Each return counts as a hop, and the timer continues. Restart is still available if you want to abandon the current route. Paid assistance can narrow links but increases Race Cost.
@@ -94,7 +95,7 @@ For a four-hop optimum and 90-second finish with a 120-point base cost, finishin
 
 ## Explore citation hubs
 
-Choose **Explore citation links** on the Lite game main menu for untimed practice. Select a verified public paper collection (active, archived, or clearly labelled fictional practice), choose **Both directions**, **Outgoing · references**, or **Incoming · citing papers**, and enter a minimum link count (default **4**). A paper qualifies if it has at least that many distinct playable neighbors in the selected direction in that snapshot. Reciprocal links count once in Both directions.
+Choose **Explore papers in Lite** on the Lite game main menu for untimed practice. Select a verified public paper collection (active, archived, or clearly labelled fictional practice), choose **Both directions**, **Outgoing · references**, or **Incoming · citing papers**, and enter a minimum link count (default **4**). A paper qualifies if it has at least that many distinct playable neighbors in the selected direction in that snapshot. Reciprocal links count once in Both directions.
 
 The largest, numbered nodes have more choices. Arrows always represent actual citations (citing paper → reference); only edges between hubs on the current graph page are drawn. Hover a node or focus/tap it to inspect the title, authors, year and all three directional counts. The graph initially fits its viewport; use +, − and Fit to zoom without page-wide scrolling. The ranked list provides a keyboard-accessible text alternative, and graph pages of up to 24 hubs let you browse every match. No matches? Lower the minimum or change direction.
 
@@ -142,7 +143,7 @@ Your browser retains fastest and slowest completed times, highest comparable sco
 
 ## Progress and achievements
 
-Open **Progress and achievements** on the main menu to see your research rank, XP and progress towards the next rank. Your first completed public challenge in a pinned snapshot awards 25 XP per shortest-route hop (50–150); your first optimal finish adds 50 XP, even on a later retry. Repeated finishes cannot farm XP. Modified races, fictional practice, personal bibliographies, abandoned and timed-out races do not contribute. The race report shows new XP. Reset career progress separately from the scores and history. Ranks are fictional, browser-local and independent of Race Cost.
+Open **Scores and history → Progress and achievements** to see your research rank, XP and progress towards the next rank. Your first completed public challenge in a pinned snapshot awards 25 XP per shortest-route hop (50–150); your first optimal finish adds 50 XP, even on a later retry. Repeated finishes cannot farm XP. Modified races, fictional practice, personal bibliographies, abandoned and timed-out races do not contribute. The race report shows new XP. Reset career progress separately from the scores and history. Ranks are fictional, browser-local and independent of Race Cost.
 
 ### Achievements
 

@@ -18,11 +18,12 @@ For a rule or visual change that affects both games, edit the shared source and 
 
 ## Core game
 
-The main menu opens at `/play/`. Choose **Local Play** for a browser race or **Online Play** to join the hosted game. Guided practice is under **How to Play**, and achievements are under **Scores and history**.
+The main menu opens at `/play/`. Choose **Local Play** for a browser race or **Online Play** to join the hosted game. **Try a guided race** opens unscored practice, and achievements are under **Scores and history**.
 
 | Play option | What you do |
 | --- | --- |
-| **Quick Play** | Start a random five-minute Standard race in Classic list. |
+| **Try a two-hop race** | Learn on real papers, then try a second puzzle with one optimal opening. |
+| **Start a random 5-minute race** | Start a random five-minute Standard race in Classic list. |
 | **Custom race** | Select a collection, challenge, time limit and optional rules. |
 | **Guided practice** | Learn in four fictional hops, without scoring. The practice link in the Online guide opens the demo directly. |
 | **[Explore citation links](https://naakt.github.io/citation-links/play/explore.html)** | Browse citation hubs, [individual papers](https://naakt.github.io/citation-links/play/paper.html) and [paths between papers](https://naakt.github.io/citation-links/play/between.html) without a timer. |

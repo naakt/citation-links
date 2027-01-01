@@ -1577,3 +1577,44 @@ test('expanded Atlas dimensions, paging, fog and mock bearings match the centere
     assert.equal(seen.size,items.length);
   }
 });
+
+import {starterPlan,routeLesson} from '../../../lite/play/race-coaching.mjs';
+
+test('two starter races build from free choice to one optimal first move',()=>{
+  const [,model]=models.find(([e])=>e.corpus==='arxiv');
+  const [first,second]=starterPlan(model);
+  for(const challenge of [first,second]){
+    assert.equal(challenge.minHops,2);
+    assert.equal(challenge.direction,'both');
+    let wins=0;
+    const options=linked(model,challenge.start);
+    assert.ok(options.length>=2&&options.length<=3);
+    for(const {paper} of options){
+      const race=move(model,newRace(model,challenge,300,0),paper.id,100);
+      assert.equal(routeLesson(model,race),'');
+      if(shortest(model,paper.id,challenge.target,'both')===1){
+        wins++;
+        const lesson=routeLesson(model,move(model,race,challenge.target,200));
+        assert.match(lesson,/ cites /);
+        assert.ok(lesson.includes(paper.title));
+      }else{
+        const timeout=expire(race,300000);
+        assert.match(routeLesson(model,timeout),/On hop 1/);
+        assert.equal(routeLesson(model,{...timeout,modifier:'historical'}),'');
+      }
+    }
+    assert.equal(wins,challenge===first?options.length:1);
+  }
+  assert.deepEqual(starterPlan({...model,challenges:new Map()}),[null,null]);
+});
+
+test('a different optimal route never counts as a detour and a timeout can teach the first move',()=>{
+  const [,model]=models.find(([e])=>e.corpus==='arxiv');
+  const [starter]=starterPlan(model);
+  const race=newRace(model,starter,300,0);
+  assert.match(routeLesson(model,expire(race,300000)),/last paper/);
+  const {paper}=linked(model,starter.start).at(-1);
+  const hop=move(model,race,paper.id,50);
+  const detour=move(model,hop,starter.start,80);
+  assert.match(routeLesson(model,expire(detour,300000)),/On hop 2/);
+});
