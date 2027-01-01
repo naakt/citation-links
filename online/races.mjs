@@ -1,7 +1,10 @@
+import {readRace,points} from './race-state.mjs';
+import {members,privateRoomCapacity,roomRules,standings,updateRematch} from './rooms.mjs';
+export {points} from './race-state.mjs';
 import {readFileSync} from 'node:fs';
 import {randomUUID,randomBytes,createHash} from 'node:crypto';
-import {report,paperCitationCounts,safeLink,raceCanReach,COST_VERSION,graphModel,shortest,newRace,expire,move,legalRaceLinks,completedRaceCost,
-  racePoints,resolveRace,resolvePoints,canResolve,randomChallenge,manualHintRemovalCount,useLinkHint,backtrackTarget,backtrack,dailyChallenge} from '../shared/play/core.mjs';
+import {report,paperCitationCounts,safeLink,raceCanReach,COST_VERSION,graphModel,shortest,newRace,move,legalRaceLinks,completedRaceCost,
+  resolveRace,resolvePoints,canResolve,randomChallenge,manualHintRemovalCount,useLinkHint,backtrackTarget,backtrack,dailyChallenge} from '../shared/play/core.mjs';
 import {requireThat} from './identity.mjs';
 import {branchPreview,canInspectBranches} from '../shared/play/citation-views.mjs';
 import {createCatalog,random} from './options.mjs';
@@ -82,13 +85,6 @@ export function current(db,player,now) {
   const row=db.prepare('SELECT * FROM races WHERE player=? AND version=?').get(player,version);
   return readRace(row,now);
 }
-function readRace(row,now){
-  if(!row)return null;
-  const race=JSON.parse(row.state);
-  if(race.costVersion!==COST_VERSION)return null;
-  requireThat(now>=(race.moves.at(-1)?.at??0),409);
-  return {...row,race:expire(race,now)};
-}
 export function act(db,row,input,now) {
   const {race,id,sequence,player}=row;
   const moving=input.action==='move';
@@ -130,11 +126,6 @@ export function act(db,row,input,now) {
       ORDER BY points DESC,elapsed,finished,id LIMIT 1
     )`).run(player,player,player,version,COST_VERSION);
   }
-}
-export function points(race){
-  if(race.status==='resolved')return resolvePoints(race);
-  const cost=completedRaceCost(race);
-  return cost?racePoints(cost):null;
 }
 // One result per active race keeps repeated state reads off the graph traversal path.
 const reachabilityByRace=new Map();
@@ -183,30 +174,7 @@ export function latestDossier(db,player,now=Date.now()){
     modifier:race.modifier,duration:race.duration,targetHint:race.targetHint,points:points(race),
     cost:completedRaceCost(race),prediction:race.predictedHops,solution:race.solution?.map(id=>model.papers.get(id).title)};
 }
-const rules=version+'-'+COST_VERSION;
-const privateRoomCapacity=6;
-function members(db,code){
-  return db.prepare('SELECT player FROM members WHERE code=? ORDER BY player').all(code);
-}
-function standings(db,player,now,rows=new Map()){
-  const room=db.prepare('SELECT rooms.* FROM rooms JOIN members USING(code) WHERE player=? AND expires>? AND rules=?').get(player,now,rules);
-  if(!room)return null;
-  const {code,host,phase}=room;
-  const players=phase==='waiting'?members(db,code).map(member=>({name:member.player})):
-    db.prepare(`SELECT races.* FROM members JOIN races USING(player)
-      WHERE members.code=? AND races.version=? ORDER BY player`).all(code,version).map(record=>{
-      const row=readRace(record,now);
-      rows.set(record.player,row);
-      const {race}=row;
-      return {name:record.player,hops:race.moves.length,status:now<race.startAt?'starting':race.status,points:points(race)};
-    });
-  players.sort((a,b)=>(b.points??-Infinity)-(a.points??-Infinity));
-  const finished=phase==='racing' && players.every(p=>p.status!=='running'&&p.status!=='starting');
-  const ready=finished && host!==null
-    ? db.prepare('SELECT player FROM rematch_ready JOIN members USING(player) WHERE code=? ORDER BY player').all(code).map(r=>r.player)
-    : [];
-  return {code,host,ready,...(host===null?{}:{capacity:privateRoomCapacity}),kind:host===null?'queue':'private',players,phase:finished?'finished':phase};
-}
+const rules=roomRules(version);
 // A single bounded, opt-in FIFO queue. No public room list, names while
 // waiting, ratings, chat, user-selected opponents, or joinable invite code.
 const queueLease=20000;
@@ -234,6 +202,12 @@ function pairWaiting(db,now){
     start(db,player,challenge,now+5000);
   }
 }
+function startRound(db,names,now){
+  requireCapacity(db,names.length,now);
+  const challenge=choose();
+  for(const name of names)start(db,name,challenge,now);
+}
+
 export function raceRequest(db,player,input,now=Date.now()){
   // Read only: no SQLite write transaction or sequence mutation for previews.
   if(input.action==='preview'){
@@ -264,7 +238,7 @@ export function raceRequest(db,player,input,now=Date.now()){
     db.prepare('DELETE FROM rooms WHERE expires<=? OR rules<>?').run(now,rules);
     db.prepare('DELETE FROM waiting WHERE expires<=?').run(now);
     const row=current(db,player,now);
-    const room=standings(db,player,now);
+    const room=standings(db,player,now,version);
     const {action,code}=input;
     if(action==='queue-to-solo'){
       exact(input,'action');
@@ -324,29 +298,12 @@ export function raceRequest(db,player,input,now=Date.now()){
     }else if(action==='launch'){
       exact(input,'action','code');
       requireThat(room && room.code===code && room.phase==='waiting' && room.host===player && room.players.length>=2 && room.players.length<=privateRoomCapacity,409);
-      requireCapacity(db,room.players.length,now);
-      const challenge=choose();
-      for(const {name} of room.players)start(db,name,challenge,now);
+      startRound(db,room.players.map(p=>p.name),now);
       db.prepare("UPDATE rooms SET phase='racing', expires=? WHERE code=?").run(now+900000,code);
     }else if(action==='ready'||action==='rematch'){
       exact(input,'action','code','id',...(action==='ready'?['ready']:[]));
-      requireThat(room?.kind==='private' && room.code===code && room.phase==='finished' && row?.id===input.id,409);
-      if(action==='ready'){
-        requireThat(typeof input.ready==='boolean');
-        if(input.ready)db.prepare('INSERT OR IGNORE INTO rematch_ready(player) VALUES (?)').run(player);
-        else db.prepare('DELETE FROM rematch_ready WHERE player=?').run(player);
-      }else{
-        requireThat(player===room.host && room.ready.includes(player) && room.ready.length>=2 && room.ready.length<=privateRoomCapacity,409);
-        requireCapacity(db,room.ready.length,now);
-        const challenge=choose();
-        for(const {name} of room.players){
-          if(room.ready.includes(name)){
-            start(db,name,challenge,now);
-            db.prepare('DELETE FROM rematch_ready WHERE player=?').run(name);
-          }else db.prepare('DELETE FROM members WHERE player=?').run(name);
-        }
-        db.prepare('UPDATE rooms SET expires=? WHERE code=?').run(now+900000,code);
-      }
+      requireThat(row?.id===input.id,409);
+      updateRematch(db,room,player,input,now,names=>startRound(db,names,now));
     }else if(action==='leave'){
       exact(input,'action','code');
       requireThat(room && room.code===code && room.phase!=='racing',409);
@@ -368,7 +325,7 @@ export function raceRequest(db,player,input,now=Date.now()){
 
 function stateView(db,player,now,input){
   const rows=new Map();
-  const room=standings(db,player,now,rows);
+  const room=standings(db,player,now,version,rows);
   const waiting=!room && isWaiting(db,player,now);
   const row=waiting || room?.phase==='waiting'?null:rows.get(player)??current(db,player,now);
   if(input.action==='room-poll' && room && row?.id===input.id && row.sequence===input.sequence){

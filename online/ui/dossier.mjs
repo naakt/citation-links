@@ -1,6 +1,9 @@
-import {$,api,identity,report} from './page.mjs';
+import {$,api,report} from './api.mjs';
+import {startPage} from './page.mjs';
 import {EXTRA_HOP_COST,formatTime,pageSlice} from '/play/core.mjs';
 import {routeGraph,renderRouteGraph,createGraphViewport} from '/play/route-graph.mjs';
+
+const session=startPage();
 
 function item(text){
   const li=document.createElement('li');
@@ -22,7 +25,7 @@ function paged(id,rows,render){
   show(0);
 }
 async function load(){
-  await identity;
+  await session;
   const {dossier:r}=await api('dossier');
   if(!r){$('empty').hidden=false;return;}
   $('report').hidden=false;

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Show the hop cost of a return in Subway Transit, retain the journey while filtering departures, and name the Online dead-end return destination.
+- Preserve a pending switch to solo when a waiting-room tab becomes visible during a queue refresh.
 
 - Explain the first citation choice and let waiting players switch directly to a five-minute solo race.
 
@@ -11,6 +11,8 @@
 - Defer the Lite dataset on the VPS main menu and reuse the authenticated race state after one-tap Online start.
 
 - Show the anonymous 1v1 queue size when opening Multiplayer and during existing queue updates.
+
+- Show the hop cost of a return in Subway Transit, retain the journey while filtering departures, and name the Online dead-end return destination.
 
 - Show a full-room message and a link back to multiplayer options when a private room reaches six players. Clear the warning when the player opens another invitation or edits the room code.
 
@@ -29,6 +31,8 @@
 - Release an anonymous duel room when both guest identities have been deleted or expired.
 
 - Restore both papers and the confirmed Online route when returning from Lite, including on the first visit to Between papers.
+
+- Let Online players refresh and resume the same race if its first state read fails.
 
 - In Between papers, keep the latest search and endpoints after returning from a paper. Reload waits for Find path after an endpoint or direction changes.
 

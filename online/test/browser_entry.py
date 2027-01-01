@@ -1,0 +1,90 @@
+import json
+from pathlib import Path
+from playwright.sync_api import expect
+
+
+def check_quick_start_recovery(browser, url):
+    with browser.new_context(ignore_https_errors=True) as context:
+        page = context.new_page()
+        actions = []
+        started_id = None
+
+        def intercept(route):
+            nonlocal started_id
+            action = route.request.post_data_json["action"]
+            actions.append(action)
+            if action == "start":
+                response = route.fetch()
+                started_id = response.json()["race"]["id"]
+                route.fulfill(response=response)
+            elif action == "state" and actions.count("state") == 1:
+                route.fulfill(status=503, json={})
+            else:
+                route.continue_()
+
+        def race_response(action):
+            return lambda response: response.url == url+"race" and response.request.post_data_json["action"] == action
+
+        page.route("**/online/race", intercept)
+        page.goto(url.replace("/online/", "/play/"))
+        page.get_by_role("button", name="Play a 5-minute race").click()
+        expect(page.locator("#message")).to_contain_text("Server capacity reached")
+        with page.expect_response(race_response("state")) as resumed:
+            page.get_by_role("button", name="Refresh", exact=True).click(timeout=5000)
+        expect(page.get_by_role("timer")).to_be_visible()
+        assert resumed.value.json()["race"]["id"] == started_id
+        assert actions == ["start", "state", "state"], actions
+
+
+def check_main_menu(browser, url):
+    # The online-enabled main menu can start or resume without visiting a mode page.
+    start_guest = browser.new_context(ignore_https_errors=True)
+    landing = start_guest.new_page()
+    first_requests = []
+    landing.on("request", lambda r: first_requests.append(r.url) if r.resource_type in ("xhr", "fetch") else None)
+    landing.goto(url.replace("/online/", "/play/"))
+    landing.get_by_role("button", name="Play a 5-minute race").click()
+    expect(landing.get_by_role("timer")).to_be_visible()
+    assert not any("/play/datasets/" in u for u in first_requests), first_requests
+    assert [u[len(url):] for u in first_requests if u.startswith(url)] == ["identity", "race", "race"], first_requests
+    race_id = landing.evaluate("""async()=> (await (await fetch('./race',{
+        method:'POST',headers:{'Content-Type':'application/json'},referrerPolicy:'same-origin',
+        body:JSON.stringify({action:'state'})})).json()).race.id""")
+    menu_reads = []
+    def record_menu_read(request):
+        if request.url in (url+"race", url+"activity") and "/play/" in request.frame.url:
+            menu_reads.append((request.method, request.url))
+    landing.on("request", record_menu_read)
+    landing.get_by_role("link", name="Research Race Online — return to main menu").click()
+    expect(landing).to_have_url(url.replace("/online/", "/play/"))
+    landing.get_by_role("button", name="Resume race").click()
+    expect(landing.get_by_role("timer")).to_be_visible()
+    assert landing.evaluate("""async()=> (await (await fetch('./race',{
+        method:'POST',headers:{'Content-Type':'application/json'},referrerPolicy:'same-origin',
+        body:JSON.stringify({action:'state'})})).json()).race.id""") == race_id
+    assert len(menu_reads) >= 2, menu_reads  # Returning to the menu and confirming Resume.
+    assert all(read == ("GET", url+"activity") for read in menu_reads), menu_reads
+    start_guest.close()
+    c = browser.new_context(ignore_https_errors=True).new_page()
+    urls = []
+    c.on("request", lambda r: urls.append(r.url))
+    c.goto(url.replace("/online/", "/play/"))
+    expect(c.locator("#menu-play")).to_be_visible()
+    assert not any("/online/" in request for request in urls)
+    c.locator("#menu-play").click()
+    expect(c.locator("#quick-play")).to_be_enabled()
+    assert any("/play/datasets/" in u for u in urls)
+
+    # A same-document pinned link from the cold menu must win over the default graph.
+    with browser.new_context(ignore_https_errors=True) as pinned_context:
+        page = pinned_context.new_page()
+        page.goto(url.replace("/online/", "/play/"))
+        expect(page.get_by_role("button", name="Play a 5-minute race")).to_be_visible()
+        public = Path(__file__).resolve().parents[2] / "shared" / "play"
+        manifest = json.loads((public / "manifest.json").read_text())
+        demo = next(entry for entry in manifest["datasets"] if entry["corpus"] == "demo" and entry["active"])
+        challenge = json.loads((public / demo["file"]).read_text())["challenges"][0]["id"]
+        fragment = f"#dataset={demo['id']}&challenge={challenge}&seconds=180"
+        page.evaluate("(hash)=>location.hash=hash", fragment)
+        expect(page.locator("#challenge-step")).to_be_visible()
+        expect(page.locator("#challenge-select")).to_have_value(challenge)

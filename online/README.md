@@ -73,3 +73,10 @@ Opening a broken or retired custom-race link leaves the challenge unselected. Ch
 In the paper explorer, Back restores the submitted search and results page after inspecting a paper. If a bookmarked paper disappears from the current edition, use the search form to find it again. In Between papers, after returning from an inspected paper, reload keeps the latest submitted search and selected endpoints. Changing an endpoint or citation direction clears the route until you select **Find shortest path and one-hop neighbors** again.
 
 Under **My challenge records**, ranked finishes in the current retention window show best score and fastest and slowest time. In Custom Races, enable the optional pace comparison to see the hop count of your fastest retained finish under the same edition, challenge, timer, modifier and final-paper hint. Pace stores up to 256 split times with a completed result. Older results still count toward records. The server reads comparison splits only for a running Custom race with the comparison enabled. Blind Navigation hides the live comparison.
+
+
+## Implementation map
+
+The browser API client in [api.mjs](ui/api.mjs) can be imported without creating a guest. Game entry points call `startPage()` in [page.mjs](ui/page.mjs) to initialize the theme, guest and navigation. The privacy page uses the client directly so viewing or reloading it after deletion keeps the identity cleared.
+
+[Race commands](races.mjs) own the SQLite transaction for a move, queue switch or rematch. [Room operations](rooms.mjs) project the roster and update rematch membership within that transaction. [Race state](race-state.mjs) decodes the versioned row, applies the deadline and computes points for both views. The Online browser suite starts in [browser_smoke.py](test/browser_smoke.py) and runs the room and explorer journeys from their adjacent modules.
