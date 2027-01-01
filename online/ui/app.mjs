@@ -43,9 +43,9 @@ async function explainJoinConflict(joinUrl){
   }
   $('message').textContent='This room may have started or closed. Try again or ask the host for a new link.';
 }
-async function play(input={action:'state'}){
+async function play(input=mode==='multiplayer'?{action:'state',includeQueueCount:true}:{action:'state'}){
   if(busy){
-    if(input.action!=='state')queued=input;
+    if(input.action!=='state'&&input.action!=='room-poll')queued=input;
     return;
   }
   const requestUrl=location.href;
@@ -53,8 +53,8 @@ async function play(input={action:'state'}){
   busy=true;
   try{
     const state=await api('race',input);
-    if(input.action!=='state'||!lastRace)$('message').textContent='';
-    render(state);
+    if(!['state','room-poll'].includes(input.action)||!lastRace)$('message').textContent='';
+    render(state.sameRace?{...currentState,room:state.room}:state);
   }catch(error){
     if(error.code==='room_full'){
       if(location.href===requestUrl){
@@ -368,6 +368,13 @@ function render(state){
   }
   inQueue=waiting;
   if(mode==='multiplayer'){
+    const count=$('queue-count');
+    count.hidden=!Number.isInteger(state.queueCount);
+    if(!count.hidden){
+      const label=state.queueCount===1?'player':'players';
+      const text=state.queueCount+' '+label+' waiting at last check'+(waiting?' (including you).':'.');
+      if(count.textContent!==text)count.textContent=text;
+    }
     $('queue-status').hidden=$('dequeue').hidden=!waiting;
     $('queue-status').textContent=waiting?'Waiting for another anonymous player. Keep this tab open.':'';
     $('enqueue').hidden=$('private').hidden=!!waiting;
@@ -407,7 +414,10 @@ function render(state){
     const lines=room.players.map(p=>p.name+(p.name===playerName?' (you)':'')+
       (finishedPrivate && room.ready.includes(p.name)?' · Ready':'')+(waiting?'':' · '+p.status+' · '+p.hops+(p.hops===1?' hop':' hops')+(p.points==null?'':' · '+p.points+' points')));
     if($('players').textContent!==lines.join(''))$('players').replaceChildren(...lines.map(line=>element('li',line)));
-    if(room.phase!=='finished'||finishedPrivate)poll=setTimeout(()=>play(),document.hidden?10000:3000);
+    if(room.phase!=='finished'||finishedPrivate){
+      const request=race?{action:'room-poll',id:race.id,sequence:race.sequence,status:race.status}:undefined;
+      poll=setTimeout(()=>play(request),document.hidden?10000:3000);
+    }
   }
   // Keep focus and scroll position while polling other players.
   const key=JSON.stringify([race?.id,race?.sequence,race?.status]);

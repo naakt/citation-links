@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {identities} from '../identity.mjs';
-import {forgetPlayer,initRaces,raceRequest} from '../races.mjs';
+import {forgetPlayer,initRaces,maintain,raceRequest} from '../races.mjs';
 import {createApp} from '../server.mjs';
 test('guest deletion is scoped and leaves unrelated guest intact',t=>{
   const {db}=identities(':memory:');t.after(()=>db.close());initRaces(db);
@@ -27,3 +27,34 @@ test('deletion endpoint requires cookie, exact same origin and empty body, clear
   assert.equal((await fetch(base+'me',{headers:{cookie}}).then(r=>r.json())).player,null);
   assert.ok((await fetch(base+'me',{headers:{cookie:other}}).then(r=>r.json())).player);
 });
+
+for(const removal of ['delete','expire']){
+  test('last anonymous duel member releases its room on identity '+removal,t=>{
+    const {db}=identities(':memory:');
+    t.after(()=>db.close());
+    initRaces(db);
+    const now=1000;
+    for(const name of ['first','second','host']){
+      db.prepare('INSERT INTO players VALUES (?,?,?)').run(name,'hash-'+name,now+100000);
+    }
+    const send=(player,action)=>raceRequest(db,player,{action},now);
+    const privateCode=send('host','create').room.code;
+    send('first','enqueue');
+    const duelCode=send('second','enqueue').room.code;
+    function remove(player){
+      if(removal==='delete')forgetPlayer(db,player);
+      else{
+        db.prepare('UPDATE players SET expires=? WHERE name=?').run(now,player);
+        maintain(db,now);
+      }
+    }
+    remove('first');
+    const remaining=send('second','state').room;
+    assert.equal(remaining.code,duelCode);
+    assert.deepEqual(remaining.players.map(p=>p.name),['second']);
+    remove('second');
+    assert.equal(db.prepare('SELECT code FROM rooms WHERE code=?').get(duelCode),undefined);
+    assert.equal(send('host','state').room.code,privateCode);
+    assert.equal(db.prepare('PRAGMA foreign_key_check').get(),undefined);
+  });
+}

@@ -80,6 +80,9 @@ export function start(db,player,challenge,now,config=null) {
 }
 export function current(db,player,now) {
   const row=db.prepare('SELECT * FROM races WHERE player=? AND version=?').get(player,version);
+  return readRace(row,now);
+}
+function readRace(row,now){
   if(!row)return null;
   const race=JSON.parse(row.state);
   if(race.costVersion!==COST_VERSION)return null;
@@ -184,15 +187,18 @@ const privateRoomCapacity=6;
 function members(db,code){
   return db.prepare('SELECT player FROM members WHERE code=? ORDER BY player').all(code);
 }
-function standings(db,player,now){
+function standings(db,player,now,rows=new Map()){
   const room=db.prepare('SELECT rooms.* FROM rooms JOIN members USING(code) WHERE player=? AND expires>? AND rules=?').get(player,now,rules);
   if(!room)return null;
   const {code,host,phase}=room;
-  const players=members(db,code).map(({player:name})=>{
-    if(phase==='waiting')return {name};
-    const {race}=current(db,name,now);
-    return {name,hops:race.moves.length,status:now<race.startAt?'starting':race.status,points:points(race)};
-  });
+  const players=phase==='waiting'?members(db,code).map(member=>({name:member.player})):
+    db.prepare(`SELECT races.* FROM members JOIN races USING(player)
+      WHERE members.code=? AND races.version=? ORDER BY player`).all(code,version).map(record=>{
+      const row=readRace(record,now);
+      rows.set(record.player,row);
+      const {race}=row;
+      return {name:record.player,hops:race.moves.length,status:now<race.startAt?'starting':race.status,points:points(race)};
+    });
   players.sort((a,b)=>(b.points??-Infinity)-(a.points??-Infinity));
   const finished=phase==='racing' && players.every(p=>p.status!=='running'&&p.status!=='starting');
   const ready=finished && host!==null
@@ -240,11 +246,22 @@ export function raceRequest(db,player,input,now=Date.now()){
     return {preview:{id:row.id,sequence:row.sequence,candidate:input.destination,total:links.length,
       choices:links.slice(0,6).map(({paper})=>({id:paper.id,title:paper.title}))}};
   }
+  if(input.action==='state'){
+    if(Object.hasOwn(input,'includeQueueCount')){
+      exact(input,'action','includeQueueCount');
+      requireThat(input.includeQueueCount===true);
+    }else exact(input,'action');
+    return stateView(db,player,now,input);
+  }
+  if(input.action==='room-poll'){
+    exact(input,'action','id','sequence','status');
+    requireThat(typeof input.id==='string' && input.id.length<=64 &&
+      Number.isSafeInteger(input.sequence) && input.sequence>=0 && typeof input.status==='string');
+    return stateView(db,player,now,input);
+  }
   const work=()=>{
-    if(input.action!=='state'){
-      db.prepare('DELETE FROM rooms WHERE expires<=? OR rules<>?').run(now,rules);
-      db.prepare('DELETE FROM waiting WHERE expires<=?').run(now);
-    }
+    db.prepare('DELETE FROM rooms WHERE expires<=? OR rules<>?').run(now,rules);
+    db.prepare('DELETE FROM waiting WHERE expires<=?').run(now);
     const row=current(db,player,now);
     const room=standings(db,player,now);
     const {action,code}=input;
@@ -330,18 +347,31 @@ export function raceRequest(db,player,input,now=Date.now()){
         const nextHost=members(db,code)[0].player;
         db.prepare('UPDATE rooms SET host=? WHERE code=?').run(nextHost,code);
       }
-    }else if(action==='state')exact(input,'action');
-    else{
+    }else{
       requireThat(row && room?.phase!=='waiting',409);
       act(db,row,input,now);
     }
-    const recent=recentScores(db,player);
-    const next=standings(db,player,now);
-    const waiting=isWaiting(db,player,now);
-    return {race:waiting||next?.phase==='waiting'?null:view(current(db,player,now),now),recent,room:next,waiting};
+    return stateView(db,player,now,input);
   };
-  // Synchronous single-process reads need no write lock or WAL transaction.
-  return input.action==='state'?work():atomic(db,work);
+  return atomic(db,work);
+}
+
+function stateView(db,player,now,input){
+  const rows=new Map();
+  const room=standings(db,player,now,rows);
+  const waiting=!room && isWaiting(db,player,now);
+  const row=waiting || room?.phase==='waiting'?null:rows.get(player)??current(db,player,now);
+  if(input.action==='room-poll' && room && row?.id===input.id && row.sequence===input.sequence){
+    const status=now<row.race.startAt?'starting':row.race.status;
+    if(status===input.status)return {sameRace:true,room};
+  }
+  const race=view(row,now);
+  const response={race,room,waiting,recent:recentScores(db,player)};
+  const showQueue=input.includeQueueCount||['room-poll','enqueue','dequeue','queue-pulse','leave'].includes(input.action);
+  if(showQueue&&!room&&race?.status!=='running'&&race?.status!=='starting'){
+    response.queueCount=db.prepare('SELECT count(*) AS n FROM waiting WHERE expires>?').get(now).n;
+  }
+  return response;
 }
 
 export function recentScores(db,player){
@@ -390,6 +420,11 @@ function hasCapacity(db,additional,now){
   return count+additional<=64;
 }
 function requireCapacity(db,additional,now){requireThat(hasCapacity(db,additional,now),503);}
+function releaseEmptyDuels(db){
+  db.prepare(`DELETE FROM rooms WHERE host IS NULL AND NOT EXISTS (
+    SELECT 1 FROM members WHERE members.code=rooms.code
+  )`).run();
+}
 // Delete only the authenticated guest. Host-owned rooms close, but other players' scores remain.
 export function forgetPlayer(db,player){
   atomic(db,()=>{
@@ -400,6 +435,7 @@ export function forgetPlayer(db,player){
     db.prepare('DELETE FROM results WHERE player=?').run(player);
     db.prepare('DELETE FROM progress WHERE player=?').run(player);
     db.prepare('DELETE FROM players WHERE name=?').run(player);
+    releaseEmptyDuels(db);
   });
 }
 export function maintain(db,now=Date.now()){
@@ -413,5 +449,6 @@ export function maintain(db,now=Date.now()){
     db.prepare('DELETE FROM races WHERE player IN (SELECT name FROM players WHERE expires<=?)').run(now);
     db.prepare('DELETE FROM results WHERE player IN (SELECT name FROM players WHERE expires<=?)').run(now);
     db.prepare('DELETE FROM players WHERE expires<=?').run(now);
+    releaseEmptyDuels(db);
   });
 }
