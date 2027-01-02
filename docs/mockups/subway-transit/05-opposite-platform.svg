@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="632" viewBox="0 0 1100 632" role="img" aria-labelledby="title description">
+<title id="title">Waiting for the reverse train at Docks</title><desc id="description">At hop seven the rider steps off at Docks for the second time. Exchange was the previous paper. A solid track shows the arrival. A dotted reverse track leads back to Exchange if the rider boards. Yard is another legal departure.</desc>
+<rect x="0" y="0" width="1100" height="632" rx="0" fill="#ede6d7" stroke="none" stroke-width="1"/>
+<rect x="0" y="0" width="1100" height="54" rx="0" fill="#21483c" stroke="none" stroke-width="1"/>
+<path d="M18 29 h7 q4 0 7 -5 l3 -5 q3 -4 8 -4" fill="none" stroke="#ecd09c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M18 36 h9 q5 0 9 -6 l3 -5 q3 -4 8 -4" fill="none" stroke="#f8f3e7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="57" y="35" fill="#f8f3e7" font-family="Georgia, Liberation Serif, serif" font-size="23" font-weight="700" text-anchor="start" letter-spacing="0">Research Race</text>
+<text x="1070" y="33" fill="#f8f3e7" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="600" text-anchor="end" letter-spacing="0">Online Play</text>
+<text x="30" y="104" fill="#25372f" font-family="Georgia, Liberation Serif, serif" font-size="41" font-weight="700" text-anchor="start" letter-spacing="0">Subway Transit</text>
+<text x="32" y="138" fill="#505f55" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="start" letter-spacing="0">Destination</text>
+<text x="132" y="138" fill="#25372f" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="600" text-anchor="start" letter-spacing="0">Museum · Finding Landmarks from Memory</text>
+<text x="799" y="88" fill="#505f55" font-family="DejaVu Sans Mono, monospace" font-size="11" font-weight="700" text-anchor="start" letter-spacing="1.1">HOPS TAKEN</text>
+<text x="799" y="125" fill="#21483c" font-family="Georgia, Liberation Serif, serif" font-size="30" font-weight="700" text-anchor="start" letter-spacing="0">7</text>
+<text x="947" y="88" fill="#505f55" font-family="DejaVu Sans Mono, monospace" font-size="11" font-weight="700" text-anchor="start" letter-spacing="1.1">SHORTEST</text>
+<text x="947" y="125" fill="#21483c" font-family="Georgia, Liberation Serif, serif" font-size="30" font-weight="700" text-anchor="start" letter-spacing="0">4 hops</text>
+<rect x="30" y="167" width="641" height="433" rx="12" fill="#f8f3e7" stroke="#c9beaa" stroke-width="1"/>
+<rect x="692" y="167" width="378" height="433" rx="12" fill="#f8f3e7" stroke="#c9beaa" stroke-width="1"/>
+<text x="52" y="199" fill="#505f55" font-family="DejaVu Sans Mono, monospace" font-size="11" font-weight="700" text-anchor="start" letter-spacing="1.1">JOURNEY</text>
+<text x="52" y="239" fill="#25372f" font-family="Georgia, Liberation Serif, serif" font-size="32" font-weight="700" text-anchor="start" letter-spacing="0">Back at Docks</text>
+<text x="52" y="266" fill="#505f55" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start" letter-spacing="0">You stepped off where you were two hops ago.</text>
+<text x="96" y="335" fill="#25372f" font-family="Georgia, Liberation Serif, serif" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0">Exchange</text>
+<text x="96" y="355" fill="#505f55" font-family="DejaVu Sans Mono, monospace" font-size="11" font-weight="700" text-anchor="start" letter-spacing="1.1">HOP 6</text>
+<text x="595" y="335" fill="#25372f" font-family="Georgia, Liberation Serif, serif" font-size="22" font-weight="700" text-anchor="end" letter-spacing="0">Docks</text>
+<text x="595" y="355" fill="#21483c" font-family="DejaVu Sans Mono, monospace" font-size="11" font-weight="700" text-anchor="end" letter-spacing="1">HOP 7 · YOU ARE HERE</text>
+<path d="M115 420 H208 Q230 420 248 402 L278 372 Q294 356 318 356 H420 Q443 356 463 376 L487 400 Q507 420 531 420 H575" fill="none" stroke="#32644f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M367 349 l8 7 -8 7" fill="none" stroke="#32644f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M575 435 H530 Q500 435 477 412 L451 386 Q436 371 415 371 H320 Q301 371 285 387 L254 418 Q238 435 209 435 H115" fill="none" stroke="#85394b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 7"/>
+<path d="M370 364 l-8 7 8 7" fill="none" stroke="#85394b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="115" cy="420" r="6" fill="#f8f3e7" stroke="#32644f" stroke-width="3"/>
+<circle cx="575" cy="420" r="9" fill="#32644f" stroke="#f8f3e7" stroke-width="2"/>
+<circle cx="575" cy="420" r="3" fill="#f8f3e7" stroke="none" stroke-width="1"/>
+<path d="M575 432 v13 h-30" fill="none" stroke="#85394b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="115" cy="435" r="4" fill="#f8f3e7" stroke="#85394b" stroke-width="2"/>
+<text x="52" y="479" fill="#505f55" font-family="DejaVu Sans Mono, monospace" font-size="11" font-weight="700" text-anchor="start" letter-spacing="1.1">RECENT STOPS</text>
+<text x="52" y="509" fill="#25372f" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="600" text-anchor="start" letter-spacing="0">5  Docks    →    6  Exchange    →    7  Docks</text>
+<path d="M52 535 H646" fill="none" stroke="#c9beaa" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M54 562 h26" fill="none" stroke="#32644f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="90" y="567" fill="#505f55" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="400" text-anchor="start" letter-spacing="0">Ride just taken</text>
+<path d="M279 562 h26" fill="none" stroke="#85394b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 6"/>
+<text x="315" y="567" fill="#505f55" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="400" text-anchor="start" letter-spacing="0">Reverse train available</text>
+<text x="714" y="199" fill="#505f55" font-family="DejaVu Sans Mono, monospace" font-size="11" font-weight="700" text-anchor="start" letter-spacing="1.1">OPPOSITE PLATFORM</text>
+<text x="714" y="239" fill="#25372f" font-family="Georgia, Liberation Serif, serif" font-size="29" font-weight="700">Ready to board at Docks</text>
+<text x="714" y="272" fill="#505f55" font-family="DejaVu Sans, sans-serif" font-size="15">Your train arrived from Exchange.</text>
+<text x="714" y="298" fill="#21483c" font-family="DejaVu Sans Mono, monospace" font-size="14" font-weight="700">4:00 left · Clock running</text>
+<rect x="714" y="326" width="334" height="102" rx="8" fill="#fffdf6" stroke="#c9beaa"/>
+<text x="730" y="350" fill="#32644f" font-family="DejaVu Sans Mono, monospace" font-size="11" font-weight="700">REVERSE TRAIN  ←  CITING PAPER</text>
+<text x="730" y="380" fill="#25372f" font-family="Georgia, Liberation Serif, serif" font-size="24" font-weight="700">Back to Exchange · 1 hop</text>
+<text x="730" y="406" fill="#505f55" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400">Learning to Change Routes</text>
+<rect x="714" y="452" width="334" height="102" rx="8" fill="#fffdf6" stroke="#c9beaa"/>
+<text x="730" y="476" fill="#32644f" font-family="DejaVu Sans Mono, monospace" font-size="11" font-weight="700">ONWARD TRAIN  →  REFERENCE</text>
+<text x="730" y="506" fill="#25372f" font-family="Georgia, Liberation Serif, serif" font-size="24" font-weight="700">Continue to Yard · 1 hop</text>
+<text x="730" y="532" fill="#505f55" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400">Routes Through Industrial Districts</text>
+</svg>
